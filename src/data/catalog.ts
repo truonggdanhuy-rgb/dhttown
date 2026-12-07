@@ -34,7 +34,7 @@ export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
   bottomId: 'winter_gala_pants',
   setId: 'winter_gala_male',
   mascotId: 'none',
-  shoesId: 'winter_boots',
+  shoesId: 'none',
   handId: 'none',
   backId: 'none',
 };
@@ -68,6 +68,7 @@ export const ACTION_OPTIONS: { id: CharacterAction; label: string }[] = [
 ];
 
 export const WARDROBE_CATEGORIES: { id: WardrobeCategoryId; label: string }[] = [
+  { id: 'preset', label: 'Phối sẵn' },
   { id: 'skin', label: 'Màu da' },
   { id: 'headwear', label: 'Phụ kiện đầu' },
   { id: 'hair', label: 'Tóc' },
@@ -105,12 +106,18 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'bald', label: 'Đầu trọc' },
   { id: 'winter_gala', label: 'Tóc dạ tiệc mùa đông (Nam)' },
-  { id: 'winter_gala_fluffy', label: 'Tóc dạ tiệc mùa đông (Nữ)' },
+  { id: 'f_medium_wavy', label: 'Tóc dạ tiệc mùa đông (Nữ)' },
   { id: 'snow_prince_hair', label: 'Tóc hoàng tử tuyết' },
-  { id: 'short_neat', label: 'Tóc học viện (Nam)' },
-  { id: 'shoulder_bob', label: 'Tóc học viện (Nữ)' },
+  { id: 'm_spiky_tousled', label: 'Tóc học viện (Nam)' },
+  { id: 'f_bob_white_clips', label: 'Tóc học viện (Nữ)' },
+  { id: 'ba_ba_non_la_male', label: 'Tóc bà ba nón lá (Nam)' },
+  { id: 'ba_ba_non_la_female', label: 'Tóc bà ba nón lá (Nữ)' },
+  { id: 'ba_ba_hair_female', label: 'Tóc bà ba (Nữ)' },
+  { id: 'viet_xanh_hair_male', label: 'Tóc Việt xanh (Nam)' },
+  { id: 'viet_xanh_hair_female', label: 'Tóc Việt xanh (Nữ)' },
+  { id: 'viet_do_hair_male', label: 'Tóc Việt đỏ (Nam)' },
+  { id: 'viet_do_hair_female', label: 'Tóc Việt đỏ (Nữ)' },
   { id: 'm_fluffy_messy', label: 'Xù nhẹ tự nhiên' },
-  { id: 'm_spiky_tousled', label: 'Chĩa năng động' },
   { id: 'm_curtain_part', label: 'Rẽ ngôi lãng tử' },
   { id: 'm_side_swept', label: 'Vuốt lệch 7/3' },
   { id: 'm_neat_part', label: 'Rẽ lệch gọn gàng' },
@@ -121,10 +128,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'm_short_crown', label: 'Tóc ngắn chỏm phồng' },
   { id: 'f_long_wavy_part', label: 'Dài xoăn sóng' },
   { id: 'f_long_straight_bangs', label: 'Dài thẳng mái bằng' },
-  { id: 'f_medium_wavy', label: 'Ngang vai xoăn lơi' },
   { id: 'f_double_buns', label: 'Búi Na Tra' },
   { id: 'f_long_ahoge', label: 'Dài xoăn cọng ngố' },
-  { id: 'f_bob_white_clips', label: 'Bob kẹp trắng' },
   { id: 'f_side_ponytail', label: 'Cột lệch năng động' },
   { id: 'f_high_bun', label: 'Búi củ tỏi cao' },
   { id: 'f_twintails_bow', label: 'Hai chùm nơ hồng' },
@@ -190,7 +195,7 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
 export const SET_OPTIONS: {
   id: SetId;
   label: string;
-  apply: { setId: SetId; topId: TopId; bottomId: BottomId };
+  apply: { setId: SetId; topId: TopId; bottomId: BottomId; shoesId?: ShoesId };
 }[] = [
   {
     id: 'none',
@@ -208,6 +213,7 @@ export const SET_OPTIONS: {
       setId: 'winter_gala_male',
       topId: 'winter_gala_coat',
       bottomId: 'winter_gala_pants',
+      shoesId: 'none',
     },
   },
   {
@@ -217,6 +223,7 @@ export const SET_OPTIONS: {
       setId: 'winter_gala_female',
       topId: 'winter_gala_blouse',
       bottomId: 'winter_gala_skirt',
+      shoesId: 'none',
     },
   },
   {
@@ -226,6 +233,7 @@ export const SET_OPTIONS: {
       setId: 'snow_prince',
       topId: 'snow_prince_tunic',
       bottomId: 'snow_prince_pants',
+      shoesId: 'none',
     },
   },
   {
@@ -235,6 +243,7 @@ export const SET_OPTIONS: {
       setId: 'academy_uniform',
       topId: 'vest_shirt',
       bottomId: 'pleated_shorts',
+      shoesId: 'none',
     },
   },
   {
@@ -244,24 +253,277 @@ export const SET_OPTIONS: {
       setId: 'academy_uniform_female',
       topId: 'academy_blouse',
       bottomId: 'academy_skirt',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'ba_ba_male',
+    label: 'Bà ba (Nam)',
+    apply: {
+      setId: 'ba_ba_male',
+      topId: 'ba_ba_male_top',
+      bottomId: 'ba_ba_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'ba_ba_female',
+    label: 'Bà ba (Nữ)',
+    apply: {
+      setId: 'ba_ba_female',
+      topId: 'ba_ba_female_top',
+      bottomId: 'ba_ba_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'viet_xanh_male',
+    label: 'Việt xanh (Nam)',
+    apply: {
+      setId: 'viet_xanh_male',
+      topId: 'viet_xanh_male_top',
+      bottomId: 'viet_xanh_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'viet_xanh_female',
+    label: 'Việt xanh (Nữ)',
+    apply: {
+      setId: 'viet_xanh_female',
+      topId: 'viet_xanh_female_top',
+      bottomId: 'viet_xanh_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'viet_do_male',
+    label: 'Việt đỏ (Nam)',
+    apply: {
+      setId: 'viet_do_male',
+      topId: 'viet_do_male_top',
+      bottomId: 'viet_do_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'viet_do_female',
+    label: 'Việt đỏ (Nữ)',
+    apply: {
+      setId: 'viet_do_female',
+      topId: 'viet_do_female_top',
+      bottomId: 'viet_do_female_bottom',
+      shoesId: 'none',
+    },
+  },
+];
+
+export interface OutfitPresetOption {
+  id: string;
+  label: string;
+  apply: Pick<
+    AvatarConfig,
+    | 'setId'
+    | 'topId'
+    | 'bottomId'
+    | 'shoesId'
+    | 'hairStyle'
+    | 'hairColor'
+    | 'headwearId'
+    | 'backId'
+    | 'handId'
+  >;
+}
+
+export const PRESET_OPTIONS: OutfitPresetOption[] = [
+  {
+    id: 'preset_winter_gala_male',
+    label: 'Dạ tiệc mùa đông (Nam)',
+    apply: {
+      setId: 'winter_gala_male',
+      topId: 'winter_gala_coat',
+      bottomId: 'winter_gala_pants',
+      shoesId: 'none',
+      hairStyle: 'winter_gala',
+      hairColor: '#F3D9B1',
+      headwearId: 'reindeer_antlers',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_winter_gala_female',
+    label: 'Dạ tiệc mùa đông (Nữ)',
+    apply: {
+      setId: 'winter_gala_female',
+      topId: 'winter_gala_blouse',
+      bottomId: 'winter_gala_skirt',
+      shoesId: 'none',
+      hairStyle: 'f_medium_wavy',
+      hairColor: '#2D241E',
+      headwearId: 'reindeer_antlers_bow',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_snow_prince',
+    label: 'Hoàng tử tuyết',
+    apply: {
+      setId: 'snow_prince',
+      topId: 'snow_prince_tunic',
+      bottomId: 'snow_prince_pants',
+      shoesId: 'none',
+      hairStyle: 'snow_prince_hair',
+      hairColor: '#2D241E',
+      headwearId: 'gold_crown',
+      backId: 'snow_prince_cape',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_academy_male',
+    label: 'Học viện (Nam)',
+    apply: {
+      setId: 'academy_uniform',
+      topId: 'vest_shirt',
+      bottomId: 'pleated_shorts',
+      shoesId: 'none',
+      hairStyle: 'm_spiky_tousled',
+      hairColor: '#2D241E',
+      headwearId: 'academy_cap',
+      backId: 'academy_backpack',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_academy_female',
+    label: 'Học viện (Nữ)',
+    apply: {
+      setId: 'academy_uniform_female',
+      topId: 'academy_blouse',
+      bottomId: 'academy_skirt',
+      shoesId: 'none',
+      hairStyle: 'f_bob_white_clips',
+      hairColor: '#2D241E',
+      headwearId: 'academy_brim_hat',
+      backId: 'academy_backpack',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_ba_ba_male',
+    label: 'Bà ba nón lá (Nam)',
+    apply: {
+      setId: 'ba_ba_male',
+      topId: 'ba_ba_male_top',
+      bottomId: 'ba_ba_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'ba_ba_non_la_male',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_ba_ba_female_non_la',
+    label: 'Bà ba nón lá (Nữ)',
+    apply: {
+      setId: 'ba_ba_female',
+      topId: 'ba_ba_female_top',
+      bottomId: 'ba_ba_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'ba_ba_non_la_female',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_ba_ba_female',
+    label: 'Bà ba (Nữ)',
+    apply: {
+      setId: 'ba_ba_female',
+      topId: 'ba_ba_female_top',
+      bottomId: 'ba_ba_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'ba_ba_hair_female',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_viet_xanh_male',
+    label: 'Việt xanh (Nam)',
+    apply: {
+      setId: 'viet_xanh_male',
+      topId: 'viet_xanh_male_top',
+      bottomId: 'viet_xanh_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'viet_xanh_hair_male',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_viet_xanh_female',
+    label: 'Việt xanh (Nữ)',
+    apply: {
+      setId: 'viet_xanh_female',
+      topId: 'viet_xanh_female_top',
+      bottomId: 'viet_xanh_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'viet_xanh_hair_female',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_viet_do_male',
+    label: 'Việt đỏ (Nam)',
+    apply: {
+      setId: 'viet_do_male',
+      topId: 'viet_do_male_top',
+      bottomId: 'viet_do_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'viet_do_hair_male',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_viet_do_female',
+    label: 'Việt đỏ (Nữ)',
+    apply: {
+      setId: 'viet_do_female',
+      topId: 'viet_do_female_top',
+      bottomId: 'viet_do_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'viet_do_hair_female',
+      hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
     },
   },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
   { id: 'none', label: 'Không có' },
-  { id: 'pink_jelly', label: 'Sứa hồng' },
-  { id: 'snow_bear', label: 'Gấu tuyết' },
-  { id: 'mini_reindeer', label: 'Tuần lộc bé' },
-  { id: 'cloud_cat', label: 'Mèo mây' },
-  { id: 'star_sprite', label: 'Tinh linh sao' },
 ];
 
 export const SHOES_OPTIONS: { id: ShoesId; label: string }[] = [
-  { id: 'none', label: 'Chân trần' },
-  { id: 'winter_boots', label: 'Bốt lông mùa đông' },
-  { id: 'gala_boots_female', label: 'Bốt đỏ dạ tiệc' },
-  { id: 'royal_snow_boots', label: 'Bốt hoàng gia tuyết' },
+  { id: 'none', label: 'Mặc định / Chân trần' },
   { id: 'white_sneakers', label: 'Sneaker trắng' },
   { id: 'brown_loafers', label: 'Giày da nâu' },
   { id: 'bear_slippers', label: 'Dép bông' },

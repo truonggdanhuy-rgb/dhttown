@@ -26,6 +26,7 @@ import {
   HAND_OPTIONS,
   HEADWEAR_OPTIONS,
   MASCOT_OPTIONS,
+  PRESET_OPTIONS,
   SET_OPTIONS,
   SHOES_OPTIONS,
   SKIN_TONE_OPTIONS,
@@ -78,7 +79,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
-  const [wardrobeCat, setWardrobeCat] = useState<WardrobeCategoryId>('set');
+  const [wardrobeCat, setWardrobeCat] = useState<WardrobeCategoryId>('preset');
   const [selectedRoomId, setSelectedRoomId] =
     useState<RoomDef['id']>(initialRoomId);
   const [clockText, setClockText] = useState<string>(getCurrentClockText);
@@ -95,6 +96,44 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   }, []);
 
   const renderWardrobeGrid = () => {
+    if (wardrobeCat === 'preset') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {PRESET_OPTIONS.map((item) => {
+            const active =
+              config.setId === item.apply.setId &&
+              config.hairStyle === item.apply.hairStyle &&
+              config.headwearId === item.apply.headwearId &&
+              config.backId === item.apply.backId;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    ...item.apply,
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb patch={item.apply} alt={item.label} />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
     if (wardrobeCat === 'skin') {
       return (
         <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
@@ -400,6 +439,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     setId: item.apply.setId,
                     topId: item.apply.topId,
                     bottomId: item.apply.bottomId,
+                    ...(item.apply.shoesId !== undefined
+                      ? { shoesId: item.apply.shoesId }
+                      : {}),
                   }))
                 }
                 className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
@@ -411,6 +453,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{
+                      setId: item.apply.setId,
                       topId: item.apply.topId,
                       bottomId: item.apply.bottomId,
                     }}
@@ -429,34 +472,39 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
     if (wardrobeCat === 'mascot') {
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {MASCOT_OPTIONS.map((item) => {
-            const active = config.mascotId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({ ...prev, mascotId: item.id }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
-                  active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
-                  <MannequinThumb
-                    patch={{ mascotId: item.id }}
-                    alt={item.label}
-                  />
-                </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+            {MASCOT_OPTIONS.map((item) => {
+              const active = config.mascotId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({ ...prev, mascotId: item.id }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                    active
+                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{ mascotId: item.id }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Mascot (trang phục phủ toàn thân) hiện chưa mở.
+          </p>
         </div>
       );
     }

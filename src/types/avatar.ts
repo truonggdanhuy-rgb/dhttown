@@ -35,13 +35,17 @@ export type HeadwearId =
 export type HairStyleId =
   | 'bald'
   | 'winter_gala'
-  | 'winter_gala_fluffy'
   | 'snow_prince_hair'
-  | 'shoulder_bob'
-  | 'short_neat'
   | 'parted_bangs'
   | 'spiky_short'
   | 'long_straight'
+  | 'ba_ba_non_la_male'
+  | 'ba_ba_non_la_female'
+  | 'ba_ba_hair_female'
+  | 'viet_xanh_hair_male'
+  | 'viet_xanh_hair_female'
+  | 'viet_do_hair_male'
+  | 'viet_do_hair_female'
   | SheetHairStyleId;
 
 export type EyeStyleId =
@@ -65,7 +69,13 @@ export type TopId =
   | 'academy_blouse'
   | 'starter_tee'
   | 'turtleneck_cream'
-  | 'hoodie_sky';
+  | 'hoodie_sky'
+  | 'ba_ba_male_top'
+  | 'ba_ba_female_top'
+  | 'viet_xanh_male_top'
+  | 'viet_xanh_female_top'
+  | 'viet_do_male_top'
+  | 'viet_do_female_top';
 
 export type BottomId =
   | 'none'
@@ -76,7 +86,13 @@ export type BottomId =
   | 'academy_skirt'
   | 'starter_shorts'
   | 'denim_jeans'
-  | 'cream_joggers';
+  | 'cream_joggers'
+  | 'ba_ba_male_bottom'
+  | 'ba_ba_female_bottom'
+  | 'viet_xanh_male_bottom'
+  | 'viet_xanh_female_bottom'
+  | 'viet_do_male_bottom'
+  | 'viet_do_female_bottom';
 
 export type SetId =
   | 'none'
@@ -84,21 +100,18 @@ export type SetId =
   | 'winter_gala_female'
   | 'snow_prince'
   | 'academy_uniform'
-  | 'academy_uniform_female';
+  | 'academy_uniform_female'
+  | 'ba_ba_male'
+  | 'ba_ba_female'
+  | 'viet_xanh_male'
+  | 'viet_xanh_female'
+  | 'viet_do_male'
+  | 'viet_do_female';
 
-export type MascotId =
-  | 'none'
-  | 'pink_jelly'
-  | 'snow_bear'
-  | 'mini_reindeer'
-  | 'cloud_cat'
-  | 'star_sprite';
+export type MascotId = 'none';
 
 export type ShoesId =
   | 'none'
-  | 'winter_boots'
-  | 'gala_boots_female'
-  | 'royal_snow_boots'
   | 'white_sneakers'
   | 'brown_loafers'
   | 'bear_slippers'
@@ -123,6 +136,7 @@ export type BackId =
   | 'winter_scarf';
 
 export type WardrobeCategoryId =
+  | 'preset'
   | 'skin'
   | 'headwear'
   | 'hair'

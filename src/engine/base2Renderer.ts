@@ -1,5 +1,11 @@
 import { MANNEQUIN_BASE_CONFIG } from '../data/catalog';
 import { SHEET_HAIR_SPRITES, SheetHairStyleId } from '../data/hairSprites';
+import {
+  TRADITIONAL_HAIR_SPRITES,
+  TRADITIONAL_TORSO_SPRITES,
+  TraditionalHairId,
+  TraditionalOutfitId,
+} from '../data/traditionalSprites';
 import { AvatarConfig, CharacterAction, SkinToneId } from '../types/avatar';
 
 export const BASE2_WIDTH = 96;
@@ -215,6 +221,31 @@ class CrispPixelBuffer {
         const color = palette[ch];
         if (color) {
           this.px(ox + c, oy + r, color);
+        }
+      }
+    }
+  }
+
+  bitmapFiltered(
+    ox: number,
+    oy: number,
+    rows: string[],
+    palette: Record<string, string | undefined>,
+    dx: number,
+    dy: number,
+    predicate?: (absX: number, absY: number) => boolean
+  ) {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const absY = oy + r;
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ') continue;
+        const absX = ox + c;
+        if (predicate && !predicate(absX, absY)) continue;
+        const color = palette[ch];
+        if (color) {
+          this.px(absX + dx, absY + dy, color);
         }
       }
     }
@@ -630,62 +661,12 @@ function drawHandItem(
 }
 
 function drawMascot(
-  b: CrispPixelBuffer,
-  config: AvatarConfig,
-  tick: number
+  _b: CrispPixelBuffer,
+  _config: AvatarConfig,
+  _tick: number
 ) {
-  if (config.mascotId === 'none') return;
-  const floatY = Math.round(Math.sin(tick / 280) * 2);
-  const mx = 14;
-  const my = 44 + floatY;
-
-  if (config.mascotId === 'pink_jelly') {
-    b.fillRoundedRect(mx - 7, my - 6, 14, 10, 5, OUTLINE);
-    b.fillRoundedRect(mx - 6, my - 5, 12, 8, 4, '#F472B6');
-    b.rect(mx - 3, my - 4, 4, 2, '#FBCFE8');
-    b.px(mx - 3, my, OUTLINE);
-    b.px(mx + 2, my, OUTLINE);
-    b.rect(mx - 4, my + 4, 2, 4, '#EC4899');
-    b.rect(mx, my + 4, 2, 5, '#EC4899');
-    b.rect(mx + 3, my + 4, 2, 4, '#EC4899');
-  } else if (config.mascotId === 'snow_bear') {
-    b.fillCircle(mx - 5, my - 5, 3, OUTLINE);
-    b.fillCircle(mx + 4, my - 5, 3, OUTLINE);
-    b.fillCircle(mx, my, 7.2, OUTLINE);
-    b.fillCircle(mx - 5, my - 5, 2, '#FFFFFF');
-    b.fillCircle(mx + 4, my - 5, 2, '#FFFFFF');
-    b.fillCircle(mx, my, 6.1, '#FFFFFF');
-    b.px(mx - 2, my - 1, OUTLINE);
-    b.px(mx + 2, my - 1, OUTLINE);
-    b.px(mx, my + 1, '#0284C7');
-    b.rect(mx - 4, my + 4, 8, 2, '#DC2626');
-  } else if (config.mascotId === 'mini_reindeer') {
-    b.rect(mx - 5, my - 9, 2, 4, OUTLINE);
-    b.rect(mx + 3, my - 9, 2, 4, OUTLINE);
-    b.fillCircle(mx, my, 6.8, OUTLINE);
-    b.fillCircle(mx, my, 5.7, '#B45309');
-    b.fillCircle(mx, my + 2, 2.5, '#FDE68A');
-    b.px(mx, my + 1, '#DC2626');
-    b.px(mx - 2, my - 1, OUTLINE);
-    b.px(mx + 2, my - 1, OUTLINE);
-  } else if (config.mascotId === 'cloud_cat') {
-    b.fillEllipse(mx, my + 1, 8, 6, OUTLINE);
-    b.fillEllipse(mx, my + 1, 7, 5, '#F8FAFC');
-    b.rect(mx - 5, my - 6, 3, 3, OUTLINE);
-    b.rect(mx + 2, my - 6, 3, 3, OUTLINE);
-    b.rect(mx - 4, my - 5, 2, 2, '#FBCFE8');
-    b.rect(mx + 2, my - 5, 2, 2, '#FBCFE8');
-    b.px(mx - 2, my, OUTLINE);
-    b.px(mx + 2, my, OUTLINE);
-    b.px(mx, my + 1, '#F472B6');
-  } else if (config.mascotId === 'star_sprite') {
-    b.fillCircle(mx, my, 6, OUTLINE);
-    b.rect(mx - 7, my - 1, 14, 2, '#FACC15');
-    b.rect(mx - 1, my - 7, 2, 14, '#FACC15');
-    b.fillCircle(mx, my, 4.8, '#FDE047');
-    b.px(mx - 2, my, OUTLINE);
-    b.px(mx + 2, my, OUTLINE);
-  }
+  // Full-body mascot system not yet implemented
+  return;
 }
 
 function drawShadow(
@@ -768,7 +749,7 @@ function drawBodyAndArms(
     8,
     8,
     1.5,
-    isBack ? skin.shade : skin.deep
+    skin.shade
   );
   b.fillRoundedRect(38, 52 + by, 20, 26, 3.6, skin.base);
 
@@ -981,51 +962,97 @@ function drawBodyAndArms(
         b.px(51 + off, y, '#EF4444');
       }
     }
+  } else if (
+    config.bottomId === 'ba_ba_male_bottom' ||
+    config.bottomId === 'ba_ba_female_bottom'
+  ) {
+    // Traditional loose black silk Bà ba trousers ending slightly above ankles
+    b.rect(39, 72 + by, 18, 6, '#1C1C22');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 6, 3.6, '#1C1C22');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 6, 3.6, '#1C1C22');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#111116');
+      b.rect(41, 82 + by, 1, 5, '#32323D');
+      b.rect(54, 82 + by, 1, 5, '#32323D');
+    } else {
+      b.rect(41, 78 + by, 1, 10, '#32323D');
+      b.rect(54, 78 + by, 1, 10, '#32323D');
+      b.rect(39, lLegBottom - 6, 6, 1, '#111116');
+      b.rect(50, rLegBottom - 6, 6, 1, '#111116');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (
+    config.bottomId === 'viet_xanh_male_bottom' ||
+    config.bottomId === 'viet_xanh_female_bottom'
+  ) {
+    // Crisp off-white silk trousers underneath Đất Việt Xanh robe
+    b.rect(39, 73 + by, 18, 6, '#F1F5F9');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F1F5F9');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F1F5F9');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#CBD5E1');
+      b.rect(40, 82 + by, 2, 5, '#FFFFFF');
+      b.rect(53, 82 + by, 2, 5, '#FFFFFF');
+    } else {
+      b.rect(41, 79 + by, 2, 10, '#FFFFFF');
+      b.rect(52, 79 + by, 2, 10, '#FFFFFF');
+      b.rect(43, 82 + by, 1, 7, '#CBD5E1');
+      b.rect(51, 82 + by, 1, 7, '#CBD5E1');
+      b.rect(39, lLegBottom - 5, 6, 1, '#94A3B8');
+      b.rect(50, rLegBottom - 5, 6, 1, '#94A3B8');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'viet_do_male_bottom') {
+    // Warm ivory-cream wide silk trousers underneath Đất Việt Đỏ male robe
+    b.rect(39, 73 + by, 18, 6, '#F5ECE2');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F5ECE2');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F5ECE2');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#D6C7B6');
+      b.rect(40, 82 + by, 2, 5, '#FFFBF7');
+      b.rect(53, 82 + by, 2, 5, '#FFFBF7');
+    } else {
+      b.rect(41, 79 + by, 2, 10, '#FFFBF7');
+      b.rect(52, 79 + by, 2, 10, '#FFFBF7');
+      b.rect(43, 82 + by, 1, 7, '#D6C7B6');
+      b.rect(51, 82 + by, 1, 7, '#D6C7B6');
+      b.rect(39, lLegBottom - 5, 6, 1, '#C4B29E');
+      b.rect(50, rLegBottom - 5, 6, 1, '#C4B29E');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'viet_do_female_bottom') {
+    // Flowing cream pleated inner skirt (váy kem) underneath Đất Việt Đỏ female robe
+    b.rect(39, 73 + by, 18, 5, '#F5ECE2');
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
+    const maxSkirtRow = isSit ? 11 : 17;
+    const walkShift = isSit ? 0 : Math.round((anim.leftLegDy + anim.rightLegDy) * 0.35);
+    for (let row = 0; row <= maxSkirtRow; row++) {
+      const y = 73 + by + walkShift + row;
+      const spread = Math.floor(row / 3.2);
+      const xL = 37 - spread;
+      const xR = 58 + spread;
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row === maxSkirtRow) continue;
+      if (row >= maxSkirtRow - 1) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#E2D3C1');
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#F5ECE2');
+        const off = Math.floor(row / 5);
+        b.px(41 - off, y, '#D6C7B6');
+        b.px(45, y, '#D6C7B6');
+        b.px(50, y, '#D6C7B6');
+        b.px(54 + off, y, '#D6C7B6');
+        b.px(43 - off, y, '#FFFBF7');
+        b.px(48, y, '#FFFBF7');
+        b.px(52 + off, y, '#FFFBF7');
+      }
+    }
   }
 
-  // PASS 3B: Shoes
+  // PASS 3B: Standalone Shoes or Set-Bundled Shoes (auto-hidden if a standalone shoe is equipped)
   const sxL = isSit ? 38 : 39;
   const sxR = isSit ? 50 : 49;
-  if (config.shoesId === 'winter_boots') {
-    b.rect(sxL, lLegBottom - 6, 7, 5, '#1E293B');
-    b.rect(sxL, lLegBottom - 6, 7, 2, '#E2E8F0');
-    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#475569');
-    b.rect(sxL, lLegBottom - 1, 7, 1, '#FFFFFF');
-    b.rect(sxR, rLegBottom - 6, 7, 5, '#1E293B');
-    b.rect(sxR, rLegBottom - 6, 7, 2, '#E2E8F0');
-    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#475569');
-    b.rect(sxR, rLegBottom - 1, 7, 1, '#FFFFFF');
-  } else if (config.shoesId === 'gala_boots_female') {
-    // Festive crimson ankle boots with fluffy white cuff & gold bow clasp
-    b.rect(sxL, lLegBottom - 6, 7, 5, '#DC2626');
-    b.rect(sxL, lLegBottom - 6, 7, 2, '#FFFFFF');
-    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#EF4444');
-    b.px(sxL + 3, lLegBottom - 4, '#FACC15');
-    b.rect(sxL + 1, lLegBottom - 2, 5, 1, '#991B1B');
-    b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
-
-    b.rect(sxR, rLegBottom - 6, 7, 5, '#DC2626');
-    b.rect(sxR, rLegBottom - 6, 7, 2, '#FFFFFF');
-    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#EF4444');
-    b.px(sxR + 3, rLegBottom - 4, '#FACC15');
-    b.rect(sxR + 1, rLegBottom - 2, 5, 1, '#991B1B');
-    b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
-  } else if (config.shoesId === 'royal_snow_boots') {
-    // Crisp snow-white noble boots with sapphire cuff & golden crest trim
-    b.rect(sxL, lLegBottom - 7, 7, 6, '#FFFFFF');
-    b.rect(sxL, lLegBottom - 7, 7, 2, '#0284C7');
-    b.rect(sxL, lLegBottom - 5, 7, 1, '#FACC15');
-    b.rect(sxL + 1, lLegBottom - 4, 2, 3, '#E2E8F0');
-    b.px(sxL + 3, lLegBottom - 5, '#FEF08A');
-    b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
-
-    b.rect(sxR, rLegBottom - 7, 7, 6, '#FFFFFF');
-    b.rect(sxR, rLegBottom - 7, 7, 2, '#0284C7');
-    b.rect(sxR, rLegBottom - 5, 7, 1, '#FACC15');
-    b.rect(sxR + 4, rLegBottom - 4, 2, 3, '#E2E8F0');
-    b.px(sxR + 3, rLegBottom - 5, '#FEF08A');
-    b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
-  } else if (config.shoesId === 'white_sneakers') {
+  if (config.shoesId === 'white_sneakers') {
     b.rect(sxL, lLegBottom - 4, 7, 3, '#475569');
     b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#94A3B8');
     b.rect(sxL, lLegBottom - 1, 7, 1, '#FFFFFF');
@@ -1055,6 +1082,125 @@ function drawBodyAndArms(
     b.rect(sxR, rLegBottom - 6, 7, 4, '#DC2626');
     b.rect(sxR + 1, rLegBottom - 6, 5, 1, '#EF4444');
     b.rect(sxR, rLegBottom - 2, 7, 2, '#FFFFFF');
+  } else if (config.shoesId === 'none') {
+    // Every outfit Set includes its matching footwear; selecting any standalone shoe hides this automatically
+    if (config.bottomId === 'winter_gala_pants') {
+      b.rect(sxL, lLegBottom - 6, 7, 5, '#1E293B');
+      b.rect(sxL, lLegBottom - 6, 7, 2, '#E2E8F0');
+      b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#475569');
+      b.rect(sxL, lLegBottom - 1, 7, 1, '#FFFFFF');
+      b.rect(sxR, rLegBottom - 6, 7, 5, '#1E293B');
+      b.rect(sxR, rLegBottom - 6, 7, 2, '#E2E8F0');
+      b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#475569');
+      b.rect(sxR, rLegBottom - 1, 7, 1, '#FFFFFF');
+    } else if (config.bottomId === 'winter_gala_skirt') {
+      b.rect(sxL, lLegBottom - 6, 7, 5, '#DC2626');
+      b.rect(sxL, lLegBottom - 6, 7, 2, '#FFFFFF');
+      b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#EF4444');
+      b.px(sxL + 3, lLegBottom - 4, '#FACC15');
+      b.rect(sxL + 1, lLegBottom - 2, 5, 1, '#991B1B');
+      b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
+      b.rect(sxR, rLegBottom - 6, 7, 5, '#DC2626');
+      b.rect(sxR, rLegBottom - 6, 7, 2, '#FFFFFF');
+      b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#EF4444');
+      b.px(sxR + 3, rLegBottom - 4, '#FACC15');
+      b.rect(sxR + 1, rLegBottom - 2, 5, 1, '#991B1B');
+      b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
+    } else if (config.bottomId === 'snow_prince_pants') {
+      b.rect(sxL, lLegBottom - 7, 7, 6, '#FFFFFF');
+      b.rect(sxL, lLegBottom - 7, 7, 2, '#0284C7');
+      b.rect(sxL, lLegBottom - 5, 7, 1, '#FACC15');
+      b.rect(sxL + 1, lLegBottom - 4, 2, 3, '#E2E8F0');
+      b.px(sxL + 3, lLegBottom - 5, '#FEF08A');
+      b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
+      b.rect(sxR, rLegBottom - 7, 7, 6, '#FFFFFF');
+      b.rect(sxR, rLegBottom - 7, 7, 2, '#0284C7');
+      b.rect(sxR, rLegBottom - 5, 7, 1, '#FACC15');
+      b.rect(sxR + 4, rLegBottom - 4, 2, 3, '#E2E8F0');
+      b.px(sxR + 3, rLegBottom - 5, '#FEF08A');
+      b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
+    } else if (
+      config.bottomId === 'pleated_shorts' ||
+      config.bottomId === 'academy_skirt'
+    ) {
+      if (config.bottomId === 'pleated_shorts') {
+        b.rect(sxL + 1, lLegBottom - 6, 5, 2, '#FFFFFF');
+        b.rect(sxR + 1, rLegBottom - 6, 5, 2, '#FFFFFF');
+      }
+      b.rect(sxL, lLegBottom - 4, 7, 3, '#5C2B10');
+      b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#92400E');
+      b.px(sxL + 3, lLegBottom - 3, '#D97706');
+      b.rect(sxL, lLegBottom - 1, 7, 1, '#291206');
+      b.rect(sxR, rLegBottom - 4, 7, 3, '#5C2B10');
+      b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#92400E');
+      b.px(sxR + 3, rLegBottom - 3, '#D97706');
+      b.rect(sxR, rLegBottom - 1, 7, 1, '#291206');
+    } else if (
+      config.bottomId === 'ba_ba_male_bottom' ||
+      config.bottomId === 'ba_ba_female_bottom'
+    ) {
+      // Dép lào truyền thống: đế đen, quai chữ V nâu/tím, lộ mũi bàn chân
+      const isFemale = config.bottomId === 'ba_ba_female_bottom';
+      const strapDark = isFemale ? '#5B345B' : '#3E221A';
+      const strapLight = isFemale ? '#906490' : '#6C4848';
+      for (const sx of [sxL, sxR]) {
+        b.rect(sx, lLegBottom - 3, 7, 1, OUTLINE);
+        b.rect(sx, lLegBottom - 2, 7, 1, '#E6CFB2');
+        b.rect(sx, lLegBottom - 1, 7, 1, OUTLINE);
+        b.rect(sx + 1, lLegBottom - 3, 5, 1, strapDark);
+        b.px(sx + 2, lLegBottom - 3, strapLight);
+        b.px(sx + 4, lLegBottom - 3, strapLight);
+        b.px(sx + 3, lLegBottom - 2, strapDark);
+      }
+    } else if (config.bottomId === 'viet_xanh_male_bottom') {
+      // Hài đen mũi cong viền lụa trắng
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 4, 5, 1, '#F8FAFC');
+        b.rect(sx + 1, legB - 3, 5, 2, '#1E293B');
+        b.rect(sx + 2, legB - 3, 3, 1, '#475569');
+        b.rect(sx, legB - 1, 7, 1, '#0F172A');
+      }
+    } else if (config.bottomId === 'viet_xanh_female_bottom') {
+      // Hài xanh lam viền lụa trắng
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 4, 5, 1, '#F8FAFC');
+        b.rect(sx + 1, legB - 3, 5, 2, '#4B72A6');
+        b.rect(sx + 2, legB - 3, 3, 1, '#8DB4E2');
+        b.rect(sx, legB - 1, 7, 1, '#1E3A5F');
+      }
+    } else if (config.bottomId === 'viet_do_male_bottom') {
+      // Hài gấm đen viền kem
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 4, 5, 1, '#F5ECE2');
+        b.rect(sx + 1, legB - 3, 5, 2, '#1E1B18');
+        b.rect(sx + 2, legB - 3, 3, 1, '#57534E');
+        b.rect(sx, legB - 1, 7, 1, '#0F172A');
+      }
+    } else if (config.bottomId === 'viet_do_female_bottom') {
+      // Hài thêu đỏ viền kem chỉ vàng
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 4, 5, 1, '#FFFBF7');
+        b.rect(sx + 1, legB - 3, 5, 2, '#B4282E');
+        b.px(sx + 3, legB - 3, '#FACC15');
+        b.rect(sx, legB - 1, 7, 1, '#7F1D1D');
+      }
+    }
   }
 
   // PASS 3C: Tops
@@ -1338,14 +1484,84 @@ function drawBodyAndArms(
       b.rect(44, 67 + by, 8, 4, '#DC2626');
       b.rect(46, 68 + by, 4, 2, '#FACC15');
     }
+  } else if (
+    config.topId === 'ba_ba_male_top' ||
+    config.topId === 'ba_ba_female_top' ||
+    config.topId === 'viet_xanh_male_top' ||
+    config.topId === 'viet_xanh_female_top' ||
+    config.topId === 'viet_do_male_top' ||
+    config.topId === 'viet_do_female_top'
+  ) {
+    const outfitId = config.topId.replace(/_top$/, '') as TraditionalOutfitId;
+    const isBaBa = outfitId.startsWith('ba_ba');
+    const isBlue = outfitId.startsWith('viet_xanh');
+    const isRed = outfitId.startsWith('viet_do');
+
+    const sleeveSpec =
+      outfitId === 'ba_ba_male'
+        ? { main: '#6C4A47', shade: '#48322F', hi: '#825B57', cuff: '#3A2723', cuffHi: '#563C38' }
+        : outfitId === 'ba_ba_female'
+          ? { main: '#91648C', shade: '#6E486A', hi: '#A87CA3', cuff: '#4B3147', cuffHi: '#865D82' }
+          : outfitId === 'viet_xanh_male'
+            ? { main: '#39476D', shade: '#242D48', hi: '#54628F', cuff: '#CBD5E1', cuffHi: '#F8FAFC' }
+            : outfitId === 'viet_xanh_female'
+              ? { main: '#6E99CB', shade: '#4A6F9C', hi: '#8EB7E5', cuff: '#E2E8F0', cuffHi: '#FFFFFF' }
+              : { main: '#B13839', shade: '#822225', hi: '#D45450', cuff: '#D97706', cuffHi: '#FACC15' };
+
+    // Richly shaded articulated dynamic sleeves (move cleanly with wave/cheer/cry/walk/sit!)
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.79;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.79;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.79;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.79;
+    const cuffRatio = isBaBa ? 0.73 : 0.71;
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * cuffRatio;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * cuffRatio;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * cuffRatio;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * cuffRatio;
+    const sleeveRadius = isBaBa ? 3.5 : 3.9;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, sleeveRadius, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, sleeveRadius, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, sleeveRadius - 0.9, sleeveSpec.cuff);
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, sleeveRadius - 0.9, sleeveSpec.cuff);
+    if (isBlue || isRed) {
+      b.fillCircle(lxCuff, lyCuff, 2.0, sleeveSpec.cuffHi);
+      b.fillCircle(rxCuff, ryCuff, 2.0, sleeveSpec.cuffHi);
+    }
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, sleeveRadius - 0.7, sleeveSpec.shade);
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, sleeveRadius - 0.7, sleeveSpec.shade);
+    b.fillCapsule(lShoulderX, shoulderY - 0.3, lxSleeve + 0.3, lySleeve - 0.3, sleeveRadius - 1.2, sleeveSpec.main);
+    b.fillCapsule(rShoulderX, shoulderY - 0.3, rxSleeve - 0.3, rySleeve - 0.3, sleeveRadius - 1.2, sleeveSpec.main);
+    b.fillCapsule(lShoulderX - 0.4, shoulderY - 0.7, lxSleeve - 0.2, lySleeve - 0.7, 1.0, sleeveSpec.hi);
+    b.fillCapsule(rShoulderX + 0.4, shoulderY - 0.7, rxSleeve + 0.2, rySleeve - 0.7, 1.0, sleeveSpec.hi);
+
+    // Pixel-accurate traditional torso sprite from reference art (upper torso y <= 70; Bà ba full length)
+    const torsoSet = TRADITIONAL_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmapFiltered(
+      sprite.ox,
+      sprite.oy,
+      sprite.rows,
+      pal,
+      0,
+      by,
+      (_absX, absY) => isBaBa || absY <= 70
+    );
   }
 
   // PASS 4: Clean underarm / side-torso separation (starts at armpit y=60, NOT at shoulder!)
   const armpitY = 60 + by;
   const hasSkirt =
     config.bottomId === 'winter_gala_skirt' ||
-    config.bottomId === 'academy_skirt';
-  const torsoSideBottom = (hasSkirt ? 71 : 76) + by;
+    config.bottomId === 'academy_skirt' ||
+    config.topId === 'viet_xanh_male_top' ||
+    config.topId === 'viet_xanh_female_top' ||
+    config.topId === 'viet_do_male_top' ||
+    config.topId === 'viet_do_female_top';
+  const isBaBaTop =
+    config.topId === 'ba_ba_male_top' || config.topId === 'ba_ba_female_top';
+  const torsoSideBottom = (hasSkirt ? 71 : isBaBaTop ? 74 : 76) + by;
   const isCoat = config.topId === 'winter_gala_coat';
   const isBlouse = config.topId === 'winter_gala_blouse';
   const hasTop = config.topId !== 'none';
@@ -1435,6 +1651,36 @@ function drawBodyAndArms(
       if (!isSit) {
         b.rect(42, 73 + by, 2, 10, '#991B1B');
         b.rect(51, 73 + by, 2, 10, '#991B1B');
+      }
+    }
+  }
+
+  // Traditional Vietnamese robes (Đất Việt Xanh & Đất Việt Đỏ) flared lower panels from reference sprites
+  if (
+    config.topId === 'viet_xanh_male_top' ||
+    config.topId === 'viet_xanh_female_top' ||
+    config.topId === 'viet_do_male_top' ||
+    config.topId === 'viet_do_female_top'
+  ) {
+    const outfitId = config.topId.replace(/_top$/, '') as TraditionalOutfitId;
+    const torsoSet = TRADITIONAL_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmapFiltered(
+      sprite.ox,
+      sprite.oy,
+      sprite.rows,
+      pal,
+      0,
+      by,
+      (_absX, absY) => absY >= 71 && (!isSit || absY <= 78)
+    );
+    if (isSit) {
+      if (outfitId === 'viet_do_female' && !isBack) {
+        b.rect(35, 79 + by, 9, 1, OUTLINE);
+        b.rect(51, 79 + by, 9, 1, OUTLINE);
+      } else {
+        b.rect(35, 79 + by, 26, 1, OUTLINE);
       }
     }
   }
@@ -1546,7 +1792,6 @@ function drawHeadAndFace(
   }
 
   b.fillRoundedRect(35, 17 + hy, 26, 6, 4, skin.light);
-  b.fillRoundedRect(35, 44 + hy, 26, 3, 2, skin.shade);
 
   if (config.blush) {
     b.fillRoundedRect(34, 39 + hy, 5, 2, 1, '#F48FB1');
@@ -1845,70 +2090,103 @@ function drawHeadwear(
     drawGoldSparkle(b, 40, 8 + hy, tick, 880);
     drawGoldSparkle(b, 55, 8 + hy, tick, 0);
   } else if (config.headwearId === 'academy_cap') {
-    const capHalf = [
-      '.......OOOOOOOOOOOO',
-      '.....OOBBBBHHHHBBBB',
-      '....OBBBBBHHHHHHBBB',
-      '...OBBBBBBBBBBBBBBB',
-      '..OBBBBBBBBBBBBBBBB',
-      '..OBBBBBBBBBBBBBBBB',
-      '..OSSSSSSSSSSSSSSSS',
-      '..OGGGGGGGGGGGGGGGG',
-      '.OOOOOOOOOOOOOOOOOO',
-    ];
-    b.bitmap(29, 9 + hy, capHalf.map(mirrorRow), {
+    // Detailed tilted Western academy cadet cap mounted cleanly on ONE side of the hair
+    const capPal = {
       O: OUTLINE,
+      D: '#0F172A',
+      N: '#172554',
       B: '#1E3A8A',
       H: '#2563EB',
-      S: '#172554',
+      L: '#60A5FA',
+      W: '#F8FAFC',
+      K: '#B45309',
       G: '#FACC15',
-    });
+      Y: '#FEF08A',
+      R: '#DC2626',
+      V: '#334155',
+      S: '#64748B',
+    };
     if (!isBack) {
-      // Gold emblem badge + curved academy visor brim sitting cleanly over forehead
-      b.rect(46, 11 + hy, 4, 3, '#FACC15');
-      b.rect(47, 12 + hy, 2, 1, '#FEF08A');
-      b.fillRoundedRect(30, 17 + hy, 36, 4, 1.5, OUTLINE);
-      b.rect(31, 18 + hy, 34, 2, '#0F172A');
-      b.rect(34, 18 + hy, 12, 1, '#334155');
+      const sideCapFront = [
+        '...........OOOOOOOO...',
+        '........OOOBBLLLBBBO..',
+        '......OOBBHHHHHLLBBBO.',
+        '.....OBBBBHHHHHBBBBBO.',
+        '....OBBBBBBBBBBBBBBNO.',
+        '...OBBNNNBBGGYRGGBBNO.',
+        '..OBBNNNNBGGGYRGGGNNO.',
+        '.OKKKGGGGGGKGGGGGGKO..',
+        'ODDDWWWWWWDDDDDDDDDO..',
+        'OVVVVVSSSSSSVVVVVOO...',
+        '.OOOOOVVVVVVVOOOO.....',
+        '......OOOOOOO.........',
+      ];
+      b.bitmap(47, 4 + hy, sideCapFront, capPal);
     } else {
-      b.rect(42, 16 + hy, 12, 2, '#172554');
-      b.rect(46, 16 + hy, 4, 2, '#FACC15');
+      const sideCapBack = [
+        '...OOOOOOOO...........',
+        '..OBBBLLLBBBOO........',
+        '.OBBBBLLHHHHBBOO......',
+        '.OBBBBBHHHHBBBBBO.....',
+        '.ONBBBBBBBBBBBBBBBO...',
+        '.ONBBBNNNNNNNNNBBBBO..',
+        '.ONNNNNNNDDDDDNNNNNBO.',
+        '..OKGGGGGGKYKGGGGGGKO.',
+        '..ODDDDDDDWWWDDDDDDDO.',
+        '...OOOOOOOOOOOOOOOOO..',
+      ];
+      b.bitmap(27, 4 + hy, sideCapBack, capPal);
     }
   } else if (config.headwearId === 'academy_brim_hat') {
-    const brimHatHalf = [
-      '.................OOOOOOOOO',
-      '..............OOOHHHHHHBBB',
-      '.............OOHHHHHBBBBBB',
-      '............OOHHHBBBBBBBBB',
-      '............OBBBBBBBBBBBBB',
-      '............ONNNNNNNNNNNNN',
-      '............ONNNNNNNNNNNNN',
-      '......OOOOOOOBBBBBBBBBBBBB',
-      '..OOOOHHHHHBBBBBBBBBBSSSSS',
-      '.OOBBBBBBBBBBBSSSSSSSSSSSS',
-      'OOSSSSSSSSSSSSSSSSSSSSSSSS',
-      '.OOOOOOOOOOOOOOOOOOOOOOOOO',
-    ];
-    b.bitmap(22, 5 + hy, brimHatHalf.map(mirrorRow), {
-      O: '#78562A',
-      H: '#FFFBEB',
-      B: '#FEF3C7',
-      S: '#E5C787',
-      N: '#1E3A8A',
-    });
-    // Cute academy crimson-gold side ribbon bow on right side of hat band
-    const bowPalette = {
+    // Detailed tilted Western academy mini pillbox/beret worn on ONE side with crimson-gold bow & crest
+    const hatPal = {
       O: OUTLINE,
+      D: '#0F172A',
+      N: '#172554',
+      B: '#1E3A8A',
+      H: '#2563EB',
+      L: '#60A5FA',
+      W: '#F8FAFC',
+      C: '#991B1B',
       R: '#DC2626',
-      A: '#EF4444',
+      P: '#F87171',
+      K: '#B45309',
       G: '#FACC15',
+      Y: '#FEF08A',
     };
-    b.bitmap(
-      56,
-      9 + hy,
-      ['.OO...OO.', 'OAARORRAO', '.ORGGGRO.', '..OR.RO..'],
-      bowPalette
-    );
+    if (!isBack) {
+      const sideHatFront = [
+        '........OOOOOOOOO......',
+        '.....OOOBBLLLHHHBO.....',
+        '....OOBBHHHBBBBBBBO....',
+        '...OBBBBBBBBBBBBBNO....',
+        '..OCCCCCCCCCCROORRROO..',
+        '..ORRRPRRRRRORGYGRRPRO.',
+        '.OKGGGGGGGGKOORRRORRRRO',
+        'OODDDDDDDDDDODCROORRRO.',
+        'ONBBBBBBBBBBDOOCOOCCOO.',
+        '.OOWWWWNNNNNDO.OR.ORO..',
+        '...OOOOOOOODDO.OO..OO..',
+        '..........OOOO.........',
+      ];
+      b.bitmap(47, 3 + hy, sideHatFront, hatPal);
+    } else {
+      const sideHatBack = [
+        '......OOOOOOOOO........',
+        '.....OBHHHLLLBBBOO.....',
+        '....OBBBBBBBHHHBBBOO...',
+        '....ONBBBBBBBBBBBBBO...',
+        '..OORRRROORCCCCCCCCCCO.',
+        '.ORPRRGYGORRRRRPRRRRRO.',
+        'ORRRRORRROOKGGGGGGGGKO.',
+        '.ORRRROORCODDDDDDDDDDOO',
+        '.OOCCOOOCOOODBBBBBBBBNO',
+        '..ORO.RO....ODNNNNWWWO.',
+        '..OO..OO....ODDOOOOO...',
+        '............OOOO.......',
+      ];
+      b.bitmap(26, 3 + hy, sideHatBack, hatPal);
+    }
   } else if (config.headwearId === 'snow_beret') {
     b.fillEllipse(48, 13 + hy, 19, 6, OUTLINE);
     b.fillEllipse(48, 13 + hy, 17.5, 4.8, '#38BDF8');
@@ -1937,10 +2215,39 @@ function drawHairBehind(
   config: AvatarConfig,
   anim: ReturnType<typeof getBase2Anim>
 ) {
-  if (config.view === 'back' || !(config.hairStyle in SHEET_HAIR_SPRITES)) return;
-  const sprite = SHEET_HAIR_SPRITES[config.hairStyle as SheetHairStyleId].frontBehind;
-  if (!sprite) return;
+  if (config.view === 'back') return;
+  const sprite =
+    config.hairStyle in SHEET_HAIR_SPRITES
+      ? SHEET_HAIR_SPRITES[config.hairStyle as SheetHairStyleId].frontBehind
+      : config.hairStyle in TRADITIONAL_HAIR_SPRITES
+      ? TRADITIONAL_HAIR_SPRITES[config.hairStyle as TraditionalHairId].frontBehind
+      : undefined;
+  if (!sprite || sprite.rows.length === 0) return;
   const base = config.hairColor;
+  if (config.hairStyle in TRADITIONAL_HAIR_SPRITES) {
+    b.bitmap(sprite.ox, sprite.oy + anim.headY, sprite.rows, {
+      K: hairOutlineColor(base),
+      S: adjustColor(base, -44),
+      M: adjustColor(base, -18),
+      B: base,
+      H: adjustColor(base, 24),
+      O: OUTLINE,
+      '1': '#B98D54',
+      '2': '#DCBA7E',
+      '3': '#F3D396',
+      '4': '#FCE8BC',
+      X: '#23304C',
+      Y: '#384D76',
+      Z: '#526A9E',
+      R: '#8A1E21',
+      E: '#B73436',
+      F: '#D8494A',
+      G: '#F3D47A',
+      Q: '#D9A74A',
+      W: '#FEF3C7',
+    });
+    return;
+  }
   b.bitmap(sprite.ox, sprite.oy + anim.headY, sprite.rows, {
     K: hairOutlineColor(base),
     S: adjustColor(base, -44),
@@ -1982,6 +2289,35 @@ function drawHair(
       T: '#38BDF8',
     };
     b.bitmap(sprite.ox, sprite.oy + hy, sprite.rows, sheetPal);
+    return;
+  }
+
+  // Vietnamese traditional hairstyles & Nón lá (extracted pixel-accurate bitmaps)
+  if (config.hairStyle in TRADITIONAL_HAIR_SPRITES) {
+    const spritePair = TRADITIONAL_HAIR_SPRITES[config.hairStyle as TraditionalHairId];
+    const sprite = isBack ? spritePair.back : spritePair.front;
+    const vnPal = {
+      O: OUTLINE,
+      K: hairOutlineColor(base),
+      S: adjustColor(base, -44),
+      M: adjustColor(base, -18),
+      B: base,
+      H: adjustColor(base, 24),
+      '1': '#B98D54',
+      '2': '#DCBA7E',
+      '3': '#F3D396',
+      '4': '#FCE8BC',
+      X: '#23304C',
+      Y: '#384D76',
+      Z: '#526A9E',
+      R: '#8A1E21',
+      E: '#B73436',
+      F: '#D8494A',
+      G: '#F3D47A',
+      Q: '#D9A74A',
+      W: '#FEF3C7',
+    };
+    b.bitmap(sprite.ox, sprite.oy + hy, sprite.rows, vnPal);
     return;
   }
 
@@ -2131,212 +2467,6 @@ function drawHair(
     return;
   }
 
-  if (config.hairStyle === 'winter_gala_fluffy') {
-    const pal = {
-      O: OUTLINE,
-      K: adjustColor(base, -74),
-      D: adjustColor(base, -52),
-      H: adjustColor(base, 30),
-      B: base,
-      M: adjustColor(base, -18),
-      S: adjustColor(base, -36),
-    };
-
-    if (isBack) {
-      const fluffyBackHalf = [
-        '........KKKKKKKKKKKKKKKKK',
-        '......KKBBBBHHHHHBBBBHHHH',
-        '.....KBBBBHHHHHHBBBBHHHHB',
-        '....KBBBHHHHBBBBMMMBBHHBB',
-        '...KBBBHHHBBBBBMMBMMBBBBM',
-        '...KBBHHBBBBBBMBBBMBBHHBM',
-        '..KBBBHHBBBBBMHBBBMBBHHBM',
-        '..KBBBBBBBBBMHHBBBMBBBBBM',
-        '..KBBBBBBBMHHBBBBBMMBBMBM',
-        '..KBBBBBBMMBBBBBBBBMBBMSB',
-        '.KBBBBHHBMBBHHBBBBMBBHHBM',
-        '.KBBBBHHBMBBHHBBBBMBBHHBM',
-        '.KBBBBBBMMBBBHBBBBMMBBHBM',
-        '.KBBBBBBMBBBBHHBBBMBBBMBB',
-        '.KBBHHBBMBBBBHHBBBMBBBMBB',
-        '.KBBHHBBMBBBBBHBBBMMBBHBB',
-        '.KBBBBBBMMBBBBBBBBMBBHHBM',
-        '.KBBBBBBMBBHHBBBBMMBBHHBM',
-        '.KBBBBBBMBBHHBBBBMBBBMBBM',
-        'KBBBHHBBMMBBHBBBBMBBBMBBB',
-        'KBBBHHBBMBBBBBHBBMMBBHHBB',
-        'KBBBBBBBMBBBBBHBBBMBBHHBB',
-        'KBBBBBBMMBBHHBBBBBMMSBHHB',
-        'KBBBBBBMBBBHHBBBBBMMSBBHB',
-        'KBBHHBBMBBBBHBBBBBMMSBBMB',
-        'KBBHHBBMMBBBBHBBBBMBBHHBM',
-        'KBBBBBBMBBBHHBBBBBMMSBHHB',
-        'KBBBBBBMBBBHHBBBBBMMSBBHB',
-        'KBBBBBBMMBBBHBBBBBMMSBBMB',
-        'KBBHHBBMBBBBBHBBBBMBBHHBM',
-        'KBBHHBBMMBBHHBBBBBMMSBHHB',
-        'KBBBBBBMBBBHHBBBBBMMSBBHB',
-        'KBBBBBBMBBBBHBBBBBMMSBBMB',
-        'KBBBBBBMMBBBBHBBBBMBBHHBM',
-        '.KBBBBBMBSBHHBBBBMMBBHHBM',
-        '.KBBSSBBMBBHHBBBBMBBSSBMB',
-        '.KBBSSBBMSSBHBBBBMBBSSBSS',
-        '..KSDDSSBSSSBBBBSSSDSSSDD',
-        '..KDDSSDKSSSBSSSSDDKDDSSD',
-        '...KKKK..KKKSDDDSSK..KKSS',
-        '............KKKKKK.....KK',
-      ];
-      b.bitmap(23, 11 + hy, fluffyBackHalf.map(mirrorRow), pal);
-      return;
-    }
-
-    const fluffyFrontHalf = [
-      '........KKKKKKKKKKKKKKKKK',
-      '......KKBBBBHHHHHBBBBHHHH',
-      '.....KBBBBHHHHHHBBBBHHHHB',
-      '....KBBBHHHHBBBBMMMBBHHBB',
-      '...KBBBHHHBBBBBMMBMMBBBBM',
-      '...KBBHHBBBBBBMBBBMBBHHBM',
-      '..KBBBHHBBBBBMHBBBMBBHHBM',
-      '..KBBBBBBBBBMHHBBBMBBBBBM',
-      '..KBBBBBBBMHHBBBBBMMBBMBM',
-      '..KBBBBBBMMBBBBBBBBMBBMSB',
-      '.KBBBBHHBMBBBBBBBBBSMBMSB',
-      '.KBBBBHHBMBSBBBBBBBSMBMS.',
-      '.KBBBBBBMMBSSBBBBBBSSSS..',
-      '.KBBBBBBMBBSSBBMMBBSSS...',
-      '.KBBBBBBMBBSSDDBMSSDD....',
-      '.KBBHHBBMBDS..SDD........',
-      '.KBBHHBBMBS....D.........',
-      '.KBBBBBBMBD..............',
-      '.KBBBBBBMBD..............',
-      'KBBBHHBBMBD..............',
-      'KBBBHHBBMBSD.............',
-      'KBBBBBBBMBBD.............',
-      'KBBBBBBMMBSD.............',
-      '.KBBBBBMBSD..............',
-      '.KBBBBMMBSD..............',
-      'KBBBHHMBBSD..............',
-      'KBBBHHBBMBD..............',
-      'KBBBBBBMMBSD.............',
-      'KBBBBBBMBBSD.............',
-      'KBBBBBBMBBSD.............',
-      'KBBHHBBMMBSD.............',
-      'KBBHHBBBMBBD.............',
-      'KBBBBBBBMMBSD............',
-      'KBBBBBBBMBBSD............',
-      'KBBBBBBMMBBSD............',
-      '.KBBBBBMBSBSD............',
-      '.KBBSSBBMBSSD............',
-      '.KBBSSBBSSSSD............',
-      '..KDDSSKSSDDK............',
-      '...KKKK..KKK.............',
-    ];
-    b.bitmap(23, 11 + hy, fluffyFrontHalf.map(mirrorRow), pal);
-    return;
-  }
-
-  if (config.hairStyle === 'shoulder_bob') {
-    const pal = {
-      O: OUTLINE,
-      K: adjustColor(base, -74),
-      D: adjustColor(base, -52),
-      H: adjustColor(base, 30),
-      B: base,
-      M: adjustColor(base, -18),
-      S: adjustColor(base, -36),
-    };
-
-    if (isBack) {
-      const bobBackHalf = [
-        '............KKKKKKKKKK',
-        '.........KKKBBBBHHHHBB',
-        '.......KKBBBBHHHHHHHHB',
-        '......KBBBBHHHHHHHHBBB',
-        '.....KBBBBHHHBBBBBBBBB',
-        '.....KBBBHHBBBBBBBMBBB',
-        '....KBBBBHBBBBBBBBMBBB',
-        '....KBBBBBBBBBBBBMBBBB',
-        '....KBBHBBBBBBBBMBBBBB',
-        '...KBBBHBBBBBBBBBBBBMB',
-        '...KBBBHHBBBBBBHHHBBMB',
-        '...KBBBBHHHBBBBHHBBBBS',
-        '...KBBBBBBBBMBBBBBBBMS',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBHBBBBBBBBBBBBBMB',
-        '...KBBHBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '...KBBBBBBBBMBBBBBBBMB',
-        '....KBBBBSSBBBBSSBBBSS',
-        '....KBBBSSMBBBSSMBBBSS',
-        '.....KBBSSMBBBSSMBBBSS',
-        '.....KSSDDKSSSDDKSSSDD',
-        '......KKKK.KKKKK..KKKK',
-      ];
-      b.bitmap(26, 11 + hy, bobBackHalf.map(mirrorRow), pal);
-      return;
-    }
-
-    const bobFrontHalf = [
-      '............KKKKKKKKKK',
-      '.........KKKBBBBHHHHBB',
-      '.......KKBBBBHHHHHHHHB',
-      '......KBBBBHHHHHHHHBBB',
-      '.....KBBBBHHHBBBBBBBBB',
-      '.....KBBBHHBBBBBBBMBBB',
-      '....KBBBBHBBBBBBBBMBBB',
-      '....KBBBBBBBBBBBBMBBBB',
-      '....KBBHBBBBBBBBMBBBBB',
-      '...KBBBHBBBBBBBBBBBBMB',
-      '...KBBBBMBBBBBBBBBBBMB',
-      '...KBBBBMBBBBBBBBBBBBS',
-      '...KBBBMMBBBBBBBBMBBMS',
-      '...KBBBBMBBBBBBBMBBBM.',
-      '...KBBBBMBBBSBBMBBSSB.',
-      '...KBBBBMBBSDKMBSSK...',
-      '...KBBBBMBSK..KSSK....',
-      '...KBBBBMBS....KK.....',
-      '...KBBBMBK............',
-      '...KBBBMBK............',
-      '...KBBBMBK............',
-      '...KBBHMBK............',
-      '...KBBHMBK............',
-      '...KBBHMBK............',
-      '...KBBHMBK............',
-      '...KBBBMBK............',
-      '...KBBBMBK............',
-      '...KBBBMBK............',
-      '...KBBBMBK............',
-      '...KBBBSBK............',
-      '...KBBBSBK............',
-      '...KBBBSBK............',
-      '...KBBBSBK............',
-      '....KBBSSBK...........',
-      '....KBBSSBK...........',
-      '....KBBSSSDK..........',
-      '.....KBSSSDK..........',
-      '.....KSSDDK...........',
-      '......KKKK............',
-    ];
-    b.bitmap(26, 11 + hy, bobFrontHalf.map(mirrorRow), pal);
-    return;
-  }
-
   const stdPal = {
     O: OUTLINE,
     H: hi,
@@ -2419,28 +2549,7 @@ function drawHair(
     return;
   }
 
-  if (config.hairStyle === 'short_neat') {
-    const shortHalf = [
-      '............OOOOOOOOOO',
-      '.........OOOBBBBHHHHBB',
-      '.......OOBBBBHHHHHHHHB',
-      '......OBBBBHHHHHHHHHHH',
-      '.....OBBBBHHHBBBBBBBBB',
-      '.....OBBBBBBBBBBBBBBBB',
-      '.....OBBBBBBBBBBBBBBBB',
-      '.....OBBBBBBBBBMBBBBBB',
-      '.....OBBBBBBBBMBBBBBBB',
-      '.....OBBBBBBBMBBBBBBBB',
-      '.....OBBBBBBOBBBOBBBBB',
-      '.....OBBBBBOBBSO.OSSBB',
-      '.....OBBBBOBBSO...OSSO',
-      '.....OBBBOOSSO.....OO.',
-      '.....OBBSO.OO.........',
-      '.....OBSO.............',
-      '......OO..............',
-    ];
-    b.bitmap(26, 11 + hy, shortHalf.map(mirrorRow), stdPal);
-  } else if (config.hairStyle === 'parted_bangs') {
+  if (config.hairStyle === 'parted_bangs') {
     const partedHalf = [
       '............OOOOOOOOOO',
       '.........OOOBBBBHHHHBB',
