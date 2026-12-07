@@ -1,0 +1,920 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  BatteryFull,
+  ChevronLeft,
+  PaintBucket,
+  RotateCcw,
+  RotateCw,
+  Shirt,
+  Signal,
+  Smile,
+  User,
+  Wifi,
+  X,
+} from 'lucide-react';
+import {
+  ACTION_OPTIONS,
+  BACK_OPTIONS,
+  BOTTOM_OPTIONS,
+  DEFAULT_AVATAR_CONFIG,
+  EYE_COLORS,
+  EYE_OPTIONS,
+  FLOOR_COLOR_SWATCHES,
+  HAIR_COLORS,
+  HAIR_OPTIONS,
+  HAND_OPTIONS,
+  HEADWEAR_OPTIONS,
+  MASCOT_OPTIONS,
+  SET_OPTIONS,
+  SHOES_OPTIONS,
+  SKIN_TONE_OPTIONS,
+  TOP_OPTIONS,
+  WALL_COLOR_SWATCHES,
+  WARDROBE_CATEGORIES,
+} from '../data/catalog';
+import { HOUSE_ROOMS, RoomDef } from '../engine/houseWorld';
+import {
+  AvatarConfig,
+  CharacterAction,
+  HouseThemeMap,
+  WardrobeCategoryId,
+} from '../types/avatar';
+import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
+import { AvatarCanvas } from './AvatarCanvas';
+import { MannequinThumb } from './MannequinThumb';
+
+type PhoneScreen = 'home' | 'wardrobe' | 'rooms' | 'actions' | 'profile';
+
+interface PhoneOverlayProps {
+  config: AvatarConfig;
+  onUpdateConfig: (updater: (prev: AvatarConfig) => AvatarConfig) => void;
+  activeAction: CharacterAction | null;
+  onSelectAction: (action: CharacterAction) => void;
+  houseThemes: HouseThemeMap;
+  onUpdateRoomTheme: (
+    roomId: RoomDef['id'],
+    patch: Partial<{ wallColor: string; wainscotColor: string; floorColor: string }>
+  ) => void;
+  initialRoomId: RoomDef['id'];
+  onClose: () => void;
+}
+
+function getCurrentClockText(): string {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
+  config,
+  onUpdateConfig,
+  activeAction,
+  onSelectAction,
+  houseThemes,
+  onUpdateRoomTheme,
+  initialRoomId,
+  onClose,
+}) => {
+  const [screen, setScreen] = useState<PhoneScreen>('home');
+  const [wardrobeCat, setWardrobeCat] = useState<WardrobeCategoryId>('set');
+  const [selectedRoomId, setSelectedRoomId] =
+    useState<RoomDef['id']>(initialRoomId);
+  const [clockText, setClockText] = useState<string>(getCurrentClockText);
+
+  useEffect(() => {
+    setSelectedRoomId(initialRoomId);
+  }, [initialRoomId]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setClockText(getCurrentClockText());
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const renderWardrobeGrid = () => {
+    if (wardrobeCat === 'skin') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {SKIN_TONE_OPTIONS.map((item) => {
+            const active = config.skinTone === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({ ...prev, skinTone: item.id }))
+                }
+                className={`group flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ skinTone: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'headwear') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {HEADWEAR_OPTIONS.map((item) => {
+            const active = config.headwearId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    headwearId: item.id,
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ headwearId: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'hair') {
+      return (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+            {HAIR_OPTIONS.map((item) => {
+              const active = config.hairStyle === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({ ...prev, hairStyle: item.id }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                    active
+                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{
+                        hairStyle: item.id,
+                        hairColor: config.hairColor,
+                      }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <span className="text-[11px] font-semibold text-slate-600 mr-1">
+              Màu tóc:
+            </span>
+            {HAIR_COLORS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                aria-label={`Màu tóc ${hex}`}
+                onClick={() =>
+                  onUpdateConfig((prev) => ({ ...prev, hairColor: hex }))
+                }
+                className={`w-6 h-6 rounded-lg border-2 transition-transform ${
+                  config.hairColor === hex
+                    ? 'border-sky-600 scale-110'
+                    : 'border-slate-300'
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'face') {
+      return (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+            {EYE_OPTIONS.map((item) => {
+              const active = config.eyeStyle === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
+                      eyeStyle: item.id,
+                      mouthStyle: item.mouthStyle,
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                    active
+                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{
+                        eyeStyle: item.id,
+                        eyeColor: config.eyeColor,
+                        mouthStyle: item.mouthStyle,
+                        blush: config.blush,
+                      }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-600">
+                Màu mắt:
+              </span>
+              {EYE_COLORS.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  aria-label={`Màu mắt ${hex}`}
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({ ...prev, eyeColor: hex }))
+                  }
+                  className={`w-5 h-5 rounded-md border-2 ${
+                    config.eyeColor === hex
+                      ? 'border-sky-600 scale-110'
+                      : 'border-slate-300'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateConfig((prev) => ({ ...prev, blush: !prev.blush }))
+              }
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border ${
+                config.blush
+                  ? 'border-pink-400 bg-pink-50 text-pink-800'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              Má hồng
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'top') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {TOP_OPTIONS.map((item) => {
+            const active = config.topId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    topId: item.id,
+                    bottomId: prev.setId !== 'none' ? 'none' : prev.bottomId,
+                    setId: 'none',
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb patch={{ topId: item.id }} alt={item.label} />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'bottom') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {BOTTOM_OPTIONS.map((item) => {
+            const active = config.bottomId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    bottomId: item.id,
+                    topId: prev.setId !== 'none' ? 'none' : prev.topId,
+                    setId: 'none',
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ bottomId: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'set') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {SET_OPTIONS.map((item) => {
+            const active = config.setId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    setId: item.apply.setId,
+                    topId: item.apply.topId,
+                    bottomId: item.apply.bottomId,
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{
+                      topId: item.apply.topId,
+                      bottomId: item.apply.bottomId,
+                    }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'mascot') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {MASCOT_OPTIONS.map((item) => {
+            const active = config.mascotId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({ ...prev, mascotId: item.id }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ mascotId: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'shoes') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {SHOES_OPTIONS.map((item) => {
+            const active = config.shoesId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    shoesId: item.id,
+                  }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ shoesId: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (wardrobeCat === 'hand') {
+      return (
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {HAND_OPTIONS.map((item) => {
+            const active = config.handId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({ ...prev, handId: item.id }))
+                }
+                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <MannequinThumb
+                    patch={{ handId: item.id }}
+                    alt={item.label}
+                  />
+                </div>
+                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // Back accessories: static mannequin shows 'back' view when an item is previewed so it is clearly visible
+    return (
+      <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        {BACK_OPTIONS.map((item) => {
+          const active = config.backId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() =>
+                onUpdateConfig((prev) => ({
+                  ...prev,
+                  backId: item.id,
+                }))
+              }
+              className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                active
+                  ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                  : 'border-slate-200 bg-white hover:border-slate-300'
+              }`}
+            >
+              <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <MannequinThumb
+                  patch={{
+                    backId: item.id,
+                    view: item.id === 'none' ? 'front' : 'back',
+                  }}
+                  alt={item.label}
+                />
+              </div>
+              <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const activeRoomStyle = houseThemes[selectedRoomId];
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-2 sm:p-4"
+      onClick={onClose}
+    >
+      {/* Landscape Smartphone Chassis */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-[min(95vw,860px)] h-[min(92dvh,540px)] rounded-[28px] bg-slate-900 p-2 sm:p-2.5 shadow-2xl border border-slate-700 flex flex-col"
+      >
+        <div className="flex-1 rounded-[20px] bg-[#F8FAFC] overflow-hidden flex flex-col">
+          {/* 1. Top Bezel / Status Bar: Device Clock + Decorative WiFi */}
+          <div className="h-7 shrink-0 px-4 bg-slate-900 text-white flex items-center justify-between text-[11px] font-semibold">
+            <span className="font-mono-num tracking-tight">{clockText}</span>
+            <div className="flex items-center gap-2 text-slate-200">
+              <Signal className="w-3.5 h-3.5" />
+              <Wifi className="w-3.5 h-3.5" />
+              <BatteryFull className="w-4 h-4 text-emerald-400" />
+            </div>
+          </div>
+
+          {/* 2. Slim Profile Strip: Mini Character Avatar + Name */}
+          <div className="shrink-0 px-3.5 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {screen !== 'home' && (
+                <button
+                  type="button"
+                  onClick={() => setScreen('home')}
+                  aria-label="Quay lại"
+                  className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+              )}
+
+              <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 flex items-start justify-center overflow-hidden shrink-0">
+                <AvatarCanvas
+                  config={config}
+                  scale={0.42}
+                  action="idle"
+                  className="-mt-3"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900 truncate">
+                  {config.name || 'Nhân vật'}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    view: prev.view === 'front' ? 'back' : 'front',
+                  }))
+                }
+                aria-label="Xoay trước sau"
+                className="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center transition-colors"
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng điện thoại"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Main Phone Content Area */}
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+            {screen === 'home' && (
+              <div className="grid grid-cols-4 gap-2.5 sm:gap-4 max-w-2xl mx-auto pt-2">
+                <button
+                  type="button"
+                  onClick={() => setScreen('wardrobe')}
+                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 shadow-sm transition-all"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center">
+                    <Shirt className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">
+                    Trang phục
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setScreen('rooms')}
+                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 shadow-sm transition-all"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                    <PaintBucket className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">
+                    Sơn phòng
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setScreen('actions')}
+                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 shadow-sm transition-all"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <Smile className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">
+                    Hành động
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setScreen('profile')}
+                  className="flex flex-col items-center gap-2 p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 shadow-sm transition-all"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <User className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">
+                    Hồ sơ
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {screen === 'wardrobe' && (
+              <div className="space-y-3">
+                {/* 11 Intuitive Wardrobe Categories */}
+                <div className="flex flex-wrap gap-1.5">
+                  {WARDROBE_CATEGORIES.map((cat) => {
+                    const active = wardrobeCat === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setWardrobeCat(cat.id)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
+                          active
+                            ? 'bg-sky-600 border-sky-600 text-white'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 6 Items Per Row with Static Mannequin Thumbnails */}
+                {renderWardrobeGrid()}
+              </div>
+            )}
+
+            {screen === 'rooms' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {HOUSE_ROOMS.map((room) => {
+                    const active = selectedRoomId === room.id;
+                    return (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => setSelectedRoomId(room.id)}
+                        className={`p-2 rounded-xl border text-left transition-colors ${
+                          active
+                            ? 'border-sky-600 bg-sky-50'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold text-slate-900 truncate">
+                          {room.label}
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5">
+                          {room.sizeTag}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeRoomStyle && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="bg-white rounded-xl border border-slate-200 p-3">
+                      <div className="text-xs font-bold text-slate-800 mb-2">
+                        Màu tường cao
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {WALL_COLOR_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.label}
+                            type="button"
+                            onClick={() =>
+                              onUpdateRoomTheme(selectedRoomId, {
+                                wallColor: sw.wall,
+                                wainscotColor: sw.wainscot,
+                              })
+                            }
+                            className={`flex items-center gap-1.5 p-1.5 rounded-lg border text-[11px] font-medium ${
+                              activeRoomStyle.wallColor === sw.wall
+                                ? 'border-sky-600 bg-sky-50'
+                                : 'border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span
+                              className="w-4 h-4 rounded border border-slate-300 shrink-0"
+                              style={{ backgroundColor: sw.wall }}
+                            />
+                            <span className="truncate">{sw.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl border border-slate-200 p-3">
+                      <div className="text-xs font-bold text-slate-800 mb-2">
+                        Màu sàn phòng
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {FLOOR_COLOR_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.label}
+                            type="button"
+                            onClick={() =>
+                              onUpdateRoomTheme(selectedRoomId, {
+                                floorColor: sw.color,
+                              })
+                            }
+                            className={`flex items-center gap-1.5 p-1.5 rounded-lg border text-[11px] font-medium ${
+                              activeRoomStyle.floorColor === sw.color
+                                ? 'border-sky-600 bg-sky-50'
+                                : 'border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span
+                              className="w-4 h-4 rounded border border-slate-300 shrink-0"
+                              style={{ backgroundColor: sw.color }}
+                            />
+                            <span className="truncate">{sw.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {screen === 'actions' && (
+              <div className="grid grid-cols-4 gap-2.5 max-w-xl mx-auto pt-2">
+                {ACTION_OPTIONS.map((act) => {
+                  const isSelected = activeAction === act.id;
+                  const icon =
+                    act.id === 'jump' ? (
+                      <ArrowUp className="w-6 h-6" />
+                    ) : act.id === 'cheer' ? (
+                      <PartyPopper className="w-6 h-6" />
+                    ) : act.id === 'wave' ? (
+                      <Hand className="w-6 h-6" />
+                    ) : (
+                      <TearDrop className="w-6 h-6" />
+                    );
+                  return (
+                    <button
+                      key={act.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectAction(act.id);
+                        onClose();
+                      }}
+                      className={`flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border transition-colors ${
+                        isSelected
+                          ? 'border-sky-600 bg-sky-50 text-sky-900'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {icon}
+                      <span className="text-xs font-bold">{act.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {screen === 'profile' && (
+              <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div>
+                  <label
+                    htmlFor="char-name-input"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Tên nhân vật
+                  </label>
+                  <input
+                    id="char-name-input"
+                    type="text"
+                    maxLength={24}
+                    value={config.name}
+                    onChange={(e) =>
+                      onUpdateConfig((prev) => ({
+                        ...prev,
+                        name: e.target.value,
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:border-sky-600"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateConfig(() => DEFAULT_AVATAR_CONFIG)
+                    }
+                    className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Khôi phục Dạ Tiệc Mùa Đông</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('home')}
+                    className="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 flex items-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Về màn chính</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

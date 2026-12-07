@@ -1,0 +1,2618 @@
+import { MANNEQUIN_BASE_CONFIG } from '../data/catalog';
+import { SHEET_HAIR_SPRITES, SheetHairStyleId } from '../data/hairSprites';
+import { AvatarConfig, CharacterAction, SkinToneId } from '../types/avatar';
+
+export const BASE2_WIDTH = 96;
+export const BASE2_TOP_PAD = 32;
+export const BASE2_HEIGHT = 112 + BASE2_TOP_PAD;
+
+const OUTLINE = '#1B120E';
+
+const SKIN_PALETTES: Record<
+  SkinToneId,
+  { base: string; shade: string; light: string; deep: string }
+> = {
+  peach: {
+    base: '#FCD5B5',
+    shade: '#E5AA80',
+    light: '#FFEAD9',
+    deep: '#C8885C',
+  },
+  fair: {
+    base: '#FFE0CC',
+    shade: '#EAB89B',
+    light: '#FFF3EB',
+    deep: '#CF9372',
+  },
+  porcelain: {
+    base: '#FFF0E5',
+    shade: '#E6C2B0',
+    light: '#FFFFFF',
+    deep: '#C79B86',
+  },
+  warm_tan: {
+    base: '#E8B287',
+    shade: '#C68557',
+    light: '#F7CAA8',
+    deep: '#A3663B',
+  },
+  honey: {
+    base: '#D19363',
+    shade: '#A86B3E',
+    light: '#E3AA7D',
+    deep: '#854D27',
+  },
+  cocoa: {
+    base: '#9C623E',
+    shade: '#7A4728',
+    light: '#B77952',
+    deep: '#5C321A',
+  },
+};
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return (
+    '#' +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+function adjustColor(hex: string, amount: number): string {
+  const [r, g, b] = hexToRgb(hex);
+  return rgbToHex(r + amount, g + amount, b + amount);
+}
+
+function hairOutlineColor(baseHex: string): string {
+  const [r, g, b] = hexToRgb(baseHex);
+  const [or, og, ob] = hexToRgb(OUTLINE);
+  return rgbToHex(
+    or * 0.85 + r * 0.15,
+    og * 0.85 + g * 0.15,
+    ob * 0.85 + b * 0.15
+  );
+}
+
+class CrispPixelBuffer {
+  ctx: CanvasRenderingContext2D;
+
+  constructor(canvas: HTMLCanvasElement) {
+    canvas.width = BASE2_WIDTH;
+    canvas.height = BASE2_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not initialize 2D context');
+    ctx.imageSmoothingEnabled = false;
+    this.ctx = ctx;
+    this.ctx.clearRect(0, 0, BASE2_WIDTH, BASE2_HEIGHT);
+  }
+
+  px(x: number, y: number, color: string) {
+    const ix = Math.round(x);
+    const iy = Math.round(y) + BASE2_TOP_PAD;
+    if (ix < 0 || iy < 0 || ix >= BASE2_WIDTH || iy >= BASE2_HEIGHT) return;
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(ix, iy, 1, 1);
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string) {
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(
+      Math.round(x),
+      Math.round(y) + BASE2_TOP_PAD,
+      Math.round(w),
+      Math.round(h)
+    );
+  }
+
+  fillCircle(cx: number, cy: number, r: number, color: string) {
+    const r2 = r * r;
+    const minY = Math.floor(cy - r);
+    const maxY = Math.ceil(cy + r);
+    const minX = Math.floor(cx - r);
+    const maxX = Math.ceil(cx + r);
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy <= r2) {
+          this.px(x, y, color);
+        }
+      }
+    }
+  }
+
+  fillEllipse(cx: number, cy: number, rx: number, ry: number, color: string) {
+    const minY = Math.floor(cy - ry);
+    const maxY = Math.ceil(cy + ry);
+    const minX = Math.floor(cx - rx);
+    const maxX = Math.ceil(cx + rx);
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const nx = (x - cx) / rx;
+        const ny = (y - cy) / ry;
+        if (nx * nx + ny * ny <= 1.0) {
+          this.px(x, y, color);
+        }
+      }
+    }
+  }
+
+  fillCapsule(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    radius: number,
+    color: string
+  ) {
+    const minX = Math.floor(Math.min(x1, x2) - radius - 1);
+    const maxX = Math.ceil(Math.max(x1, x2) + radius + 1);
+    const minY = Math.floor(Math.min(y1, y2) - radius - 1);
+    const maxY = Math.ceil(Math.max(y1, y2) + radius + 1);
+    const abx = x2 - x1;
+    const aby = y2 - y1;
+    const abLen2 = abx * abx + aby * aby || 1;
+    const r2 = radius * radius;
+
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const apx = x - x1;
+        const apy = y - y1;
+        const t = Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLen2));
+        const cx = x1 + abx * t;
+        const cy = y1 + aby * t;
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy <= r2) {
+          this.px(x, y, color);
+        }
+      }
+    }
+  }
+
+  fillRoundedRect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    color: string
+  ) {
+    for (let py = y; py < y + h; py++) {
+      for (let px = x; px < x + w; px++) {
+        const cx =
+          px < x + r ? x + r : px > x + w - 1 - r ? x + w - 1 - r : px;
+        const cy =
+          py < y + r ? y + r : py > y + h - 1 - r ? y + h - 1 - r : py;
+        const dx = px - cx;
+        const dy = py - cy;
+        if (dx * dx + dy * dy <= r * r + 0.35) {
+          this.px(px, py, color);
+        }
+      }
+    }
+  }
+
+  bitmap(
+    ox: number,
+    oy: number,
+    rows: string[],
+    palette: Record<string, string | undefined>
+  ) {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (ch === '.' || ch === ' ') continue;
+        const color = palette[ch];
+        if (color) {
+          this.px(ox + c, oy + r, color);
+        }
+      }
+    }
+  }
+}
+
+function resolveHandExtension(config: AvatarConfig) {
+  const hasHandItem = config.handId !== 'none';
+  const isBack = config.view === 'back';
+  return {
+    leftExtended: hasHandItem && !isBack,
+    rightExtended: hasHandItem && isBack,
+  };
+}
+
+function getBase2Anim(
+  action: CharacterAction,
+  tick: number,
+  config: AvatarConfig
+) {
+  const breath = Math.floor(tick / 650) % 2;
+  const walkPhase = (tick % 640) / 640;
+  const blinkPhase = tick % 3400;
+  const isBlinking = blinkPhase > 3260;
+
+  const { leftExtended, rightExtended } = resolveHandExtension(config);
+
+  const restLeftX = leftExtended ? 28 : 33;
+  const restRightX = rightExtended ? 67 : 62;
+  const restLeftY = leftExtended ? 71 : 73;
+  const restRightY = rightExtended ? 71 : 73;
+
+  let bodyY = 0;
+  let headY = 0;
+  let leftLegDy = 0;
+  let rightLegDy = 0;
+  let leftHandX = restLeftX;
+  let leftHandY = restLeftY;
+  let rightHandX = restRightX;
+  let rightHandY = restRightY;
+  let cryDrop = 0;
+
+  if (action === 'idle') {
+    const bob = breath === 1 ? 1 : 0;
+    headY = bob;
+    leftHandY = restLeftY + bob;
+    rightHandY = restRightY + bob;
+  } else if (action === 'walk') {
+    const s = Math.sin(walkPhase * Math.PI * 2);
+    bodyY = -Math.abs(Math.round(s * 2));
+    headY = bodyY;
+    leftLegDy = Math.round(Math.max(0, s) * -3);
+    rightLegDy = Math.round(Math.max(0, -s) * -3);
+    leftHandX = restLeftX - Math.round(s * (leftExtended ? 1 : 0.8));
+    leftHandY =
+      restLeftY + bodyY + Math.round(s * (leftExtended ? 1.2 : 2.2));
+    rightHandX = restRightX - Math.round(s * (rightExtended ? 1 : 0.8));
+    rightHandY =
+      restRightY + bodyY - Math.round(s * (rightExtended ? 1.2 : 2.2));
+  } else if (action === 'jump') {
+    const phase = (tick % 680) / 680;
+    const arc = Math.round(Math.sin(phase * Math.PI) * 14);
+    bodyY = -arc;
+    headY = -arc;
+    leftHandX = leftExtended ? 27 : 31;
+    leftHandY = 66 - arc;
+    rightHandX = rightExtended ? 68 : 64;
+    rightHandY = 66 - arc;
+    leftLegDy = arc > 4 ? -2 : 0;
+    rightLegDy = arc > 4 ? -2 : 0;
+  } else if (action === 'cheer') {
+    const bounce = Math.floor(tick / 190) % 2;
+    bodyY = bounce === 0 ? -2 : 0;
+    headY = bodyY;
+    leftHandX = 26;
+    leftHandY = 39 + bodyY;
+    rightHandX = 69;
+    rightHandY = 39 + bodyY;
+  } else if (action === 'wave') {
+    const sway = Math.round(Math.sin(tick / 150) * 3.5);
+    headY = Math.floor(tick / 320) % 2;
+    leftHandX = restLeftX;
+    leftHandY = restLeftY;
+    rightHandX = 68 + sway;
+    rightHandY = 38;
+  } else if (action === 'cry') {
+    const sob = Math.floor(tick / 180) % 2;
+    headY = 2 + sob;
+    bodyY = 1;
+    leftHandX = 36;
+    leftHandY = 42 + headY;
+    rightHandX = 59;
+    rightHandY = 42 + headY;
+    cryDrop = Math.floor(tick / 140) % 6;
+  } else if (action === 'sit') {
+    const bob = breath === 1 ? 1 : 0;
+    const swing = Math.round(Math.sin(tick / 520) * 1);
+    bodyY = -4;
+    headY = -4 + bob;
+    leftLegDy = -2 + (swing > 0 ? -1 : 0);
+    rightLegDy = -2 + (swing < 0 ? -1 : 0);
+    leftHandX = leftExtended ? 29 : 34;
+    leftHandY = 69 + bob;
+    rightHandX = rightExtended ? 66 : 61;
+    rightHandY = 69 + bob;
+  }
+
+  return {
+    bodyY,
+    headY,
+    leftLegDy,
+    rightLegDy,
+    leftHandX,
+    leftHandY,
+    rightHandX,
+    rightHandY,
+    leftExtended,
+    rightExtended,
+    isBlinking,
+    cryDrop,
+  };
+}
+
+function drawBackAccessory(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>,
+  pass: 'behind' | 'frontOfBack',
+  tick: number,
+  action: CharacterAction
+) {
+  if (config.backId === 'none') return;
+  const by = anim.bodyY;
+  const isBack = config.view === 'back';
+  const isSit = action === 'sit';
+
+  // In front view we draw behind body/head; in back view we draw over the back torso
+  if (pass === 'behind' && isBack) return;
+  if (pass === 'frontOfBack' && !isBack) return;
+
+  if (config.backId === 'snow_prince_cape') {
+    const capeRows = isSit ? 26 : 38;
+    const swayPhase = tick / 320;
+    for (let row = 0; row < capeRows; row++) {
+      const y = 51 + by + row;
+      const spread = Math.floor(row / 3.6);
+      const flutter = Math.round(Math.sin(swayPhase - row * 0.22) * (row / 20));
+      const xL = 33 - spread + flutter;
+      const xR = 62 + spread + Math.round(flutter * 0.65);
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row >= capeRows - 1) continue;
+
+      if (row >= capeRows - 4) {
+        // Plush snow-ermine trim + gold royal border
+        const furCol =
+          row === capeRows - 4
+            ? '#FACC15'
+            : row === capeRows - 3
+              ? '#E0F2FE'
+              : '#FFFFFF';
+        b.rect(xL + 1, y, xR - xL - 1, 1, furCol);
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, isBack ? '#1E3A8A' : '#1E40AF');
+        if (isBack) {
+          // Smoothly flowing sapphire velvet folds & ice-blue sheen
+          b.rect(xL + 2, y, xR - xL - 3, 1, '#1D4ED8');
+          const shimmerShift = Math.round(Math.sin(swayPhase * 0.9 - row * 0.16) * 1.4);
+          const f1 = 41 + shimmerShift - Math.floor(row / 10);
+          const f2 = 47 + Math.round(shimmerShift * 0.5);
+          const f3 = 53 + shimmerShift + Math.floor(row / 10);
+          b.rect(f1, y, 2, 1, '#2563EB');
+          b.rect(f2, y, 2, 1, '#38BDF8');
+          b.rect(f3, y, 2, 1, '#2563EB');
+          // Subtle frost-gold edge piping
+          b.px(xL + 1, y, '#E0F2FE');
+          b.px(xR - 1, y, '#E0F2FE');
+        } else {
+          // Ermine white inner lining visible at outer cape edges
+          b.rect(xL + 1, y, 2, 1, '#FFFFFF');
+          b.rect(xR - 2, y, 2, 1, '#FFFFFF');
+        }
+      }
+    }
+    if (isBack) {
+      // Ermine fur mantle collar & golden filigree clasp medallions
+      b.fillRoundedRect(34, 49 + by, 28, 7, 3, OUTLINE);
+      b.fillRoundedRect(35, 50 + by, 26, 5, 2.5, '#E2E8F0');
+      b.fillRoundedRect(36, 50 + by, 24, 4, 2, '#FFFFFF');
+      b.rect(40, 54 + by, 16, 1, '#FACC15');
+      b.fillCircle(37, 53 + by, 1.8, '#FACC15');
+      b.px(37, 53 + by, '#FEF08A');
+      b.fillCircle(58, 53 + by, 1.8, '#FACC15');
+      b.px(58, 53 + by, '#FEF08A');
+
+      // Subtle floating frost/gold glints along the flowing cape
+      const sparkStep = Math.floor(tick / 260) % 4;
+      const sx1 = 34 + sparkStep * 4;
+      const sy1 = 68 + by + (sparkStep % 2) * 7;
+      b.px(sx1, sy1, '#E0F2FE');
+      b.px(61 - sparkStep * 3, sy1 + 5, '#FEF08A');
+    }
+  } else if (config.backId === 'royal_cape') {
+    const capeRows = isSit ? 25 : 35;
+    const swayPhase = tick / 330;
+    for (let row = 0; row < capeRows; row++) {
+      const y = 51 + by + row;
+      const spread = Math.floor(row / 3.8);
+      const flutter = Math.round(Math.sin(swayPhase - row * 0.2) * (row / 22));
+      const xL = 33 - spread + flutter;
+      const xR = 62 + spread + Math.round(flutter * 0.65);
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row >= capeRows - 1) continue;
+      if (row >= capeRows - 4) {
+        b.rect(
+          xL + 1,
+          y,
+          xR - xL - 1,
+          1,
+          row === capeRows - 4 ? '#FACC15' : '#FFFFFF'
+        );
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#991B1B');
+        if (isBack) {
+          b.rect(xL + 2, y, xR - xL - 3, 1, '#DC2626');
+          const shimmer = Math.round(Math.sin(swayPhase - row * 0.16));
+          b.px(43 + shimmer, y, '#EF4444');
+          b.px(52 + shimmer, y, '#EF4444');
+        }
+      }
+    }
+    if (isBack) {
+      b.fillRoundedRect(35, 50 + by, 26, 5, 2, OUTLINE);
+      b.fillRoundedRect(36, 51 + by, 24, 3, 1, '#FFFFFF');
+      b.rect(38, 54 + by, 20, 1, '#FACC15');
+    }
+  } else if (config.backId === 'snow_wings') {
+    for (const dir of [-1, 1]) {
+      const bx = dir === -1 ? 35 : 60;
+      b.fillEllipse(bx + dir * 11, 56 + by, 9, 4.5, OUTLINE);
+      b.fillEllipse(bx + dir * 8, 63 + by, 7, 4, OUTLINE);
+      b.fillEllipse(bx + dir * 11, 56 + by, 7.6, 3.2, '#E0F2FE');
+      b.fillEllipse(bx + dir * 8, 63 + by, 5.6, 2.8, '#BAE6FD');
+      b.fillEllipse(bx + dir * 10, 55 + by, 5.5, 2.0, '#FFFFFF');
+    }
+  } else if (config.backId === 'bat_wings') {
+    for (const dir of [-1, 1]) {
+      const bx = dir === -1 ? 36 : 59;
+      b.fillCapsule(bx, 59 + by, bx + dir * 14, 49 + by, 2.5, OUTLINE);
+      b.fillEllipse(bx + dir * 9, 59 + by, 7, 4.5, OUTLINE);
+      b.fillEllipse(bx + dir * 9, 59 + by, 5.8, 3.3, '#4C1D95');
+      b.fillCapsule(bx, 59 + by, bx + dir * 14, 49 + by, 1.3, '#312E81');
+    }
+  } else if (config.backId === 'academy_backpack') {
+    if (isBack) {
+      // Top carry handle
+      b.rect(44, 50 + by, 8, 3, OUTLINE);
+      b.rect(45, 51 + by, 6, 1, '#B45309');
+      // Structured side pouches
+      b.fillRoundedRect(35, 59 + by, 5, 11, 2, OUTLINE);
+      b.rect(36, 60 + by, 3, 9, '#172554');
+      b.fillRoundedRect(56, 59 + by, 5, 11, 2, OUTLINE);
+      b.rect(57, 60 + by, 3, 9, '#172554');
+      // Main academy satchel body
+      b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
+      b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#1E3A8A');
+      b.rect(39, 64 + by, 18, 8, '#172554');
+      // Leather top flap + twin stitched caramel straps
+      b.fillRoundedRect(38, 53 + by, 20, 10, 3, '#B45309');
+      b.fillRoundedRect(39, 54 + by, 18, 7, 2, '#D97706');
+      b.rect(41, 56 + by, 2, 16, '#92400E');
+      b.rect(53, 56 + by, 2, 16, '#92400E');
+      // Brass buckles + gold academy crest clasp
+      b.rect(41, 64 + by, 2, 2, '#FACC15');
+      b.rect(53, 64 + by, 2, 2, '#FACC15');
+      b.fillRoundedRect(46, 61 + by, 4, 4, 1, '#FACC15');
+      b.rect(47, 62 + by, 2, 2, '#FEF08A');
+      // Bottom leather guard
+      b.rect(39, 71 + by, 18, 2, '#78350F');
+    } else {
+      // Contoured ergonomic shoulder straps with brass adjusters
+      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 2.0, OUTLINE);
+      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 1.0, '#1E3A8A');
+      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 2.0, OUTLINE);
+      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 1.0, '#1E3A8A');
+      b.rect(35, 61 + by, 2, 2, '#FACC15');
+      b.rect(58, 61 + by, 2, 2, '#FACC15');
+    }
+  } else if (config.backId === 'mini_backpack') {
+    if (isBack) {
+      // Carry loop
+      b.rect(45, 50 + by, 6, 3, OUTLINE);
+      b.rect(46, 51 + by, 4, 1, '#D97706');
+      // Side pockets
+      b.fillRoundedRect(35, 59 + by, 4, 10, 1.5, OUTLINE);
+      b.rect(36, 60 + by, 2, 8, '#92400E');
+      b.fillRoundedRect(57, 59 + by, 4, 10, 1.5, OUTLINE);
+      b.rect(58, 60 + by, 2, 8, '#92400E');
+      // Main structured leather body
+      b.fillRoundedRect(37, 52 + by, 22, 21, 4, OUTLINE);
+      b.fillRoundedRect(38, 53 + by, 20, 19, 3, '#B45309');
+      // Flap & stitched shading
+      b.fillRoundedRect(38, 53 + by, 20, 9, 3, '#D97706');
+      b.rect(40, 55 + by, 16, 4, '#F59E0B');
+      b.rect(39, 61 + by, 18, 1, '#78350F');
+      // Lower zip pouch
+      b.fillRoundedRect(41, 64 + by, 14, 7, 2, '#92400E');
+      b.rect(42, 65 + by, 12, 1, '#FDE68A');
+      // Twin strap accents + gold buckle
+      b.rect(42, 57 + by, 2, 6, '#78350F');
+      b.rect(52, 57 + by, 2, 6, '#78350F');
+      b.rect(46, 60 + by, 4, 3, '#FACC15');
+      b.rect(47, 61 + by, 2, 1, '#FEF08A');
+    } else {
+      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 2.0, OUTLINE);
+      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 1.0, '#B45309');
+      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 2.0, OUTLINE);
+      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 1.0, '#B45309');
+      b.rect(35, 61 + by, 2, 2, '#FACC15');
+      b.rect(58, 61 + by, 2, 2, '#FACC15');
+    }
+  } else if (config.backId === 'winter_scarf') {
+    if (isBack) {
+      b.fillRoundedRect(39, 48 + by, 18, 6, 2, OUTLINE);
+      b.fillRoundedRect(40, 49 + by, 16, 4, 1.5, '#DC2626');
+      b.fillRoundedRect(44, 53 + by, 8, 18, 2, OUTLINE);
+      b.fillRoundedRect(45, 54 + by, 6, 16, 1.5, '#DC2626');
+      b.rect(45, 58 + by, 6, 2, '#FFFFFF');
+      b.rect(45, 65 + by, 6, 2, '#FFFFFF');
+    } else {
+      b.fillRoundedRect(39, 49 + by, 18, 5, 2, OUTLINE);
+      b.fillRoundedRect(40, 50 + by, 16, 3, 1, '#DC2626');
+      b.fillRoundedRect(49, 53 + by, 7, 13, 2, OUTLINE);
+      b.fillRoundedRect(50, 54 + by, 5, 11, 1, '#DC2626');
+      b.rect(50, 61 + by, 5, 2, '#FFFFFF');
+    }
+  }
+}
+
+function drawHandItem(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  hx: number,
+  hy: number,
+  isLeftSide: boolean
+) {
+  if (config.handId === 'none') return;
+  const skin = SKIN_PALETTES[config.skinTone];
+  const dir = isLeftSide ? -1 : 1;
+
+  if (config.handId === 'star_wand') {
+    const tipX = hx + dir * 7;
+    const tipY = hy - 18;
+    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 2.0, OUTLINE);
+    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 1.0, '#A16207');
+    b.fillCircle(tipX, tipY, 5.2, OUTLINE);
+    b.fillCircle(tipX, tipY, 4.0, '#FACC15');
+    b.rect(tipX - 5, tipY - 1, 11, 2, '#FACC15');
+    b.rect(tipX - 1, tipY - 5, 2, 11, '#FACC15');
+    b.rect(tipX - 2, tipY - 2, 3, 3, '#FEF08A');
+  } else if (config.handId === 'wooden_sword') {
+    const tipX = hx + dir * 6;
+    const tipY = hy - 22;
+    b.fillCapsule(hx - dir * 2, hy + 5, hx, hy - 1, 2.0, OUTLINE);
+    b.fillCapsule(hx - dir * 2, hy + 5, hx, hy - 1, 1.0, '#78350F');
+    b.fillCapsule(hx + dir * 1, hy - 4, tipX, tipY, 2.6, OUTLINE);
+    b.fillCapsule(hx + dir * 1, hy - 4, tipX, tipY, 1.5, '#D97706');
+    b.fillCapsule(
+      hx + dir * 1,
+      hy - 4,
+      tipX - dir * 0.5,
+      tipY + 1,
+      0.7,
+      '#FCD34D'
+    );
+    b.fillCapsule(hx - 4, hy - 3, hx + 4, hy - 3, 2.0, OUTLINE);
+    b.fillCapsule(hx - 4, hy - 3, hx + 4, hy - 3, 1.0, '#92400E');
+  } else if (config.handId === 'lantern') {
+    const stickX = hx + dir * 6;
+    const stickY = hy - 8;
+    b.fillCapsule(hx - dir * 1, hy + 2, stickX, stickY, 1.8, OUTLINE);
+    b.fillCapsule(hx - dir * 1, hy + 2, stickX, stickY, 0.8, '#92400E');
+    b.rect(stickX, stickY, 1, 5, OUTLINE);
+    b.fillRoundedRect(stickX - 5, stickY + 5, 11, 12, 4, OUTLINE);
+    b.fillRoundedRect(stickX - 4, stickY + 6, 9, 10, 3, '#DC2626');
+    b.fillRoundedRect(stickX - 2, stickY + 8, 5, 6, 2, '#FDE047');
+    b.rect(stickX - 3, stickY + 5, 7, 2, '#F59E0B');
+    b.rect(stickX - 3, stickY + 15, 7, 2, '#F59E0B');
+  } else if (config.handId === 'hot_cocoa') {
+    const mx = hx + dir * 4;
+    const my = hy - 5;
+    b.fillRoundedRect(mx - 4, my, 9, 10, 2, OUTLINE);
+    b.fillRoundedRect(mx - 3, my + 1, 7, 8, 1.5, '#E11D48');
+    b.rect(mx - 2, my + 2, 5, 2, '#78350F');
+    b.px(mx, my + 2, '#FFFFFF');
+    b.px(mx - 1, my - 2, '#E2E8F0');
+    b.px(mx + 1, my - 4, '#FFFFFF');
+  } else if (config.handId === 'ice_bouquet') {
+    const fx = hx + dir * 4;
+    const fy = hy - 9;
+    b.fillCapsule(hx, hy + 2, fx, fy + 2, 2.2, OUTLINE);
+    b.fillCapsule(hx, hy + 2, fx, fy + 2, 1.2, '#38BDF8');
+    b.fillCircle(fx - 3, fy - 2, 4, OUTLINE);
+    b.fillCircle(fx + 3, fy - 1, 4, OUTLINE);
+    b.fillCircle(fx, fy - 5, 4, OUTLINE);
+    b.fillCircle(fx - 3, fy - 2, 3, '#E0F2FE');
+    b.fillCircle(fx + 3, fy - 1, 3, '#BAE6FD');
+    b.fillCircle(fx, fy - 5, 3, '#FFFFFF');
+    b.px(fx, fy - 5, '#FACC15');
+  }
+
+  b.fillCircle(hx, hy, 2.3, skin.base);
+  b.px(hx, hy + 1, skin.shade);
+}
+
+function drawMascot(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  tick: number
+) {
+  if (config.mascotId === 'none') return;
+  const floatY = Math.round(Math.sin(tick / 280) * 2);
+  const mx = 14;
+  const my = 44 + floatY;
+
+  if (config.mascotId === 'pink_jelly') {
+    b.fillRoundedRect(mx - 7, my - 6, 14, 10, 5, OUTLINE);
+    b.fillRoundedRect(mx - 6, my - 5, 12, 8, 4, '#F472B6');
+    b.rect(mx - 3, my - 4, 4, 2, '#FBCFE8');
+    b.px(mx - 3, my, OUTLINE);
+    b.px(mx + 2, my, OUTLINE);
+    b.rect(mx - 4, my + 4, 2, 4, '#EC4899');
+    b.rect(mx, my + 4, 2, 5, '#EC4899');
+    b.rect(mx + 3, my + 4, 2, 4, '#EC4899');
+  } else if (config.mascotId === 'snow_bear') {
+    b.fillCircle(mx - 5, my - 5, 3, OUTLINE);
+    b.fillCircle(mx + 4, my - 5, 3, OUTLINE);
+    b.fillCircle(mx, my, 7.2, OUTLINE);
+    b.fillCircle(mx - 5, my - 5, 2, '#FFFFFF');
+    b.fillCircle(mx + 4, my - 5, 2, '#FFFFFF');
+    b.fillCircle(mx, my, 6.1, '#FFFFFF');
+    b.px(mx - 2, my - 1, OUTLINE);
+    b.px(mx + 2, my - 1, OUTLINE);
+    b.px(mx, my + 1, '#0284C7');
+    b.rect(mx - 4, my + 4, 8, 2, '#DC2626');
+  } else if (config.mascotId === 'mini_reindeer') {
+    b.rect(mx - 5, my - 9, 2, 4, OUTLINE);
+    b.rect(mx + 3, my - 9, 2, 4, OUTLINE);
+    b.fillCircle(mx, my, 6.8, OUTLINE);
+    b.fillCircle(mx, my, 5.7, '#B45309');
+    b.fillCircle(mx, my + 2, 2.5, '#FDE68A');
+    b.px(mx, my + 1, '#DC2626');
+    b.px(mx - 2, my - 1, OUTLINE);
+    b.px(mx + 2, my - 1, OUTLINE);
+  } else if (config.mascotId === 'cloud_cat') {
+    b.fillEllipse(mx, my + 1, 8, 6, OUTLINE);
+    b.fillEllipse(mx, my + 1, 7, 5, '#F8FAFC');
+    b.rect(mx - 5, my - 6, 3, 3, OUTLINE);
+    b.rect(mx + 2, my - 6, 3, 3, OUTLINE);
+    b.rect(mx - 4, my - 5, 2, 2, '#FBCFE8');
+    b.rect(mx + 2, my - 5, 2, 2, '#FBCFE8');
+    b.px(mx - 2, my, OUTLINE);
+    b.px(mx + 2, my, OUTLINE);
+    b.px(mx, my + 1, '#F472B6');
+  } else if (config.mascotId === 'star_sprite') {
+    b.fillCircle(mx, my, 6, OUTLINE);
+    b.rect(mx - 7, my - 1, 14, 2, '#FACC15');
+    b.rect(mx - 1, my - 7, 2, 14, '#FACC15');
+    b.fillCircle(mx, my, 4.8, '#FDE047');
+    b.px(mx - 2, my, OUTLINE);
+    b.px(mx + 2, my, OUTLINE);
+  }
+}
+
+function drawShadow(
+  b: CrispPixelBuffer,
+  action: CharacterAction,
+  bodyY: number
+) {
+  if (action === 'sit') return;
+  const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
+  b.fillEllipse(
+    47.5,
+    99,
+    14 - shrink,
+    3.2 - shrink * 0.3,
+    'rgba(15, 23, 42, 0.2)'
+  );
+}
+
+function drawBodyAndArms(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>,
+  action: CharacterAction
+) {
+  const skin = SKIN_PALETTES[config.skinTone];
+  const by = anim.bodyY;
+  const isBack = config.view === 'back';
+
+  const isSit = action === 'sit';
+  const lLegX = isSit ? 41.5 : 42.5;
+  const rLegX = isSit ? 53.5 : 52.5;
+  const lLegBottom = 97 + by + anim.leftLegDy;
+  const rLegBottom = 97 + by + anim.rightLegDy;
+
+  const lShoulderX = 38.5;
+  const rShoulderX = 56.5;
+  const shoulderY = 55.5 + by;
+
+  // PASS 1: Unified Outer Outline
+  b.fillRoundedRect(43, 46 + by, 10, 8, 2, OUTLINE);
+  b.fillRoundedRect(37, 51 + by, 22, 28, 4.5, OUTLINE);
+
+  b.fillCapsule(
+    lShoulderX,
+    shoulderY,
+    anim.leftHandX,
+    anim.leftHandY,
+    3.8,
+    OUTLINE
+  );
+  b.fillCircle(anim.leftHandX, anim.leftHandY, 4.1, OUTLINE);
+  b.fillCapsule(
+    rShoulderX,
+    shoulderY,
+    anim.rightHandX,
+    anim.rightHandY,
+    3.8,
+    OUTLINE
+  );
+  b.fillCircle(anim.rightHandX, anim.rightHandY, 4.1, OUTLINE);
+
+  if (isSit) {
+    // Bent lap thighs + dangling shins & feet
+    b.fillRoundedRect(37, 74 + by, 22, 9, 3, OUTLINE);
+    b.fillCapsule(lLegX, 79 + by, lLegX, lLegBottom - 2, 4.2, OUTLINE);
+    b.fillRoundedRect(37, lLegBottom - 4, 9, 5, 2, OUTLINE);
+    b.fillCapsule(rLegX, 79 + by, rLegX, rLegBottom - 2, 4.2, OUTLINE);
+    b.fillRoundedRect(49, rLegBottom - 4, 9, 5, 2, OUTLINE);
+  } else {
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 2, 4.4, OUTLINE);
+    b.fillRoundedRect(38, lLegBottom - 4, 9, 5, 2, OUTLINE);
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 2, 4.4, OUTLINE);
+    b.fillRoundedRect(48, rLegBottom - 4, 9, 5, 2, OUTLINE);
+  }
+
+  // PASS 2: Unified Skin Fill
+  b.fillRoundedRect(
+    44,
+    46 + by,
+    8,
+    8,
+    1.5,
+    isBack ? skin.shade : skin.deep
+  );
+  b.fillRoundedRect(38, 52 + by, 20, 26, 3.6, skin.base);
+
+  b.fillCapsule(
+    lShoulderX,
+    shoulderY,
+    anim.leftHandX,
+    anim.leftHandY,
+    2.7,
+    skin.base
+  );
+  b.fillCircle(anim.leftHandX, anim.leftHandY, 3.0, skin.base);
+  b.fillCapsule(
+    rShoulderX,
+    shoulderY,
+    anim.rightHandX,
+    anim.rightHandY,
+    2.7,
+    skin.base
+  );
+  b.fillCircle(anim.rightHandX, anim.rightHandY, 3.0, skin.base);
+
+  if (isSit) {
+    b.fillRoundedRect(38, 75 + by, 20, 7, 2.5, skin.base);
+    b.fillCapsule(lLegX, 79 + by, lLegX, lLegBottom - 4, 3.1, skin.base);
+    b.fillRoundedRect(38, lLegBottom - 3, 7, 3, 1.5, skin.base);
+    b.fillCapsule(rLegX, 79 + by, rLegX, rLegBottom - 4, 3.1, skin.base);
+    b.fillRoundedRect(50, rLegBottom - 3, 7, 3, 1.5, skin.base);
+    // Seated knee-fold shadow separator
+    b.rect(39, 80 + by, 18, 1, skin.shade);
+    b.rect(47, 76 + by, 2, 6, OUTLINE);
+  } else {
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.3, skin.base);
+    b.fillRoundedRect(39, lLegBottom - 3, 7, 3, 1.5, skin.base);
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.3, skin.base);
+    b.fillRoundedRect(49, rLegBottom - 3, 7, 3, 1.5, skin.base);
+
+    b.rect(39, 73 + by, 18, 5, skin.base);
+    b.rect(47, 77 + by, 2, 3, OUTLINE);
+  }
+
+  if (!isBack) {
+    b.rect(40, 53 + by, 16, 2, skin.light);
+    b.px(42, 60 + by, skin.shade);
+    b.px(53, 60 + by, skin.shade);
+    b.rect(40, 74 + by, 16, 2, skin.shade);
+  } else {
+    b.rect(41, 55 + by, 4, 4, skin.shade);
+    b.rect(50, 55 + by, 4, 4, skin.shade);
+    b.rect(47, 54 + by, 2, 18, skin.shade);
+  }
+
+  b.px(anim.leftHandX + 1, anim.leftHandY + 1, skin.shade);
+  b.px(anim.rightHandX - 1, anim.rightHandY + 1, skin.shade);
+  b.rect(isSit ? 39 : 40, 86 + by + anim.leftLegDy, 5, 1, skin.shade);
+  b.rect(isSit ? 51 : 50, 86 + by + anim.rightLegDy, 5, 1, skin.shade);
+  b.rect(isSit ? 39 : 40, lLegBottom - 1, 5, 1, skin.shade);
+  b.rect(isSit ? 51 : 50, rLegBottom - 1, 5, 1, skin.shade);
+
+  // PASS 3A: Bottoms
+  if (config.bottomId === 'none') {
+    b.rect(38, 72 + by, 20, 5, '#F8FAFC');
+    b.rect(38, 72 + by, 20, 1, '#CBD5E1');
+    b.rect(39, 77 + by, 7, 3, '#E2E8F0');
+    b.rect(50, 77 + by, 7, 3, '#E2E8F0');
+    b.rect(46, 77 + by, 4, 1, '#CBD5E1');
+    b.rect(47, 78 + by, 2, 2, OUTLINE);
+  } else if (config.bottomId === 'winter_gala_pants') {
+    b.rect(39, 73 + by, 18, 6, '#1E293B');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1E293B');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1E293B');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#0F172A');
+      b.rect(40, 82 + by, 2, 6, '#334155');
+      b.rect(53, 82 + by, 2, 6, '#334155');
+    } else {
+      b.rect(41, 79 + by, 2, 10, '#334155');
+      b.rect(52, 79 + by, 2, 10, '#334155');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'starter_shorts') {
+    b.rect(38, 72 + by, 20, 6, '#334155');
+    b.rect(39, 78 + by, 7, 5, '#334155');
+    b.rect(50, 78 + by, 7, 5, '#334155');
+    b.rect(47, 78 + by, 2, 5, OUTLINE);
+  } else if (config.bottomId === 'denim_jeans') {
+    b.rect(39, 72 + by, 18, 6, '#1D4ED8');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1D4ED8');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1D4ED8');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#1E3A8A');
+      b.rect(40, 82 + by, 2, 6, '#3B82F6');
+      b.rect(53, 82 + by, 2, 6, '#3B82F6');
+    } else {
+      b.rect(41, 78 + by, 2, 11, '#3B82F6');
+      b.rect(52, 78 + by, 2, 11, '#3B82F6');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'cream_joggers') {
+    b.rect(39, 72 + by, 18, 6, '#E2E8F0');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#E2E8F0');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#E2E8F0');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#CBD5E1');
+    }
+    b.rect(isSit ? 39 : 40, lLegBottom - 6, 5, 2, '#94A3B8');
+    b.rect(isSit ? 51 : 50, rLegBottom - 6, 5, 2, '#94A3B8');
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'snow_prince_pants') {
+    // Crisp pure snow-white aristocratic trousers with subtle ice/gold piping
+    b.rect(39, 73 + by, 18, 6, '#FFFFFF');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#FFFFFF');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#FFFFFF');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#CBD5E1');
+      b.rect(39, 82 + by, 1, 6, '#BAE6FD');
+      b.rect(55, 82 + by, 1, 6, '#BAE6FD');
+      b.rect(41, 82 + by, 2, 6, '#E2E8F0');
+      b.rect(52, 82 + by, 2, 6, '#E2E8F0');
+    } else {
+      b.rect(40, 77 + by, 1, 12, '#BAE6FD');
+      b.rect(55, 77 + by, 1, 12, '#BAE6FD');
+      b.rect(42, 79 + by, 2, 10, '#E2E8F0');
+      b.rect(51, 79 + by, 2, 10, '#E2E8F0');
+      // Crisp gold cuff piping above boots
+      b.rect(40, lLegBottom - 7, 5, 1, '#FACC15');
+      b.rect(50, rLegBottom - 7, 5, 1, '#FACC15');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'pleated_shorts') {
+    b.rect(38, 72 + by, 20, 6, '#78350F');
+    b.rect(38, 72 + by, 20, 2, '#451A03');
+    if (!isBack) {
+      b.rect(46, 72 + by, 4, 2, '#FACC15');
+    }
+    b.rect(39, 78 + by, 7, 5, '#78350F');
+    b.rect(50, 78 + by, 7, 5, '#78350F');
+    b.rect(41, 76 + by, 1, 6, '#92400E');
+    b.rect(54, 76 + by, 1, 6, '#92400E');
+    b.rect(39, 82 + by, 7, 1, '#451A03');
+    b.rect(50, 82 + by, 7, 1, '#451A03');
+    b.rect(47, 78 + by, 2, 5, OUTLINE);
+  } else if (config.bottomId === 'academy_skirt') {
+    // Crisp white knee-high school socks with navy stripe
+    b.rect(isSit ? 39 : 40, lLegBottom - 10, 5, 6, '#FFFFFF');
+    b.rect(isSit ? 51 : 50, rLegBottom - 10, 5, 6, '#FFFFFF');
+    b.rect(isSit ? 39 : 40, lLegBottom - 10, 5, 1, '#1E3A8A');
+    b.rect(isSit ? 51 : 50, rLegBottom - 10, 5, 1, '#1E3A8A');
+    b.rect(isSit ? 39 : 40, lLegBottom - 6, 5, 1, '#CBD5E1');
+    b.rect(isSit ? 51 : 50, rLegBottom - 6, 5, 1, '#CBD5E1');
+
+    // Cozy dark inner shorts underneath skirt
+    b.rect(39, 73 + by, 18, 4, '#0F172A');
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
+    const maxSkirtRow = isSit ? 8 : 13;
+    for (let row = 0; row <= maxSkirtRow; row++) {
+      const y = 71 + by + row;
+      const spread = Math.floor(row / 2.4);
+      const xL = 37 - spread;
+      const xR = 58 + spread;
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row === maxSkirtRow) continue;
+      if (row <= 1) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#172554');
+      } else if (row === maxSkirtRow - 2) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#E2E8F0');
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#1E3A8A');
+        const off = Math.floor(row / 4);
+        b.px(42 - off, y, '#172554');
+        b.px(47, y, '#172554');
+        b.px(53 + off, y, '#172554');
+        b.px(44 - off, y, '#2563EB');
+        b.px(51 + off, y, '#2563EB');
+      }
+    }
+  } else if (config.bottomId === 'winter_gala_skirt') {
+    // Cozy dark inner shorts/tights underneath skirt
+    b.rect(39, 73 + by, 18, 5, '#1E293B');
+    b.rect(47, 77 + by, 2, 3, OUTLINE);
+    const maxSkirtRow = isSit ? 9 : 15;
+    for (let row = 0; row <= maxSkirtRow; row++) {
+      const y = 71 + by + row;
+      const spread = Math.floor(row / 2.3);
+      const xL = 37 - spread;
+      const xR = 58 + spread;
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row === maxSkirtRow) continue;
+      if (row >= maxSkirtRow - 2) {
+        b.rect(
+          xL + 1,
+          y,
+          xR - xL - 1,
+          1,
+          row === maxSkirtRow - 2 ? '#E2E8F0' : '#FFFFFF'
+        );
+      } else if (row <= 1) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#1E293B');
+        if (!isBack) {
+          b.rect(46, y, 4, 1, '#FACC15');
+        }
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#DC2626');
+        // Pleat shading & soft highlights
+        const off = Math.floor(row / 4);
+        b.px(42 - off, y, '#991B1B');
+        b.px(47, y, '#991B1B');
+        b.px(53 + off, y, '#991B1B');
+        b.px(44 - off, y, '#EF4444');
+        b.px(51 + off, y, '#EF4444');
+      }
+    }
+  }
+
+  // PASS 3B: Shoes
+  const sxL = isSit ? 38 : 39;
+  const sxR = isSit ? 50 : 49;
+  if (config.shoesId === 'winter_boots') {
+    b.rect(sxL, lLegBottom - 6, 7, 5, '#1E293B');
+    b.rect(sxL, lLegBottom - 6, 7, 2, '#E2E8F0');
+    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#475569');
+    b.rect(sxL, lLegBottom - 1, 7, 1, '#FFFFFF');
+    b.rect(sxR, rLegBottom - 6, 7, 5, '#1E293B');
+    b.rect(sxR, rLegBottom - 6, 7, 2, '#E2E8F0');
+    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#475569');
+    b.rect(sxR, rLegBottom - 1, 7, 1, '#FFFFFF');
+  } else if (config.shoesId === 'gala_boots_female') {
+    // Festive crimson ankle boots with fluffy white cuff & gold bow clasp
+    b.rect(sxL, lLegBottom - 6, 7, 5, '#DC2626');
+    b.rect(sxL, lLegBottom - 6, 7, 2, '#FFFFFF');
+    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#EF4444');
+    b.px(sxL + 3, lLegBottom - 4, '#FACC15');
+    b.rect(sxL + 1, lLegBottom - 2, 5, 1, '#991B1B');
+    b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
+
+    b.rect(sxR, rLegBottom - 6, 7, 5, '#DC2626');
+    b.rect(sxR, rLegBottom - 6, 7, 2, '#FFFFFF');
+    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#EF4444');
+    b.px(sxR + 3, rLegBottom - 4, '#FACC15');
+    b.rect(sxR + 1, rLegBottom - 2, 5, 1, '#991B1B');
+    b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
+  } else if (config.shoesId === 'royal_snow_boots') {
+    // Crisp snow-white noble boots with sapphire cuff & golden crest trim
+    b.rect(sxL, lLegBottom - 7, 7, 6, '#FFFFFF');
+    b.rect(sxL, lLegBottom - 7, 7, 2, '#0284C7');
+    b.rect(sxL, lLegBottom - 5, 7, 1, '#FACC15');
+    b.rect(sxL + 1, lLegBottom - 4, 2, 3, '#E2E8F0');
+    b.px(sxL + 3, lLegBottom - 5, '#FEF08A');
+    b.rect(sxL, lLegBottom - 1, 7, 1, '#1E293B');
+
+    b.rect(sxR, rLegBottom - 7, 7, 6, '#FFFFFF');
+    b.rect(sxR, rLegBottom - 7, 7, 2, '#0284C7');
+    b.rect(sxR, rLegBottom - 5, 7, 1, '#FACC15');
+    b.rect(sxR + 4, rLegBottom - 4, 2, 3, '#E2E8F0');
+    b.px(sxR + 3, rLegBottom - 5, '#FEF08A');
+    b.rect(sxR, rLegBottom - 1, 7, 1, '#1E293B');
+  } else if (config.shoesId === 'white_sneakers') {
+    b.rect(sxL, lLegBottom - 4, 7, 3, '#475569');
+    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#94A3B8');
+    b.rect(sxL, lLegBottom - 1, 7, 1, '#FFFFFF');
+    b.rect(sxR, rLegBottom - 4, 7, 3, '#475569');
+    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#94A3B8');
+    b.rect(sxR, rLegBottom - 1, 7, 1, '#FFFFFF');
+  } else if (config.shoesId === 'brown_loafers') {
+    b.rect(sxL, lLegBottom - 4, 7, 3, '#78350F');
+    b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#B45309');
+    b.rect(sxL + 2, lLegBottom - 3, 3, 1, '#D97706');
+    b.rect(sxL, lLegBottom - 1, 7, 1, '#451A03');
+    b.rect(sxR, rLegBottom - 4, 7, 3, '#78350F');
+    b.rect(sxR + 1, rLegBottom - 4, 5, 1, '#B45309');
+    b.rect(sxR + 2, rLegBottom - 3, 3, 1, '#D97706');
+    b.rect(sxR, rLegBottom - 1, 7, 1, '#451A03');
+  } else if (config.shoesId === 'bear_slippers') {
+    b.rect(sxL - 1, lLegBottom - 4, 8, 4, '#F59E0B');
+    b.rect(sxL + 1, lLegBottom - 3, 4, 2, '#FEF3C7');
+    b.rect(sxL - 1, lLegBottom - 1, 8, 1, '#B45309');
+    b.rect(sxR, rLegBottom - 4, 8, 4, '#F59E0B');
+    b.rect(sxR + 2, rLegBottom - 3, 4, 2, '#FEF3C7');
+    b.rect(sxR, rLegBottom - 1, 8, 1, '#B45309');
+  } else if (config.shoesId === 'red_high_tops') {
+    b.rect(sxL, lLegBottom - 6, 7, 4, '#DC2626');
+    b.rect(sxL + 1, lLegBottom - 6, 5, 1, '#EF4444');
+    b.rect(sxL, lLegBottom - 2, 7, 2, '#FFFFFF');
+    b.rect(sxR, rLegBottom - 6, 7, 4, '#DC2626');
+    b.rect(sxR + 1, rLegBottom - 6, 5, 1, '#EF4444');
+    b.rect(sxR, rLegBottom - 2, 7, 2, '#FFFFFF');
+  }
+
+  // PASS 3C: Tops
+  if (config.topId === 'starter_tee') {
+    b.fillRoundedRect(38, 52 + by, 20, 21, 3, '#F8FAFC');
+    b.rect(38, 67 + by, 20, 5, '#F8FAFC');
+    b.rect(38, 71 + by, 20, 2, '#CBD5E1');
+    if (!isBack) {
+      b.rect(43, 52 + by, 10, 2, '#38BDF8');
+      b.fillRoundedRect(44, 58 + by, 8, 4, 1, '#38BDF8');
+    } else {
+      b.rect(43, 52 + by, 10, 2, '#CBD5E1');
+    }
+    const lxMid = lShoulderX + (anim.leftHandX - lShoulderX) * 0.42;
+    const lyMid = shoulderY + (anim.leftHandY - shoulderY) * 0.42;
+    const rxMid = rShoulderX + (anim.rightHandX - rShoulderX) * 0.42;
+    const ryMid = shoulderY + (anim.rightHandY - shoulderY) * 0.42;
+    b.fillCapsule(lShoulderX, shoulderY, lxMid, lyMid, 2.8, '#F8FAFC');
+    b.fillCapsule(rShoulderX, shoulderY, rxMid, ryMid, 2.8, '#F8FAFC');
+  } else if (config.topId === 'turtleneck_cream') {
+    const lxS = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyS = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxS = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryS = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+    b.fillCapsule(lShoulderX, shoulderY, lxS, lyS, 2.8, '#FEF3C7');
+    b.fillCapsule(rShoulderX, shoulderY, rxS, ryS, 2.8, '#FEF3C7');
+    b.fillRoundedRect(38, 52 + by, 20, 22, 3, '#FEF3C7');
+    b.rect(38, 67 + by, 20, 5, '#FEF3C7');
+    b.rect(44, 49 + by, 8, 4, '#FDE68A');
+    b.rect(38, 71 + by, 20, 2, '#F59E0B');
+  } else if (config.topId === 'hoodie_sky') {
+    const lxS = lShoulderX + (anim.leftHandX - lShoulderX) * 0.76;
+    const lyS = shoulderY + (anim.leftHandY - shoulderY) * 0.76;
+    const rxS = rShoulderX + (anim.rightHandX - rShoulderX) * 0.76;
+    const ryS = shoulderY + (anim.rightHandY - shoulderY) * 0.76;
+    b.fillCapsule(lShoulderX, shoulderY, lxS, lyS, 2.9, '#38BDF8');
+    b.fillCapsule(rShoulderX, shoulderY, rxS, ryS, 2.9, '#38BDF8');
+    b.fillRoundedRect(38, 52 + by, 20, 22, 3, '#38BDF8');
+    b.rect(38, 67 + by, 20, 6, '#38BDF8');
+    if (!isBack) {
+      b.fillRoundedRect(42, 63 + by, 12, 7, 2, '#0284C7');
+      b.rect(45, 53 + by, 1, 5, '#FFFFFF');
+      b.rect(50, 53 + by, 1, 5, '#FFFFFF');
+    } else {
+      b.fillRoundedRect(40, 52 + by, 16, 6, 2, '#0284C7');
+    }
+  } else if (config.topId === 'snow_prince_tunic') {
+    // Crisp snow-white royal sleeves with ice-blue & gold trim cuffs
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.76;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.76;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.76;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.76;
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.72;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.72;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.72;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.72;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 3.8, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 3.8, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 2.8, '#FFFFFF');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 2.8, '#FFFFFF');
+    b.fillCircle(lxCuff, lyCuff, 3.2, OUTLINE);
+    b.fillCircle(rxCuff, ryCuff, 3.2, OUTLINE);
+    b.fillCircle(lxCuff, lyCuff, 2.3, '#0284C7');
+    b.fillCircle(rxCuff, ryCuff, 2.3, '#0284C7');
+    b.px(lxCuff, lyCuff, '#FACC15');
+    b.px(rxCuff, ryCuff, '#FACC15');
+
+    // Aristocratic snow-white prince tunic
+    b.fillRoundedRect(38, 51 + by, 20, 23, 3, '#FFFFFF');
+    b.rect(38, 52 + by, 2, 20, '#E2E8F0');
+    b.rect(56, 52 + by, 2, 20, '#E2E8F0');
+    // Royal gold shoulder epaulets
+    b.fillRoundedRect(35, 51 + by, 6, 3, 1, OUTLINE);
+    b.rect(36, 52 + by, 4, 2, '#FACC15');
+    b.px(37, 52 + by, '#FEF08A');
+    b.fillRoundedRect(55, 51 + by, 6, 3, 1, OUTLINE);
+    b.rect(56, 52 + by, 4, 2, '#FACC15');
+    b.px(57, 52 + by, '#FEF08A');
+
+    if (!isBack) {
+      // High noble collar & ice-sapphire cravat brooch
+      b.rect(43, 49 + by, 10, 4, '#FFFFFF');
+      b.rect(44, 50 + by, 8, 2, '#BAE6FD');
+      b.rect(45, 52 + by, 6, 6, '#E0F2FE');
+      b.rect(46, 52 + by, 4, 5, '#0284C7');
+      b.rect(46, 52 + by, 4, 2, '#FACC15');
+      b.px(47, 53 + by, '#38BDF8');
+      b.px(48, 52 + by, '#FFFFFF');
+      // Diagonal royal gold aiguillette braid + double buttons
+      b.px(40, 56 + by, '#FACC15');
+      b.px(41, 57 + by, '#FEF08A');
+      b.px(42, 58 + by, '#FACC15');
+      b.px(43, 59 + by, '#FEF08A');
+      b.px(44, 60 + by, '#FACC15');
+      b.rect(45, 60 + by, 1, 10, '#CBD5E1');
+      b.rect(50, 60 + by, 1, 10, '#CBD5E1');
+      b.px(46, 61 + by, '#FACC15');
+      b.px(49, 61 + by, '#FACC15');
+      b.px(46, 65 + by, '#FACC15');
+      b.px(49, 65 + by, '#FACC15');
+      // Royal belt & gold hem trim
+      b.rect(38, 69 + by, 20, 3, '#0284C7');
+      b.rect(46, 69 + by, 4, 3, '#FACC15');
+      b.px(47, 70 + by, '#FEF08A');
+      b.rect(39, 73 + by, 18, 1, '#FACC15');
+    } else {
+      b.rect(43, 50 + by, 10, 3, '#E0F2FE');
+      b.rect(43, 54 + by, 1, 15, '#CBD5E1');
+      b.rect(52, 54 + by, 1, 15, '#CBD5E1');
+      b.rect(38, 69 + by, 20, 3, '#0284C7');
+      b.rect(46, 69 + by, 4, 3, '#FACC15');
+    }
+  } else if (config.topId === 'vest_shirt') {
+    // Crisp white shirt cuffs peeking cleanly at the wrists under tailored navy blazer sleeves
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.77;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.77;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.77;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.77;
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.66;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.66;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.66;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.66;
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 2.7, '#FFFFFF');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 2.7, '#FFFFFF');
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 3.0, '#1E3A8A');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 3.0, '#1E3A8A');
+
+    b.fillRoundedRect(38, 52 + by, 20, 21, 3, '#1E3A8A');
+    b.rect(38, 66 + by, 20, 7, '#1E3A8A');
+    if (!isBack) {
+      // Structured blazer lapels + crisp white shirt V + striped school tie
+      b.rect(40, 54 + by, 2, 16, '#172554');
+      b.rect(54, 54 + by, 2, 16, '#172554');
+      b.rect(44, 52 + by, 8, 8, '#FFFFFF');
+      b.rect(45, 59 + by, 6, 3, '#FFFFFF');
+      b.rect(47, 53 + by, 2, 9, '#DC2626');
+      b.px(47, 55 + by, '#FACC15');
+      b.px(48, 58 + by, '#FACC15');
+      // Gold academy crest badge & pocket trim
+      b.rect(51, 59 + by, 3, 3, '#FACC15');
+      b.px(52, 60 + by, '#FEF08A');
+      b.rect(40, 65 + by, 4, 1, '#93C5FD');
+      b.px(47, 65 + by, '#FACC15');
+      b.px(47, 69 + by, '#FACC15');
+      b.rect(39, 72 + by, 18, 1, '#FACC15');
+    } else {
+      // Clean tailored blazer back without strap-like waist bars
+      b.rect(43, 52 + by, 10, 2, '#FFFFFF');
+      b.rect(47, 55 + by, 2, 14, '#172554');
+      b.rect(42, 56 + by, 1, 13, '#172554');
+      b.rect(53, 56 + by, 1, 13, '#172554');
+      b.rect(39, 71 + by, 18, 1, '#172554');
+    }
+  } else if (config.topId === 'academy_blouse') {
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.77;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.77;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.77;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.77;
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.67;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.67;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.67;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.67;
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 2.7, '#FFFFFF');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 2.7, '#FFFFFF');
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 3.0, '#1E3A8A');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 3.0, '#1E3A8A');
+
+    // Fitted navy academy blazer ending squarely at skirt waist (zero corner skin bleed)
+    b.fillRoundedRect(38, 52 + by, 20, 20, 3, '#1E3A8A');
+    b.rect(38, 66 + by, 20, 6, '#1E3A8A');
+    if (!isBack) {
+      // Crisp white Peter-Pan / sailor collar
+      b.rect(42, 52 + by, 12, 4, '#FFFFFF');
+      b.rect(44, 55 + by, 8, 4, '#FFFFFF');
+      b.rect(41, 53 + by, 2, 2, '#E2E8F0');
+      b.rect(53, 53 + by, 2, 2, '#E2E8F0');
+      // Crimson academy ribbon bow tie with gold pin
+      b.rect(44, 56 + by, 8, 2, '#DC2626');
+      b.rect(45, 58 + by, 2, 3, '#991B1B');
+      b.rect(49, 58 + by, 2, 3, '#991B1B');
+      b.rect(47, 56 + by, 2, 2, '#FACC15');
+      // Gold crest pin + blazer buttons
+      b.rect(52, 59 + by, 3, 3, '#FACC15');
+      b.px(53, 60 + by, '#FEF08A');
+      b.px(47, 63 + by, '#FACC15');
+      b.px(47, 67 + by, '#FACC15');
+      b.rect(39, 69 + by, 18, 2, '#172554');
+    } else {
+      // Classic white sailor collar flap on upper back
+      b.fillRoundedRect(39, 52 + by, 18, 6, 1, '#FFFFFF');
+      b.rect(40, 56 + by, 16, 1, '#1E3A8A');
+      b.rect(47, 59 + by, 2, 11, '#172554');
+      b.rect(39, 70 + by, 18, 1, '#172554');
+    }
+  } else if (config.topId === 'winter_gala_coat') {
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.76;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.76;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.76;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.76;
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.72;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.72;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.72;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.72;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 3.8, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 3.8, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 2.8, '#DC2626');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 2.8, '#DC2626');
+    b.fillCircle(lxCuff, lyCuff, 3.5, OUTLINE);
+    b.fillCircle(rxCuff, ryCuff, 3.5, OUTLINE);
+    b.fillCircle(lxCuff, lyCuff, 2.6, '#FFFFFF');
+    b.fillCircle(rxCuff, ryCuff, 2.6, '#FFFFFF');
+    b.px(lxCuff, lyCuff + 1, '#CBD5E1');
+    b.px(rxCuff, ryCuff + 1, '#CBD5E1');
+
+    b.fillRoundedRect(38, 52 + by, 20, 22, 3, '#DC2626');
+    if (!isBack) {
+      b.rect(44, 52 + by, 8, 9, '#FFFFFF');
+      b.rect(46, 53 + by, 4, 8, '#DC2626');
+      b.rect(47, 54 + by, 2, 2, '#FCA5A5');
+      b.rect(42, 58 + by, 12, 16, '#1E293B');
+      b.rect(45, 58 + by, 6, 4, '#FFFFFF');
+      b.rect(46, 58 + by, 4, 5, '#DC2626');
+      b.rect(42, 58 + by, 2, 16, '#FFFFFF');
+      b.rect(52, 58 + by, 2, 16, '#FFFFFF');
+      b.px(47, 65 + by, '#FACC15');
+      b.px(47, 69 + by, '#FACC15');
+      b.px(43, 68 + by, '#FACC15');
+      b.px(44, 70 + by, '#FACC15');
+      b.px(45, 71 + by, '#FDE047');
+      b.px(46, 71 + by, '#FACC15');
+    } else {
+      b.rect(43, 55 + by, 2, 18, '#991B1B');
+      b.rect(50, 55 + by, 2, 18, '#991B1B');
+      b.rect(38, 67 + by, 20, 3, '#1E293B');
+      b.rect(46, 67 + by, 4, 3, '#FACC15');
+    }
+  } else if (config.topId === 'winter_gala_blouse') {
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.76;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.76;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.76;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.76;
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.72;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.72;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.72;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.72;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 3.8, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 3.8, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 2.8, '#DC2626');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 2.8, '#DC2626');
+    b.fillCircle(lxCuff, lyCuff, 3.5, OUTLINE);
+    b.fillCircle(rxCuff, ryCuff, 3.5, OUTLINE);
+    b.fillCircle(lxCuff, lyCuff, 2.6, '#FFFFFF');
+    b.fillCircle(rxCuff, ryCuff, 2.6, '#FFFFFF');
+    b.px(lxCuff, lyCuff + 1, '#CBD5E1');
+    b.px(rxCuff, ryCuff + 1, '#CBD5E1');
+
+    // Fitted feminine blouse bodice ending squarely at waist (y=72)
+    b.fillRoundedRect(38, 52 + by, 20, 20, 3, '#DC2626');
+    b.rect(38, 66 + by, 20, 6, '#DC2626');
+    if (!isBack) {
+      // Cream-white inner blouse bib + navy festive corset panel
+      b.rect(44, 52 + by, 8, 7, '#FFFFFF');
+      b.rect(42, 58 + by, 12, 13, '#1E293B');
+      b.rect(42, 58 + by, 2, 13, '#FFFFFF');
+      b.rect(52, 58 + by, 2, 13, '#FFFFFF');
+      b.rect(46, 58 + by, 4, 3, '#DC2626');
+      // Gold corset buttons & waist ribbon trim
+      b.px(47, 63 + by, '#FACC15');
+      b.px(48, 63 + by, '#FACC15');
+      b.px(47, 66 + by, '#FACC15');
+      b.px(48, 66 + by, '#FACC15');
+      b.rect(39, 70 + by, 18, 2, '#991B1B');
+      b.rect(46, 70 + by, 4, 2, '#FACC15');
+    } else {
+      b.rect(43, 55 + by, 2, 15, '#991B1B');
+      b.rect(50, 55 + by, 2, 15, '#991B1B');
+      b.rect(38, 67 + by, 20, 3, '#1E293B');
+      b.rect(44, 67 + by, 8, 4, '#DC2626');
+      b.rect(46, 68 + by, 4, 2, '#FACC15');
+    }
+  }
+
+  // PASS 4: Clean underarm / side-torso separation (starts at armpit y=60, NOT at shoulder!)
+  const armpitY = 60 + by;
+  const hasSkirt =
+    config.bottomId === 'winter_gala_skirt' ||
+    config.bottomId === 'academy_skirt';
+  const torsoSideBottom = (hasSkirt ? 71 : 76) + by;
+  const isCoat = config.topId === 'winter_gala_coat';
+  const isBlouse = config.topId === 'winter_gala_blouse';
+  const hasTop = config.topId !== 'none';
+
+  if (action !== 'cheer') {
+    b.rect(37, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
+    if (!hasTop) {
+      b.px(38, armpitY - 1, skin.shade);
+      b.px(38, armpitY, skin.shade);
+    }
+  } else {
+    b.rect(37, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
+  }
+
+  if (action !== 'cheer' && action !== 'wave') {
+    b.rect(58, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
+    if (!hasTop) {
+      b.px(57, armpitY - 1, skin.shade);
+      b.px(57, armpitY, skin.shade);
+    }
+  } else {
+    b.rect(58, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
+  }
+
+  // Winter Gala coat flared tails
+  if (isCoat) {
+    const maxCoatRow = isSit ? 8 : 15;
+    if (!isBack) {
+      for (let row = 0; row <= maxCoatRow; row++) {
+        const y = 71 + by + row;
+        const spread = Math.floor(row / 3);
+        const lxOuter = 36 - spread;
+        const lxInner = 45 - Math.floor(row / 6);
+        b.rect(lxOuter, y, lxInner - lxOuter + 1, 1, OUTLINE);
+        b.rect(lxOuter + 1, y, lxInner - lxOuter - 2, 1, '#DC2626');
+        b.rect(lxInner - 2, y, 2, 1, '#FFFFFF');
+        if (row >= maxCoatRow - 2) {
+          b.rect(
+            lxOuter + 1,
+            y,
+            lxInner - lxOuter - 1,
+            1,
+            row === maxCoatRow ? OUTLINE : '#FFFFFF'
+          );
+        }
+
+        const rxInner = 50 + Math.floor(row / 6);
+        const rxOuter = 59 + spread;
+        b.rect(rxInner, y, rxOuter - rxInner + 1, 1, OUTLINE);
+        b.rect(rxInner + 2, y, rxOuter - rxInner - 2, 1, '#DC2626');
+        b.rect(rxInner + 1, y, 2, 1, '#FFFFFF');
+        if (row >= maxCoatRow - 2) {
+          b.rect(
+            rxInner + 1,
+            y,
+            rxOuter - rxInner - 1,
+            1,
+            row === maxCoatRow ? OUTLINE : '#FFFFFF'
+          );
+        }
+      }
+      if (!isSit) {
+        b.rect(35, 76 + by, 2, 7, '#991B1B');
+        b.rect(58, 76 + by, 2, 7, '#991B1B');
+      }
+    } else {
+      for (let row = 0; row <= maxCoatRow; row++) {
+        const y = 71 + by + row;
+        const spread = Math.floor(row / 3);
+        const xL = 36 - spread;
+        const xR = 59 + spread;
+        b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+        if (row === maxCoatRow) {
+          b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+        } else if (row >= maxCoatRow - 3) {
+          b.rect(
+            xL + 1,
+            y,
+            xR - xL - 1,
+            1,
+            row === maxCoatRow - 3 ? '#CBD5E1' : '#FFFFFF'
+          );
+        } else {
+          b.rect(xL + 1, y, xR - xL - 1, 1, '#DC2626');
+        }
+      }
+      if (!isSit) {
+        b.rect(42, 73 + by, 2, 10, '#991B1B');
+        b.rect(51, 73 + by, 2, 10, '#991B1B');
+      }
+    }
+  }
+
+  // Plush white fur collar shared by Winter Gala coat & blouse
+  if (isCoat || isBlouse) {
+    b.fillRoundedRect(35, 49 + by, 26, 7, 3, OUTLINE);
+    b.fillRoundedRect(36, 50 + by, 24, 5, 2.5, '#E2E8F0');
+    b.fillRoundedRect(37, 50 + by, 22, 4, 2, '#FFFFFF');
+    if (!isBack) {
+      b.rect(44, 52 + by, 8, 5, '#FFFFFF');
+      b.rect(46, 53 + by, 4, 4, '#DC2626');
+      b.rect(47, 54 + by, 2, 2, '#FACC15');
+    }
+  }
+}
+
+// Mắt "Long lanh" – mẫu chuẩn: 7x7px, mi trên cong, tròng 5x5, 2 điểm sáng
+function drawShineEye(
+  b: CrispPixelBuffer,
+  ex: number,
+  leftSide: boolean,
+  ey: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  b.rect(ex + 1, ey - 1, 5, 1, OUTLINE);
+  b.rect(ex, ey, 7, 1, OUTLINE);
+  b.px(leftSide ? ex - 1 : ex + 7, ey + 1, OUTLINE);
+  const sclX = leftSide ? ex : ex + 6;
+  b.rect(sclX, ey + 1, 1, 5, '#FFFFFF');
+  const ix = ex + 1;
+  b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -55));
+  b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -20));
+  b.rect(ix, ey + 3, 5, 2, iris);
+  b.rect(ix, ey + 5, 5, 1, adjustColor(iris, 65));
+  b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+  b.rect(ix, ey + 1, 2, 2, '#FFFFFF');
+  b.px(ix + 3, ey + 4, '#FFFFFF');
+  b.px(ix + 1, ey + 5, adjustColor(iris, 90));
+  b.rect(ix, ey + 6, 5, 1, skin.shade);
+}
+
+// Mắt "Anima" – to hơn long lanh: 9x10px, tròng 7px nhiều lớp màu, 3 điểm sáng, mi cong có đuôi
+function drawAnimaEyes(
+  b: CrispPixelBuffer,
+  ey0: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  const ey = ey0 - 1; // nâng 1px để mắt to vẫn nằm giữa mặt
+  for (const [ex, leftSide] of [
+    [34, true],
+    [53, false],
+  ] as const) {
+    // mi trên dày, cong + đuôi mắt
+    b.rect(ex + 2, ey - 1, 5, 1, OUTLINE);
+    b.rect(ex + 1, ey, 7, 1, OUTLINE);
+    b.px(leftSide ? ex : ex + 8, ey + 1, OUTLINE);
+    b.px(leftSide ? ex - 1 : ex + 9, ey, OUTLINE);
+    // viền hai bên tròng
+    b.rect(leftSide ? ex : ex + 8, ey + 2, 1, 5, '#FFFFFF');
+    const ix = ex + 1;
+    // tròng 7 x 7 chia lớp màu (tối -> sáng)
+    b.rect(ix, ey + 1, 7, 1, adjustColor(iris, -60));
+    b.rect(ix, ey + 2, 7, 1, adjustColor(iris, -38));
+    b.rect(ix, ey + 3, 7, 1, adjustColor(iris, -16));
+    b.rect(ix, ey + 4, 7, 2, iris);
+    b.rect(ix, ey + 6, 7, 1, adjustColor(iris, 40));
+    b.rect(ix, ey + 7, 7, 1, adjustColor(iris, 75));
+    // đồng tử
+    b.rect(ix + 2, ey + 3, 3, 4, OUTLINE);
+    // điểm sáng lớn + nhỏ + ánh phản chiếu dưới
+    b.rect(ix + 1, ey + 2, 3, 2, '#FFFFFF');
+    b.px(ix + 5, ey + 5, '#FFFFFF');
+    b.px(ix + 4, ey + 6, adjustColor(iris, 110));
+    b.px(ix + 1, ey + 6, adjustColor(iris, 110));
+    // mi dưới
+    b.rect(ix, ey + 8, 7, 1, skin.shade);
+  }
+}
+
+function drawHeadAndFace(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>,
+  action: CharacterAction
+) {
+  const skin = SKIN_PALETTES[config.skinTone];
+  const hy = anim.headY;
+  const isBack = config.view === 'back';
+
+  // Symmetric ears
+  b.fillEllipse(29, 34 + hy, 3.5, 4.8, OUTLINE);
+  b.fillEllipse(66, 34 + hy, 3.5, 4.8, OUTLINE);
+  b.fillEllipse(29, 34 + hy, 2.3, 3.6, skin.base);
+  b.fillEllipse(66, 34 + hy, 2.3, 3.6, skin.base);
+  b.px(29, 34 + hy, skin.deep);
+  b.px(66, 34 + hy, skin.deep);
+
+  // Smooth rounded chibi head
+  b.fillRoundedRect(30, 15 + hy, 36, 34, 12, OUTLINE);
+  b.fillRoundedRect(31, 16 + hy, 34, 32, 11, skin.base);
+
+  if (isBack) {
+    b.fillRoundedRect(32, 17 + hy, 32, 8, 6, skin.shade);
+    b.fillRoundedRect(34, 41 + hy, 28, 6, 4, skin.shade);
+    return;
+  }
+
+  b.fillRoundedRect(35, 17 + hy, 26, 6, 4, skin.light);
+  b.fillRoundedRect(35, 44 + hy, 26, 3, 2, skin.shade);
+
+  if (config.blush) {
+    b.fillRoundedRect(34, 39 + hy, 5, 2, 1, '#F48FB1');
+    b.fillRoundedRect(57, 39 + hy, 5, 2, 1, '#F48FB1');
+  }
+
+  const ey = 31 + hy;
+  const iris = config.eyeColor || '#1E1B18';
+  const eyeXs = config.eyeStyle === 'anima' ? [34, 53] : [36, 53];
+
+  if (action === 'cry') {
+    b.rect(38, ey + 2, 3, 1, OUTLINE);
+    b.rect(40, ey + 3, 2, 1, OUTLINE);
+    b.rect(38, ey + 4, 3, 1, OUTLINE);
+    b.rect(55, ey + 2, 3, 1, OUTLINE);
+    b.rect(54, ey + 3, 2, 1, OUTLINE);
+    b.rect(55, ey + 4, 3, 1, OUTLINE);
+
+    b.rect(37, ey + 6, 4, 2, '#60A5FA');
+    b.rect(55, ey + 6, 4, 2, '#60A5FA');
+    b.rect(37, ey + 8 + anim.cryDrop, 2, 2, '#38BDF8');
+    b.rect(57, ey + 8 + ((anim.cryDrop + 2) % 6), 2, 2, '#38BDF8');
+  } else if (action === 'cheer' || action === 'wave') {
+    // mắt cười ^ ^ (cỡ 7px, khớp mắt long lanh)
+    for (const ex of eyeXs) {
+      b.rect(ex + 1, ey + 2, 5, 1, OUTLINE);
+      b.px(ex, ey + 3, OUTLINE);
+      b.px(ex + 6, ey + 3, OUTLINE);
+    }
+  } else if (anim.isBlinking) {
+    for (const ex of eyeXs) b.rect(ex, ey + 3, 7, 1, OUTLINE);
+  } else {
+    switch (config.eyeStyle) {
+      case 'anima':
+        drawAnimaEyes(b, ey, iris, skin);
+        break;
+      case 'round_shine':
+      case 'thick_brow_shine': {
+        if (config.eyeStyle === 'thick_brow_shine') {
+          b.rect(36, ey - 3, 6, 2, '#3B2414');
+          b.px(42, ey - 2, '#3B2414');
+          b.rect(54, ey - 3, 6, 2, '#3B2414');
+          b.px(53, ey - 2, '#3B2414');
+        }
+        for (const ex of eyeXs) drawShineEye(b, ex, ex === eyeXs[0], ey, iris, skin);
+        break;
+      }
+      case 'happy_wink': {
+        for (const ex of eyeXs) {
+          b.rect(ex + 1, ey + 2, 5, 1, OUTLINE);
+          b.px(ex, ey + 3, OUTLINE);
+          b.px(ex + 6, ey + 3, OUTLINE);
+        }
+        break;
+      }
+      case 'calm': {
+        // mắt 7px, mi trên rũ nhẹ
+        for (const ex of eyeXs) {
+          b.rect(ex, ey + 1, 7, 1, OUTLINE);
+          b.rect(ex + 1, ey + 2, 5, 4, iris);
+          b.rect(ex + 1, ey + 2, 5, 1, adjustColor(iris, -45));
+          b.rect(ex + 2, ey + 3, 3, 2, OUTLINE);
+          b.rect(ex + 1, ey + 2, 2, 2, '#FFFFFF');
+          b.px(ex + 4, ey + 4, '#FFFFFF');
+          b.rect(ex + 1, ey + 6, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'sleepy': {
+        // mắt 7px, mi sụp xuống một nửa
+        for (const [ex, leftSide] of eyeXs.map((x, i) => [x, i === 0] as const)) {
+          b.rect(ex, ey + 2, 7, 1, OUTLINE);
+          b.px(leftSide ? ex - 1 : ex + 7, ey + 3, OUTLINE);
+          b.rect(ex + 1, ey + 3, 5, 3, iris);
+          b.rect(ex + 1, ey + 3, 5, 1, adjustColor(iris, -45));
+          b.rect(ex + 2, ey + 4, 3, 1, OUTLINE);
+          b.rect(ex + 1, ey + 3, 2, 1, '#FFFFFF');
+          b.rect(ex + 1, ey + 6, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'sharp_cool': {
+        // mắt 7px, đuôi mắt xếch, mày mảnh
+        b.rect(36, ey - 2, 6, 1, '#8C6239');
+        b.rect(54, ey - 2, 6, 1, '#8C6239');
+        for (const [ex, leftSide] of eyeXs.map((x, i) => [x, i === 0] as const)) {
+          b.rect(ex, ey, 7, 1, OUTLINE);
+          b.px(leftSide ? ex - 1 : ex + 7, ey - 1, OUTLINE);
+          b.rect(ex, ey + 1, 7, 5, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -55));
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -20));
+          b.rect(ix, ey + 3, 5, 2, iris);
+          b.rect(ix, ey + 5, 5, 1, adjustColor(iris, 65));
+          b.rect(ix + 1, ey + 2, 3, 3, OUTLINE);
+          b.rect(ix + 1, ey + 2, 2, 1, '#FFFFFF');
+          b.px(ix + 3, ey + 4, '#FFFFFF');
+          b.rect(ex, ey + 6, 7, 1, skin.shade);
+        }
+        break;
+      }
+      case 'classic':
+      default: {
+        // mắt tròn 7px, một điểm sáng (đơn giản hơn long lanh)
+        for (const ex of eyeXs) {
+          b.rect(ex + 1, ey, 5, 1, OUTLINE);
+          b.rect(ex, ey + 1, 7, 5, iris);
+          b.rect(ex + 1, ey + 6, 5, 1, iris);
+          b.rect(ex, ey + 1, 7, 1, adjustColor(iris, -45));
+          b.rect(ex + 2, ey + 3, 3, 2, OUTLINE);
+          b.rect(ex + 1, ey + 2, 2, 2, '#FFFFFF');
+        }
+        break;
+      }
+    }
+  }
+
+  const my = 42 + hy;
+  if (action === 'cry') {
+    b.rect(45, my + 1, 6, 2, OUTLINE);
+    b.rect(46, my + 2, 4, 1, '#EF4444');
+  } else if (action === 'cheer') {
+    b.fillRoundedRect(44, my, 8, 4, 1, OUTLINE);
+    b.rect(45, my + 1, 6, 2, '#EF4444');
+    b.rect(46, my + 1, 4, 1, '#FFFFFF');
+  } else {
+    switch (config.mouthStyle) {
+      case 'neutral':
+        b.rect(46, my + 1, 4, 1, '#B46949');
+        break;
+      case 'cat':
+        b.px(44, my, '#9A5B3C');
+        b.rect(45, my + 1, 2, 1, '#9A5B3C');
+        b.px(47, my, '#9A5B3C');
+        b.px(48, my, '#9A5B3C');
+        b.rect(49, my + 1, 2, 1, '#9A5B3C');
+        b.px(51, my, '#9A5B3C');
+        break;
+      case 'open_happy':
+        b.fillRoundedRect(45, my, 6, 3, 1, OUTLINE);
+        b.rect(46, my + 1, 4, 1, '#EF4444');
+        break;
+      case 'gentle_smile':
+      default:
+        b.px(45, my, '#B46949');
+        b.rect(46, my + 1, 4, 1, '#B46949');
+        b.px(50, my, '#B46949');
+        break;
+    }
+  }
+}
+
+function mirrorRow(half: string): string {
+  return half + half.split('').reverse().join('');
+}
+
+function drawGoldSparkle(
+  b: CrispPixelBuffer,
+  x: number,
+  y: number,
+  tick: number,
+  offset: number
+) {
+  const step = Math.floor((tick + offset) / 220) % 6;
+  if (step === 0) return;
+  if (step === 1 || step === 5) {
+    b.px(x, y, step === 1 ? '#FEF08A' : '#FACC15');
+    return;
+  }
+  b.px(x, y, '#FFFFFF');
+  b.px(x - 1, y, '#FEF08A');
+  b.px(x + 1, y, '#FEF08A');
+  b.px(x, y - 1, '#FEF08A');
+  b.px(x, y + 1, '#FEF08A');
+  if (step === 3) {
+    b.px(x - 2, y, '#FACC15');
+    b.px(x + 2, y, '#FACC15');
+    b.px(x, y - 2, '#FACC15');
+    b.px(x, y + 2, '#FACC15');
+  }
+}
+
+function drawHeadwear(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>,
+  pass: 'behindHair' | 'overHair',
+  tick: number
+) {
+  if (config.headwearId === 'none') return;
+  const hy = anim.headY;
+  const isBack = config.view === 'back';
+
+  if (
+    config.headwearId === 'reindeer_antlers' ||
+    config.headwearId === 'reindeer_antlers_bow'
+  ) {
+    if (pass === 'behindHair') {
+      const pal = {
+        O: OUTLINE,
+        R: '#991B1B',
+        A: '#DC2626',
+        D: '#5C1018',
+        G: '#FDE68A',
+        T: '#C97E3B',
+        U: '#6B2D18',
+        P: '#F4A29E',
+        Q: '#D97275',
+      };
+      const antlerEarHalfRows = [
+        '.......OO.....................',
+        '......ORAO....................',
+        '......ORRO....OO..............',
+        '.....OARRO...ORAO.............',
+        '.....OARDO...ORRO.............',
+        '..OO..ODRO...OARO.............',
+        '.ORAO.ODRO...OARDO............',
+        '.OARAOODROO..OARDO............',
+        '..ODRAODRAO..OADRO............',
+        '..OODROODRO..ODDRO............',
+        '...OODROODROOODRO.............',
+        '....OODROODRGDRRO.............',
+        '.....OODRODRRDRRO.............',
+        '......OODRRDRROO..............',
+        '......OOODRRRO................',
+        '.....OOUOODDRROO..............',
+        '...OOUUTUO.ODRRROO............',
+        '..OOUTTTTUO.ODRRRO............',
+        '.OOUTTTTTTUO.ODDRRO...........',
+        'OOUTTTPPPTTO..OODRO...........',
+        'OOTPPPPPQTOOO.................',
+        '.OOTPPQQTOOO..................',
+        '..OOTTTTOOO...................',
+        '....OOOOO.....................',
+      ];
+      b.bitmap(18, -5 + hy, antlerEarHalfRows.map(mirrorRow), pal);
+    } else if (
+      pass === 'overHair' &&
+      config.headwearId === 'reindeer_antlers_bow'
+    ) {
+      const bowRows = [
+        '.OOO...OOO.',
+        'OAAAO.OAAAO',
+        'OARROOORRAO',
+        '.OORGGGROO.',
+        '.ORRO.ORRO.',
+        'ORRO...ORRO',
+        'OOO.....OOO',
+      ];
+      b.bitmap(60, 8 + hy, bowRows, {
+        O: OUTLINE,
+        A: '#EF4444',
+        R: '#DC2626',
+        G: '#FACC15',
+      });
+    }
+    return;
+  }
+
+  if (pass !== 'overHair') return;
+
+  if (config.headwearId === 'santa_hat') {
+    b.fillRoundedRect(29, 13 + hy, 38, 6, 3, OUTLINE);
+    b.fillRoundedRect(32, 6 + hy, 30, 9, 4, OUTLINE);
+    b.fillRoundedRect(33, 7 + hy, 28, 7, 3, '#DC2626');
+    b.fillRoundedRect(30, 14 + hy, 36, 4, 2, '#FFFFFF');
+    b.fillCircle(63, 12 + hy, 4, OUTLINE);
+    b.fillCircle(63, 12 + hy, 3, '#FFFFFF');
+  } else if (config.headwearId === 'gold_crown') {
+    const crownHalf = [
+      '...............O',
+      '..............OY',
+      '.......O.....OYY',
+      '......OYO...OOGY',
+      '..O...OGYO..OGWW',
+      '.OYO..OGGYOOGGWB',
+      '.OGYO.OGGGOOGGGB',
+      '.OGGYOGGYGOGGYGG',
+      '.OGGGGGDGGGGDGGG',
+      '.OGBGGBGGGBBGGGB',
+      '.ODDDDDDDDDDDDDD',
+      '..OOOOOOOOOOOOOO',
+    ];
+    b.bitmap(32, 2 + hy, crownHalf.map(mirrorRow), {
+      O: OUTLINE,
+      G: '#FACC15',
+      Y: '#FEF08A',
+      D: '#D97706',
+      W: '#FFFBEB',
+      B: '#38BDF8',
+    });
+    // Animated golden bling-bling star sparkles around the royal crown
+    drawGoldSparkle(b, 30, 4 + hy, tick, 440);
+    drawGoldSparkle(b, 47, 0 + hy, tick, 660);
+    drawGoldSparkle(b, 64, 4 + hy, tick, 220);
+    drawGoldSparkle(b, 40, 8 + hy, tick, 880);
+    drawGoldSparkle(b, 55, 8 + hy, tick, 0);
+  } else if (config.headwearId === 'academy_cap') {
+    const capHalf = [
+      '.......OOOOOOOOOOOO',
+      '.....OOBBBBHHHHBBBB',
+      '....OBBBBBHHHHHHBBB',
+      '...OBBBBBBBBBBBBBBB',
+      '..OBBBBBBBBBBBBBBBB',
+      '..OBBBBBBBBBBBBBBBB',
+      '..OSSSSSSSSSSSSSSSS',
+      '..OGGGGGGGGGGGGGGGG',
+      '.OOOOOOOOOOOOOOOOOO',
+    ];
+    b.bitmap(29, 9 + hy, capHalf.map(mirrorRow), {
+      O: OUTLINE,
+      B: '#1E3A8A',
+      H: '#2563EB',
+      S: '#172554',
+      G: '#FACC15',
+    });
+    if (!isBack) {
+      // Gold emblem badge + curved academy visor brim sitting cleanly over forehead
+      b.rect(46, 11 + hy, 4, 3, '#FACC15');
+      b.rect(47, 12 + hy, 2, 1, '#FEF08A');
+      b.fillRoundedRect(30, 17 + hy, 36, 4, 1.5, OUTLINE);
+      b.rect(31, 18 + hy, 34, 2, '#0F172A');
+      b.rect(34, 18 + hy, 12, 1, '#334155');
+    } else {
+      b.rect(42, 16 + hy, 12, 2, '#172554');
+      b.rect(46, 16 + hy, 4, 2, '#FACC15');
+    }
+  } else if (config.headwearId === 'academy_brim_hat') {
+    const brimHatHalf = [
+      '.................OOOOOOOOO',
+      '..............OOOHHHHHHBBB',
+      '.............OOHHHHHBBBBBB',
+      '............OOHHHBBBBBBBBB',
+      '............OBBBBBBBBBBBBB',
+      '............ONNNNNNNNNNNNN',
+      '............ONNNNNNNNNNNNN',
+      '......OOOOOOOBBBBBBBBBBBBB',
+      '..OOOOHHHHHBBBBBBBBBBSSSSS',
+      '.OOBBBBBBBBBBBSSSSSSSSSSSS',
+      'OOSSSSSSSSSSSSSSSSSSSSSSSS',
+      '.OOOOOOOOOOOOOOOOOOOOOOOOO',
+    ];
+    b.bitmap(22, 5 + hy, brimHatHalf.map(mirrorRow), {
+      O: '#78562A',
+      H: '#FFFBEB',
+      B: '#FEF3C7',
+      S: '#E5C787',
+      N: '#1E3A8A',
+    });
+    // Cute academy crimson-gold side ribbon bow on right side of hat band
+    const bowPalette = {
+      O: OUTLINE,
+      R: '#DC2626',
+      A: '#EF4444',
+      G: '#FACC15',
+    };
+    b.bitmap(
+      56,
+      9 + hy,
+      ['.OO...OO.', 'OAARORRAO', '.ORGGGRO.', '..OR.RO..'],
+      bowPalette
+    );
+  } else if (config.headwearId === 'snow_beret') {
+    b.fillEllipse(48, 13 + hy, 19, 6, OUTLINE);
+    b.fillEllipse(48, 13 + hy, 17.5, 4.8, '#38BDF8');
+    b.fillEllipse(46, 11 + hy, 12, 2.5, '#BAE6FD');
+    b.rect(47, 6 + hy, 2, 2, OUTLINE);
+  } else if (config.headwearId === 'cat_headband') {
+    const catHalf = [
+      '....OOO........',
+      '...OOBBO.......',
+      '..OOBPPBO......',
+      '..OBBPPBBO.....',
+      '..OBBBBBBOOOOO.',
+      '...OOOOOOOOOOO.',
+    ];
+    b.bitmap(33, 8 + hy, catHalf.map(mirrorRow), {
+      O: OUTLINE,
+      B: '#1E293B',
+      P: '#F472B6',
+    });
+  }
+}
+
+// Phần tóc nằm SAU đầu và thân (vẽ trước thân) để tóc không che mặt/ngực/áo.
+function drawHairBehind(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>
+) {
+  if (config.view === 'back' || !(config.hairStyle in SHEET_HAIR_SPRITES)) return;
+  const sprite = SHEET_HAIR_SPRITES[config.hairStyle as SheetHairStyleId].frontBehind;
+  if (!sprite) return;
+  const base = config.hairColor;
+  b.bitmap(sprite.ox, sprite.oy + anim.headY, sprite.rows, {
+    K: hairOutlineColor(base),
+    S: adjustColor(base, -44),
+    M: adjustColor(base, -18),
+    B: base,
+    H: adjustColor(base, 24),
+    W: '#F8FAFC',
+    P: '#F48FB1',
+    T: '#38BDF8',
+  });
+}
+
+function drawHair(
+  b: CrispPixelBuffer,
+  config: AvatarConfig,
+  anim: ReturnType<typeof getBase2Anim>
+) {
+  if (config.hairStyle === 'bald') return;
+
+  const hy = anim.headY;
+  const isBack = config.view === 'back';
+  const base = config.hairColor;
+  const hi = adjustColor(base, 36);
+  const mid = adjustColor(base, -16);
+  const sh = adjustColor(base, -38);
+  const hairOutline = '#4A2E1B';
+
+  if (config.hairStyle in SHEET_HAIR_SPRITES) {
+    const spritePair = SHEET_HAIR_SPRITES[config.hairStyle as SheetHairStyleId];
+    const sprite = isBack ? spritePair.back : spritePair.front;
+    const sheetPal = {
+      K: hairOutlineColor(base),
+      S: adjustColor(base, -44),
+      M: adjustColor(base, -18),
+      B: base,
+      H: adjustColor(base, 24),
+      W: '#F8FAFC',
+      P: '#F48FB1',
+      T: '#38BDF8',
+    };
+    b.bitmap(sprite.ox, sprite.oy + hy, sprite.rows, sheetPal);
+    return;
+  }
+
+  if (config.hairStyle === 'snow_prince_hair') {
+    const pal = {
+      O: OUTLINE,
+      K: hairOutlineColor(base),
+      H: adjustColor(base, 28),
+      B: base,
+      M: adjustColor(base, -16),
+      S: adjustColor(base, -38),
+    };
+    if (isBack) {
+      const princeBackHalf = [
+        '.............KKKKKKKKKKK',
+        '..........KKKBBBBHHHBBBB',
+        '........KKBBBBHHHHHHHHBB',
+        '.......KBBBBHHHHHHHHHHHH',
+        '......KBBBBHHHBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBMBBBBB',
+        '.....KBBBBHBBBBBBBMBBBBB',
+        '....KBBBBHHBBBBBBBMBBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '....KBBBBBBBBBBBBBBMBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '.....KBBBSSBBBBSSBBBBSSB',
+        '......KBSSK.KBSSK.KBSSK.',
+        '.......KSK...KSK...KSK..',
+        '........K.....K.....K...',
+      ];
+      b.bitmap(24, 11 + hy, princeBackHalf.map(mirrorRow), pal);
+      return;
+    }
+
+    const princeFrontRows = [
+      '...................KKKKKK.......................',
+      '..............KKKKBBHHHHHBBKKKK.................',
+      '..........KKKKBBBBBBHHHHHHBBBBBBKKKK............',
+      '........KKBBBBBBBBHHHHHHHHHHBBBBBBBBKK..........',
+      '.......KBBBBHHHHHHHHBBBBBBHHHHHHHHBBBBK.........',
+      '......KBBBHHHHHHHHHHBBBBBBHHHHHHHHHHBBBK........',
+      '.....KBBBHHHBBBBBBBBBBBBBBBBBBBBBBHHHBBBK.......',
+      '....KBBBHHBBBBBBBBBBBBBBBBBBBBBBBBBBHHBBBK......',
+      '....KBBBBBBMBBBBBBBMMBBBBBBBBMMBBBBBBMBBBK......',
+      '....KBBBBBMBBBBBBBMBBBBBBBBBBBMBBBBBBMBBBK......',
+      '....KBBBBMBBBBBBBMBBBBBBBBBBBBBMBBBBBMBBBK......',
+      '....KBBBBMBBBBBBSBBBBBBBBBBBBBBBSBBBBMBBBK......',
+      '...KBBBBBBMBBBBSKBBBBBBK.KBBBBBBKSBBBMBBBBK.....',
+      '...KBBBBBBBSBBSK.KBBBBK...KBBBBK.KSBBSBBBBK.....',
+      '..KKBBBBBBBBKSK...KBBK.....KBBK...KSKBBBBBBKK...',
+      '.KKBBBBBBBSK.K.....KK.......KK.....K.KSBBBBBBKK.',
+      '.KBBBBBBBSK...........................KSBBBBBBK.',
+      '..KKBBBBBK.............................KBBBBKK..',
+      '...KBBBBK...............................KBBBK...',
+      '...KBBBSK...............................KSBBK...',
+      '....KSSK.................................KSSK...',
+      '.....KK...................................KK....',
+    ];
+    b.bitmap(24, 10 + hy, princeFrontRows, pal);
+    return;
+  }
+
+  if (config.hairStyle === 'winter_gala') {
+    const pal = {
+      O: OUTLINE,
+      K: hairOutline,
+      H: hi,
+      B: base,
+      M: mid,
+      S: sh,
+    };
+
+    if (isBack) {
+      const backHalfRows = [
+        '.............KKKKKKKKKKK',
+        '..........KKKBBBBHHHBBBB',
+        '........KKBBBBHHHHHHHHBB',
+        '.......KBBBBHHHHHHHHHHHH',
+        '......KBBBBHHHBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '.....KBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBBBBBBBBBBBBBBBBB',
+        '....KBBBSSBBBBSSBBBBSSBB',
+        '....KBSSK.KBSSSK.KBSSK.K',
+        '.....KSK...KBSK...KSK...',
+        '......K.....KK.....K....',
+      ];
+      b.bitmap(24, 11 + hy, backHalfRows.map(mirrorRow), pal);
+      return;
+    }
+
+    const frontRows = [
+      '.....................KKKK.......................',
+      '...............KKKKBBHHHHHBBKKKK................',
+      '...........KKKKBBBBBBHHHHHHBBBBBBKKKK...........',
+      '.........KKBBBBBBBBHHHHHHHHHHBBBBBBBBKK.........',
+      '........KBBBBHHHHHHHHBBBBBBHHHHHHHHBBBBK........',
+      '.......KBBBHHHHHHHHHHBBBBBBHHHHHHHHHHBBBK.......',
+      '......KBBBHHHBBBBBBBBBBBBBBBBBBBBBBHHHBBBK......',
+      '.....KBBBHHBBBBBBBBBBBBBBBBBBBBBBBBBBHHBBBK.....',
+      '....KBBBBBBBBMMBBBBBBBBMMBBBBBBBBMMBBBBBBBBK....',
+      '....KBBBBBBBMBBBBBBBBBMBBBBBBBBBMBBBBBBBBBBK....',
+      '....KBBBBBBMBBBBBBBBBMBBBBBBBBBMBBBBBBBBBBBK....',
+      '....KBBBBBBMBBBBBBBBBMBBBBBBBBBMBBBBBBBBBBBK....',
+      '...KBBBBBBBSBBBBBBBBBSBBBBBBBBBSBBBBBBBBBBBBK...',
+      '...KBBBBBBBBMBBBBBBBBMBBBBBBBBMBBBBBBBBBBBBBK...',
+      '..KKBBBBBKSKBBBBBBKSKBBBBBBKSKBBBBBBKSKBBBBBKK..',
+      '.KKBBBBBBK.KBBBBBBK.KBBBBBBK.KBBBBBBK.KBBBBBBKK.',
+      '.KBBBBBBK...KBBBBK...KBBBBK...KBBBBK...KBBBBBBK.',
+      'KKBBBBBSK....KBBK....KBBBSK....KBBK....KSBBBBBKK',
+      'KBBBBBBK......K.......KBBK......K.......KBBBBBBK',
+      '.KKBBBKSK.............KSK..............KSKBBBKK.',
+      '..KBBBK.K..............K...............K.KBBBK..',
+      '..KBBBK..................................KBBBK..',
+      '...KBSK..................................KSBK...',
+      '..KKBSK..................................KSBKK..',
+      '...KSSK..................................KSSK...',
+      '....KK....................................KK....',
+    ];
+    b.bitmap(24, 10 + hy, frontRows, pal);
+    return;
+  }
+
+  if (config.hairStyle === 'winter_gala_fluffy') {
+    const pal = {
+      O: OUTLINE,
+      K: adjustColor(base, -74),
+      D: adjustColor(base, -52),
+      H: adjustColor(base, 30),
+      B: base,
+      M: adjustColor(base, -18),
+      S: adjustColor(base, -36),
+    };
+
+    if (isBack) {
+      const fluffyBackHalf = [
+        '........KKKKKKKKKKKKKKKKK',
+        '......KKBBBBHHHHHBBBBHHHH',
+        '.....KBBBBHHHHHHBBBBHHHHB',
+        '....KBBBHHHHBBBBMMMBBHHBB',
+        '...KBBBHHHBBBBBMMBMMBBBBM',
+        '...KBBHHBBBBBBMBBBMBBHHBM',
+        '..KBBBHHBBBBBMHBBBMBBHHBM',
+        '..KBBBBBBBBBMHHBBBMBBBBBM',
+        '..KBBBBBBBMHHBBBBBMMBBMBM',
+        '..KBBBBBBMMBBBBBBBBMBBMSB',
+        '.KBBBBHHBMBBHHBBBBMBBHHBM',
+        '.KBBBBHHBMBBHHBBBBMBBHHBM',
+        '.KBBBBBBMMBBBHBBBBMMBBHBM',
+        '.KBBBBBBMBBBBHHBBBMBBBMBB',
+        '.KBBHHBBMBBBBHHBBBMBBBMBB',
+        '.KBBHHBBMBBBBBHBBBMMBBHBB',
+        '.KBBBBBBMMBBBBBBBBMBBHHBM',
+        '.KBBBBBBMBBHHBBBBMMBBHHBM',
+        '.KBBBBBBMBBHHBBBBMBBBMBBM',
+        'KBBBHHBBMMBBHBBBBMBBBMBBB',
+        'KBBBHHBBMBBBBBHBBMMBBHHBB',
+        'KBBBBBBBMBBBBBHBBBMBBHHBB',
+        'KBBBBBBMMBBHHBBBBBMMSBHHB',
+        'KBBBBBBMBBBHHBBBBBMMSBBHB',
+        'KBBHHBBMBBBBHBBBBBMMSBBMB',
+        'KBBHHBBMMBBBBHBBBBMBBHHBM',
+        'KBBBBBBMBBBHHBBBBBMMSBHHB',
+        'KBBBBBBMBBBHHBBBBBMMSBBHB',
+        'KBBBBBBMMBBBHBBBBBMMSBBMB',
+        'KBBHHBBMBBBBBHBBBBMBBHHBM',
+        'KBBHHBBMMBBHHBBBBBMMSBHHB',
+        'KBBBBBBMBBBHHBBBBBMMSBBHB',
+        'KBBBBBBMBBBBHBBBBBMMSBBMB',
+        'KBBBBBBMMBBBBHBBBBMBBHHBM',
+        '.KBBBBBMBSBHHBBBBMMBBHHBM',
+        '.KBBSSBBMBBHHBBBBMBBSSBMB',
+        '.KBBSSBBMSSBHBBBBMBBSSBSS',
+        '..KSDDSSBSSSBBBBSSSDSSSDD',
+        '..KDDSSDKSSSBSSSSDDKDDSSD',
+        '...KKKK..KKKSDDDSSK..KKSS',
+        '............KKKKKK.....KK',
+      ];
+      b.bitmap(23, 11 + hy, fluffyBackHalf.map(mirrorRow), pal);
+      return;
+    }
+
+    const fluffyFrontHalf = [
+      '........KKKKKKKKKKKKKKKKK',
+      '......KKBBBBHHHHHBBBBHHHH',
+      '.....KBBBBHHHHHHBBBBHHHHB',
+      '....KBBBHHHHBBBBMMMBBHHBB',
+      '...KBBBHHHBBBBBMMBMMBBBBM',
+      '...KBBHHBBBBBBMBBBMBBHHBM',
+      '..KBBBHHBBBBBMHBBBMBBHHBM',
+      '..KBBBBBBBBBMHHBBBMBBBBBM',
+      '..KBBBBBBBMHHBBBBBMMBBMBM',
+      '..KBBBBBBMMBBBBBBBBMBBMSB',
+      '.KBBBBHHBMBBBBBBBBBSMBMSB',
+      '.KBBBBHHBMBSBBBBBBBSMBMS.',
+      '.KBBBBBBMMBSSBBBBBBSSSS..',
+      '.KBBBBBBMBBSSBBMMBBSSS...',
+      '.KBBBBBBMBBSSDDBMSSDD....',
+      '.KBBHHBBMBDS..SDD........',
+      '.KBBHHBBMBS....D.........',
+      '.KBBBBBBMBD..............',
+      '.KBBBBBBMBD..............',
+      'KBBBHHBBMBD..............',
+      'KBBBHHBBMBSD.............',
+      'KBBBBBBBMBBD.............',
+      'KBBBBBBMMBSD.............',
+      '.KBBBBBMBSD..............',
+      '.KBBBBMMBSD..............',
+      'KBBBHHMBBSD..............',
+      'KBBBHHBBMBD..............',
+      'KBBBBBBMMBSD.............',
+      'KBBBBBBMBBSD.............',
+      'KBBBBBBMBBSD.............',
+      'KBBHHBBMMBSD.............',
+      'KBBHHBBBMBBD.............',
+      'KBBBBBBBMMBSD............',
+      'KBBBBBBBMBBSD............',
+      'KBBBBBBMMBBSD............',
+      '.KBBBBBMBSBSD............',
+      '.KBBSSBBMBSSD............',
+      '.KBBSSBBSSSSD............',
+      '..KDDSSKSSDDK............',
+      '...KKKK..KKK.............',
+    ];
+    b.bitmap(23, 11 + hy, fluffyFrontHalf.map(mirrorRow), pal);
+    return;
+  }
+
+  if (config.hairStyle === 'shoulder_bob') {
+    const pal = {
+      O: OUTLINE,
+      K: adjustColor(base, -74),
+      D: adjustColor(base, -52),
+      H: adjustColor(base, 30),
+      B: base,
+      M: adjustColor(base, -18),
+      S: adjustColor(base, -36),
+    };
+
+    if (isBack) {
+      const bobBackHalf = [
+        '............KKKKKKKKKK',
+        '.........KKKBBBBHHHHBB',
+        '.......KKBBBBHHHHHHHHB',
+        '......KBBBBHHHHHHHHBBB',
+        '.....KBBBBHHHBBBBBBBBB',
+        '.....KBBBHHBBBBBBBMBBB',
+        '....KBBBBHBBBBBBBBMBBB',
+        '....KBBBBBBBBBBBBMBBBB',
+        '....KBBHBBBBBBBBMBBBBB',
+        '...KBBBHBBBBBBBBBBBBMB',
+        '...KBBBHHBBBBBBHHHBBMB',
+        '...KBBBBHHHBBBBHHBBBBS',
+        '...KBBBBBBBBMBBBBBBBMS',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBHBBBBBBBBBBBBBMB',
+        '...KBBHBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '...KBBBBBBBBMBBBBBBBMB',
+        '....KBBBBSSBBBBSSBBBSS',
+        '....KBBBSSMBBBSSMBBBSS',
+        '.....KBBSSMBBBSSMBBBSS',
+        '.....KSSDDKSSSDDKSSSDD',
+        '......KKKK.KKKKK..KKKK',
+      ];
+      b.bitmap(26, 11 + hy, bobBackHalf.map(mirrorRow), pal);
+      return;
+    }
+
+    const bobFrontHalf = [
+      '............KKKKKKKKKK',
+      '.........KKKBBBBHHHHBB',
+      '.......KKBBBBHHHHHHHHB',
+      '......KBBBBHHHHHHHHBBB',
+      '.....KBBBBHHHBBBBBBBBB',
+      '.....KBBBHHBBBBBBBMBBB',
+      '....KBBBBHBBBBBBBBMBBB',
+      '....KBBBBBBBBBBBBMBBBB',
+      '....KBBHBBBBBBBBMBBBBB',
+      '...KBBBHBBBBBBBBBBBBMB',
+      '...KBBBBMBBBBBBBBBBBMB',
+      '...KBBBBMBBBBBBBBBBBBS',
+      '...KBBBMMBBBBBBBBMBBMS',
+      '...KBBBBMBBBBBBBMBBBM.',
+      '...KBBBBMBBBSBBMBBSSB.',
+      '...KBBBBMBBSDKMBSSK...',
+      '...KBBBBMBSK..KSSK....',
+      '...KBBBBMBS....KK.....',
+      '...KBBBMBK............',
+      '...KBBBMBK............',
+      '...KBBBMBK............',
+      '...KBBHMBK............',
+      '...KBBHMBK............',
+      '...KBBHMBK............',
+      '...KBBHMBK............',
+      '...KBBBMBK............',
+      '...KBBBMBK............',
+      '...KBBBMBK............',
+      '...KBBBMBK............',
+      '...KBBBSBK............',
+      '...KBBBSBK............',
+      '...KBBBSBK............',
+      '...KBBBSBK............',
+      '....KBBSSBK...........',
+      '....KBBSSBK...........',
+      '....KBBSSSDK..........',
+      '.....KBSSSDK..........',
+      '.....KSSDDK...........',
+      '......KKKK............',
+    ];
+    b.bitmap(26, 11 + hy, bobFrontHalf.map(mirrorRow), pal);
+    return;
+  }
+
+  const stdPal = {
+    O: OUTLINE,
+    H: hi,
+    B: base,
+    M: mid,
+    S: sh,
+  };
+
+  if (isBack) {
+    const backCommonHalf = [
+      '............OOOOOOOOOO',
+      '.........OOOBBBBHHHHBB',
+      '.......OOBBBBHHHHHHHHB',
+      '......OBBBBHHHHHHHHHHH',
+      '.....OBBBBHHHBBBBBBBBB',
+      '.....OBBHHBBBBBBBBMBBB',
+      '.....OBBHBBBBBBBBBBMBB',
+      '.....OBBBBBBBBBBBBBMBB',
+      '.....OBBBHHHHBBBBHHMBB',
+      '.....OBBBBMMBBBBBBMBBB',
+      '.....OBBBBBBBBBBBBMBBB',
+      '.....OBBBBBMBBBBBBBMBB',
+      '.....OBBBBBMBBBBBBBMBB',
+      '.....OBBBBBMBBBBBBBMBB',
+      '.....OBBBBBMBBBBBBBMBB',
+      '.....OBBBBBMBBBBBBBMBB',
+      '.....OBBBBSMBBBBBBSMBB',
+      '.....OBBBBSMBBBBBBSMBB',
+      '.....OBBBBSSMBBBBSSMBB',
+      '......OBBBSSMBBBBSSMSS',
+      '......OBBSSSMBBBBSSMSS',
+      '.......OSSSSMBBBBSSSMS',
+      '........OSSSSSSOSSSSSS',
+      '.........OOOOOO.OOOOOO',
+    ];
+    if (config.hairStyle === 'long_straight') {
+      const longTailHalf = [
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBBBBBBMBBBBBB',
+        '.....OBBBBSSBBBSSBBBBB',
+        '......OSSSOSSSSSOSSSSS',
+        '.......OOO.OOOOO.OOOOO',
+      ];
+      const longBackTop = [
+        ...backCommonHalf.slice(0, 19),
+        '.....OBBBBBMBBBBBBBMBB',
+        '.....OBBBBBMBBBBBBBMBB',
+        '.....OBBBBBMBBBBBBBMBB',
+      ];
+      b.bitmap(
+        26,
+        11 + hy,
+        [...longBackTop, ...longTailHalf].map(mirrorRow),
+        stdPal
+      );
+    } else if (config.hairStyle === 'spiky_short') {
+      const spikyBackTop = [
+        '................OO....',
+        '...............OHHO...',
+        '........OO....OOHBHO..',
+        '.......OHHO..OOBBBBHO.',
+        '.......OBBHOOBBBBBBBBO',
+        '......OOBBBBBHHHHHHHBB',
+        '.....OOBBBBHHHHHHHHHHH',
+      ];
+      b.bitmap(
+        26,
+        7 + hy,
+        [...spikyBackTop, ...backCommonHalf.slice(4)].map(mirrorRow),
+        stdPal
+      );
+    } else {
+      b.bitmap(26, 11 + hy, backCommonHalf.map(mirrorRow), stdPal);
+    }
+    return;
+  }
+
+  if (config.hairStyle === 'short_neat') {
+    const shortHalf = [
+      '............OOOOOOOOOO',
+      '.........OOOBBBBHHHHBB',
+      '.......OOBBBBHHHHHHHHB',
+      '......OBBBBHHHHHHHHHHH',
+      '.....OBBBBHHHBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBMBBBBBB',
+      '.....OBBBBBBBBMBBBBBBB',
+      '.....OBBBBBBBMBBBBBBBB',
+      '.....OBBBBBBOBBBOBBBBB',
+      '.....OBBBBBOBBSO.OSSBB',
+      '.....OBBBBOBBSO...OSSO',
+      '.....OBBBOOSSO.....OO.',
+      '.....OBBSO.OO.........',
+      '.....OBSO.............',
+      '......OO..............',
+    ];
+    b.bitmap(26, 11 + hy, shortHalf.map(mirrorRow), stdPal);
+  } else if (config.hairStyle === 'parted_bangs') {
+    const partedHalf = [
+      '............OOOOOOOOOO',
+      '.........OOOBBBBHHHHBB',
+      '.......OOBBBBHHHHHHHHB',
+      '......OBBBBHHHHHHHHHHH',
+      '.....OBBBBHHHBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBSB',
+      '.....OBBBBBBBBBBBBBBSO',
+      '.....OBBBBBBBBBBBBBBS.',
+      '.....OBBBBBBBBBBBBSOO.',
+      '.....OBBBBBBBBBBSOO...',
+      '.....OBBBBBBBBSOO.....',
+      '.....OBBBBSOOOO.......',
+      '.....OBBSO............',
+      '......OO..............',
+    ];
+    b.bitmap(26, 11 + hy, partedHalf.map(mirrorRow), stdPal);
+  } else if (config.hairStyle === 'spiky_short') {
+    const spikyHalf = [
+      '................OO....',
+      '...............OHHO...',
+      '........OO....OOHBHO..',
+      '.......OHHO..OOBBBBHO.',
+      '.......OBBHOOBBBBBBBBO',
+      '......OOBBBBBHHHHHHHBB',
+      '.....OOBBBBHHHHHHHHHHH',
+      '.....OBBBBHHHBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBOBBSBBBBBB',
+      '.....OBBBBBOBBSO.OBBSO',
+      '.....OBBBOOSSO....OSSO',
+      '.....OBBSO.OO......OO.',
+      '.....OBSO.............',
+      '......OO..............',
+    ];
+    b.bitmap(26, 7 + hy, spikyHalf.map(mirrorRow), stdPal);
+  } else if (config.hairStyle === 'long_straight') {
+    const longHalf = [
+      '............OOOOOOOOOO',
+      '.........OOOBBBBHHHHBB',
+      '.......OOBBBBHHHHHHHHB',
+      '......OBBBBHHHHHHHHHHH',
+      '.....OBBBBHHHBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '.....OBBBBBBBBBBBBBBBB',
+      '....OBBBBBBBBBBBBBBBBB',
+      '....OBBBBBBBBBBBBBBSBB',
+      '....OBBBBBBBBBBBBBSO.O',
+      '....OBBBBBBBBBBSOOO...',
+      '....OBBBBBOBSOOO......',
+      '....OBBBBOBSO.........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBBBBOBO..........',
+      '....OBSSSOBO..........',
+      '....OBSSSOBO..........',
+      '.....OOOOOO...........',
+    ];
+    b.bitmap(26, 11 + hy, longHalf.map(mirrorRow), stdPal);
+  }
+}
+
+export function renderBase2ToCanvas(
+  targetCanvas: HTMLCanvasElement,
+  config: AvatarConfig,
+  scale = 1,
+  options: {
+    action?: CharacterAction;
+    tick?: number;
+  } = {}
+) {
+  const action = options.action ?? 'idle';
+  const tick = options.tick ?? 0;
+
+  const offscreen = document.createElement('canvas');
+  const buf = new CrispPixelBuffer(offscreen);
+  const anim = getBase2Anim(action, tick, config);
+
+  drawShadow(buf, action, anim.bodyY);
+  drawBackAccessory(buf, config, anim, 'behind', tick, action);
+  drawHairBehind(buf, config, anim);
+  drawBodyAndArms(buf, config, anim, action);
+  drawBackAccessory(buf, config, anim, 'frontOfBack', tick, action);
+  drawHeadwear(buf, config, anim, 'behindHair', tick);
+  drawHeadAndFace(buf, config, anim, action);
+  drawHair(buf, config, anim);
+  drawHeadwear(buf, config, anim, 'overHair', tick);
+  drawMascot(buf, config, tick);
+
+  if (config.handId !== 'none' && action !== 'cry') {
+    if (anim.leftExtended) {
+      drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true);
+    }
+    if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
+      drawHandItem(buf, config, anim.rightHandX, anim.rightHandY, false);
+    }
+  }
+
+  targetCanvas.width = BASE2_WIDTH * scale;
+  targetCanvas.height = BASE2_HEIGHT * scale;
+
+  const ctx = targetCanvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+  ctx.drawImage(
+    offscreen,
+    0,
+    0,
+    BASE2_WIDTH,
+    BASE2_HEIGHT,
+    0,
+    0,
+    targetCanvas.width,
+    targetCanvas.height
+  );
+}
+
+const mannequinCache = new Map<string, string>();
+
+export function renderMannequinPreview(
+  patch: Partial<AvatarConfig>
+): string {
+  const key = JSON.stringify(patch);
+  const cached = mannequinCache.get(key);
+  if (cached) return cached;
+
+  const fullCanvas = document.createElement('canvas');
+  const previewConfig: AvatarConfig = {
+    ...MANNEQUIN_BASE_CONFIG,
+    ...patch,
+  };
+  renderBase2ToCanvas(fullCanvas, previewConfig, 2, { action: 'idle', tick: 0 });
+
+  // Crop excess upper jump headroom so mannequin fills thumbnail card cleanly while preserving horns
+  const cropTopPx = 14 * 2;
+  const outH = (BASE2_HEIGHT - 16) * 2;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = BASE2_WIDTH * 2;
+  outCanvas.height = outH;
+  const outCtx = outCanvas.getContext('2d');
+  if (outCtx) {
+    outCtx.imageSmoothingEnabled = false;
+    outCtx.drawImage(
+      fullCanvas,
+      0,
+      cropTopPx,
+      BASE2_WIDTH * 2,
+      outH,
+      0,
+      0,
+      BASE2_WIDTH * 2,
+      outH
+    );
+  }
+  const dataUrl = outCanvas.toDataURL('image/png');
+  mannequinCache.set(key, dataUrl);
+  return dataUrl;
+}
