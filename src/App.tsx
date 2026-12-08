@@ -1,10 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Backpack, RotateCw, Smartphone, Smile, Store } from 'lucide-react';
+import {
+  Backpack,
+  Home,
+  Minus,
+  Plus,
+  RotateCw,
+  Smartphone,
+  Smile,
+  Store,
+  Trees,
+} from 'lucide-react';
 import { ActionMenu } from './components/ActionMenu';
 import { BagModal, EditModeDock } from './components/BagModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
 import { ShopModal } from './components/ShopModal';
+import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
   DEFAULT_AVATAR_CONFIG,
   DEFAULT_HOUSE_THEMES,
@@ -66,8 +77,30 @@ export default function App() {
   const [sittingInstanceId, setSittingInstanceId] = useState<string | null>(
     null
   );
+  const [activeMap, setActiveMap] = useState<'house' | 'xom_cui'>('xom_cui');
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
+
+  const handleSwitchMap = (nextMap: 'house' | 'xom_cui') => {
+    if (nextMap === activeMap) return;
+    setActiveMap(nextMap);
+    setBagOpen(false);
+    setShopOpen(false);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setSittingInstanceId(null);
+    setManualAction(null);
+    setZoom((z) =>
+      nextMap === 'house' ? Math.max(1, Math.min(2.5, z)) : Math.max(0.55, Math.min(2.5, z))
+    );
+  };
+
+  const adjustZoom = (delta: number) => {
+    const minZ = activeMap === 'xom_cui' ? 0.55 : 1;
+    setZoom((prev) =>
+      Math.max(minZ, Math.min(2.5, Number((prev + delta).toFixed(2))))
+    );
+  };
 
   useEffect(() => {
     const checkOrientation = () => {
@@ -279,61 +312,126 @@ export default function App() {
     : null;
 
   return (
-    <main className="relative w-dvw h-dvh overflow-hidden select-none bg-[#4A3423]">
-      {/* Fullscreen Landscape 5-Room Pixel House Gameplay */}
-      <HouseGameplayCanvas
-        config={config}
-        manualAction={manualAction}
-        onClearManualAction={() => setManualAction(null)}
-        houseThemes={effectiveHouseThemes}
-        onActiveRoomChange={setActiveRoomId}
-        placedItems={placedItems}
-        isEditMode={isEditMode}
-        selectedInstanceId={selectedInstanceId}
-        onSelectInstance={setSelectedInstanceId}
-        onMoveInstance={handleMoveInstance}
-        sittingInstanceId={sittingInstanceId}
-        onSitOnChair={setSittingInstanceId}
-        zoom={zoom}
-        onZoomChange={setZoom}
-      />
+    <main
+      className={`relative w-dvw h-dvh overflow-hidden select-none ${
+        activeMap === 'xom_cui' ? 'bg-[#3C8E38]' : 'bg-[#4A3423]'
+      }`}
+    >
+      {/* Fullscreen Gameplay Map */}
+      {activeMap === 'xom_cui' ? (
+        <XomCuiCanvas
+          config={config}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          zoom={zoom}
+          onZoomChange={setZoom}
+        />
+      ) : (
+        <HouseGameplayCanvas
+          config={config}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          houseThemes={effectiveHouseThemes}
+          onActiveRoomChange={setActiveRoomId}
+          placedItems={placedItems}
+          isEditMode={isEditMode}
+          selectedInstanceId={selectedInstanceId}
+          onSelectInstance={setSelectedInstanceId}
+          onMoveInstance={handleMoveInstance}
+          sittingInstanceId={sittingInstanceId}
+          onSitOnChair={setSittingInstanceId}
+          zoom={zoom}
+          onZoomChange={setZoom}
+        />
+      )}
 
-      {/* Top-Left Compact HUD: Furniture Bag + Furniture Shop */}
+      {/* Top-Left Compact HUD: Map Switcher + House Furniture Tools */}
       <div className="fixed top-2 left-2 sm:top-2.5 sm:left-2.5 z-20 flex items-center gap-1.5">
-        <button
-          type="button"
-          aria-label="Túi nội thất"
-          onClick={() => {
-            setShopOpen(false);
-            setPhoneOpen(false);
-            setActionMenuOpen(false);
-            setBagOpen((v) => !v);
-          }}
-          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-            bagOpen || isEditMode
-              ? 'bg-sky-500 border-sky-900 text-white'
-              : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
-          }`}
-        >
-          <Backpack className="w-4 h-4" />
-        </button>
+        <div className="flex items-center rounded-xl border border-slate-700 bg-white/95 p-0.5 shadow-md">
+          <button
+            type="button"
+            onClick={() => handleSwitchMap('xom_cui')}
+            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+              activeMap === 'xom_cui'
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-700 hover:bg-emerald-50'
+            }`}
+          >
+            <Trees className="w-3.5 h-3.5 shrink-0" />
+            <span>Xóm Củi</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchMap('house')}
+            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+              activeMap === 'house'
+                ? 'bg-amber-600 text-white'
+                : 'text-slate-700 hover:bg-amber-50'
+            }`}
+          >
+            <Home className="w-3.5 h-3.5 shrink-0" />
+            <span>Về Nhà</span>
+          </button>
+        </div>
 
+        {activeMap === 'house' && (
+          <>
+            <button
+              type="button"
+              aria-label="Túi nội thất"
+              onClick={() => {
+                setShopOpen(false);
+                setPhoneOpen(false);
+                setActionMenuOpen(false);
+                setBagOpen((v) => !v);
+              }}
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+                bagOpen || isEditMode
+                  ? 'bg-sky-500 border-sky-900 text-white'
+                  : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
+              }`}
+            >
+              <Backpack className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Shop nội thất"
+              onClick={() => {
+                setBagOpen(false);
+                setPhoneOpen(false);
+                setActionMenuOpen(false);
+                setShopOpen((v) => !v);
+              }}
+              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+                shopOpen
+                  ? 'bg-amber-400 border-amber-800 text-slate-900'
+                  : 'bg-white/95 border-slate-700 text-amber-800 hover:bg-amber-50'
+              }`}
+            >
+              <Store className="w-4 h-4" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Top-Right Compact Zoom Controls */}
+      <div className="fixed top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 flex items-center gap-1 rounded-xl border border-slate-700 bg-white/95 p-0.5 shadow-md">
         <button
           type="button"
-          aria-label="Shop nội thất"
-          onClick={() => {
-            setBagOpen(false);
-            setPhoneOpen(false);
-            setActionMenuOpen(false);
-            setShopOpen((v) => !v);
-          }}
-          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-            shopOpen
-              ? 'bg-amber-400 border-amber-800 text-slate-900'
-              : 'bg-white/95 border-slate-700 text-amber-800 hover:bg-amber-50'
-          }`}
+          aria-label="Thu nhỏ"
+          onClick={() => adjustZoom(-0.2)}
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95"
         >
-          <Store className="w-4 h-4" />
+          <Minus className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Phóng to"
+          onClick={() => adjustZoom(0.2)}
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95"
+        >
+          <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -377,20 +475,24 @@ export default function App() {
       </div>
 
       {/* Room Edit Mode Quick Dock */}
-      {isEditMode && !bagOpen && !shopOpen && !phoneOpen && (
-        <EditModeDock
-          inventoryCounts={inventoryCounts}
-          placedCounts={placedCounts}
-          selectedItemName={selectedItemName}
-          onPlaceFromBag={handlePlaceFromBag}
-          onStoreSelected={handleStoreSelected}
-          onOpenFullBag={() => setBagOpen(true)}
-          onExitEditMode={() => {
-            setIsEditMode(false);
-            setSelectedInstanceId(null);
-          }}
-        />
-      )}
+      {activeMap === 'house' &&
+        isEditMode &&
+        !bagOpen &&
+        !shopOpen &&
+        !phoneOpen && (
+          <EditModeDock
+            inventoryCounts={inventoryCounts}
+            placedCounts={placedCounts}
+            selectedItemName={selectedItemName}
+            onPlaceFromBag={handlePlaceFromBag}
+            onStoreSelected={handleStoreSelected}
+            onOpenFullBag={() => setBagOpen(true)}
+            onExitEditMode={() => {
+              setIsEditMode(false);
+              setSelectedInstanceId(null);
+            }}
+          />
+        )}
 
       {/* Action Popover */}
       {actionMenuOpen && (
@@ -402,7 +504,7 @@ export default function App() {
       )}
 
       {/* Furniture Shop Modal */}
-      {shopOpen && (
+      {activeMap === 'house' && shopOpen && (
         <ShopModal
           coins={coins}
           inventoryCounts={inventoryCounts}
@@ -412,7 +514,7 @@ export default function App() {
       )}
 
       {/* Furniture Bag Modal */}
-      {bagOpen && (
+      {activeMap === 'house' && bagOpen && (
         <BagModal
           coins={coins}
           inventoryCounts={inventoryCounts}
