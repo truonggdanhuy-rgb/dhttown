@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   Coins,
+  Crown,
   PaintBucket,
   RotateCcw,
   RotateCw,
@@ -176,8 +177,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb patch={item.apply} alt={item.label} />
                     {isPremium && (
-                      <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-amber-500 text-white text-[8px] font-extrabold leading-tight">
-                        Premium
+                      <span
+                        title="Premium"
+                        aria-label="Premium"
+                        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm"
+                      >
+                        <Crown className="w-2.5 h-2.5" />
                       </span>
                     )}
                   </div>
@@ -542,8 +547,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                     {isPremium && (
-                      <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-amber-500 text-white text-[8px] font-extrabold leading-tight">
-                        Premium
+                      <span
+                        title="Premium"
+                        aria-label="Premium"
+                        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm"
+                      >
+                        <Crown className="w-2.5 h-2.5" />
                       </span>
                     )}
                   </div>

@@ -81,9 +81,12 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
           />
 
           {isPremium && (
-            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5 shadow-sm">
-              <Crown className="w-2.5 h-2.5" />
-              Premium
+            <span
+              title="Premium"
+              aria-label="Premium"
+              className="absolute top-1 left-1 w-5 h-5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-sm"
+            >
+              <Crown className="w-3 h-3" />
             </span>
           )}
 

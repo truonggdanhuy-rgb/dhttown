@@ -13,6 +13,7 @@ import {
 import { PotId } from '../data/potCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   createFishingSession,
   detectFishingSpot,
@@ -882,6 +883,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               action: activeAction,
               tick: pSampleTick,
               hideHandItem: hideHandDuringFishing,
+              skipEffects: true,
             }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -932,6 +934,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
         for (const entry of entries) {
           if (entry.kind === 'player') {
+            const liveConfig = { ...configRef.current, view: s.view };
             if (fishSess.phase === 'biting' && fishSess.spot) {
               const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
               vCtx.save();
@@ -942,12 +945,28 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 -48,
                 -(98 + BASE2_TOP_PAD) - 1
               );
+              drawPremiumAvatarEffects(
+                vCtx,
+                liveConfig,
+                -48,
+                -(98 + BASE2_TOP_PAD) - 1,
+                tick,
+                1,
+                activeAction
+              );
               vCtx.restore();
             } else {
-              vCtx.drawImage(
-                playerFrameCanvas,
-                Math.round(s.x - 48),
-                Math.round(s.y - (98 + BASE2_TOP_PAD))
+              const drawX = Math.round(s.x - 48);
+              const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
+              vCtx.drawImage(playerFrameCanvas, drawX, drawY);
+              drawPremiumAvatarEffects(
+                vCtx,
+                liveConfig,
+                drawX,
+                drawY,
+                tick,
+                1,
+                activeAction
               );
             }
           } else if (entry.kind === 'station') {

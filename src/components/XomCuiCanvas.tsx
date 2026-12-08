@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FISH_STAMINA_MAX, FishSpeciesMeta } from '../data/fishingCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   createFishingSession,
   detectFishingSpot,
@@ -575,12 +576,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               action: activeAction,
               tick: pSampleTick,
               hideHandItem: hideHandDuringFishing,
+              skipEffects: true,
             }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
         const drawCharacter = () => {
+          const liveConfig = { ...configRef.current, view: s.view };
           if (fishSess.phase === 'biting' && fishSess.spot) {
             // Lean character backward slightly away from pulling fish
             const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
@@ -592,12 +595,28 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               -48,
               -(98 + BASE2_TOP_PAD) - 1
             );
+            drawPremiumAvatarEffects(
+              vCtx,
+              liveConfig,
+              -48,
+              -(98 + BASE2_TOP_PAD) - 1,
+              tick,
+              1,
+              activeAction
+            );
             vCtx.restore();
           } else {
-            vCtx.drawImage(
-              playerFrameCanvas!,
-              Math.round(s.x - 48),
-              Math.round(s.y - (98 + BASE2_TOP_PAD))
+            const drawX = Math.round(s.x - 48);
+            const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
+            vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
+            drawPremiumAvatarEffects(
+              vCtx,
+              liveConfig,
+              drawX,
+              drawY,
+              tick,
+              1,
+              activeAction
             );
           }
         };

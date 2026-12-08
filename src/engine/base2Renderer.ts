@@ -7,6 +7,7 @@ import {
   TraditionalOutfitId,
 } from '../data/traditionalSprites';
 import { AvatarConfig, CharacterAction, SkinToneId } from '../types/avatar';
+import { drawPremiumAvatarEffects } from './premiumEffects';
 
 export const BASE2_WIDTH = 96;
 export const BASE2_TOP_PAD = 32;
@@ -2723,6 +2724,7 @@ export function renderBase2ToCanvas(
     action?: CharacterAction;
     tick?: number;
     hideHandItem?: boolean;
+    skipEffects?: boolean;
   } = {}
 ) {
   const action = options.action ?? 'idle';
@@ -2762,6 +2764,10 @@ export function renderBase2ToCanvas(
     }
   }
 
+  if (!options.skipEffects) {
+    drawPremiumAvatarEffects(buf.ctx, config, 0, 0, tick, 1, action);
+  }
+
   targetCanvas.width = BASE2_WIDTH * scale;
   targetCanvas.height = BASE2_HEIGHT * scale;
 
@@ -2796,7 +2802,11 @@ export function renderMannequinPreview(
     ...MANNEQUIN_BASE_CONFIG,
     ...patch,
   };
-  renderBase2ToCanvas(fullCanvas, previewConfig, 2, { action: 'idle', tick: 0 });
+  renderBase2ToCanvas(fullCanvas, previewConfig, 2, {
+    action: 'idle',
+    tick: 0,
+    skipEffects: true,
+  });
 
   // Crop excess upper jump headroom so mannequin fills thumbnail card cleanly while preserving horns
   const cropTopPx = 14 * 2;

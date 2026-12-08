@@ -486,7 +486,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_viet_do_male',
     label: 'Việt đỏ (Nam)',
-    tier: 'basic',
+    tier: 'premium',
     apply: {
       setId: 'viet_do_male',
       topId: 'viet_do_male_top',
@@ -502,7 +502,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_viet_do_female',
     label: 'Việt đỏ (Nữ)',
-    tier: 'basic',
+    tier: 'premium',
     apply: {
       setId: 'viet_do_female',
       topId: 'viet_do_female_top',
@@ -858,6 +858,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'winter_gala_male',
   'winter_gala_female',
   'snow_prince',
+  'viet_do_male',
+  'viet_do_female',
 ]);
 
 export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
@@ -904,21 +906,21 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 2000,
     apply: PRESET_BY_ID['preset_viet_xanh_female'].apply,
   },
+  // Premium Sets (separate list, higher price, Premium tag)
   {
     presetId: 'preset_viet_do_male',
     label: 'Việt đỏ (Nam)',
-    tier: 'basic',
+    tier: 'premium',
     price: 2400,
     apply: PRESET_BY_ID['preset_viet_do_male'].apply,
   },
   {
     presetId: 'preset_viet_do_female',
     label: 'Việt đỏ (Nữ)',
-    tier: 'basic',
+    tier: 'premium',
     price: 2500,
     apply: PRESET_BY_ID['preset_viet_do_female'].apply,
   },
-  // Premium Sets (separate list, higher price, Premium tag)
   {
     presetId: 'preset_winter_gala_male',
     label: 'Dạ tiệc mùa đông (Nam)',

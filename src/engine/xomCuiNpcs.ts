@@ -1,4 +1,5 @@
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
+import { drawPremiumAvatarEffects } from './premiumEffects';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import {
   clampWalkableTarget,
@@ -133,6 +134,7 @@ function getCachedNpcFrame(
   renderBase2ToCanvas(c, { ...npc.config, view: npc.view }, 1, {
     action: npc.action,
     tick: sampleTick,
+    skipEffects: true,
   });
   npcFrameCache.set(key, c);
   bakeBudget.left--;
@@ -464,6 +466,7 @@ export function createXomCuiNpcs(): VillageNpc[] {
     renderBase2ToCanvas(initCanvas, sp.config, 1, {
       action: initialAction,
       tick: 30,
+      skipEffects: true,
     });
     npcFrameCache.set(`${sp.id}|front|${initialAction}|0`, initCanvas);
 
@@ -1559,10 +1562,17 @@ export function drawVillageNpc(
     );
   }
 
-  ctx.drawImage(
-    npc.spriteCanvas,
-    Math.round(npc.x - 48),
-    Math.round(npc.y - (98 + BASE2_TOP_PAD))
+  const npcDrawX = Math.round(npc.x - 48);
+  const npcDrawY = Math.round(npc.y - (98 + BASE2_TOP_PAD));
+  ctx.drawImage(npc.spriteCanvas, npcDrawX, npcDrawY);
+  drawPremiumAvatarEffects(
+    ctx,
+    { ...npc.config, view: npc.view },
+    npcDrawX,
+    npcDrawY,
+    tick,
+    1,
+    npc.action
   );
 
   if (npc.role === 'push_haycart') {
