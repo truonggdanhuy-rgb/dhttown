@@ -168,17 +168,17 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
 
-  const flipDown = anchorY < 164;
-  const cx = Math.max(158, Math.min(vw - 158, anchorX));
+  const flipDown = anchorY < 182;
+  const cx = Math.max(182, Math.min(vw - 182, anchorX));
   const cy = flipDown
-    ? Math.max(40, Math.min(vh - 168, anchorY))
-    : Math.max(164, Math.min(vh - 54, anchorY));
+    ? Math.max(40, Math.min(vh - 186, anchorY))
+    : Math.max(182, Math.min(vh - 54, anchorY));
 
   const fanNodes = useMemo(() => {
     const innerCount = 6;
     const outerCount = PLANT_CATALOG.length - innerCount;
-    const rInner = 84;
-    const rOuter = 138;
+    const rInner = 98;
+    const rOuter = 154;
 
     const nodes: Array<{
       plant: (typeof PLANT_CATALOG)[number];
@@ -188,7 +188,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let i = 0; i < innerCount; i++) {
       const t = i / (innerCount - 1);
-      const deg = flipDown ? 156 - t * 132 : -156 + t * 132;
+      const deg = flipDown ? 166 - t * 152 : -166 + t * 152;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[i],
@@ -199,7 +199,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let j = 0; j < outerCount; j++) {
       const t = outerCount > 1 ? j / (outerCount - 1) : 0.5;
-      const deg = flipDown ? 168 - t * 156 : -168 + t * 156;
+      const deg = flipDown ? 174 - t * 168 : -174 + t * 168;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[innerCount + j],
@@ -363,30 +363,6 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
   return (
     <div className="fixed inset-0 z-40 touch-none select-none" onClick={onClose}>
-      {/* Subtle translucent radial fan backdrop wedge */}
-      <svg
-        className="fixed inset-0 w-full h-full pointer-events-none"
-        aria-hidden="true"
-      >
-        <defs>
-          <radialGradient id="fanGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="15%" stopColor="rgba(15, 23, 42, 0.08)" />
-            <stop offset="72%" stopColor="rgba(15, 23, 42, 0.34)" />
-            <stop offset="100%" stopColor="rgba(15, 23, 42, 0.0)" />
-          </radialGradient>
-        </defs>
-        <path
-          d={
-            flipDown
-              ? `M ${cx} ${cy} L ${cx - 142} ${cy + 24} A 144 144 0 0 0 ${cx + 142} ${cy + 24} Z`
-              : `M ${cx} ${cy} L ${cx - 142} ${cy - 24} A 144 144 0 0 1 ${cx + 142} ${cy - 24} Z`
-          }
-          fill="url(#fanGlow)"
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth="1.2"
-        />
-      </svg>
-
       {/* Center anchor badge + close button */}
       <div
         className="fixed -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1"
@@ -451,16 +427,16 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             style={{
               left: x,
               top: y,
-              background: isHovered
-                ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.30), rgba(16, 48, 32, 0.52))'
-                : 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.20), rgba(15, 38, 26, 0.40))',
+              backgroundColor: isHovered
+                ? 'rgba(241, 245, 249, 0.88)'
+                : 'rgba(226, 232, 240, 0.64)',
               borderColor: !canAfford
-                ? 'rgba(252, 165, 165, 0.85)'
+                ? 'rgba(248, 113, 113, 0.9)'
                 : isHovered
                   ? plant.accentHex
-                  : 'rgba(255,255,255,0.45)',
+                  : 'rgba(255, 255, 255, 0.82)',
             }}
-            className={`fixed -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-xl border-[1.5px] backdrop-blur-[3px] shadow-md flex items-center justify-center transition-transform duration-150 touch-none ${
+            className={`fixed -translate-x-1/2 -translate-y-1/2 w-[46px] h-[46px] rounded-xl border-[1.5px] backdrop-blur-[4px] shadow-[0_3px_10px_rgba(15,23,42,0.28)] flex items-center justify-center transition-transform duration-150 touch-none ${
               canAfford
                 ? 'cursor-grab active:cursor-grabbing'
                 : 'opacity-55 cursor-not-allowed'
@@ -469,12 +445,12 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             <img
               src={thumb}
               alt={plant.name}
-              className="w-9 h-9 object-contain pointer-events-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
+              className="w-9 h-9 object-contain pointer-events-none [image-rendering:pixelated]"
             />
             <span
               className={`absolute -bottom-1 -right-1 px-1 rounded text-[9px] font-black leading-tight border pointer-events-none tabular-nums ${
                 canAfford
-                  ? 'bg-amber-300/95 text-amber-950 border-amber-700/70'
+                  ? 'bg-amber-300 text-amber-950 border-amber-700/80'
                   : 'bg-rose-500 text-white border-rose-800'
               }`}
             >

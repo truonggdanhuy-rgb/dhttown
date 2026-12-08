@@ -64,7 +64,7 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[94vw] sm:max-w-5xl max-h-[88dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -116,9 +116,9 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
           ))}
         </div>
 
-        {/* Pots Grid (Names & Rank Tags) */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+        {/* 6 Items Per Row Pots Grid */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+          <div className="grid grid-cols-6 gap-2">
             {visiblePots.map((pot) => {
               const owned = potInventory[pot.id] ?? 0;
               const thumbUrl = getPotThumbUrl(pot.id);
@@ -127,10 +127,10 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
               return (
                 <div
                   key={pot.id}
-                  className={`flex flex-col items-center rounded-2xl border-2 p-2 sm:p-2.5 ${getCardFrameClass(pot.rank)}`}
+                  className={`flex flex-col items-center rounded-2xl border-2 p-1.5 ${getCardFrameClass(pot.rank)}`}
                 >
                   <div
-                    className={`w-full aspect-square max-h-28 rounded-xl border flex items-center justify-center relative overflow-hidden ${getPreviewBgClass(pot.rank)}`}
+                    className={`w-full aspect-square rounded-xl border flex items-center justify-center relative overflow-hidden ${getPreviewBgClass(pot.rank)}`}
                   >
                     {thumbUrl ? (
                       <img
@@ -139,22 +139,25 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
                         className="max-w-[78%] max-h-[78%] object-contain"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-lg bg-amber-200/60 animate-pulse" />
+                      <div className="w-8 h-8 rounded-lg bg-amber-200/60 animate-pulse" />
                     )}
 
                     <span
-                      className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pot.rank)}`}
+                      className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[9px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pot.rank)}`}
                     >
                       {pot.rank === 'S' && <Sparkles className="w-2.5 h-2.5" />}
                       {pot.rank}
                     </span>
 
-                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-bold">
-                      Kho: {owned}
+                    <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold tabular-nums">
+                      {owned}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs sm:text-sm font-extrabold text-slate-800 truncate w-full text-center">
+                  <p
+                    title={pot.name}
+                    className="mt-1.5 text-[11px] font-extrabold text-slate-800 truncate w-full text-center"
+                  >
                     {pot.name}
                   </p>
 
@@ -162,14 +165,14 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
                     type="button"
                     disabled={!canAfford}
                     onClick={() => onBuyPot(pot.id)}
-                    className={`mt-2 w-full py-1.5 px-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-transform active:scale-95 ${
+                    className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
                       canAfford
                         ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>{pot.price} Xu</span>
+                    <ShoppingBag className="w-3 h-3 shrink-0" />
+                    <span>{pot.price.toLocaleString()} Xu</span>
                   </button>
                 </div>
               );

@@ -178,7 +178,9 @@ function loadSavedFashionState(): SavedFashionState {
 
     const presetSet = new Set<string>(DEFAULT_OWNED_PRESETS);
     if (Array.isArray(parsed?.ownedPresets)) {
-      for (const pid of parsed.ownedPresets) {
+      for (const rawPid of parsed.ownedPresets) {
+        const pid =
+          rawPid === 'preset_ba_ba_female' ? 'preset_ba_ba_female_non_la' : rawPid;
         if (typeof pid === 'string' && VALID_PRESET_ID_SET.has(pid)) {
           presetSet.add(pid);
         }
@@ -187,7 +189,9 @@ function loadSavedFashionState(): SavedFashionState {
 
     const hairSet = new Set<HairStyleId>(DEFAULT_OWNED_HAIRS);
     if (Array.isArray(parsed?.ownedHairs)) {
-      for (const hid of parsed.ownedHairs) {
+      for (const rawHid of parsed.ownedHairs) {
+        const hid =
+          rawHid === 'ba_ba_hair_female' ? 'ba_ba_non_la_female' : rawHid;
         if (typeof hid === 'string' && VALID_HAIR_ID_SET.has(hid as HairStyleId)) {
           hairSet.add(hid as HairStyleId);
         }
@@ -200,6 +204,9 @@ function loadSavedFashionState(): SavedFashionState {
         ...DEFAULT_AVATAR_CONFIG,
         ...parsed.avatarConfig,
       };
+      if (avatarConfig.hairStyle === 'ba_ba_hair_female') {
+        avatarConfig.hairStyle = 'ba_ba_non_la_female';
+      }
     }
 
     return {

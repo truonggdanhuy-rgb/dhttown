@@ -27,7 +27,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[86dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[94vw] sm:max-w-5xl max-h-[86dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Shop Header */}
@@ -78,9 +78,9 @@ export const ShopModal: React.FC<ShopModalProps> = ({
           })}
         </div>
 
-        {/* 5-6 Items Per Row Compact Grid */}
+        {/* 6 Items Per Row Compact Grid */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {items.map((item) => {
               const owned = inventoryCounts[item.id] ?? 0;
               const isPaint =

@@ -318,9 +318,12 @@ export const SET_OPTIONS: {
   },
 ];
 
+export type OutfitTier = 'basic' | 'premium';
+
 export interface OutfitPresetOption {
   id: string;
   label: string;
+  tier: OutfitTier;
   apply: Pick<
     AvatarConfig,
     | 'setId'
@@ -339,6 +342,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_winter_gala_male',
     label: 'Dạ tiệc mùa đông (Nam)',
+    tier: 'premium',
     apply: {
       setId: 'winter_gala_male',
       topId: 'winter_gala_coat',
@@ -354,6 +358,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_winter_gala_female',
     label: 'Dạ tiệc mùa đông (Nữ)',
+    tier: 'premium',
     apply: {
       setId: 'winter_gala_female',
       topId: 'winter_gala_blouse',
@@ -369,6 +374,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_snow_prince',
     label: 'Hoàng tử tuyết',
+    tier: 'premium',
     apply: {
       setId: 'snow_prince',
       topId: 'snow_prince_tunic',
@@ -384,6 +390,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_academy_male',
     label: 'Học viện (Nam)',
+    tier: 'basic',
     apply: {
       setId: 'academy_uniform',
       topId: 'vest_shirt',
@@ -399,6 +406,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_academy_female',
     label: 'Học viện (Nữ)',
+    tier: 'basic',
     apply: {
       setId: 'academy_uniform_female',
       topId: 'academy_blouse',
@@ -414,6 +422,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_ba_ba_male',
     label: 'Bà ba nón lá (Nam)',
+    tier: 'basic',
     apply: {
       setId: 'ba_ba_male',
       topId: 'ba_ba_male_top',
@@ -429,6 +438,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_ba_ba_female_non_la',
     label: 'Bà ba nón lá (Nữ)',
+    tier: 'basic',
     apply: {
       setId: 'ba_ba_female',
       topId: 'ba_ba_female_top',
@@ -442,23 +452,9 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
     },
   },
   {
-    id: 'preset_ba_ba_female',
-    label: 'Bà ba (Nữ)',
-    apply: {
-      setId: 'ba_ba_female',
-      topId: 'ba_ba_female_top',
-      bottomId: 'ba_ba_female_bottom',
-      shoesId: 'none',
-      hairStyle: 'ba_ba_hair_female',
-      hairColor: '#2D241E',
-      headwearId: 'none',
-      backId: 'none',
-      handId: 'none',
-    },
-  },
-  {
     id: 'preset_viet_xanh_male',
     label: 'Việt xanh (Nam)',
+    tier: 'basic',
     apply: {
       setId: 'viet_xanh_male',
       topId: 'viet_xanh_male_top',
@@ -474,6 +470,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_viet_xanh_female',
     label: 'Việt xanh (Nữ)',
+    tier: 'basic',
     apply: {
       setId: 'viet_xanh_female',
       topId: 'viet_xanh_female_top',
@@ -489,6 +486,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_viet_do_male',
     label: 'Việt đỏ (Nam)',
+    tier: 'basic',
     apply: {
       setId: 'viet_do_male',
       topId: 'viet_do_male_top',
@@ -504,6 +502,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_viet_do_female',
     label: 'Việt đỏ (Nữ)',
+    tier: 'basic',
     apply: {
       setId: 'viet_do_female',
       topId: 'viet_do_female_top',
@@ -846,9 +845,8 @@ export const DEFAULT_OWNED_HAIRS: HairStyleId[] = [
 export interface FashionSetBundle {
   presetId: string;
   label: string;
-  category: 'traditional' | 'modern';
+  tier: OutfitTier;
   price: number;
-  badge: string;
   apply: OutfitPresetOption['apply'];
 }
 
@@ -856,93 +854,90 @@ const PRESET_BY_ID: Record<string, OutfitPresetOption> = Object.fromEntries(
   PRESET_OPTIONS.map((p) => [p.id, p])
 );
 
+export const PREMIUM_SET_IDS = new Set<SetId>([
+  'winter_gala_male',
+  'winter_gala_female',
+  'snow_prince',
+]);
+
 export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
+  // Basic Sets (no tag)
   {
     presetId: 'preset_ba_ba_male',
     label: 'Bà ba nón lá (Nam)',
-    category: 'traditional',
+    tier: 'basic',
     price: 850,
-    badge: 'Set + Tóc & Nón lá',
     apply: PRESET_BY_ID['preset_ba_ba_male'].apply,
-  },
-  {
-    presetId: 'preset_ba_ba_female',
-    label: 'Bà ba (Nữ)',
-    category: 'traditional',
-    price: 850,
-    badge: 'Set + Tóc tết',
-    apply: PRESET_BY_ID['preset_ba_ba_female'].apply,
   },
   {
     presetId: 'preset_ba_ba_female_non_la',
     label: 'Bà ba nón lá (Nữ)',
-    category: 'traditional',
-    price: 1050,
-    badge: 'Set + Tóc & Nón lá',
+    tier: 'basic',
+    price: 900,
     apply: PRESET_BY_ID['preset_ba_ba_female_non_la'].apply,
   },
   {
     presetId: 'preset_academy_male',
     label: 'Học viện (Nam)',
-    category: 'modern',
-    price: 1450,
-    badge: 'Set + Tóc, Mũ & Balo',
+    tier: 'basic',
+    price: 1350,
     apply: PRESET_BY_ID['preset_academy_male'].apply,
   },
   {
     presetId: 'preset_academy_female',
     label: 'Học viện (Nữ)',
-    category: 'modern',
-    price: 1550,
-    badge: 'Set + Tóc, Mũ & Balo',
+    tier: 'basic',
+    price: 1450,
     apply: PRESET_BY_ID['preset_academy_female'].apply,
   },
   {
     presetId: 'preset_viet_xanh_male',
     label: 'Việt xanh (Nam)',
-    category: 'traditional',
-    price: 2100,
-    badge: 'Set + Tóc & Khăn xếp',
+    tier: 'basic',
+    price: 1900,
     apply: PRESET_BY_ID['preset_viet_xanh_male'].apply,
   },
   {
     presetId: 'preset_viet_xanh_female',
     label: 'Việt xanh (Nữ)',
-    category: 'traditional',
-    price: 2200,
-    badge: 'Set + Tóc búi trâm',
+    tier: 'basic',
+    price: 2000,
     apply: PRESET_BY_ID['preset_viet_xanh_female'].apply,
   },
   {
     presetId: 'preset_viet_do_male',
     label: 'Việt đỏ (Nam)',
-    category: 'traditional',
-    price: 2600,
-    badge: 'Set + Tóc & Khăn đỏ',
+    tier: 'basic',
+    price: 2400,
     apply: PRESET_BY_ID['preset_viet_do_male'].apply,
   },
   {
     presetId: 'preset_viet_do_female',
     label: 'Việt đỏ (Nữ)',
-    category: 'traditional',
-    price: 2800,
-    badge: 'Set + Tóc hoa gấm',
+    tier: 'basic',
+    price: 2500,
     apply: PRESET_BY_ID['preset_viet_do_female'].apply,
+  },
+  // Premium Sets (separate list, higher price, Premium tag)
+  {
+    presetId: 'preset_winter_gala_male',
+    label: 'Dạ tiệc mùa đông (Nam)',
+    tier: 'premium',
+    price: 3800,
+    apply: PRESET_BY_ID['preset_winter_gala_male'].apply,
   },
   {
     presetId: 'preset_winter_gala_female',
     label: 'Dạ tiệc mùa đông (Nữ)',
-    category: 'modern',
-    price: 3200,
-    badge: 'Set + Tóc & Sừng nơ',
+    tier: 'premium',
+    price: 4200,
     apply: PRESET_BY_ID['preset_winter_gala_female'].apply,
   },
   {
     presetId: 'preset_snow_prince',
     label: 'Hoàng tử tuyết',
-    category: 'modern',
-    price: 3600,
-    badge: 'Set + Tóc, Miện & Choàng',
+    tier: 'premium',
+    price: 4800,
     apply: PRESET_BY_ID['preset_snow_prince'].apply,
   },
 ];

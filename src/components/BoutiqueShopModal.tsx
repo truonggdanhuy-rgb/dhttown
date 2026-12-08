@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Check, Coins, Shirt, ShoppingBag, Sparkles, X } from 'lucide-react';
+import {
+  Check,
+  Coins,
+  Crown,
+  Lock,
+  Shirt,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   FASHION_SET_BUNDLES,
   FashionSetBundle,
@@ -17,6 +26,8 @@ interface BoutiqueShopModalProps {
   onClose: () => void;
 }
 
+type BoutiqueTab = 'all' | 'basic' | 'premium' | 'supreme';
+
 export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
   coins,
   ownedPresets,
@@ -26,43 +37,142 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
   onEquipSetBundle,
   onClose,
 }) => {
-  const [catFilter, setCatFilter] = useState<'all' | 'traditional' | 'modern'>(
-    'all'
-  );
+  const [tierTab, setTierTab] = useState<BoutiqueTab>('all');
 
   const ownedSet = new Set(ownedPresets);
-  const visibleBundles =
-    catFilter === 'all'
-      ? FASHION_SET_BUNDLES
-      : FASHION_SET_BUNDLES.filter((b) => b.category === catFilter);
+  const basicBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'basic');
+  const premiumBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'premium');
+
+  const renderBundleCard = (bundle: FashionSetBundle) => {
+    const isOwned = ownedSet.has(bundle.presetId);
+    const isEquipped =
+      isOwned &&
+      currentSetId === bundle.apply.setId &&
+      currentHairStyle === bundle.apply.hairStyle;
+    const canAfford = coins >= bundle.price;
+    const isPremium = bundle.tier === 'premium';
+
+    return (
+      <div
+        key={bundle.presetId}
+        className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
+          isEquipped
+            ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
+            : isPremium
+              ? isOwned
+                ? 'border-amber-400 bg-amber-50/45 shadow-sm'
+                : 'border-amber-300 bg-gradient-to-b from-amber-50/65 to-white shadow-sm'
+              : isOwned
+                ? 'border-sky-300 bg-sky-50/35 shadow-sm'
+                : 'border-emerald-200/80 bg-white shadow-sm'
+        }`}
+      >
+        <div
+          className={`w-full aspect-[5/6] rounded-xl border relative flex items-center justify-center overflow-hidden ${
+            isPremium
+              ? 'bg-gradient-to-b from-[#FFF8DC] to-[#F7E7B8] border-amber-200'
+              : 'bg-[#FAF6EA] border-amber-100'
+          }`}
+        >
+          <MannequinThumb
+            patch={bundle.apply}
+            alt={bundle.label}
+            className="w-full h-full object-contain"
+          />
+
+          {isPremium && (
+            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5 shadow-sm">
+              <Crown className="w-2.5 h-2.5" />
+              Premium
+            </span>
+          )}
+
+          {isOwned && (
+            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+              <Check className="w-2.5 h-2.5" />
+            </span>
+          )}
+        </div>
+
+        <p
+          title={bundle.label}
+          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+        >
+          {bundle.label}
+        </p>
+
+        {isOwned ? (
+          <button
+            type="button"
+            disabled={isEquipped}
+            onClick={() => onEquipSetBundle(bundle)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+              isEquipped
+                ? 'bg-emerald-600 text-white cursor-default'
+                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
+            }`}
+          >
+            <Check className="w-3 h-3 shrink-0" />
+            <span>{isEquipped ? 'Đang mặc' : 'Mặc ngay'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!canAfford}
+            onClick={() => onBuySetBundle(bundle)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+              canAfford
+                ? isPremium
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm'
+                  : 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
+                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            <ShoppingBag className="w-3 h-3 shrink-0" />
+            <span>{bundle.price.toLocaleString()} Xu</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderSupremeComingSoon = () => (
+    <div className="rounded-2xl border-2 border-dashed border-violet-300 bg-gradient-to-br from-violet-50 via-fuchsia-50/40 to-amber-50/40 p-6 flex flex-col items-center justify-center text-center">
+      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-md mb-2.5">
+        <Lock className="w-5 h-5" />
+      </div>
+      <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-violet-950">
+        <Sparkles className="w-4 h-4 text-violet-600" />
+        <span>Supreme · Coming Soon</span>
+      </div>
+      <p className="mt-1 text-xs font-medium text-slate-600">
+        Bộ sưu tập hạng Supreme đang được hoàn thiện và sẽ sớm ra mắt.
+      </p>
+    </div>
+  );
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-2.5 sm:p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[88dvh] rounded-3xl border-4 border-[#1D4035] bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[94vw] sm:max-w-5xl max-h-[88dvh] rounded-3xl border-4 border-[#1D4035] bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Indochine Boutique Header */}
+        {/* Header */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#2E6150] to-[#1D4035] text-white border-b-2 border-[#132B23]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-300/20 border border-amber-200/40 flex items-center justify-center shrink-0">
               <Shirt className="w-4 h-4 text-[#FCE5A6]" />
             </div>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold leading-tight text-[#FCE5A6] truncate">
-                Nhà May Sài Gòn Tân Thời
-              </h2>
-              <p className="text-[11px] text-emerald-100/90 truncate">
-                Chỉ bán trọn bộ Set đồ (mỗi Set kèm sẵn tóc &amp; phụ kiện)
-              </p>
-            </div>
+            <h2 className="text-sm sm:text-base font-extrabold leading-tight text-[#FCE5A6] truncate">
+              Nhà May Sài Gòn Tân Thời
+            </h2>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/25 border border-amber-200/40 text-amber-100 font-bold text-xs sm:text-sm">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/25 border border-amber-200/40 text-amber-100 font-bold text-xs sm:text-sm tabular-nums">
               <Coins className="w-4 h-4 text-yellow-300" />
               <span>{coins.toLocaleString()} Xu</span>
             </div>
@@ -77,116 +187,85 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
           </div>
         </div>
 
-        {/* Category Filter Tabs */}
+        {/* Rank Tabs */}
         <div className="px-4 py-2 bg-[#F2F7F4] border-b border-emerald-200/80 flex items-center gap-2 overflow-x-auto">
           {(
             [
-              { id: 'all', label: `Tất cả (${FASHION_SET_BUNDLES.length})` },
-              {
-                id: 'traditional',
-                label: `Cổ phục & Truyền thống (${FASHION_SET_BUNDLES.filter((b) => b.category === 'traditional').length})`,
-              },
-              {
-                id: 'modern',
-                label: `Học viện & Lễ hội (${FASHION_SET_BUNDLES.filter((b) => b.category === 'modern').length})`,
-              },
+              { id: 'all', label: 'Tất cả' },
+              { id: 'basic', label: `Basic (${basicBundles.length})` },
+              { id: 'premium', label: `Premium (${premiumBundles.length})` },
+              { id: 'supreme', label: 'Supreme' },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setCatFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border ${
-                catFilter === tab.id
-                  ? 'bg-[#2E6150] text-[#FCE5A6] border-[#1D4035] shadow-sm'
+              onClick={() => setTierTab(tab.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border inline-flex items-center gap-1.5 ${
+                tierTab === tab.id
+                  ? tab.id === 'premium'
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-700 shadow-sm'
+                    : tab.id === 'supreme'
+                      ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-800 shadow-sm'
+                      : 'bg-[#2E6150] text-[#FCE5A6] border-[#1D4035] shadow-sm'
                   : 'bg-white text-emerald-950 border-emerald-200 hover:bg-emerald-50'
               }`}
             >
-              {tab.label}
+              {tab.id === 'premium' && <Crown className="w-3.5 h-3.5" />}
+              <span>{tab.label}</span>
             </button>
           ))}
         </div>
 
-        {/* Sets Grid */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
-            {visibleBundles.map((bundle) => {
-              const isOwned = ownedSet.has(bundle.presetId);
-              const isEquipped =
-                isOwned &&
-                currentSetId === bundle.apply.setId &&
-                currentHairStyle === bundle.apply.hairStyle;
-              const canAfford = coins >= bundle.price;
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-5">
+          {(tierTab === 'all' || tierTab === 'basic') && (
+            <section>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs sm:text-sm font-extrabold text-emerald-950">
+                  Basic
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {basicBundles.length} bộ
+                </span>
+              </div>
+              <div className="grid grid-cols-6 gap-2">
+                {basicBundles.map(renderBundleCard)}
+              </div>
+            </section>
+          )}
 
-              return (
-                <div
-                  key={bundle.presetId}
-                  className={`flex flex-col rounded-2xl border-2 p-2.5 transition-all ${
-                    isEquipped
-                      ? 'border-emerald-600 bg-emerald-50/70 shadow-md'
-                      : isOwned
-                        ? 'border-sky-300 bg-sky-50/35 shadow-sm'
-                        : 'border-amber-200 bg-white shadow-sm'
-                  }`}
-                >
-                  <div className="w-full aspect-[6/7] rounded-xl bg-gradient-to-b from-[#FAF5E4] to-[#F3EAD3] border border-amber-200/80 relative flex items-center justify-center overflow-hidden">
-                    <MannequinThumb
-                      patch={bundle.apply}
-                      alt={bundle.label}
-                      className="w-full h-full object-contain"
-                    />
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-emerald-900/80 text-[#FCE5A6] text-[9px] font-bold inline-flex items-center gap-0.5">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      Trọn bộ
-                    </span>
-                    {isOwned && (
-                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5">
-                        <Check className="w-2.5 h-2.5" />
-                        Đã có
-                      </span>
-                    )}
-                  </div>
+          {(tierTab === 'all' || tierTab === 'premium') && (
+            <section className="pt-1 border-t border-amber-200/80 first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs sm:text-sm font-extrabold text-amber-900 inline-flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-amber-500" />
+                  <span>Premium</span>
+                </h3>
+                <span className="text-[11px] font-semibold text-amber-700">
+                  {premiumBundles.length} bộ
+                </span>
+              </div>
+              <div className="grid grid-cols-6 gap-2">
+                {premiumBundles.map(renderBundleCard)}
+              </div>
+            </section>
+          )}
 
-                  <p className="mt-2 text-xs font-extrabold text-slate-900 truncate">
-                    {bundle.label}
-                  </p>
-                  <p className="text-[10px] font-semibold text-emerald-800 truncate">
-                    {bundle.badge}
-                  </p>
-
-                  {isOwned ? (
-                    <button
-                      type="button"
-                      disabled={isEquipped}
-                      onClick={() => onEquipSetBundle(bundle)}
-                      className={`mt-2 w-full py-1.5 px-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-transform active:scale-95 ${
-                        isEquipped
-                          ? 'bg-emerald-600 text-white cursor-default'
-                          : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{isEquipped ? 'Đang mặc' : 'Mặc ngay'}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!canAfford}
-                      onClick={() => onBuySetBundle(bundle)}
-                      className={`mt-2 w-full py-1.5 px-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-transform active:scale-95 ${
-                        canAfford
-                          ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
-                          : 'bg-slate-200 text-slate-500 cursor-not-allowed'
-                      }`}
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>{bundle.price.toLocaleString()} Xu</span>
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {(tierTab === 'all' || tierTab === 'supreme') && (
+            <section className="pt-1 border-t border-violet-200/80 first:border-t-0 first:pt-0">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-xs sm:text-sm font-extrabold text-violet-900 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-violet-600" />
+                  <span>Supreme</span>
+                </h3>
+                <span className="text-[11px] font-semibold text-violet-600">
+                  Coming Soon
+                </span>
+              </div>
+              {renderSupremeComingSoon()}
+            </section>
+          )}
         </div>
       </div>
     </div>

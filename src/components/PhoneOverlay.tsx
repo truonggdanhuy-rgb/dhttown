@@ -43,6 +43,7 @@ import {
   HAND_OPTIONS,
   HEADWEAR_OPTIONS,
   MASCOT_OPTIONS,
+  PREMIUM_SET_IDS,
   PRESET_OPTIONS,
   SET_OPTIONS,
   SHOES_OPTIONS,
@@ -153,6 +154,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 config.hairStyle === item.apply.hairStyle &&
                 config.headwearId === item.apply.headwearId &&
                 config.backId === item.apply.backId;
+              const isPremium = item.tier === 'premium';
               return (
                 <button
                   key={item.id}
@@ -166,11 +168,18 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
                     active
                       ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      : isPremium
+                        ? 'border-amber-300 bg-amber-50/40 hover:border-amber-400'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb patch={item.apply} alt={item.label} />
+                    {isPremium && (
+                      <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-amber-500 text-white text-[8px] font-extrabold leading-tight">
+                        Premium
+                      </span>
+                    )}
                   </div>
                   <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
                     {item.label}
@@ -499,6 +508,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
             {visibleSets.map((item) => {
               const active = config.setId === item.id;
+              const isPremium = PREMIUM_SET_IDS.has(item.id);
               return (
                 <button
                   key={item.id}
@@ -517,10 +527,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
                     active
                       ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      : isPremium
+                        ? 'border-amber-300 bg-amber-50/40 hover:border-amber-400'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb
                       patch={{
                         setId: item.apply.setId,
@@ -529,6 +541,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       }}
                       alt={item.label}
                     />
+                    {isPremium && (
+                      <span className="absolute top-0.5 left-0.5 px-1 py-0.2 rounded bg-amber-500 text-white text-[8px] font-extrabold leading-tight">
+                        Premium
+                      </span>
+                    )}
                   </div>
                   <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
                     {item.label}

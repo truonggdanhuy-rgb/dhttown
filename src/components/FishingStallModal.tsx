@@ -170,7 +170,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88dvh] rounded-3xl border-4 border-cyan-900 bg-[#F7FDFF] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[94vw] sm:max-w-5xl max-h-[88dvh] rounded-3xl border-4 border-cyan-900 bg-[#F7FDFF] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Bright Sunlit Seaside Header */}
@@ -339,7 +339,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-6 gap-2">
                   {ownedFishList.map((fish) => {
                     const owned = fishInventory[fish.id] ?? 0;
                     const chosen = Math.min(owned, selectedQty[fish.id] ?? 0);
@@ -349,7 +349,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
                     return (
                       <div
                         key={fish.id}
-                        className={`rounded-2xl border-2 p-2.5 flex items-center gap-3 transition-all ${getCardBorderStyle(
+                        className={`rounded-2xl border-2 p-1.5 flex flex-col items-center text-center transition-all ${getCardBorderStyle(
                           fish.rarity,
                           isSelected
                         )}`}
@@ -357,88 +357,60 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleFishRow(fish.id)}
-                          aria-label={`Chọn ${fish.name}`}
-                          className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
-                              ? 'bg-cyan-600 border-cyan-700 text-white'
-                              : 'bg-white border-slate-300 hover:border-cyan-500'
-                          }`}
-                        >
-                          {isSelected && <Check className="w-3.5 h-3.5" />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFishRow(fish.id)}
-                          className="w-14 h-12 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden"
+                          className="w-full aspect-square rounded-xl bg-sky-50 border border-sky-200 relative flex items-center justify-center overflow-hidden"
                         >
                           <img
                             src={thumb}
                             alt={fish.name}
-                            className="max-w-[90%] max-h-[90%] object-contain [image-rendering:pixelated]"
+                            className="max-w-[84%] max-h-[84%] object-contain [image-rendering:pixelated]"
                           />
+                          <span
+                            className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-extrabold inline-flex items-center gap-0.5 ${getRarityBadgeStyle(
+                              fish.rarity
+                            )}`}
+                          >
+                            {fish.rarity === 'rare' && (
+                              <Sparkles className="w-2.5 h-2.5" />
+                            )}
+                            {fish.rarityLabel}
+                          </span>
+                          <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold tabular-nums">
+                            {owned}
+                          </span>
                         </button>
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
-                              {fish.name}
-                            </span>
-                            <span
-                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 inline-flex items-center gap-0.5 ${getRarityBadgeStyle(
-                                fish.rarity
-                              )}`}
-                            >
-                              {fish.rarity === 'rare' && (
-                                <Sparkles className="w-2.5 h-2.5" />
-                              )}
-                              {fish.rarityLabel}
-                            </span>
-                          </div>
+                        <p
+                          title={fish.name}
+                          className="mt-1 text-[11px] font-extrabold text-slate-900 truncate w-full"
+                        >
+                          {fish.name}
+                        </p>
+                        <p className="text-[10px] font-bold text-amber-700 tabular-nums">
+                          {fish.sellPrice} Xu
+                        </p>
 
-                          <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-slate-600 tabular-nums">
-                            <span className="text-amber-700">
-                              {fish.sellPrice} Xu/con
-                            </span>
-                            <span>•</span>
-                            <span>Có: {owned}</span>
-                          </div>
-
-                          <div className="mt-1.5 flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              aria-label={`Giảm số lượng ${fish.name}`}
-                              onClick={() => handleStepFishQty(fish.id, -1)}
-                              disabled={chosen <= 0}
-                              className="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700"
-                            >
-                              <Minus className="w-3.5 h-3.5" />
-                            </button>
-                            <span className="min-w-[28px] text-center text-xs font-extrabold text-slate-900 tabular-nums">
-                              {chosen}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`Tăng số lượng ${fish.name}`}
-                              onClick={() => handleStepFishQty(fish.id, 1)}
-                              disabled={chosen >= owned}
-                              className="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSelectedQty((prev) => ({
-                                  ...prev,
-                                  [fish.id]: owned,
-                                }))
-                              }
-                              className="ml-auto px-2 py-1 rounded-lg bg-cyan-100 hover:bg-cyan-200 text-cyan-900 text-[11px] font-extrabold"
-                            >
-                              Tối đa
-                            </button>
-                          </div>
+                        <div className="mt-1 w-full flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            aria-label={`Giảm số lượng ${fish.name}`}
+                            onClick={() => handleStepFishQty(fish.id, -1)}
+                            disabled={chosen <= 0}
+                            className="w-6 h-6 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="text-[11px] font-extrabold text-slate-900 tabular-nums">
+                            {chosen}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Tăng số lượng ${fish.name}`}
+                            onClick={() => handleStepFishQty(fish.id, 1)}
+                            disabled={chosen >= owned}
+                            className="w-6 h-6 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
                         </div>
                       </div>
                     );

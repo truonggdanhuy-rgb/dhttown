@@ -60,7 +60,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88dvh] rounded-3xl border-4 border-teal-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[94vw] sm:max-w-5xl max-h-[88dvh] rounded-3xl border-4 border-teal-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -138,7 +138,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                   <Heart className="w-3.5 h-3.5 text-rose-500" />
                   <span>Vật Nuôi Nông Trại (Lớn sau 2 tiếng • Bán lời sau khi trưởng thành)</span>
                 </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-6 gap-2">
                   {LIVESTOCK_CATALOG.map((spec) => {
                     const count = animals.filter(
                       (a) => a.species === spec.species
@@ -149,37 +149,37 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                     return (
                       <div
                         key={spec.species}
-                        className="rounded-2xl border-2 border-amber-300 bg-white p-2.5 shadow-sm flex flex-col items-center text-center"
+                        className="rounded-2xl border-2 border-amber-300 bg-white p-1.5 shadow-sm flex flex-col items-center text-center"
                       >
-                        <div className="w-16 h-16 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center relative">
+                        <div className="w-full aspect-square rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center relative">
                           <img
                             src={thumbUrl}
                             alt={spec.babyName}
-                            className="w-12 h-12 object-contain [image-rendering:pixelated]"
+                            className="w-10 h-10 object-contain [image-rendering:pixelated]"
                           />
-                          <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">
+                          <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-slate-900 text-white text-[9px] font-extrabold tabular-nums">
                             {count}/{spec.maxCount}
                           </span>
                         </div>
-                        <h4 className="mt-2 text-xs sm:text-sm font-extrabold text-slate-800">
+                        <h4 className="mt-1.5 text-[11px] font-extrabold text-slate-800 truncate w-full">
                           {spec.babyName}
                         </h4>
-                        <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
-                          Cho sản phẩm mỗi {Math.round(spec.productIntervalMs / 3_600_000)}h • Bán sau {spec.sellDays} ngày (+{spec.sellPrice} Xu)
+                        <p className="mt-0.5 text-[9px] text-slate-500 leading-tight line-clamp-2">
+                          Mỗi {Math.round(spec.productIntervalMs / 3_600_000)}h • +{spec.sellPrice} Xu
                         </p>
                         <button
                           type="button"
                           disabled={!canBuy}
                           onClick={() => onBuyLivestock(spec.species)}
-                          className={`mt-2 w-full py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-transform active:scale-95 ${
+                          className={`mt-1.5 w-full py-1 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
                             canBuy
                               ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
                               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                           }`}
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <ShoppingBag className="w-3 h-3 shrink-0" />
                           <span>
-                            {isFull ? 'Đã đầy chuồng' : `Mua ${spec.buyPrice} Xu`}
+                            {isFull ? 'Đầy chuồng' : `${spec.buyPrice} Xu`}
                           </span>
                         </button>
                       </div>
@@ -193,39 +193,39 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                 <h3 className="text-xs font-extrabold text-teal-900 mb-2">
                   Thức Ăn, Thuốc & Vật Tư
                 </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-6 gap-2">
                   {FARM_SUPPLY_CATALOG.map((item) => {
                     const owned = farmInventory.supplies[item.id] ?? 0;
                     const canAfford = coins >= item.buyPrice;
                     return (
                       <div
                         key={item.id}
-                        className="rounded-2xl border-2 border-teal-200 bg-white p-2.5 shadow-sm flex flex-col items-center text-center"
+                        className="rounded-2xl border-2 border-teal-200 bg-white p-1.5 shadow-sm flex flex-col items-center text-center"
                       >
-                        <div className="w-16 h-16 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center relative">
-                          <FarmSupplyIcon supplyId={item.id} className="w-11 h-11" />
-                          <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">
-                            Kho: {owned}
+                        <div className="w-full aspect-square rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center relative">
+                          <FarmSupplyIcon supplyId={item.id} className="w-10 h-10" />
+                          <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-slate-900 text-white text-[9px] font-extrabold tabular-nums">
+                            {owned}
                           </span>
                         </div>
-                        <h3 className="mt-2 text-xs sm:text-sm font-extrabold text-slate-800">
+                        <h3 className="mt-1.5 text-[11px] font-extrabold text-slate-800 truncate w-full">
                           {item.name}
                         </h3>
-                        <p className="mt-0.5 text-[11px] text-slate-500 leading-snug line-clamp-2">
+                        <p className="mt-0.5 text-[9px] text-slate-500 leading-tight line-clamp-2">
                           {item.description}
                         </p>
                         <button
                           type="button"
                           disabled={!canAfford}
                           onClick={() => onBuySupply(item.id)}
-                          className={`mt-2 w-full py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-transform active:scale-95 ${
+                          className={`mt-1.5 w-full py-1 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
                             canAfford
                               ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
                               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                           }`}
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
-                          <span>Mua {item.buyPrice} Xu</span>
+                          <ShoppingBag className="w-3 h-3 shrink-0" />
+                          <span>{item.buyPrice} Xu</span>
                         </button>
                       </div>
                     );
@@ -240,13 +240,13 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                   <Sparkles className="w-3.5 h-3.5 text-rose-500" />
                   <span>Thành phẩm nhà bếp (Lời cao hơn bán thô)</span>
                 </h3>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-2">
                   {FARM_PRODUCT_CATALOG.map((product) => {
                     const qty = farmInventory.products[product.id] ?? 0;
                     return (
                       <div
                         key={product.id}
-                        className={`rounded-xl border-2 p-2 flex flex-col items-center ${
+                        className={`rounded-xl border-2 p-1.5 flex flex-col items-center ${
                           qty > 0
                             ? 'border-rose-300 bg-white'
                             : 'border-slate-200 bg-slate-50 opacity-60'
@@ -254,7 +254,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                       >
                         <div className="relative">
                           <FarmProductIcon productId={product.id} className="w-10 h-10" />
-                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold">
+                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold tabular-nums">
                             x{qty}
                           </span>
                         </div>
@@ -265,7 +265,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                           type="button"
                           disabled={qty <= 0}
                           onClick={() => onSellProduct(product.id)}
-                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${
+                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold tabular-nums ${
                             qty > 0
                               ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
                               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
@@ -283,13 +283,13 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                 <h3 className="text-xs font-extrabold text-amber-900 mb-2">
                   Sản phẩm chăn nuôi (Bán thô)
                 </h3>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-2">
                   {ANIMAL_PRODUCE_CATALOG.map((prod) => {
                     const qty = farmInventory.produce[prod.id] ?? 0;
                     return (
                       <div
                         key={prod.id}
-                        className={`rounded-xl border-2 p-2 flex flex-col items-center ${
+                        className={`rounded-xl border-2 p-1.5 flex flex-col items-center ${
                           qty > 0
                             ? 'border-amber-300 bg-white'
                             : 'border-slate-200 bg-slate-50 opacity-60'
@@ -297,7 +297,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                       >
                         <div className="relative">
                           <FarmProduceIcon produceId={prod.id} className="w-10 h-10" />
-                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold">
+                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold tabular-nums">
                             x{qty}
                           </span>
                         </div>
@@ -308,7 +308,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                           type="button"
                           disabled={qty <= 0}
                           onClick={() => onSellProduce(prod.id)}
-                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${
+                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold tabular-nums ${
                             qty > 0
                               ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
                               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
@@ -326,14 +326,14 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                 <h3 className="text-xs font-extrabold text-emerald-900 mb-2">
                   Nông sản thu hoạch (Bán thô)
                 </h3>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="grid grid-cols-6 gap-2">
                   {PLANT_CATALOG.map((plant) => {
                     const qty = farmInventory.crops[plant.id] ?? 0;
                     const price = CROP_SELL_PRICES[plant.id];
                     return (
                       <div
                         key={plant.id}
-                        className={`rounded-xl border-2 p-2 flex flex-col items-center ${
+                        className={`rounded-xl border-2 p-1.5 flex flex-col items-center ${
                           qty > 0
                             ? 'border-emerald-300 bg-white'
                             : 'border-slate-200 bg-slate-50 opacity-60'
@@ -345,7 +345,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                             alt={plant.name}
                             className="w-10 h-10 object-contain [image-rendering:pixelated]"
                           />
-                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold">
+                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold tabular-nums">
                             x{qty}
                           </span>
                         </div>
@@ -356,7 +356,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                           type="button"
                           disabled={qty <= 0}
                           onClick={() => onSellCrop(plant.id)}
-                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${
+                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold tabular-nums ${
                             qty > 0
                               ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
                               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
@@ -376,31 +376,29 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                 <Sprout className="w-4 h-4 text-emerald-600" />
                 <span>Bảng Niêm Yết Giá Hạt Giống, Thời Gian Chín & Giá Bán Thô</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-6 gap-2">
                 {PLANT_CATALOG.map((plant) => {
                   const growSec = Math.round(plant.growMs / 1000);
                   const rawProfit = plant.sellPrice - plant.seedPrice;
                   return (
                     <div
                       key={plant.id}
-                      className="rounded-xl border border-emerald-200 bg-white p-2 flex items-center gap-2.5 shadow-sm"
+                      className="rounded-xl border border-emerald-200 bg-white p-1.5 flex flex-col items-center text-center shadow-sm"
                     >
                       <img
                         src={getPlantThumbUrl(plant.id)}
                         alt={plant.name}
-                        className="w-9 h-9 object-contain bg-emerald-50 rounded-lg p-1 [image-rendering:pixelated] shrink-0"
+                        className="w-10 h-10 object-contain bg-emerald-50 rounded-lg p-1 [image-rendering:pixelated]"
                       />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold text-slate-800 truncate">
-                          {plant.name}
-                        </p>
-                        <p className="text-[10px] font-bold text-slate-500">
-                          Hạt: <span className="text-rose-600">-{plant.seedPrice} Xu</span> • Chín: <span className="text-sky-700">{growSec}s</span>
-                        </p>
-                        <p className="text-[10px] font-bold text-emerald-700">
-                          Bán thô: +{plant.sellPrice} Xu (Lời +{rawProfit} Xu)
-                        </p>
-                      </div>
+                      <p className="mt-1 text-[11px] font-extrabold text-slate-800 truncate w-full">
+                        {plant.name}
+                      </p>
+                      <p className="text-[9px] font-bold text-slate-500 tabular-nums">
+                        <span className="text-rose-600">-{plant.seedPrice} Xu</span> · {growSec}s
+                      </p>
+                      <p className="text-[9px] font-extrabold text-emerald-700 tabular-nums">
+                        +{plant.sellPrice} Xu (+{rawProfit})
+                      </p>
                     </div>
                   );
                 })}
