@@ -5,12 +5,19 @@ import {
   BakedXomCuiWorld,
   buildXomCuiWorld,
   drawRiverOverlay,
-  drawUtilityPoleWires,
 } from '../engine/xomCuiRenderer';
+import {
+  createXomCuiNpcs,
+  drawVillageNpc,
+  updateXomCuiNpcs,
+  VillageNpc,
+} from '../engine/xomCuiNpcs';
 import {
   findXomCuiPath,
   isXomCuiWalkable,
   Point2D,
+  POT_SHOP_STALL,
+  RIVER_TOP_Y,
   XOM_CUI_BASE_VIEW_H,
   XOM_CUI_H,
   XOM_CUI_SPAWN,
@@ -24,9 +31,10 @@ interface XomCuiCanvasProps {
   onClearManualAction: () => void;
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
+  onOpenPotShop?: () => void;
 }
 
-const MIN_ZOOM = 0.55;
+const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 
 export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
@@ -35,11 +43,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onClearManualAction,
   zoom,
   onZoomChange,
+  onOpenPotShop,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
-  const spriteCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const bakedRef = useRef<BakedXomCuiWorld | null>(null);
+  const npcsRef = useRef<VillageNpc[] | null>(null);
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -51,6 +61,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
+  const onOpenPotShopRef = useRef(onOpenPotShop);
+  onOpenPotShopRef.current = onOpenPotShop;
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -92,6 +104,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   useEffect(() => {
     stateRef.current.view = config.view;
   }, [config.view]);
+
+  useEffect(() => {
+    playerCacheRef.current.clear();
+  }, [config]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -141,11 +157,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     if (!viewBufRef.current) {
       viewBufRef.current = document.createElement('canvas');
     }
-    if (!spriteCanvasRef.current) {
-      spriteCanvasRef.current = document.createElement('canvas');
-    }
     if (!bakedRef.current) {
       bakedRef.current = buildXomCuiWorld();
+    }
+    if (!npcsRef.current) {
+      npcsRef.current = createXomCuiNpcs();
     }
 
     let rafId = 0;
@@ -229,6 +245,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const moving = stepPhysics(dt);
       const s = stateRef.current;
       const baked = bakedRef.current!;
+      const npcs = npcsRef.current!;
+
+      const activeAction: CharacterAction = moving
+        ? 'walk'
+        : manualActionRef.current ?? 'idle';
 
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -261,6 +282,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
 
+      // Update NPCs with viewport bounds so offscreen NPC animations & heavy AI are paused!
+      updateXomCuiNpcs(npcs, dt, now, tick, s.x, s.y, activeAction, {
+        minX: cam.camX - 160,
+        maxX: cam.camX + cam.viewW + 160,
+        minY: cam.camY - 180,
+        maxY: cam.camY + cam.viewH + 160,
+      });
+
       const bufW = Math.max(1, Math.ceil(cam.viewW));
       const bufH = Math.max(1, Math.ceil(cam.viewH));
       const viewBuf = viewBufRef.current!;
@@ -269,12 +298,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         viewBuf.height = bufH;
       }
 
-      const activeAction: CharacterAction = moving
-        ? 'walk'
-        : manualActionRef.current ?? 'idle';
-
       const vCtx = viewBuf.getContext('2d');
-      const spriteCanvas = spriteCanvasRef.current!;
       const dispCtx = canvas.getContext('2d');
 
       if (vCtx && dispCtx) {
@@ -284,24 +308,32 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         const srcW = Math.min(bufW, XOM_CUI_W - ixCamX);
         const srcH = Math.min(bufH, XOM_CUI_H - ixCamY);
 
-        // 1. Draw visible crop of baked rural ground & river
-        vCtx.drawImage(
-          baked.layerGround,
-          ixCamX,
-          ixCamY,
-          srcW,
-          srcH,
-          0,
-          0,
-          srcW,
-          srcH
-        );
+        // 1. Draw visible crops from <=2167px GPU-friendly background tiles
+        for (const tile of baked.groundTiles) {
+          const tLeft = tile.x;
+          const tRight = tile.x + tile.canvas.width;
+          const visLeft = Math.max(ixCamX, tLeft);
+          const visRight = Math.min(ixCamX + srcW, tRight);
+          if (visRight <= visLeft) continue;
+          const sliceW = visRight - visLeft;
+          vCtx.drawImage(
+            tile.canvas,
+            visLeft - tLeft,
+            ixCamY,
+            sliceW,
+            srcH,
+            visLeft - ixCamX,
+            0,
+            sliceW,
+            srcH
+          );
+        }
 
         vCtx.save();
         vCtx.translate(-ixCamX, -ixCamY);
 
         // 2. Real-time river ripples & bobbing wooden sampans
-        if (ixCamY + bufH >= 1020) {
+        if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
           drawRiverOverlay(vCtx, tick, ixCamX, bufW);
         }
 
@@ -317,29 +349,61 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           );
         }
 
-        // 4. Prepare character sprite (96x144 native 1:1 pixel ratio)
-        renderBase2ToCanvas(
-          spriteCanvas,
-          { ...configRef.current, view: s.view },
-          1,
-          { action: activeAction, tick }
-        );
+        // 4. Zero-lag cached player sprite frame
+        const pFrame =
+          activeAction === 'walk'
+            ? Math.floor(((tick % 640) / 640) * 6)
+            : activeAction === 'wave'
+              ? Math.floor(((tick % 942) / 942) * 4)
+              : activeAction === 'jump'
+                ? Math.floor(((tick % 680) / 680) * 5)
+                : activeAction === 'cry'
+                  ? Math.floor(((tick % 840) / 840) * 4)
+                  : Math.floor(tick / 350) % 2;
+        const pSampleTick =
+          activeAction === 'walk'
+            ? pFrame * 107 + 30
+            : activeAction === 'wave'
+              ? pFrame * 235 + 40
+              : activeAction === 'jump'
+                ? pFrame * 136 + 20
+                : activeAction === 'cry'
+                  ? pFrame * 210 + 20
+                  : pFrame * 650 + 20;
+        const pKey = `${s.view}|${activeAction}|${pFrame}`;
+        let playerFrameCanvas = playerCacheRef.current.get(pKey);
+        if (!playerFrameCanvas) {
+          playerFrameCanvas = document.createElement('canvas');
+          renderBase2ToCanvas(
+            playerFrameCanvas,
+            { ...configRef.current, view: s.view },
+            1,
+            { action: activeAction, tick: pSampleTick }
+          );
+          playerCacheRef.current.set(pKey, playerFrameCanvas);
+        }
 
         const drawCharacter = () => {
           vCtx.drawImage(
-            spriteCanvas,
+            playerFrameCanvas!,
             Math.round(s.x - 48),
             Math.round(s.y - (98 + BASE2_TOP_PAD))
           );
         };
 
-        // 5. Y-Sorted Village Props & Player (with viewport culling)
+        // 5. Y-Sorted Village Props, NPCs & Player (with viewport culling)
         const minX = ixCamX - 380;
         const maxX = ixCamX + bufW + 380;
         const minY = ixCamY - 280;
         const maxY = ixCamY + bufH + 280;
 
-        let playerDrawn = false;
+        type RenderEntry =
+          | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
+          | { kind: 'npc'; groundY: number; npc: VillageNpc }
+          | { kind: 'player'; groundY: number };
+
+        const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+
         for (const prop of baked.props) {
           if (
             prop.x + prop.canvas.width < minX ||
@@ -349,19 +413,32 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           ) {
             continue;
           }
+          renderList.push({ kind: 'prop', groundY: prop.groundY, prop });
+        }
 
-          if (!playerDrawn && s.y <= prop.groundY) {
-            drawCharacter();
-            playerDrawn = true;
+        for (const npc of npcs) {
+          if (
+            npc.x + 120 < minX ||
+            npc.x - 120 > maxX ||
+            npc.y + 120 < minY ||
+            npc.y - 160 > maxY
+          ) {
+            continue;
           }
-          vCtx.drawImage(prop.canvas, prop.x, prop.y);
-        }
-        if (!playerDrawn) {
-          drawCharacter();
+          renderList.push({ kind: 'npc', groundY: npc.y, npc });
         }
 
-        // 6. Clean road-to-road overhead wires connecting wooden utility poles
-        drawUtilityPoleWires(vCtx);
+        renderList.sort((a, b) => a.groundY - b.groundY);
+
+        for (const entry of renderList) {
+          if (entry.kind === 'prop') {
+            vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
+          } else if (entry.kind === 'npc') {
+            drawVillageNpc(vCtx, entry.npc, now, tick);
+          } else {
+            drawCharacter();
+          }
+        }
 
         vCtx.restore();
 
@@ -434,6 +511,25 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
     const s = stateRef.current;
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+
+    // Clicking/tapping "Tiệm chậu" stall on the far left edge opens the Pot Shop
+    const r = POT_SHOP_STALL.hitRect;
+    if (wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        POT_SHOP_STALL.interactSpot.x,
+        POT_SHOP_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenPotShopRef.current?.();
+      return;
+    }
+
     const { target, waypoints } = findXomCuiPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
@@ -473,6 +569,15 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       }
       pinchRef.current.lastMidX = midX;
       pinchRef.current.lastMidY = midY;
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+      const r = POT_SHOP_STALL.hitRect;
+      const overStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
+      canvas.style.cursor = overStall ? 'pointer' : 'default';
     }
   };
 
@@ -495,7 +600,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className="block w-full h-full touch-none cursor-pointer"
+      className="block w-full h-full touch-none cursor-pointer [image-rendering:pixelated]"
     />
   );
 };

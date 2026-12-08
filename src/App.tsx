@@ -2,18 +2,24 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Backpack,
   Home,
-  Minus,
-  Plus,
   RotateCw,
   Smartphone,
   Smile,
+  Sprout,
   Store,
   Trees,
 } from 'lucide-react';
 import { ActionMenu } from './components/ActionMenu';
 import { BagModal, EditModeDock } from './components/BagModal';
+import { GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
+import { PlantRadialMenu } from './components/PlantRadialMenu';
+import { PotShopModal } from './components/PotShopModal';
+import {
+  ActiveGardenSlotAction,
+  PotSlotModal,
+} from './components/PotSlotModal';
 import { ShopModal } from './components/ShopModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
@@ -21,6 +27,18 @@ import {
   DEFAULT_HOUSE_THEMES,
   FURNITURE_CATALOG,
 } from './data/catalog';
+import {
+  PLANT_BY_ID,
+  PlantedCropState,
+  PlantId,
+} from './data/plantCatalog';
+import {
+  createInitialGardenPots,
+  EMPTY_POT_INVENTORY,
+  GARDEN_POT_COUNT,
+  POT_BY_ID,
+  PotId,
+} from './data/potCatalog';
 import { HOUSE_ROOMS_META, RoomDef, RoomId } from './engine/houseWorld';
 import {
   AvatarConfig,
@@ -52,7 +70,72 @@ const WALL_PAINT_PATTERN_MAP: Partial<Record<FurnitureItemId, WallPatternId>> = 
   paint_wall_med_lime: 'med_lime',
 };
 
+const STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
+
+function createEmptyGardenPlants(): (PlantedCropState | null)[] {
+  return Array.from({ length: GARDEN_POT_COUNT }, () => null);
+}
+
+function loadSavedGardenState(): {
+  coins?: number;
+  potInventory?: Record<PotId, number>;
+  gardenPots?: PotId[];
+  gardenPlants?: (PlantedCropState | null)[];
+} {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_GARDEN);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const result: {
+      coins?: number;
+      potInventory?: Record<PotId, number>;
+      gardenPots?: PotId[];
+      gardenPlants?: (PlantedCropState | null)[];
+    } = {};
+    if (typeof parsed.coins === 'number' && parsed.coins >= 0) {
+      result.coins = parsed.coins;
+    }
+    if (parsed.potInventory && typeof parsed.potInventory === 'object') {
+      result.potInventory = {
+        ...EMPTY_POT_INVENTORY,
+        ...parsed.potInventory,
+      };
+    }
+    if (
+      Array.isArray(parsed.gardenPots) &&
+      parsed.gardenPots.length === GARDEN_POT_COUNT &&
+      parsed.gardenPots.every((id: string) => id in POT_BY_ID)
+    ) {
+      result.gardenPots = parsed.gardenPots as PotId[];
+    }
+    if (
+      Array.isArray(parsed.gardenPlants) &&
+      parsed.gardenPlants.length === GARDEN_POT_COUNT
+    ) {
+      result.gardenPlants = parsed.gardenPlants.map((entry: unknown) => {
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          'plantId' in entry &&
+          'plantedAt' in entry &&
+          typeof (entry as PlantedCropState).plantId === 'string' &&
+          (entry as PlantedCropState).plantId in PLANT_BY_ID &&
+          typeof (entry as PlantedCropState).plantedAt === 'number'
+        ) {
+          return entry as PlantedCropState;
+        }
+        return null;
+      });
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 export default function App() {
+  const initialSaved = useMemo(() => loadSavedGardenState(), []);
+
   const [config, setConfig] = useState<AvatarConfig>(DEFAULT_AVATAR_CONFIG);
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
@@ -64,7 +147,7 @@ export default function App() {
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
-  const [coins, setCoins] = useState<number>(100);
+  const [coins, setCoins] = useState<number>(initialSaved.coins ?? 100);
   const [inventoryCounts, setInventoryCounts] =
     useState<Record<FurnitureItemId, number>>(EMPTY_INVENTORY);
   const [placedItems, setPlacedItems] = useState<PlacedFurnitureItem[]>([]);
@@ -77,29 +160,51 @@ export default function App() {
   const [sittingInstanceId, setSittingInstanceId] = useState<string | null>(
     null
   );
-  const [activeMap, setActiveMap] = useState<'house' | 'xom_cui'>('xom_cui');
+
+  // Map Vườn & Tiệm Chậu state
+  const [potInventory, setPotInventory] = useState<Record<PotId, number>>(
+    () => initialSaved.potInventory ?? { ...EMPTY_POT_INVENTORY }
+  );
+  const [gardenPots, setGardenPots] = useState<PotId[]>(
+    () => initialSaved.gardenPots ?? createInitialGardenPots()
+  );
+  const [gardenPlants, setGardenPlants] = useState<(PlantedCropState | null)[]>(
+    () => initialSaved.gardenPlants ?? createEmptyGardenPlants()
+  );
+  const [potShopOpen, setPotShopOpen] = useState(false);
+  const [activeGardenSlot, setActiveGardenSlot] = useState<
+    (ActiveGardenSlotAction & { anchorX: number; anchorY: number }) | null
+  >(null);
+
+  const [activeMap, setActiveMap] = useState<'xom_cui' | 'garden' | 'house'>(
+    'xom_cui'
+  );
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
 
-  const handleSwitchMap = (nextMap: 'house' | 'xom_cui') => {
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_GARDEN,
+        JSON.stringify({ coins, potInventory, gardenPots, gardenPlants })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [coins, potInventory, gardenPots, gardenPlants]);
+
+  const handleSwitchMap = (nextMap: 'xom_cui' | 'garden' | 'house') => {
     if (nextMap === activeMap) return;
     setActiveMap(nextMap);
     setBagOpen(false);
     setShopOpen(false);
+    setPotShopOpen(false);
+    setActiveGardenSlot(null);
     setIsEditMode(false);
     setSelectedInstanceId(null);
     setSittingInstanceId(null);
     setManualAction(null);
-    setZoom((z) =>
-      nextMap === 'house' ? Math.max(1, Math.min(2.5, z)) : Math.max(0.55, Math.min(2.5, z))
-    );
-  };
-
-  const adjustZoom = (delta: number) => {
-    const minZ = activeMap === 'xom_cui' ? 0.55 : 1;
-    setZoom((prev) =>
-      Math.max(minZ, Math.min(2.5, Number((prev + delta).toFixed(2))))
-    );
+    setZoom((z) => Math.max(1, Math.min(2.5, z)));
   };
 
   useEffect(() => {
@@ -177,6 +282,53 @@ export default function App() {
       ...prev,
       [itemId]: (prev[itemId] ?? 0) + 1,
     }));
+  };
+
+  const handleBuyPot = (potId: PotId) => {
+    const potMeta = POT_BY_ID[potId];
+    if (!potMeta || coins < potMeta.price) return;
+    setCoins((c) => c - potMeta.price);
+    setPotInventory((prev) => ({
+      ...prev,
+      [potId]: (prev[potId] ?? 0) + 1,
+    }));
+  };
+
+  const handleSwapGardenPot = (slotIndex: number, newPotId: PotId) => {
+    if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    const oldPotId = gardenPots[slotIndex];
+    if (!oldPotId || oldPotId === newPotId) return;
+    if ((potInventory[newPotId] ?? 0) <= 0) return;
+
+    setGardenPots((prev) =>
+      prev.map((id, idx) => (idx === slotIndex ? newPotId : id))
+    );
+    setPotInventory((prev) => ({
+      ...prev,
+      [newPotId]: Math.max(0, (prev[newPotId] ?? 0) - 1),
+      [oldPotId]: (prev[oldPotId] ?? 0) + 1,
+    }));
+  };
+
+  const handleSelectGardenPlant = (slotIndex: number, plantId: PlantId) => {
+    if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    setGardenPlants((prev) =>
+      prev.map((item, idx) =>
+        idx === slotIndex ? { plantId, plantedAt: Date.now() } : item
+      )
+    );
+    setActiveGardenSlot(null);
+  };
+
+  const handleHarvestOrClearPlant = (slotIndex: number, isMature: boolean) => {
+    if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    setGardenPlants((prev) =>
+      prev.map((item, idx) => (idx === slotIndex ? null : item))
+    );
+    if (isMature) {
+      setCoins((c) => c + 2);
+    }
+    setActiveGardenSlot(null);
   };
 
   const handlePlaceFromBag = (itemId: FurnitureItemId) => {
@@ -314,7 +466,11 @@ export default function App() {
   return (
     <main
       className={`relative w-dvw h-dvh overflow-hidden select-none ${
-        activeMap === 'xom_cui' ? 'bg-[#3C8E38]' : 'bg-[#4A3423]'
+        activeMap === 'xom_cui'
+          ? 'bg-[#3C8E38]'
+          : activeMap === 'garden'
+            ? 'bg-[#4E9D3B]'
+            : 'bg-[#4A3423]'
       }`}
     >
       {/* Fullscreen Gameplay Map */}
@@ -325,6 +481,32 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
           onZoomChange={setZoom}
+          onOpenPotShop={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(true);
+          }}
+        />
+      ) : activeMap === 'garden' ? (
+        <GardenCanvas
+          config={config}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          gardenPots={gardenPots}
+          gardenPlants={gardenPlants}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          onInteractSlot={(slotIndex, mode, anchor) => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setActiveGardenSlot({
+              slotIndex,
+              mode,
+              anchorX: anchor.x,
+              anchorY: anchor.y,
+            });
+          }}
+          onClearSlotSelection={() => setActiveGardenSlot(null)}
         />
       ) : (
         <HouseGameplayCanvas
@@ -359,6 +541,18 @@ export default function App() {
           >
             <Trees className="w-3.5 h-3.5 shrink-0" />
             <span>Xóm Củi</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchMap('garden')}
+            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+              activeMap === 'garden'
+                ? 'bg-lime-600 text-white'
+                : 'text-slate-700 hover:bg-lime-50'
+            }`}
+          >
+            <Sprout className="w-3.5 h-3.5 shrink-0" />
+            <span>Vườn</span>
           </button>
           <button
             type="button"
@@ -413,26 +607,6 @@ export default function App() {
             </button>
           </>
         )}
-      </div>
-
-      {/* Top-Right Compact Zoom Controls */}
-      <div className="fixed top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 flex items-center gap-1 rounded-xl border border-slate-700 bg-white/95 p-0.5 shadow-md">
-        <button
-          type="button"
-          aria-label="Thu nhỏ"
-          onClick={() => adjustZoom(-0.2)}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95"
-        >
-          <Minus className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Phóng to"
-          onClick={() => adjustZoom(0.2)}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-800 hover:bg-slate-100 active:scale-95"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
       </div>
 
       {/* Bottom-Right Compact HUD: Action + Phone */}
@@ -501,6 +675,43 @@ export default function App() {
           onSelectAction={handleSelectAction}
           onClose={() => setActionMenuOpen(false)}
         />
+      )}
+
+      {/* Pot Shop Modal (Tiệm Chậu at Xóm Củi left edge) */}
+      {activeMap === 'xom_cui' && potShopOpen && (
+        <PotShopModal
+          coins={coins}
+          potInventory={potInventory}
+          onBuyPot={handleBuyPot}
+          onClose={() => setPotShopOpen(false)}
+        />
+      )}
+
+      {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting Menu */}
+      {activeMap === 'garden' && activeGardenSlot && (
+        activeGardenSlot.mode === 'plant' ? (
+          <PlantRadialMenu
+            slotIndex={activeGardenSlot.slotIndex}
+            anchorX={activeGardenSlot.anchorX}
+            anchorY={activeGardenSlot.anchorY}
+            plantedCrop={gardenPlants[activeGardenSlot.slotIndex] ?? null}
+            onSelectPlant={handleSelectGardenPlant}
+            onHarvestOrClear={handleHarvestOrClearPlant}
+            onClose={() => setActiveGardenSlot(null)}
+          />
+        ) : (
+          <PotSlotModal
+            action={activeGardenSlot}
+            currentPotId={gardenPots[activeGardenSlot.slotIndex] ?? 'dat_nung'}
+            potInventory={potInventory}
+            onSwapPot={handleSwapGardenPot}
+            onGoToPotShop={() => {
+              handleSwitchMap('xom_cui');
+              setPotShopOpen(true);
+            }}
+            onClose={() => setActiveGardenSlot(null)}
+          />
+        )
       )}
 
       {/* Furniture Shop Modal */}
