@@ -163,6 +163,7 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
                   return (
                     <div
                       key={plant.id}
+                      title={`${plant.name} • Hạt ${plant.seedPrice} Xu • Chín ${Math.round(plant.growMs / 1000)}s • Bán thô +${sellPrice} Xu`}
                       className={`rounded-2xl border-2 p-1.5 sm:p-2 flex flex-col items-center transition-opacity ${
                         qty > 0
                           ? 'border-emerald-300 bg-white shadow-sm'

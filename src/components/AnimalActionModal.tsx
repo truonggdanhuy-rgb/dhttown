@@ -12,6 +12,7 @@ import {
 import {
   ANIMAL_PRODUCE_BY_ID,
   DAY_MS,
+  FARM_SUPPLY_CATALOG,
   FarmAnimalState,
   FarmInventoryState,
   LIVESTOCK_BY_SPECIES,
@@ -65,11 +66,14 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
   const thumbUrl = getLivestockThumbUrl(animal.species, animal.stage);
 
   const now = Date.now();
-  const ownedMs = Math.max(0, now - animal.purchasedAt);
+  const adultBaseAt = animal.maturedAt ?? animal.purchasedAt;
+  const adultOwnedMs = isBaby ? 0 : Math.max(0, now - adultBaseAt);
   const sellThresholdMs = spec.sellDays * DAY_MS;
-  const canSell = ownedMs >= sellThresholdMs;
-  const remainSellMs = Math.max(0, sellThresholdMs - ownedMs);
+  const canSell = !isBaby && adultOwnedMs >= sellThresholdMs;
+  const remainSellMs = Math.max(0, sellThresholdMs - adultOwnedMs);
   const remainDaysCeil = Math.max(1, Math.ceil(remainSellMs / DAY_MS));
+  const testMedicinePrice =
+    FARM_SUPPLY_CATALOG.find((s) => s.id === 'thuoc_test_thu')?.buyPrice ?? 10;
 
   const growthPct = isBaby
     ? Math.min(100, Math.round((animal.growthProgressMs / spec.babyGrowMs) * 100))
@@ -341,7 +345,7 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
                       className="flex-1 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-900 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
                     >
                       <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                      <span>Mua Thuốc Test Thú (1 Xu) ở Xe Bus để test lớn ngay</span>
+                      <span>Mua Thuốc Test Thú ({testMedicinePrice} Xu) ở Xe Bus để test lớn ngay</span>
                     </button>
                   )}
                 </div>
@@ -353,9 +357,13 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
           <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Clock className="w-3.5 h-3.5 text-amber-600" />
-              {canSell ? (
+              {isBaby ? (
+                <span>
+                  Lớn thành trưởng thành rồi chờ {spec.sellDays} ngày để bán
+                </span>
+              ) : canSell ? (
                 <span className="text-emerald-700 font-extrabold">
-                  Đã đủ {spec.sellDays} ngày — Có thể bán có lời!
+                  Đã đủ {spec.sellDays} ngày trưởng thành — Bán lời!
                 </span>
               ) : (
                 <span>

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Backpack,
+  Coins,
   Home,
   RotateCw,
   Smartphone,
@@ -33,27 +35,32 @@ import {
 } from './data/catalog';
 import {
   ANIMAL_PRODUCE_BY_ID,
-  ANIMAL_PRODUCE_CATALOG,
   ANIMAL_SICK_ON_FEED_CHANCE,
   AnimalProduceId,
   CROP_SELL_PRICES,
   createInitialFarmInventory,
+  createInitialKitchenState,
   DAY_MS,
+  FARM_PRODUCT_BY_ID,
   FARM_PRODUCT_CATALOG,
   FARM_SUPPLY_CATALOG,
   FarmAnimalState,
   FarmInventoryState,
+  FarmKitchenState,
   FarmProductId,
   FarmStationId,
   FarmStationStock,
   FarmSupplyId,
+  KITCHEN_DEFAULT_UNLOCKED,
+  KITCHEN_SLOT_UNLOCK_COSTS,
+  KITCHEN_TOTAL_SLOTS,
+  KitchenSlotJob,
   LIVESTOCK_BY_SPECIES,
   LivestockGroup,
   LivestockSpecies,
 } from './data/farmCatalog';
 import {
   PLANT_BY_ID,
-  PLANT_GROW_MS,
   PlantedCropState,
   PlantId,
 } from './data/plantCatalog';
@@ -102,6 +109,7 @@ const WALL_PAINT_PATTERN_MAP: Partial<Record<FurnitureItemId, WallPatternId>> = 
 const STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
 const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v2';
 const STORAGE_KEY_LIVESTOCK = 'dhttown_farm_livestock_v1';
+const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
 
 const EMPTY_STATION_STOCK: FarmStationStock = {
   egg_nest_1: 0,
@@ -109,6 +117,42 @@ const EMPTY_STATION_STOCK: FarmStationStock = {
   meat_freezer: 0,
   milk_fridge: 0,
 };
+
+function loadSavedKitchenState(): FarmKitchenState {
+  const fallback = createInitialKitchenState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_KITCHEN);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    const unlockedCount =
+      typeof parsed?.unlockedCount === 'number'
+        ? Math.max(
+            KITCHEN_DEFAULT_UNLOCKED,
+            Math.min(KITCHEN_TOTAL_SLOTS, Math.floor(parsed.unlockedCount))
+          )
+        : KITCHEN_DEFAULT_UNLOCKED;
+    const slots: (KitchenSlotJob | null)[] = Array.from(
+      { length: KITCHEN_TOTAL_SLOTS },
+      (_, i) => {
+        const entry = Array.isArray(parsed?.slots) ? parsed.slots[i] : null;
+        if (
+          entry &&
+          typeof entry === 'object' &&
+          typeof entry.productId === 'string' &&
+          entry.productId in FARM_PRODUCT_BY_ID &&
+          typeof entry.startedAt === 'number' &&
+          typeof entry.durationMs === 'number'
+        ) {
+          return entry as KitchenSlotJob;
+        }
+        return null;
+      }
+    );
+    return { unlockedCount, slots };
+  } catch {
+    return fallback;
+  }
+}
 
 function loadSavedFarmInventory(): FarmInventoryState {
   const fallback = createInitialFarmInventory();
@@ -173,6 +217,7 @@ function advanceLivestockSimulation(
     anyAnimalChanged = true;
     const spec = LIVESTOCK_BY_SPECIES[animal.species];
     let stage = animal.stage;
+    let maturedAt = animal.maturedAt;
     let growthProgressMs = animal.growthProgressMs;
     let hungerRemainingMs = animal.hungerRemainingMs;
     let productionProgressMs = animal.productionProgressMs;
@@ -186,6 +231,7 @@ function advanceLivestockSimulation(
 
       if (growthProgressMs >= spec.babyGrowMs) {
         stage = 'adult';
+        maturedAt = now;
         growthProgressMs = spec.babyGrowMs;
         // Become adult with fresh 3h fullness
         hungerRemainingMs = spec.adultHungerIntervalMs;
@@ -219,6 +265,7 @@ function advanceLivestockSimulation(
     return {
       ...animal,
       stage,
+      maturedAt,
       growthProgressMs,
       hungerRemainingMs,
       productionProgressMs,
@@ -353,6 +400,23 @@ export default function App() {
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
   const [coins, setCoins] = useState<number>(initialSaved.coins ?? 100);
+  const coinsRef = useRef<number>(coins);
+  useEffect(() => {
+    coinsRef.current = coins;
+  }, [coins]);
+
+  const [coinWarning, setCoinWarning] = useState<string | null>(null);
+  const coinWarnTimerRef = useRef<number | null>(null);
+  const showCoinWarning = (msg: string) => {
+    setCoinWarning(msg);
+    if (coinWarnTimerRef.current) {
+      window.clearTimeout(coinWarnTimerRef.current);
+    }
+    coinWarnTimerRef.current = window.setTimeout(() => {
+      setCoinWarning(null);
+    }, 3200);
+  };
+
   const [inventoryCounts, setInventoryCounts] =
     useState<Record<FurnitureItemId, number>>(EMPTY_INVENTORY);
   const [placedItems, setPlacedItems] = useState<PlacedFurnitureItem[]>([]);
@@ -385,6 +449,10 @@ export default function App() {
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
   );
+  const [kitchenState, setKitchenState] = useState<FarmKitchenState>(() =>
+    loadSavedKitchenState()
+  );
+  const [kitchenTickNow, setKitchenTickNow] = useState(() => Date.now());
   const initialLivestock = useMemo(() => loadSavedLivestock(), []);
   const [farmAnimals, setFarmAnimals] = useState<FarmAnimalState[]>(
     () => initialLivestock.animals
@@ -445,6 +513,33 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [farmAnimals, farmStationStock]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_KITCHEN, JSON.stringify(kitchenState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [kitchenState]);
+
+  const hasCookingKitchenSlot = kitchenState.slots.some((s) => s !== null);
+  useEffect(() => {
+    if (activeMap !== 'garden' || !hasCookingKitchenSlot) return;
+    setKitchenTickNow(Date.now());
+    const id = window.setInterval(() => setKitchenTickNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeMap, hasCookingKitchenSlot]);
+
+  const kitchenReadyCount = useMemo(() => {
+    let count = 0;
+    for (let i = 0; i < kitchenState.unlockedCount; i++) {
+      const job = kitchenState.slots[i];
+      if (job && kitchenTickNow >= job.startedAt + job.durationMs) {
+        count++;
+      }
+    }
+    return count;
+  }, [kitchenState, kitchenTickNow]);
 
   // Real-time livestock growth, hunger, sickness & station production loop
   useEffect(() => {
@@ -590,6 +685,19 @@ export default function App() {
 
   const handleSelectGardenPlant = (slotIndex: number, plantId: PlantId) => {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    if (gardenPlantsRef.current[slotIndex] !== null) return;
+    const plantMeta = PLANT_BY_ID[plantId];
+    if (coinsRef.current < plantMeta.seedPrice) {
+      showCoinWarning(
+        `Hết xu! Cần ${plantMeta.seedPrice} Xu để gieo ${plantMeta.name}.`
+      );
+      setActiveGardenSlot(null);
+      return;
+    }
+    const nextCoins = coinsRef.current - plantMeta.seedPrice;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
     const next = gardenPlantsRef.current.map((item, idx) =>
       idx === slotIndex ? { plantId, plantedAt: Date.now() } : item
     );
@@ -607,7 +715,6 @@ export default function App() {
     gardenPlantsRef.current = next;
     setGardenPlants(next);
     if (isMature && harvestedCrop) {
-      setCoins((c) => c + 2);
       setFarmInventory((prev) => ({
         ...prev,
         crops: {
@@ -626,6 +733,20 @@ export default function App() {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
     if (tool.kind === 'seed') {
       if (gardenPlantsRef.current[slotIndex] !== null) return;
+      const plantMeta = PLANT_BY_ID[tool.plantId];
+      if (coinsRef.current < plantMeta.seedPrice) {
+        dragToolRef.current = null;
+        setDragTool(null);
+        setActiveGardenSlot(null);
+        showCoinWarning(
+          `Hết xu! Cần ${plantMeta.seedPrice} Xu để gieo ${plantMeta.name}.`
+        );
+        return;
+      }
+      const nextCoins = coinsRef.current - plantMeta.seedPrice;
+      coinsRef.current = nextCoins;
+      setCoins(nextCoins);
+
       const next = gardenPlantsRef.current.slice();
       next[slotIndex] = { plantId: tool.plantId, plantedAt: Date.now() };
       gardenPlantsRef.current = next;
@@ -633,12 +754,12 @@ export default function App() {
     } else {
       const crop = gardenPlantsRef.current[slotIndex];
       if (!crop) return;
-      if (Date.now() - crop.plantedAt < PLANT_GROW_MS) return;
+      const plantMeta = PLANT_BY_ID[crop.plantId];
+      if (Date.now() - crop.plantedAt < plantMeta.growMs) return;
       const next = gardenPlantsRef.current.slice();
       next[slotIndex] = null;
       gardenPlantsRef.current = next;
       setGardenPlants(next);
-      setCoins((c) => c + 2);
       setFarmInventory((prev) => ({
         ...prev,
         crops: {
@@ -649,16 +770,44 @@ export default function App() {
     }
   };
 
-  const handleCookFarmProduct = (productId: FarmProductId) => {
-    const recipe = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
+  const handleUnlockKitchenSlot = (slotIndex: number) => {
+    if (
+      slotIndex !== kitchenState.unlockedCount ||
+      slotIndex >= KITCHEN_TOTAL_SLOTS
+    ) {
+      return;
+    }
+    const cost = KITCHEN_SLOT_UNLOCK_COSTS[slotIndex] ?? 100;
+    if (coinsRef.current < cost) {
+      showCoinWarning(`Hết xu! Cần ${cost} Xu để mở thêm ô bếp.`);
+      return;
+    }
+    const nextCoins = coinsRef.current - cost;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setKitchenState((prev) => ({
+      ...prev,
+      unlockedCount: Math.min(KITCHEN_TOTAL_SLOTS, prev.unlockedCount + 1),
+    }));
+  };
+
+  const handleStartKitchenCook = (productId: FarmProductId) => {
+    const recipe = FARM_PRODUCT_BY_ID[productId];
     if (!recipe) return;
+
+    const freeSlotIdx = kitchenState.slots.findIndex(
+      (s, i) => i < kitchenState.unlockedCount && s === null
+    );
+    if (freeSlotIdx === -1) return;
+
+    const canCraft = recipe.ingredients.every((ing) =>
+      ing.kind === 'crop'
+        ? (farmInventory.crops[ing.id] ?? 0) >= ing.qty
+        : (farmInventory.produce[ing.id] ?? 0) >= ing.qty
+    );
+    if (!canCraft) return;
+
     setFarmInventory((prev) => {
-      const canCraft = recipe.ingredients.every((ing) =>
-        ing.kind === 'crop'
-          ? (prev.crops[ing.id] ?? 0) >= ing.qty
-          : (prev.produce[ing.id] ?? 0) >= ing.qty
-      );
-      if (!canCraft) return prev;
       const nextCrops = { ...prev.crops };
       const nextProduce = { ...prev.produce };
       for (const ing of recipe.ingredients) {
@@ -675,12 +824,41 @@ export default function App() {
         ...prev,
         crops: nextCrops,
         produce: nextProduce,
-        products: {
-          ...prev.products,
-          [productId]: (prev.products[productId] ?? 0) + 1,
-        },
       };
     });
+
+    const now = Date.now();
+    setKitchenState((prev) => {
+      if (prev.slots[freeSlotIdx] !== null) return prev;
+      const nextSlots = prev.slots.slice();
+      nextSlots[freeSlotIdx] = {
+        productId,
+        startedAt: now,
+        durationMs: recipe.cookTimeMs,
+      };
+      return { ...prev, slots: nextSlots };
+    });
+    setKitchenTickNow(now);
+  };
+
+  const handleCollectKitchenSlot = (slotIndex: number) => {
+    const job = kitchenState.slots[slotIndex];
+    if (!job || Date.now() < job.startedAt + job.durationMs) return;
+
+    setKitchenState((prev) => {
+      if (!prev.slots[slotIndex]) return prev;
+      const nextSlots = prev.slots.slice();
+      nextSlots[slotIndex] = null;
+      return { ...prev, slots: nextSlots };
+    });
+
+    setFarmInventory((prev) => ({
+      ...prev,
+      products: {
+        ...prev.products,
+        [job.productId]: (prev.products[job.productId] ?? 0) + 1,
+      },
+    }));
   };
 
   const handleBuyFarmSupply = (supplyId: FarmSupplyId) => {
@@ -852,6 +1030,7 @@ export default function App() {
           ? {
               ...a,
               stage: 'adult',
+              maturedAt: now,
               growthProgressMs: spec.babyGrowMs,
               hungerRemainingMs: spec.adultHungerIntervalMs,
               productionProgressMs: 0,
@@ -864,9 +1043,10 @@ export default function App() {
 
   const handleSellAnimal = (animalId: string) => {
     const target = farmAnimals.find((a) => a.id === animalId);
-    if (!target) return;
+    if (!target || target.stage !== 'adult') return;
     const spec = LIVESTOCK_BY_SPECIES[target.species];
-    if (Date.now() - target.purchasedAt < spec.sellDays * DAY_MS) return;
+    const adultStartAt = target.maturedAt ?? target.purchasedAt;
+    if (Date.now() - adultStartAt < spec.sellDays * DAY_MS) return;
 
     setCoins((c) => c + spec.sellPrice);
     setFarmAnimals((prev) => prev.filter((a) => a.id !== animalId));
@@ -1102,6 +1282,7 @@ export default function App() {
           gardenPlants={gardenPlants}
           animals={farmAnimals}
           stationStock={farmStationStock}
+          kitchenReadyCount={kitchenReadyCount}
           feedEvent={feedEvent}
           zoom={zoom}
           onZoomChange={setZoom}
@@ -1195,6 +1376,11 @@ export default function App() {
             <Home className="w-3.5 h-3.5 shrink-0" />
             <span>Về Nhà</span>
           </button>
+        </div>
+
+        <div className="flex items-center gap-1 h-8 sm:h-9 px-2.5 rounded-xl border border-amber-700 bg-amber-50/95 shadow-md text-amber-950 text-xs font-extrabold whitespace-nowrap">
+          <Coins className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <span>{coins} Xu</span>
         </div>
 
         {activeMap === 'house' && (
@@ -1325,6 +1511,7 @@ export default function App() {
             }
             anchorX={activeGardenSlot?.anchorX ?? 0}
             anchorY={activeGardenSlot?.anchorY ?? 0}
+            coins={coins}
             plantedCrop={
               activeGardenSlot
                 ? (gardenPlants[activeGardenSlot.slotIndex] ?? null)
@@ -1334,6 +1521,12 @@ export default function App() {
             onSelectPlantTap={handleSelectGardenPlant}
             onHarvestOrClearTap={handleHarvestOrClearPlant}
             onStartDragTool={handleStartDragTool}
+            onOutOfCoins={(neededCoins, itemName) => {
+              setActiveGardenSlot(null);
+              showCoinWarning(
+                `Hết xu! Cần ${neededCoins} Xu để ${itemName}.`
+              );
+            }}
             onClose={() => {
               dragToolRef.current = null;
               setDragTool(null);
@@ -1376,7 +1569,10 @@ export default function App() {
         <FarmKitchenModal
           coins={coins}
           farmInventory={farmInventory}
-          onCookProduct={handleCookFarmProduct}
+          kitchenState={kitchenState}
+          onUnlockSlot={handleUnlockKitchenSlot}
+          onStartCook={handleStartKitchenCook}
+          onCollectSlot={handleCollectKitchenSlot}
           onClose={() => setActiveFarmBuilding(null)}
         />
       )}
@@ -1459,6 +1655,16 @@ export default function App() {
           initialRoomId={activeRoomId}
           onClose={() => setPhoneOpen(false)}
         />
+      )}
+
+      {/* Out-of-Coins Warning Banner */}
+      {coinWarning && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+          <div className="px-4 py-2 rounded-2xl bg-rose-600/95 text-white border-2 border-rose-200 shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-extrabold animate-bounce">
+            <AlertTriangle className="w-4 h-4 text-amber-200 shrink-0" />
+            <span>{coinWarning}</span>
+          </div>
+        </div>
       )}
 
       {/* Landscape-Only Guard on Portrait Phones */}

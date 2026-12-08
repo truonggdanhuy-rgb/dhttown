@@ -3,7 +3,6 @@ import { Trash2, X } from 'lucide-react';
 import {
   PLANT_BY_ID,
   PLANT_CATALOG,
-  PLANT_GROW_MS,
   PlantedCropState,
   PlantId,
 } from '../data/plantCatalog';
@@ -71,11 +70,13 @@ interface PlantRadialMenuProps {
   slotIndex: number;
   anchorX: number;
   anchorY: number;
+  coins: number;
   plantedCrop: PlantedCropState | null;
   dragTool: GardenDragTool | null;
   onSelectPlantTap: (slotIndex: number, plantId: PlantId) => void;
   onHarvestOrClearTap: (slotIndex: number, isMature: boolean) => void;
   onStartDragTool: (tool: GardenDragTool) => void;
+  onOutOfCoins: (neededCoins: number, itemName: string) => void;
   onClose: () => void;
 }
 
@@ -83,11 +84,13 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   slotIndex,
   anchorX,
   anchorY,
+  coins,
   plantedCrop,
   dragTool,
   onSelectPlantTap,
   onHarvestOrClearTap,
   onStartDragTool,
+  onOutOfCoins,
   onClose,
 }) => {
   const [hoveredPlant, setHoveredPlant] = useState<PlantId | null>(null);
@@ -165,17 +168,17 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
 
-  const flipDown = anchorY < 165;
-  const cx = Math.max(152, Math.min(vw - 152, anchorX));
+  const flipDown = anchorY < 148;
+  const cx = Math.max(138, Math.min(vw - 138, anchorX));
   const cy = flipDown
-    ? Math.max(36, Math.min(vh - 170, anchorY))
-    : Math.max(162, Math.min(vh - 54, anchorY));
+    ? Math.max(36, Math.min(vh - 150, anchorY))
+    : Math.max(148, Math.min(vh - 50, anchorY));
 
   const fanNodes = useMemo(() => {
     const innerCount = 6;
     const outerCount = PLANT_CATALOG.length - innerCount;
-    const rInner = 82;
-    const rOuter = 138;
+    const rInner = 74;
+    const rOuter = 122;
 
     const nodes: Array<{
       plant: (typeof PLANT_CATALOG)[number];
@@ -185,7 +188,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let i = 0; i < innerCount; i++) {
       const t = i / (innerCount - 1);
-      const deg = flipDown ? 156 - t * 132 : -156 + t * 132;
+      const deg = flipDown ? 154 - t * 128 : -154 + t * 128;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[i],
@@ -196,7 +199,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let j = 0; j < outerCount; j++) {
       const t = outerCount > 1 ? j / (outerCount - 1) : 0.5;
-      const deg = flipDown ? 170 - t * 160 : -170 + t * 160;
+      const deg = flipDown ? 168 - t * 156 : -168 + t * 156;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[innerCount + j],
@@ -228,7 +231,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             </div>
           ) : (
             <div
-              className={`w-12 h-12 rounded-2xl border-2 shadow-2xl flex items-center justify-center transition-colors ${
+              className={`w-11 h-11 rounded-2xl border-2 shadow-2xl flex items-center justify-center transition-colors ${
                 dragTool.sweepActivated
                   ? 'bg-emerald-50/95 border-emerald-500'
                   : 'bg-white/92 border-slate-400'
@@ -237,7 +240,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
               <img
                 src={getPlantThumbUrl(dragTool.plantId)}
                 alt={PLANT_BY_ID[dragTool.plantId].name}
-                className="w-9 h-9 object-contain"
+                className="w-8 h-8 object-contain"
               />
             </div>
           )}
@@ -251,7 +254,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             {dragTool.sweepActivated
               ? dragTool.kind === 'sickle'
                 ? 'Kéo gặt'
-                : 'Kéo rải hạt'
+                : `Kéo rải (-${PLANT_BY_ID[dragTool.plantId].seedPrice} Xu/chậu)`
               : `Chạm chậu #${dragTool.originSlotIndex + 1} trước`}
           </span>
         </div>
@@ -263,8 +266,8 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   if (plantedCrop) {
     const meta = PLANT_BY_ID[plantedCrop.plantId];
     const elapsed = Math.max(0, now - plantedCrop.plantedAt);
-    const remainingSec = Math.ceil((PLANT_GROW_MS - elapsed) / 1000);
-    const isMature = elapsed >= PLANT_GROW_MS;
+    const remainingSec = Math.max(0, Math.ceil((meta.growMs - elapsed) / 1000));
+    const isMature = elapsed >= meta.growMs;
     const dy = flipDown ? 64 : -68;
     const panelTop = Math.max(48, Math.min(vh - 48, cy + dy));
 
@@ -356,6 +359,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   }
 
   const activeHoverMeta = hoveredPlant ? PLANT_BY_ID[hoveredPlant] : null;
+  const hoverCanAfford = activeHoverMeta ? coins >= activeHoverMeta.seedPrice : true;
 
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
@@ -366,20 +370,20 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
       >
         <defs>
           <radialGradient id="fanGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="15%" stopColor="rgba(15, 23, 42, 0.10)" />
-            <stop offset="68%" stopColor="rgba(15, 23, 42, 0.42)" />
+            <stop offset="15%" stopColor="rgba(15, 23, 42, 0.08)" />
+            <stop offset="72%" stopColor="rgba(15, 23, 42, 0.34)" />
             <stop offset="100%" stopColor="rgba(15, 23, 42, 0.0)" />
           </radialGradient>
         </defs>
         <path
           d={
             flipDown
-              ? `M ${cx} ${cy} L ${cx - 156} ${cy + 26} A 158 158 0 0 0 ${cx + 156} ${cy + 26} Z`
-              : `M ${cx} ${cy} L ${cx - 156} ${cy - 26} A 158 158 0 0 1 ${cx + 156} ${cy - 26} Z`
+              ? `M ${cx} ${cy} L ${cx - 142} ${cy + 24} A 144 144 0 0 0 ${cx + 142} ${cy + 24} Z`
+              : `M ${cx} ${cy} L ${cx - 142} ${cy - 24} A 144 144 0 0 1 ${cx + 142} ${cy - 24} Z`
           }
           fill="url(#fanGlow)"
           stroke="rgba(255,255,255,0.22)"
-          strokeWidth="1.5"
+          strokeWidth="1.2"
         />
       </svg>
 
@@ -393,31 +397,48 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
           type="button"
           aria-label="Đóng chọn cây"
           onClick={onClose}
-          className="w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border-2 border-white/40 shadow-xl flex items-center justify-center backdrop-blur-md transition-transform active:scale-90"
+          className="w-8 h-8 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white border-2 border-white/40 shadow-xl flex items-center justify-center backdrop-blur-md transition-transform active:scale-90"
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
 
         {activeHoverMeta && (
-          <span className="px-2 py-0.5 rounded-lg bg-slate-900/90 text-white text-[11px] font-extrabold whitespace-nowrap shadow-lg border border-white/20">
-            {activeHoverMeta.name}
-          </span>
+          <div className="px-2.5 py-1 rounded-xl bg-slate-900/94 text-white text-center whitespace-nowrap shadow-xl border border-white/20">
+            <p className="text-[11px] font-extrabold leading-tight">
+              {activeHoverMeta.name}{' '}
+              <span className={hoverCanAfford ? 'text-amber-300' : 'text-rose-400'}>
+                ({activeHoverMeta.seedPrice} Xu)
+              </span>
+            </p>
+            <p className="text-[9px] font-bold text-slate-300 leading-tight">
+              {hoverCanAfford
+                ? `Chín ${Math.round(activeHoverMeta.growMs / 1000)}s • Bán thô +${activeHoverMeta.sellPrice} Xu`
+                : 'Hết xu! Không đủ để gieo hạt này'}
+            </p>
+          </div>
         )}
       </div>
 
-      {/* 9 Modern Fan Buttons: Tap to plant 1 OR Drag to origin pot #N to sweep! */}
+      {/* Compact Radial Seed Buttons with tiny corner coin price tag */}
       {fanNodes.map(({ plant, x, y }) => {
         const thumb = getPlantThumbUrl(plant.id);
         const isHovered = hoveredPlant === plant.id;
+        const canAfford = coins >= plant.seedPrice;
 
         return (
           <button
             key={plant.id}
             type="button"
+            title={`${plant.name} • Hạt ${plant.seedPrice} Xu • Chín ${Math.round(plant.growMs / 1000)}s • Bán thô +${plant.sellPrice} Xu`}
+            aria-label={`${plant.name} (${plant.seedPrice} Xu)`}
             onMouseEnter={() => setHoveredPlant(plant.id)}
             onMouseLeave={() => setHoveredPlant(null)}
             onPointerDown={(e) => {
               e.stopPropagation();
+              if (!canAfford) {
+                onOutOfCoins(plant.seedPrice, `gieo hạt ${plant.name}`);
+                return;
+              }
               dragPressRef.current = {
                 startX: e.clientX,
                 startY: e.clientY,
@@ -430,19 +451,31 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             style={{
               left: x,
               top: y,
-              borderColor: isHovered ? plant.accentHex : 'rgba(255,255,255,0.75)',
+              borderColor: !canAfford
+                ? '#FCA5A5'
+                : isHovered
+                  ? plant.accentHex
+                  : 'rgba(255,255,255,0.85)',
             }}
-            className={`fixed -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-2xl border-2 bg-white/92 backdrop-blur-md shadow-xl flex flex-col items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
-              isHovered ? 'scale-115 shadow-2xl z-10' : 'hover:scale-110'
-            } active:scale-95`}
+            className={`fixed -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-xl border-2 bg-white/95 backdrop-blur-md shadow-md flex items-center justify-center transition-transform duration-150 touch-none ${
+              canAfford
+                ? 'cursor-grab active:cursor-grabbing'
+                : 'opacity-55 cursor-not-allowed'
+            } ${isHovered ? 'scale-120 shadow-xl z-10' : 'hover:scale-110'} active:scale-95`}
           >
             <img
               src={thumb}
               alt={plant.name}
-              className="w-8 h-8 object-contain pointer-events-none"
+              className="w-6 h-6 object-contain pointer-events-none"
             />
-            <span className="pointer-events-none absolute -bottom-4 px-1.5 py-0.2 rounded-md bg-slate-900/85 text-white text-[9px] font-bold whitespace-nowrap shadow">
-              {plant.name}
+            <span
+              className={`absolute -bottom-1 -right-1 px-1 rounded text-[8px] font-black leading-tight border pointer-events-none ${
+                canAfford
+                  ? 'bg-amber-300 text-amber-950 border-amber-700/60'
+                  : 'bg-rose-500 text-white border-rose-800'
+              }`}
+            >
+              {plant.seedPrice}
             </span>
           </button>
         );

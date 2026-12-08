@@ -7,7 +7,6 @@ import {
 } from '../data/farmCatalog';
 import {
   PLANT_BY_ID,
-  PLANT_GROW_MS,
   PlantedCropState,
 } from '../data/plantCatalog';
 import { PotId } from '../data/potCatalog';
@@ -80,6 +79,7 @@ interface GardenCanvasProps {
   gardenPlants: (PlantedCropState | null)[];
   animals: FarmAnimalState[];
   stationStock: FarmStationStock;
+  kitchenReadyCount?: number;
   feedEvent: FarmFeedEvent | null;
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
@@ -169,6 +169,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   gardenPlants,
   animals,
   stationStock,
+  kitchenReadyCount = 0,
   feedEvent,
   zoom,
   onZoomChange,
@@ -217,6 +218,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   animalsRef.current = animals;
   const stationStockRef = useRef(stationStock);
   stationStockRef.current = stationStock;
+  const kitchenReadyCountRef = useRef(kitchenReadyCount);
+  kitchenReadyCountRef.current = kitchenReadyCount;
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
@@ -816,6 +819,28 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             vCtx.drawImage(bImg, bSpec.x, bSpec.y);
             if (entry.buildingId === 'kitchen') {
               drawLightweightKitchenSmoke(vCtx, tick);
+              const readyCnt = kitchenReadyCountRef.current;
+              if (readyCnt > 0) {
+                const bob = Math.round(Math.sin(tick * 0.006) * 2);
+                const bx = Math.round(bSpec.x + bSpec.w / 2);
+                const by = Math.max(18, bSpec.y + 8 + bob);
+                vCtx.save();
+                vCtx.fillStyle = '#059669';
+                vCtx.strokeStyle = '#FFFFFF';
+                vCtx.lineWidth = 2;
+                const w = 66;
+                const h = 18;
+                vCtx.beginPath();
+                vCtx.roundRect(bx - w / 2, by - h / 2, w, h, 7);
+                vCtx.fill();
+                vCtx.stroke();
+                vCtx.font = 'bold 10px "Plus Jakarta Sans", Arial, sans-serif';
+                vCtx.fillStyle = '#FFFFFF';
+                vCtx.textAlign = 'center';
+                vCtx.textBaseline = 'middle';
+                vCtx.fillText(`+${readyCnt} Xong!`, bx, by + 0.5);
+                vCtx.restore();
+              }
             }
 
             if (hoveredBuilding === entry.buildingId) {
@@ -882,11 +907,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             // Draw planted sprout / mature detailed crop emerging from pot's exact soil mouth
             const planted = plants[entry.slotIndex];
             if (planted) {
+              const plantMeta = PLANT_BY_ID[planted.plantId];
               const elapsed = Math.max(0, wallClockNow - planted.plantedAt);
-              const isMature = elapsed >= PLANT_GROW_MS;
+              const isMature = elapsed >= plantMeta.growMs;
               const plantCanvas = isMature
                 ? getMaturePlantSprite(planted.plantId)
-                : getSproutSprite(elapsed < 5000 ? 'baby' : 'mid');
+                : getSproutSprite(elapsed < plantMeta.growMs * 0.5 ? 'baby' : 'mid');
               const potRect = getPotDrawRect(potId);
               const soilScreenY = drawY + potRect.soilY;
               const px = Math.round(slot.cx - PLANT_SPRITE_W / 2);
@@ -894,7 +920,6 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               vCtx.drawImage(plantCanvas, px, py);
 
               if (isMature) {
-                const plantMeta = PLANT_BY_ID[planted.plantId];
                 drawPlantSparkles(
                   vCtx,
                   slot.cx,

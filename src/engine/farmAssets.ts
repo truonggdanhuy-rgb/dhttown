@@ -544,33 +544,78 @@ function extractCleanedKitchen(img: HTMLImageElement): HTMLCanvasElement {
   const tCtx = tmp.getContext('2d')!;
   tCtx.drawImage(img, 0, 0, 887, 887, 0, 0, 887, 887);
 
-  // Surgical removal of the old static smoke puff above the right chimney nozzle
-  const imgData = tCtx.getImageData(590, 20, 175, 145);
-  const d = imgData.data;
-  for (let ly = 0; ly < 145; ly++) {
-    const sy = 20 + ly;
-    for (let lx = 0; lx < 175; lx++) {
-      const sx = 590 + lx;
-      const idx = (ly * 175 + lx) * 4;
-      const a = d[idx + 3];
+  // 1. Surgical removal of the extra left grey chimney (x: 170..268, y: 140..284)
+  //    & seamlessly inpainting red roof tiles from adjacent horizontal tile columns.
+  const fullData = tCtx.getImageData(0, 0, 887, 887);
+  const fd = fullData.data;
+  const origData = new Uint8ClampedArray(fd);
+  const roofTopY = (x: number) => Math.round(246 - ((x - 185) / 74) * 2);
+
+  for (let y = 140; y <= 284; y++) {
+    for (let x = 170; x <= 268; x++) {
+      const idx = (y * 887 + x) * 4;
+      const a = fd[idx + 3];
       if (a === 0) continue;
-      const r = d[idx];
-      const g = d[idx + 1];
-      const b = d[idx + 2];
+
+      const r = fd[idx];
+      const g = fd[idx + 1];
+      const b = fd[idx + 2];
+      const isWarmRoof = r > g + 34 && r > b + 34;
+      const topY = roofTopY(x);
+
+      // Everything above the sloped roof ridge line is transparent sky
+      if (y < topY) {
+        fd[idx + 3] = 0;
+        continue;
+      }
+
+      // Along the roof crest (topY .. topY + 2), keep crisp dark roof outline
+      if (x >= 184 && x <= 260 && y <= topY + 2) {
+        if (!isWarmRoof) {
+          fd[idx] = 52;
+          fd[idx + 1] = 14;
+          fd[idx + 2] = 12;
+          fd[idx + 3] = 255;
+        }
+        continue;
+      }
+
+      // Inside chimney overlap on the roof: sample adjacent clean tile column at same height
+      if (x >= 184 && x <= 260 && y <= 282 && !isWarmRoof) {
+        const sx = x < 222 ? x - 38 : x + 40;
+        const sy = x < 222 ? y : Math.min(284, y + 2);
+        const sIdx = (sy * 887 + sx) * 4;
+        fd[idx] = origData[sIdx];
+        fd[idx + 1] = origData[sIdx + 1];
+        fd[idx + 2] = origData[sIdx + 2];
+        fd[idx + 3] = origData[sIdx + 3];
+      }
+    }
+  }
+
+  // 2. Surgical removal of the old static smoke puff above the right chimney nozzle
+  for (let sy = 20; sy < 165; sy++) {
+    for (let sx = 590; sx < 765; sx++) {
+      const idx = (sy * 887 + sx) * 4;
+      const a = fd[idx + 3];
+      if (a === 0) continue;
+      const r = fd[idx];
+      const g = fd[idx + 1];
+      const b = fd[idx + 2];
       const luma = (r + g + b) / 3;
 
       if (sy < 126) {
-        d[idx + 3] = 0;
+        fd[idx + 3] = 0;
       } else if (sy <= 160 && sx >= 635) {
         const isCreamSmoke = r > 175 && g > 160 && b > 140;
         const isWarmSmokeOutline = r > g && r - b > 14 && luma > 88;
         if ((sx >= 662 && sy < 158) || isCreamSmoke || isWarmSmokeOutline) {
-          d[idx + 3] = 0;
+          fd[idx + 3] = 0;
         }
       }
     }
   }
-  tCtx.putImageData(imgData, 590, 20);
+  tCtx.putImageData(fullData, 0, 0);
 
   const out = createCanvas(FARM_BUILDINGS.kitchen.w, FARM_BUILDINGS.kitchen.h);
   const oCtx = out.getContext('2d')!;
@@ -632,25 +677,102 @@ function buildSoftMeadowGround(backSource: HTMLImageElement | null): HTMLCanvasE
     }
   }
 
-  // 2. Soft earthen paths linking Pot Garden, Kitchen, Warehouse, Bus Shop & Duck Pond (ZERO harsh fences!)
-  const drawSoftPath = (x1: number, y1: number, x2: number, y2: number) => {
-    ctx.fillStyle = '#BFA878';
-    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.fillStyle = '#D9C391';
-    ctx.fillRect(x1 + 3, y1 + 3, x2 - x1 - 6, y2 - y1 - 6);
-  };
-  // North courtyard lane in front of Kitchen, Warehouse & Bus Shop
-  drawSoftPath(910, 424, 2120, 488);
-  // Walkway beside 30 pots & down to pasture / pond pier
-  drawSoftPath(906, 280, 968, 920);
-  drawSoftPath(968, 562, 1468, 616);
-  drawSoftPath(1360, 854, 1664, 902);
+  // 2. Hay Day-style rounded, borderless, connected earthen footpaths (continuous all the way to bottom map edge!)
+  const traceFarmTrails = () => {
+    ctx.beginPath();
+    // Main vertical path from north pot courtyard all the way down to bottom map border (y = GARDEN_H + 36)
+    ctx.moveTo(928, 276);
+    ctx.quadraticCurveTo(920, 456, 928, 620);
+    ctx.quadraticCurveTo(936, 860, 926, GARDEN_H + 36);
 
-  // Subtle flagstone pads under Kitchen, Warehouse & gravel pad under Bus
-  ctx.fillStyle = '#B8B09E';
-  ctx.fillRect(998, 404, 624, 28);
-  ctx.fillStyle = '#CCC6B5';
-  ctx.fillRect(1720, 396, 408, 36);
+    // North courtyard curved promenade in front of Kitchen, Warehouse & Bus Shop
+    ctx.moveTo(928, 454);
+    ctx.quadraticCurveTo(1160, 464, 1480, 454);
+    ctx.quadraticCurveTo(1760, 446, 1988, 454);
+
+    // Pasture stations curved loop -> sweeping down -> connecting to Pond Pier & looping back to main vertical road
+    ctx.moveTo(928, 602);
+    ctx.quadraticCurveTo(1180, 594, 1414, 604);
+    ctx.quadraticCurveTo(1484, 616, 1480, 742);
+    ctx.quadraticCurveTo(1476, 876, 1656, 876);
+
+    // Southern east-west cross trail connecting Pond Pier back to the vertical trunk
+    ctx.moveTo(1476, 876);
+    ctx.quadraticCurveTo(1210, 888, 928, 878);
+  };
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Pass 1: Soft grassy moss transition feather (borderless blend into lawn)
+  ctx.strokeStyle = 'rgba(138, 164, 102, 0.34)';
+  ctx.lineWidth = 74;
+  traceFarmTrails();
+  ctx.stroke();
+
+  // Pass 2: Warm sandy-ochre footpath shoulder
+  ctx.strokeStyle = '#CEB27E';
+  ctx.lineWidth = 56;
+  traceFarmTrails();
+  ctx.stroke();
+
+  // Pass 3: Sunlit Hay Day worn trail center
+  ctx.strokeStyle = '#DFC89A';
+  ctx.lineWidth = 40;
+  traceFarmTrails();
+  ctx.stroke();
+
+  // Pass 4: Soft inner warm foot-worn highlight
+  ctx.strokeStyle = 'rgba(240, 224, 186, 0.55)';
+  ctx.lineWidth = 22;
+  traceFarmTrails();
+  ctx.stroke();
+  ctx.restore();
+
+  // Soft rounded earthen aprons directly under Kitchen, Warehouse & Bus Shop (no sharp boxes!)
+  ctx.save();
+  for (const [cx, cy, rx, ry] of [
+    [1140, 418, 148, 28],
+    [1480, 418, 152, 28],
+    [1928, 416, 192, 30],
+  ]) {
+    ctx.fillStyle = 'rgba(206, 178, 126, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx + 10, ry + 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#DFC89A';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Organic warm pebbles & stepping stones scattered lightly along paths
+  const pebbles: Array<[number, number, number, number]> = [
+    [916, 330, 5, 3],
+    [940, 408, 6, 3],
+    [918, 530, 5, 3],
+    [938, 690, 6, 4],
+    [920, 825, 5, 3],
+    [936, 960, 6, 3],
+    [918, 1055, 5, 3],
+    [1080, 458, 6, 3],
+    [1295, 450, 5, 3],
+    [1640, 454, 6, 3],
+    [1840, 449, 5, 3],
+    [1120, 602, 5, 3],
+    [1325, 598, 6, 3],
+    [1478, 710, 5, 3],
+    [1560, 874, 6, 3],
+    [1250, 882, 5, 3],
+  ];
+  for (const [px, py, rx, ry] of pebbles) {
+    ctx.fillStyle = 'rgba(164, 134, 92, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 
   // 3. Individual soft soil/moss pads directly on grass for the 30 pots (NO fence around crops!)
   for (const slot of GARDEN_SLOTS) {

@@ -153,8 +153,8 @@ export function getLivestockBounds(
 ): LivestockSpriteBounds {
   if (species === 'chicken') {
     return stage === 'baby'
-      ? { w: 40, h: 38, footY: 35 }
-      : { w: 48, h: 46, footY: 43 };
+      ? { w: 32, h: 30, footY: 28 }
+      : { w: 54, h: 48, footY: 45 };
   }
   if (species === 'pig') {
     return stage === 'baby'
@@ -163,7 +163,7 @@ export function getLivestockBounds(
   }
   return stage === 'baby'
     ? { w: 54, h: 44, footY: 41 }
-    : { w: 68, h: 54, footY: 51 };
+    : { w: 82, h: 60, footY: 56 };
 }
 
 // =========================================================================
@@ -171,93 +171,93 @@ export function getLivestockBounds(
 // =========================================================================
 
 function buildChickenBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
-  // 20 x 19 * 2 = 40 x 38
+  // 16 x 15 * 2 = 32 x 30 — Petite, round, fluffy baby chick with soft outline
   const grid = [
-    '.......ooo..........',
-    '......oHHYo.........',
-    '.....oHYYYYo........',
-    '...ooYYYYYYYo.......',
-    '..oHHYYYYYYYYo......',
-    '.oHYYYYYYYYWEYo.....',
-    '.oYYYYYYYYYEEYo.....',
-    '.oYYYYYYYRYYYooo....',
-    '.oHYYYYYYYYYYBBBo...',
-    '.oYYYDDDYYYYYooo....',
-    '.oYYDDDDDYYYYo......',
-    '.oYYDDDDDYYYYo......',
-    '..oYYDDDYYYYo.......',
-    '..oYYYYYYYYYo.......',
-    '...oYYYDDDYo........',
-    '....ooooooo.........',
-    '....................',
-    '....................',
-    '....................',
+    '.....ooo........',
+    '....oHHYo.......',
+    '...oYYYYYo......',
+    '..oHYYYYYYo.....',
+    '.oHYYYYYWEYo....',
+    '.oYYYYYYEEYo....',
+    '.oYYYYYRYYBB....',
+    '.oYYDDDYYYYo....',
+    '.oYDDDDDYYYo....',
+    '..oYDDDDDYo.....',
+    '..oYYYYYYYo.....',
+    '...ooooooo......',
+    '................',
+    '................',
+    '................',
   ];
   const base = paintPixelGrid(
     grid,
     {
-      o: '#451A03',
+      o: '#6B3410',
       H: '#FEF9C3',
-      Y: '#FACC15',
-      D: '#EAB308',
+      Y: '#FDE047',
+      D: '#F59E0B',
       W: '#FFFFFF',
       E: '#1E293B',
-      R: '#FB7185',
+      R: '#FDA4AF',
       B: '#F97316',
     },
     2
   );
   const ctx = base.getContext('2d')!;
-  const legColors = { outline: '#451A03', leg: '#EA580C', foot: '#F97316' };
+  const legColors = { outline: '#6B3410', leg: '#EA580C', foot: '#F97316' };
   if (walkFrame === 0) {
-    stampChickenFoot(ctx, 6, 15, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 10, 15, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 5, 11, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 8, 11, 0, false, legColors, 2);
   } else if (walkFrame === 1) {
-    stampChickenFoot(ctx, 6, 15, -1, true, legColors, 2);
-    stampChickenFoot(ctx, 10, 15, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 5, 11, -1, true, legColors, 2);
+    stampChickenFoot(ctx, 8, 11, 0, false, legColors, 2);
   } else {
-    stampChickenFoot(ctx, 6, 15, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 10, 15, 1, true, legColors, 2);
+    stampChickenFoot(ctx, 5, 11, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 8, 11, 1, true, legColors, 2);
   }
-  return addSoftGroundShadow(base, 19, 34, 12, 3);
+  return addSoftGroundShadow(base, 15, 27, 9, 2);
 }
 
 function buildChickenAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
-  // 24 x 23 * 2 = 48 x 46
+  // 27 x 24 * 2 = 54 x 48 — Detailed plump white hen with 3-lobe comb, feathered wing & tail plume
   const grid = [
-    '..........oo.oo.........',
-    '.........oCCoCCo........',
-    '........oCCCCCCCoo......',
-    '.........oWWWWCCCCo.....',
-    '........oWWWWWWWWWEo....',
-    '.oo.....oWWWWWWWWWEWo...',
-    'oWWo....oWWWWWWWWWWoo...',
-    'oGGWo...oWWWWWRWWWBo....',
-    'oWWWoo.oWWWWWWWWWBBBo...',
-    'oWWGWoooWWWWWWWWCCoo....',
-    '.oWGGWWWWWWWWWWWCCo.....',
-    '.oWWWWWGGGGGGWWWWo......',
-    '.oWWWWGGGGGGGGWWWo......',
-    '..oWWWGGGGGGGGWWo.......',
-    '..oWWWWGGGGGGWWWo.......',
-    '...oWWWWWWWWWWWo........',
-    '....oWWWGGGGWWo.........',
-    '.....ooooooooo..........',
-    '........................',
-    '........................',
-    '........................',
-    '........................',
-    '........................',
+    '............oo.oo.oo.......',
+    '...........oRCoCCoRCo......',
+    '..........oCCCCCCCCCoo.....',
+    '...........oWWKKKKCCCCo....',
+    '..........oWWWWWWWWWEWo....',
+    '.ooo......oWWWWWWWWEEWo....',
+    'oWWGo.....oWWWWWWWWWWoo....',
+    'oWGGWo....oWWWWWPPWWBBB....',
+    'oWWGWWo..oWWWWWWKWWWCCo....',
+    '.oWWGWWooWWWWWWWWKWWCCo....',
+    '.oWWGGWWWWWWSSSSSWWWKo.....',
+    '..oWWWWWWWSGGGGGGSWWKo.....',
+    '..oWWWWWWWSGGWWGGSWWKo.....',
+    '..oWWWGWWWSSGGGGSSWWKo.....',
+    '...oWWGGGGWSSSSSSWWKo......',
+    '...oWWWGGGGGGGGWWKKo.......',
+    '....oWWWWGGGGWWKKKo........',
+    '.....oWWWWWWWWWWKo.........',
+    '......ooooooooooo..........',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
   ];
   const base = paintPixelGrid(
     grid,
     {
       o: '#334155',
       C: '#EF4444',
+      R: '#F87171',
       W: '#FFFFFF',
+      K: '#FEF3C7',
       G: '#CBD5E1',
+      S: '#94A3B8',
       E: '#0F172A',
-      R: '#FDA4AF',
+      P: '#FDA4AF',
       B: '#F59E0B',
     },
     2
@@ -265,16 +265,16 @@ function buildChickenAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElemen
   const ctx = base.getContext('2d')!;
   const legColors = { outline: '#334155', leg: '#EA580C', foot: '#F59E0B' };
   if (walkFrame === 0) {
-    stampChickenFoot(ctx, 7, 17, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 12, 17, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 9, 19, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 14, 19, 0, false, legColors, 2);
   } else if (walkFrame === 1) {
-    stampChickenFoot(ctx, 7, 17, -1, true, legColors, 2);
-    stampChickenFoot(ctx, 12, 17, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 9, 19, -1, true, legColors, 2);
+    stampChickenFoot(ctx, 14, 19, 0, false, legColors, 2);
   } else {
-    stampChickenFoot(ctx, 7, 17, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 12, 17, 1, true, legColors, 2);
+    stampChickenFoot(ctx, 9, 19, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 14, 19, 1, true, legColors, 2);
   }
-  return addSoftGroundShadow(base, 23, 41, 16, 4);
+  return addSoftGroundShadow(base, 25, 44, 17, 4);
 }
 
 function buildPigBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
@@ -481,35 +481,38 @@ function buildCowBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
 }
 
 function buildCowAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
-  // 34 x 27 * 2 = 68 x 54 — Cute 3/4 dairy cow with clear 2x2 eyes, pink muzzle, cowbell & steady legs
+  // 41 x 30 * 2 = 82 x 60 — Larger plump 3/4 dairy cow with big expressive eyes, muzzle & cowbell
   const grid = [
-    '................oo........oo......',
-    '...............oHHo......oHHo.....',
-    '..............oHHWWooooooWWHHo....',
-    '.............ooWWWWBBBBWWWWWWoo...',
-    '....oooooooooWWWWWWBBBBBBWWWWBBo..',
-    '.oooWWWWWWWWWWWWWWWWBBBBWWWWWBBo..',
-    'oWWWWWWBBBBWWWWWWWWWWWWWWWWWWWo...',
-    'oBBWWWWBBBBBBWWWWWWWWEWoWWWWEWo...',
-    'oWBoWWWBBBBWWWWWWWWWWEEoWWWWEEo...',
-    '.oo.oWWWWWWWWWWWWWWoooooooooo.....',
-    '....oWWWWWWBBBWWWWoMMNMMMMNMMo....',
-    '....oWWWWWBBBBBBWWoMMMMMMMMMMo....',
-    '....oWWWWWWBBBBWWWooMDDDDDDMoo....',
-    '....oWWWWGGGGGGGGWWRooooooooo.....',
-    '....oWWWWGGMMMMGGWWRYYo...........',
-    '.....oWWWWGMMMMGWWWWYYo...........',
-    '......oWWWWGGGGWWWWWWo............',
-    '.......oooooooooooooo.............',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
-    '..................................',
+    '....................ooo.........ooo......',
+    '...................oHHHo.......oHHHo.....',
+    '..................oHHWWooooooooWWHHo.....',
+    '.................ooWWWWBBBBBBWWWWWWoo....',
+    '.....ooooooooooooWWWWWWBBBBBBBBWWWWBBo...',
+    '..oooWWWWWWWWWWWWWWWWWWWBBBBBBWWWWWBBo...',
+    '.oWWWWWWWBBBBBWWWWWWWWWWWWWWWWWWWWWWWo...',
+    'oBBWWWWWBBBBBBBWWWWWWWWWWWEWoWWWWEWWo....',
+    'oBBBoWWWBBBBBBBWWWWWWWWWWWEEoWWWWEEWo....',
+    'oBBo.oWWWWWWWWWWWWWWWWWWWooooooooooo.....',
+    '.oo..oWWWWWWWWBBBBWWWWWWoMMNMMMMMNMMo....',
+    '.....oWWWWWWWBBBBBBBWWWWoMMMMMMMMMMMo....',
+    '.....oWWWWWWWBBBBBBBWWWWooMDDDDDDDDMoo...',
+    '.....oWWWWWWWWBBBBWWWWWWWRoooooooooo.....',
+    '.....oWWWWWWGGGGGGGGGGGGWRYYo............',
+    '.....oWWWWWWGGMMMMMMGGGGWWYYo............',
+    '......oWWWWWWGMMMMMMGWWWWWWo.............',
+    '.......oWWWWWWGGGGGGWWWWWWo..............',
+    '........oWWWWWWWWWWWWWWWWo...............',
+    '.........oooooooooooooooo................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
+    '.........................................',
   ];
   const base = paintPixelGrid(
     grid,
@@ -542,22 +545,22 @@ function buildCowAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
     hoof: '#475569',
   };
   if (walkFrame === 0) {
-    stampLeg(ctx, 7, 17, 2, 4, 0, false, whiteLeg, 2);
-    stampLeg(ctx, 11, 17, 2, 4, 0, false, spotLeg, 2);
-    stampLeg(ctx, 16, 17, 2, 4, 0, false, whiteLeg, 2);
-    stampLeg(ctx, 20, 16, 2, 4, 0, false, spotLeg, 2);
+    stampLeg(ctx, 8, 19, 3, 5, 0, false, whiteLeg, 2);
+    stampLeg(ctx, 13, 19, 3, 5, 0, false, spotLeg, 2);
+    stampLeg(ctx, 19, 19, 3, 5, 0, false, whiteLeg, 2);
+    stampLeg(ctx, 24, 18, 3, 5, 0, false, spotLeg, 2);
   } else if (walkFrame === 1) {
-    stampLeg(ctx, 7, 17, 2, 4, 1, true, whiteLeg, 2);
-    stampLeg(ctx, 11, 17, 2, 4, 0, false, spotLeg, 2);
-    stampLeg(ctx, 16, 17, 2, 4, 0, false, whiteLeg, 2);
-    stampLeg(ctx, 20, 16, 2, 4, 0, true, spotLeg, 2);
+    stampLeg(ctx, 8, 19, 3, 5, 1, true, whiteLeg, 2);
+    stampLeg(ctx, 13, 19, 3, 5, 0, false, spotLeg, 2);
+    stampLeg(ctx, 19, 19, 3, 5, 0, false, whiteLeg, 2);
+    stampLeg(ctx, 24, 18, 3, 5, 0, true, spotLeg, 2);
   } else {
-    stampLeg(ctx, 7, 17, 2, 4, 0, false, whiteLeg, 2);
-    stampLeg(ctx, 11, 17, 2, 4, 1, true, spotLeg, 2);
-    stampLeg(ctx, 16, 17, 2, 4, 1, true, whiteLeg, 2);
-    stampLeg(ctx, 20, 16, 2, 4, 0, false, spotLeg, 2);
+    stampLeg(ctx, 8, 19, 3, 5, 0, false, whiteLeg, 2);
+    stampLeg(ctx, 13, 19, 3, 5, 1, true, spotLeg, 2);
+    stampLeg(ctx, 19, 19, 3, 5, 1, true, whiteLeg, 2);
+    stampLeg(ctx, 24, 18, 3, 5, 0, false, spotLeg, 2);
   }
-  return addSoftGroundShadow(base, 31, 49, 23, 5);
+  return addSoftGroundShadow(base, 36, 54, 27, 5);
 }
 
 const spriteCache = new Map<string, HTMLCanvasElement>();

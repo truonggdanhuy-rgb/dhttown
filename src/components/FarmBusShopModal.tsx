@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bus, Coins, Heart, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Bus, Coins, Heart, ShoppingBag, Sparkles, Sprout, X } from 'lucide-react';
 import {
   ANIMAL_PRODUCE_CATALOG,
   AnimalProduceId,
@@ -48,7 +48,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
   onSellProduct,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'buy' | 'sell'>('buy');
+  const [tab, setTab] = useState<'buy' | 'sell' | 'prices'>('buy');
 
   useEffect(() => {
     warmPlantSprites();
@@ -93,28 +93,39 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
         </div>
 
         {/* Mode Switch */}
-        <div className="px-4 pt-2.5 pb-2 border-b border-teal-100 bg-teal-50/50 flex items-center gap-2">
+        <div className="px-4 pt-2.5 pb-2 border-b border-teal-100 bg-teal-50/50 flex items-center gap-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setTab('buy')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
               tab === 'buy'
                 ? 'bg-teal-700 text-white shadow-sm'
                 : 'bg-white text-teal-950 border border-teal-200 hover:bg-teal-100/60'
             }`}
           >
-            Mua Vật Nuôi & Vật Tư (1 Xu)
+            Mua Vật Nuôi & Vật Tư
           </button>
           <button
             type="button"
             onClick={() => setTab('sell')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
               tab === 'sell'
                 ? 'bg-amber-600 text-white shadow-sm'
                 : 'bg-white text-amber-950 border border-amber-200 hover:bg-amber-50'
             }`}
           >
             Thu Mua Nông Sản & Thành Phẩm
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('prices')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
+              tab === 'prices'
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-white text-emerald-950 border border-emerald-200 hover:bg-emerald-50'
+            }`}
+          >
+            Bảng Giá Hạt & Cây
           </button>
         </div>
 
@@ -125,7 +136,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
               <div>
                 <h3 className="text-xs font-extrabold text-amber-900 mb-2 flex items-center gap-1.5">
                   <Heart className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Vật Nuôi Nông Trại (Lớn sau 2 tiếng • Đồng giá 1 Xu)</span>
+                  <span>Vật Nuôi Nông Trại (Lớn sau 2 tiếng • Bán lời sau khi trưởng thành)</span>
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {LIVESTOCK_CATALOG.map((spec) => {
@@ -180,7 +191,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
               {/* Section 2: Vật tư, Thức ăn & Thuốc */}
               <div>
                 <h3 className="text-xs font-extrabold text-teal-900 mb-2">
-                  Thức Ăn, Thuốc & Vật Tư (1 Xu)
+                  Thức Ăn, Thuốc & Vật Tư
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
                   {FARM_SUPPLY_CATALOG.map((item) => {
@@ -222,12 +233,12 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                 </div>
               </div>
             </div>
-          ) : (
+          ) : tab === 'sell' ? (
             <div className="space-y-4">
               <div>
                 <h3 className="text-xs font-extrabold text-rose-900 mb-2 flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Thành phẩm nhà bếp</span>
+                  <span>Thành phẩm nhà bếp (Lời cao hơn bán thô)</span>
                 </h3>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {FARM_PRODUCT_CATALOG.map((product) => {
@@ -270,7 +281,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
 
               <div>
                 <h3 className="text-xs font-extrabold text-amber-900 mb-2">
-                  Sản phẩm chăn nuôi
+                  Sản phẩm chăn nuôi (Bán thô)
                 </h3>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {ANIMAL_PRODUCE_CATALOG.map((prod) => {
@@ -313,7 +324,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
 
               <div>
                 <h3 className="text-xs font-extrabold text-emerald-900 mb-2">
-                  Nông sản thu hoạch
+                  Nông sản thu hoạch (Bán thô)
                 </h3>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {PLANT_CATALOG.map((plant) => {
@@ -357,6 +368,42 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900">
+                <Sprout className="w-4 h-4 text-emerald-600" />
+                <span>Bảng Niêm Yết Giá Hạt Giống, Thời Gian Chín & Giá Bán Thô</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {PLANT_CATALOG.map((plant) => {
+                  const growSec = Math.round(plant.growMs / 1000);
+                  const rawProfit = plant.sellPrice - plant.seedPrice;
+                  return (
+                    <div
+                      key={plant.id}
+                      className="rounded-xl border border-emerald-200 bg-white p-2 flex items-center gap-2.5 shadow-sm"
+                    >
+                      <img
+                        src={getPlantThumbUrl(plant.id)}
+                        alt={plant.name}
+                        className="w-9 h-9 object-contain bg-emerald-50 rounded-lg p-1 [image-rendering:pixelated] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-extrabold text-slate-800 truncate">
+                          {plant.name}
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-500">
+                          Hạt: <span className="text-rose-600">-{plant.seedPrice} Xu</span> • Chín: <span className="text-sky-700">{growSec}s</span>
+                        </p>
+                        <p className="text-[10px] font-bold text-emerald-700">
+                          Bán thô: +{plant.sellPrice} Xu (Lời +{rawProfit} Xu)
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
