@@ -1,13 +1,17 @@
 import React, { useEffect } from 'react';
 import { ChefHat, Coins, Flame, X } from 'lucide-react';
 import {
+  ANIMAL_PRODUCE_BY_ID,
   FARM_PRODUCT_CATALOG,
   FarmInventoryState,
   FarmProductId,
 } from '../data/farmCatalog';
 import { PLANT_BY_ID } from '../data/plantCatalog';
-import { getPlantThumbUrl, warmPlantSprites } from '../engine/plantSpriteRenderer';
-import { FarmProductIcon } from './FarmItemIcon';
+import {
+  getPlantThumbUrl,
+  warmPlantSprites,
+} from '../engine/plantSpriteRenderer';
+import { FarmProduceIcon, FarmProductIcon } from './FarmItemIcon';
 
 interface FarmKitchenModalProps {
   coins: number;
@@ -69,8 +73,10 @@ export const FarmKitchenModal: React.FC<FarmKitchenModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {FARM_PRODUCT_CATALOG.map((product) => {
               const ownedCount = farmInventory.products[product.id] ?? 0;
-              const canCook = product.ingredients.every(
-                (ing) => (farmInventory.crops[ing.plantId] ?? 0) >= ing.qty
+              const canCook = product.ingredients.every((ing) =>
+                ing.kind === 'crop'
+                  ? (farmInventory.crops[ing.id] ?? 0) >= ing.qty
+                  : (farmInventory.produce[ing.id] ?? 0) >= ing.qty
               );
 
               return (
@@ -83,7 +89,10 @@ export const FarmKitchenModal: React.FC<FarmKitchenModalProps> = ({
                       className="w-14 h-14 rounded-xl border border-orange-200 flex items-center justify-center shrink-0 relative"
                       style={{ backgroundColor: product.badgeHex }}
                     >
-                      <FarmProductIcon productId={product.id} className="w-11 h-11" />
+                      <FarmProductIcon
+                        productId={product.id}
+                        className="w-11 h-11"
+                      />
                       <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">
                         x{ownedCount}
                       </span>
@@ -102,28 +111,52 @@ export const FarmKitchenModal: React.FC<FarmKitchenModalProps> = ({
                         {product.description}
                       </p>
 
-                      {/* Ingredients */}
+                      {/* Ingredients (Crops + Livestock Produce) */}
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {product.ingredients.map((ing) => {
-                          const have = farmInventory.crops[ing.plantId] ?? 0;
+                          if (ing.kind === 'crop') {
+                            const have = farmInventory.crops[ing.id] ?? 0;
+                            const enough = have >= ing.qty;
+                            const plant = PLANT_BY_ID[ing.id];
+                            return (
+                              <span
+                                key={`crop_${ing.id}`}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
+                                  enough
+                                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                    : 'bg-rose-50 border-rose-200 text-rose-700'
+                                }`}
+                              >
+                                <img
+                                  src={getPlantThumbUrl(ing.id)}
+                                  alt={plant.name}
+                                  className="w-4 h-4 object-contain [image-rendering:pixelated]"
+                                />
+                                <span>
+                                  {plant.name}: {have}/{ing.qty}
+                                </span>
+                              </span>
+                            );
+                          }
+
+                          const have = farmInventory.produce[ing.id] ?? 0;
                           const enough = have >= ing.qty;
-                          const plant = PLANT_BY_ID[ing.plantId];
+                          const prod = ANIMAL_PRODUCE_BY_ID[ing.id];
                           return (
                             <span
-                              key={ing.plantId}
+                              key={`prod_${ing.id}`}
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
                                 enough
                                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                                   : 'bg-rose-50 border-rose-200 text-rose-700'
                               }`}
                             >
-                              <img
-                                src={getPlantThumbUrl(ing.plantId)}
-                                alt={plant.name}
-                                className="w-4 h-4 object-contain [image-rendering:pixelated]"
+                              <FarmProduceIcon
+                                produceId={ing.id}
+                                className="w-4 h-4"
                               />
                               <span>
-                                {plant.name}: {have}/{ing.qty}
+                                {prod.name}: {have}/{ing.qty}
                               </span>
                             </span>
                           );

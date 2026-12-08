@@ -608,6 +608,169 @@ function buildOaiHuong(): HTMLCanvasElement {
   return g.toCanvas();
 }
 
+function buildLuaMi(): HTMLCanvasElement {
+  // Golden wheat bundle with plump grain ears & warm swaying blades
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const wheatOut: RGB = [120, 74, 12];
+  const wheatGold: RGB = [245, 194, 46];
+  const wheatHi: RGB = [254, 240, 138];
+  const stalkCol: RGB = [194, 146, 52];
+
+  const stalks: Array<[number, number, number]> = [
+    [CX - 18, 28, -3],
+    [CX - 9, 20, -1.5],
+    [CX, 16, 0],
+    [CX + 9, 20, 1.5],
+    [CX + 18, 28, 3],
+  ];
+  for (const [tx, topY, curve] of stalks) {
+    g.stem(CX, sy - 4, tx, topY + 14, curve, 1.3, stalkCol, wheatOut);
+    for (let y = topY + 16; y >= topY; y -= 4) {
+      g.outlinedDisc(tx - 2.2, y, 2.4, 1.8, wheatGold, wheatOut);
+      g.outlinedDisc(tx + 2.2, y - 1, 2.4, 1.8, wheatHi, wheatOut);
+    }
+    g.outlinedDisc(tx, topY - 3, 2, 2.8, wheatHi, wheatOut);
+  }
+  g.leaf(CX - 3, sy - 6, -1, 13, 2.5, -6, stalkCol, wheatGold, wheatOut);
+  g.leaf(CX + 3, sy - 6, 1, 13, 2.5, -6, stalkCol, wheatGold, wheatOut);
+  return g.toCanvas();
+}
+
+function buildCaRot(): HTMLCanvasElement {
+  // Two plump orange carrots peeking out of soil with lush feathery green tops
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const carOut: RGB = [134, 46, 10];
+  const carOrg: RGB = [249, 115, 22];
+  const carHi: RGB = [253, 186, 116];
+
+  const drawCarrot = (cx: number, tilt: number, rootY: number) => {
+    // Feathery green leaves above carrot crown
+    g.leaf(cx - 2, rootY - 2, -1, 16, 3.2, -12, LEAF_DK, LEAF_HI, OUT_G);
+    g.leaf(cx + 2, rootY - 2, 1, 16, 3.2, -12, LEAF_DK, LEAF_HI, OUT_G);
+    g.leaf(cx, rootY - 4, 1, 14, 2.8, -16, LEAF_MD, LEAF_HI, OUT_G);
+    g.leaf(cx, rootY - 4, -1, 14, 2.8, -16, LEAF_MD, LEAF_HI, OUT_G);
+
+    // Tapered plump carrot root
+    for (let t = 0; t <= 1; t += 0.08) {
+      const y = rootY + t * 24;
+      const rx = 7.5 * (1 - t * 0.78);
+      g.outlinedDisc(cx + t * tilt, y, rx, 3.2, carOrg, carOut);
+      g.disc(cx + t * tilt - rx * 0.28, y, rx * 0.42, 1.8, carHi);
+    }
+  };
+
+  drawCarrot(CX - 10, -2, sy - 26);
+  drawCarrot(CX + 11, 2, sy - 22);
+  return g.toCanvas();
+}
+
+function buildNgoVang(): HTMLCanvasElement {
+  // Tall sweet corn stalks with golden corn cobs & emerald husks
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const cornOut: RGB = [132, 82, 8];
+  const cornGold: RGB = [250, 204, 21];
+  const cornHi: RGB = [254, 249, 195];
+
+  g.stem(CX, sy, CX, 22, 0, 2.6, LEAF_MD, OUT_G);
+  g.leaf(CX - 2, sy - 16, -1, 20, 4.4, -7, LEAF_DK, LEAF_HI, OUT_G);
+  g.leaf(CX + 2, sy - 22, 1, 20, 4.4, -7, LEAF_DK, LEAF_HI, OUT_G);
+  g.leaf(CX - 2, 46, -1, 17, 3.8, -9, LEAF_MD, LEAF_HI, OUT_G);
+  g.leaf(CX + 2, 42, 1, 17, 3.8, -9, LEAF_MD, LEAF_HI, OUT_G);
+
+  // Tassel crown
+  g.stem(CX, 22, CX - 5, 12, -2, 1.1, cornGold, cornOut);
+  g.stem(CX, 22, CX + 5, 12, 2, 1.1, cornGold, cornOut);
+
+  const drawCob = (cx: number, cy: number) => {
+    g.outlinedDisc(cx, cy, 5.2, 9.5, cornGold, cornOut);
+    g.disc(cx - 1.5, cy - 2, 2.2, 6, cornHi);
+    g.leaf(cx - 2, cy + 7, -1, 9, 2.8, -11, LEAF_DK, LEAF_MD, OUT_G);
+    g.leaf(cx + 2, cy + 7, 1, 9, 2.8, -11, LEAF_DK, LEAF_MD, OUT_G);
+  };
+  drawCob(CX - 10, 56);
+  drawCob(CX + 10, 50);
+  return g.toCanvas();
+}
+
+function buildCaChua(): HTMLCanvasElement {
+  // Bushy tomato vine laden with 4 glossy bright-red cherry tomatoes
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const tomOut: RGB = [110, 12, 16];
+  const tomRed: RGB = [239, 68, 68];
+  const tomHi: RGB = [254, 202, 202];
+
+  g.stem(CX, sy, CX - 4, 28, -3, 2.4, LEAF_DK, OUT_G);
+  g.stem(CX, sy - 14, CX + 14, 38, 3, 2, LEAF_DK, OUT_G);
+  g.stem(CX - 2, 56, CX - 16, 44, -2, 1.8, LEAF_MD, OUT_G);
+
+  g.outlinedDisc(CX - 14, 42, 11, 7, LEAF_DK, OUT_G);
+  g.outlinedDisc(CX + 13, 40, 11, 7, LEAF_DK, OUT_G);
+  g.outlinedDisc(CX, 28, 13, 8, LEAF_MD, OUT_G);
+  g.disc(CX, 26, 9, 5, LEAF_HI);
+
+  const drawTomato = (tx: number, ty: number, r = 6) => {
+    g.outlinedDisc(tx, ty, r, r * 0.92, tomRed, tomOut);
+    g.disc(tx - 1.8, ty - 1.8, r * 0.35, r * 0.35, tomHi);
+    g.rect(tx - 2, ty - r, 4, 2, OUT_G);
+    g.px(tx, ty - r, LEAF_HI);
+  };
+  drawTomato(CX - 15, 52, 6.2);
+  drawTomato(CX + 14, 49, 6.2);
+  drawTomato(CX - 2, 42, 5.8);
+  drawTomato(CX + 5, 64, 5.4);
+  return g.toCanvas();
+}
+
+function buildBiDo(): HTMLCanvasElement {
+  // Plump ribbed autumn pumpkin resting on broad emerald leaves & curly vine
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const pOut: RGB = [116, 40, 8];
+  const pDk: RGB = [217, 78, 14];
+  const pMd: RGB = [249, 115, 22];
+  const pHi: RGB = [253, 186, 116];
+
+  g.leaf(CX - 8, sy - 6, -1, 18, 5, -3, LEAF_DK, LEAF_HI, OUT_G);
+  g.leaf(CX + 8, sy - 6, 1, 18, 5, -3, LEAF_DK, LEAF_HI, OUT_G);
+  g.stem(CX + 12, sy - 16, CX + 22, sy - 32, 4, 1.3, LEAF_MD, OUT_G);
+
+  const py = sy - 16;
+  g.outlinedDisc(CX - 11, py, 8.5, 12.5, pDk, pOut);
+  g.outlinedDisc(CX + 11, py, 8.5, 12.5, pDk, pOut);
+  g.outlinedDisc(CX - 5, py + 0.5, 8.5, 13.5, pMd, pOut);
+  g.outlinedDisc(CX + 5, py + 0.5, 8.5, 13.5, pMd, pOut);
+  g.outlinedDisc(CX, py + 1, 7.5, 14, pHi, pOut);
+  g.disc(CX - 1, py - 2, 4, 9, [254, 215, 170]);
+  g.stem(CX, py - 12, CX + 4, py - 21, 2, 2.2, LEAF_DK, OUT_G);
+  return g.toCanvas();
+}
+
+function buildDuaHau(): HTMLCanvasElement {
+  // Big glossy dark-and-light striped watermelon with lush vine leaves
+  const g = new PixelArt(PLANT_SPRITE_W, PLANT_SPRITE_H);
+  const sy = PLANT_SOIL_Y;
+  const melOut: RGB = [12, 54, 24];
+  const melLt: RGB = [134, 239, 172];
+  const melDk: RGB = [22, 101, 52];
+
+  g.leaf(CX - 10, sy - 8, -1, 18, 5, -5, LEAF_DK, LEAF_HI, OUT_G);
+  g.leaf(CX + 10, sy - 8, 1, 18, 5, -5, LEAF_DK, LEAF_HI, OUT_G);
+
+  const my = sy - 17;
+  g.outlinedDisc(CX, my, 18, 15, melLt, melOut);
+  // Crisp dark green watermelon stripes
+  for (const sx of [-11, -4, 4, 11]) {
+    g.stem(CX + sx * 0.7, my - 13, CX + sx * 0.7, my + 13, sx * 0.35, 1.8, melDk, melDk);
+  }
+  g.disc(CX - 6, my - 6, 4.5, 2.5, [220, 252, 231]);
+  g.stem(CX, my - 14, CX + 5, my - 23, 2, 1.5, LEAF_DK, OUT_G);
+  return g.toCanvas();
+}
+
 const sproutBabyCache: { canvas?: HTMLCanvasElement } = {};
 const sproutMidCache: { canvas?: HTMLCanvasElement } = {};
 const matureCache = new Map<PlantId, HTMLCanvasElement>();
@@ -654,6 +817,24 @@ export function getMaturePlantSprite(plantId: PlantId): HTMLCanvasElement {
       break;
     case 'oai_huong':
       c = buildOaiHuong();
+      break;
+    case 'lua_mi':
+      c = buildLuaMi();
+      break;
+    case 'ca_rot':
+      c = buildCaRot();
+      break;
+    case 'ngo_vang':
+      c = buildNgoVang();
+      break;
+    case 'ca_chua':
+      c = buildCaChua();
+      break;
+    case 'bi_do':
+      c = buildBiDo();
+      break;
+    case 'dua_hau':
+      c = buildDuaHau();
       break;
   }
   matureCache.set(plantId, c);

@@ -7,7 +7,13 @@ export type PlantId =
   | 'cam_tu_cau'
   | 'kim_tien'
   | 'tao'
-  | 'oai_huong';
+  | 'oai_huong'
+  | 'lua_mi'
+  | 'ca_rot'
+  | 'ngo_vang'
+  | 'ca_chua'
+  | 'bi_do'
+  | 'dua_hau';
 
 export interface PlantCatalogItem {
   id: PlantId;
@@ -77,6 +83,42 @@ export const PLANT_CATALOG: PlantCatalogItem[] = [
     name: 'Oải Hương',
     sparkleColors: ['#C084FC', '#F3E8FF'],
     accentHex: '#9333EA',
+  },
+  {
+    id: 'lua_mi',
+    name: 'Lúa Mì',
+    sparkleColors: ['#FDE047', '#FEF9C3'],
+    accentHex: '#CA8A04',
+  },
+  {
+    id: 'ca_rot',
+    name: 'Cà Rốt',
+    sparkleColors: ['#FB923C', '#FED7AA'],
+    accentHex: '#EA580C',
+  },
+  {
+    id: 'ngo_vang',
+    name: 'Bắp Ngô',
+    sparkleColors: ['#FACC15', '#BEF264'],
+    accentHex: '#EAB308',
+  },
+  {
+    id: 'ca_chua',
+    name: 'Cà Chua',
+    sparkleColors: ['#F87171', '#FECACA'],
+    accentHex: '#DC2626',
+  },
+  {
+    id: 'bi_do',
+    name: 'Bí Đỏ',
+    sparkleColors: ['#F97316', '#FDBA74'],
+    accentHex: '#C2410C',
+  },
+  {
+    id: 'dua_hau',
+    name: 'Dưa Hấu',
+    sparkleColors: ['#4ADE80', '#FDA4AF'],
+    accentHex: '#16A34A',
   },
 ];
 

@@ -172,10 +172,10 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
     : Math.max(162, Math.min(vh - 54, anchorY));
 
   const fanNodes = useMemo(() => {
-    const innerCount = 4;
-    const outerCount = 5;
-    const rInner = 74;
-    const rOuter = 128;
+    const innerCount = 6;
+    const outerCount = PLANT_CATALOG.length - innerCount;
+    const rInner = 82;
+    const rOuter = 138;
 
     const nodes: Array<{
       plant: (typeof PLANT_CATALOG)[number];
@@ -185,7 +185,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let i = 0; i < innerCount; i++) {
       const t = i / (innerCount - 1);
-      const deg = flipDown ? 152 - t * 124 : -152 + t * 124;
+      const deg = flipDown ? 156 - t * 132 : -156 + t * 132;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[i],
@@ -195,8 +195,8 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
     }
 
     for (let j = 0; j < outerCount; j++) {
-      const t = j / (outerCount - 1);
-      const deg = flipDown ? 164 - t * 148 : -164 + t * 148;
+      const t = outerCount > 1 ? j / (outerCount - 1) : 0.5;
+      const deg = flipDown ? 170 - t * 160 : -170 + t * 160;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[innerCount + j],

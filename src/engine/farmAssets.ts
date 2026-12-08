@@ -390,13 +390,14 @@ export function buildFarmDuckPond(): HTMLCanvasElement {
     }
   }
 
-  // Lush cattail reeds along shoreline corners
-  for (const [rx0, ry0] of [
-    [138, 146],
-    [844, 136],
-    [864, 312],
-    [162, 344],
-  ]) {
+  // Lush cattail reeds along shoreline corners (proportional to pond size)
+  const reedSpots: Array<[number, number]> = [
+    [Math.round(pw * 0.14), Math.round(ph * 0.32)],
+    [Math.round(pw * 0.84), Math.round(ph * 0.3)],
+    [Math.round(pw * 0.86), Math.round(ph * 0.72)],
+    [Math.round(pw * 0.18), Math.round(ph * 0.76)],
+  ];
+  for (const [rx0, ry0] of reedSpots) {
     for (let b = -4; b <= 4; b += 2) {
       g.rect(rx0 + b * 2, ry0 - 22 + Math.abs(b), 2, 22, [58, 122, 58]);
     }
@@ -484,14 +485,19 @@ export function drawDuckPondRipples(
   if (FARM_DUCK_POND.x2 < camX - 120 || FARM_DUCK_POND.x1 > camX + viewW + 120) {
     return;
   }
+  const pw = FARM_DUCK_POND.x2 - FARM_DUCK_POND.x1;
+  const ph = FARM_DUCK_POND.y2 - FARM_DUCK_POND.y1;
   const phase = tick * 0.0022;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 10; i++) {
     const rx =
       FARM_DUCK_POND.x1 +
-      160 +
-      ((i * 78) % 680) +
+      Math.round(pw * 0.18) +
+      ((i * 78) % Math.max(80, Math.round(pw * 0.62))) +
       Math.round(Math.sin(phase + i * 0.9) * 8);
-    const ry = FARM_DUCK_POND.y1 + 90 + ((i * 31) % 250);
+    const ry =
+      FARM_DUCK_POND.y1 +
+      Math.round(ph * 0.22) +
+      ((i * 31) % Math.max(50, Math.round(ph * 0.56)));
     ctx.fillStyle = 'rgba(236, 250, 255, 0.5)';
     ctx.fillRect(rx, ry, 18, 2);
   }
@@ -635,9 +641,10 @@ function buildSoftMeadowGround(backSource: HTMLImageElement | null): HTMLCanvasE
   };
   // North courtyard lane in front of Kitchen, Warehouse & Bus Shop
   drawSoftPath(910, 424, 2120, 488);
-  // Walkway beside 30 pots connecting down to pond boardwalk
-  drawSoftPath(906, 280, 968, 860);
-  drawSoftPath(968, 742, 1210, 798);
+  // Walkway beside 30 pots & down to pasture / pond pier
+  drawSoftPath(906, 280, 968, 920);
+  drawSoftPath(968, 562, 1468, 616);
+  drawSoftPath(1360, 854, 1664, 902);
 
   // Subtle flagstone pads under Kitchen, Warehouse & gravel pad under Bus
   ctx.fillStyle = '#B8B09E';
@@ -657,13 +664,13 @@ function buildSoftMeadowGround(backSource: HTMLImageElement | null): HTMLCanvasE
     ctx.fill();
   }
 
-  // 4. Gorgeous Large Duck Pond on the expanded right meadow
+  // 4. Resized Scenic Duck Pond on the bottom-right meadow
   const pondCanvas = buildFarmDuckPond();
   ctx.drawImage(pondCanvas, FARM_DUCK_POND.x1, FARM_DUCK_POND.y1);
 
   // Cozy wooden garden bench overlooking the Duck Pond
-  const bx = 1030;
-  const by = 938;
+  const bx = 1500;
+  const by = 968;
   ctx.fillStyle = 'rgba(26, 48, 20, 0.25)';
   ctx.fillRect(bx + 4, by + 32, 108, 10);
   drawOutlineRect(ctx, bx, by, 114, 36, '#B67B48', '#3F2718');

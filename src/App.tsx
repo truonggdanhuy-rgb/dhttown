@@ -10,11 +10,12 @@ import {
   Trees,
 } from 'lucide-react';
 import { ActionMenu } from './components/ActionMenu';
+import { AnimalActionModal } from './components/AnimalActionModal';
 import { BagModal, EditModeDock } from './components/BagModal';
 import { FarmBusShopModal } from './components/FarmBusShopModal';
 import { FarmKitchenModal } from './components/FarmKitchenModal';
 import { FarmWarehouseModal } from './components/FarmWarehouseModal';
-import { GardenCanvas } from './components/GardenCanvas';
+import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
 import { GardenDragTool, PlantRadialMenu } from './components/PlantRadialMenu';
@@ -31,13 +32,24 @@ import {
   FURNITURE_CATALOG,
 } from './data/catalog';
 import {
+  ANIMAL_PRODUCE_BY_ID,
+  ANIMAL_PRODUCE_CATALOG,
+  ANIMAL_SICK_ON_FEED_CHANCE,
+  AnimalProduceId,
   CROP_SELL_PRICES,
   createInitialFarmInventory,
+  DAY_MS,
   FARM_PRODUCT_CATALOG,
   FARM_SUPPLY_CATALOG,
+  FarmAnimalState,
   FarmInventoryState,
   FarmProductId,
+  FarmStationId,
+  FarmStationStock,
   FarmSupplyId,
+  LIVESTOCK_BY_SPECIES,
+  LivestockGroup,
+  LivestockSpecies,
 } from './data/farmCatalog';
 import {
   PLANT_BY_ID,
@@ -52,7 +64,10 @@ import {
   POT_BY_ID,
   PotId,
 } from './data/potCatalog';
-import { FarmBuildingId } from './engine/gardenWorld';
+import {
+  FarmBuildingId,
+  getFarmPastureSpawn,
+} from './engine/gardenWorld';
 import { HOUSE_ROOMS_META, RoomDef, RoomId } from './engine/houseWorld';
 import {
   AvatarConfig,
@@ -85,7 +100,15 @@ const WALL_PAINT_PATTERN_MAP: Partial<Record<FurnitureItemId, WallPatternId>> = 
 };
 
 const STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
-const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v1';
+const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v2';
+const STORAGE_KEY_LIVESTOCK = 'dhttown_farm_livestock_v1';
+
+const EMPTY_STATION_STOCK: FarmStationStock = {
+  egg_nest_1: 0,
+  egg_nest_2: 0,
+  meat_freezer: 0,
+  milk_fridge: 0,
+};
 
 function loadSavedFarmInventory(): FarmInventoryState {
   const fallback = createInitialFarmInventory();
@@ -97,6 +120,13 @@ function loadSavedFarmInventory(): FarmInventoryState {
       for (const k of Object.keys(fallback.crops) as PlantId[]) {
         if (typeof parsed.crops[k] === 'number' && parsed.crops[k] >= 0) {
           fallback.crops[k] = parsed.crops[k];
+        }
+      }
+    }
+    if (parsed?.produce && typeof parsed.produce === 'object') {
+      for (const k of Object.keys(fallback.produce) as AnimalProduceId[]) {
+        if (typeof parsed.produce[k] === 'number' && parsed.produce[k] >= 0) {
+          fallback.produce[k] = parsed.produce[k];
         }
       }
     }
@@ -117,6 +147,125 @@ function loadSavedFarmInventory(): FarmInventoryState {
     return fallback;
   } catch {
     return fallback;
+  }
+}
+
+function advanceLivestockSimulation(
+  prevAnimals: FarmAnimalState[],
+  prevStock: FarmStationStock,
+  now: number
+): {
+  animals: FarmAnimalState[];
+  stationStock: FarmStationStock;
+  changed: boolean;
+} {
+  if (prevAnimals.length === 0) {
+    return { animals: prevAnimals, stationStock: prevStock, changed: false };
+  }
+  const nextStock: FarmStationStock = { ...prevStock };
+  let stockChanged = false;
+  let anyAnimalChanged = false;
+
+  const nextAnimals = prevAnimals.map((animal) => {
+    const dt = Math.max(0, now - animal.lastTickAt);
+    if (dt < 500) return animal;
+
+    anyAnimalChanged = true;
+    const spec = LIVESTOCK_BY_SPECIES[animal.species];
+    let stage = animal.stage;
+    let growthProgressMs = animal.growthProgressMs;
+    let hungerRemainingMs = animal.hungerRemainingMs;
+    let productionProgressMs = animal.productionProgressMs;
+
+    if (stage === 'baby') {
+      // Baby only grows while fed (hungerRemainingMs > 0); each feeding adds 1h fullness
+      const fedTime = Math.min(dt, Math.max(0, hungerRemainingMs));
+      const growRate = animal.isSick ? 0.35 : 1;
+      growthProgressMs += fedTime * growRate;
+      hungerRemainingMs = Math.max(0, hungerRemainingMs - dt);
+
+      if (growthProgressMs >= spec.babyGrowMs) {
+        stage = 'adult';
+        growthProgressMs = spec.babyGrowMs;
+        // Become adult with fresh 3h fullness
+        hungerRemainingMs = spec.adultHungerIntervalMs;
+        productionProgressMs = 0;
+      }
+    } else {
+      // Adult: gets hungry every 3 hours; hungry slows output, sick slows output heavily
+      const fedPart = Math.min(dt, Math.max(0, hungerRemainingMs));
+      const hungryPart = dt - fedPart;
+      hungerRemainingMs = Math.max(0, hungerRemainingMs - dt);
+
+      const effectiveMs = animal.isSick
+        ? dt * 0.15
+        : fedPart * 1 + hungryPart * 0.5;
+      productionProgressMs += effectiveMs;
+
+      while (productionProgressMs >= spec.productIntervalMs) {
+        productionProgressMs -= spec.productIntervalMs;
+        // Deposit into station (balance across 2 egg nests for chickens)
+        let targetStation = spec.stationIds[0];
+        if (spec.stationIds.length > 1) {
+          targetStation = spec.stationIds.reduce((best, sid) =>
+            nextStock[sid] < nextStock[best] ? sid : best
+          );
+        }
+        nextStock[targetStation] = (nextStock[targetStation] ?? 0) + 1;
+        stockChanged = true;
+      }
+    }
+
+    return {
+      ...animal,
+      stage,
+      growthProgressMs,
+      hungerRemainingMs,
+      productionProgressMs,
+      lastTickAt: now,
+    };
+  });
+
+  return {
+    animals: anyAnimalChanged ? nextAnimals : prevAnimals,
+    stationStock: stockChanged ? nextStock : prevStock,
+    changed: anyAnimalChanged || stockChanged,
+  };
+}
+
+function loadSavedLivestock(): {
+  animals: FarmAnimalState[];
+  stationStock: FarmStationStock;
+} {
+  const empty = { animals: [], stationStock: { ...EMPTY_STATION_STOCK } };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_LIVESTOCK);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    const loadedAnimals: FarmAnimalState[] = Array.isArray(parsed?.animals)
+      ? parsed.animals.filter(
+          (a: unknown): a is FarmAnimalState =>
+            Boolean(
+              a &&
+                typeof a === 'object' &&
+                'id' in a &&
+                'species' in a &&
+                (a as FarmAnimalState).species in LIVESTOCK_BY_SPECIES
+            )
+        )
+      : [];
+    const loadedStock: FarmStationStock = { ...EMPTY_STATION_STOCK };
+    if (parsed?.stationStock && typeof parsed.stationStock === 'object') {
+      for (const k of Object.keys(EMPTY_STATION_STOCK) as FarmStationId[]) {
+        if (typeof parsed.stationStock[k] === 'number' && parsed.stationStock[k] >= 0) {
+          loadedStock[k] = parsed.stationStock[k];
+        }
+      }
+    }
+    const sim = advanceLivestockSimulation(loadedAnimals, loadedStock, Date.now());
+    return { animals: sim.animals, stationStock: sim.stationStock };
+  } catch {
+    return empty;
   }
 }
 
@@ -236,6 +385,20 @@ export default function App() {
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
   );
+  const initialLivestock = useMemo(() => loadSavedLivestock(), []);
+  const [farmAnimals, setFarmAnimals] = useState<FarmAnimalState[]>(
+    () => initialLivestock.animals
+  );
+  const [farmStationStock, setFarmStationStock] = useState<FarmStationStock>(
+    () => initialLivestock.stationStock
+  );
+  const farmStationStockRef = useRef<FarmStationStock>(farmStationStock);
+  useEffect(() => {
+    farmStationStockRef.current = farmStationStock;
+  }, [farmStationStock]);
+
+  const [activeAnimalId, setActiveAnimalId] = useState<string | null>(null);
+  const [feedEvent, setFeedEvent] = useState<FarmFeedEvent | null>(null);
   const [activeFarmBuilding, setActiveFarmBuilding] =
     useState<FarmBuildingId | null>(null);
   const [activeGardenSlot, setActiveGardenSlot] = useState<
@@ -269,6 +432,41 @@ export default function App() {
     }
   }, [farmInventory]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_LIVESTOCK,
+        JSON.stringify({
+          animals: farmAnimals,
+          stationStock: farmStationStock,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [farmAnimals, farmStationStock]);
+
+  // Real-time livestock growth, hunger, sickness & station production loop
+  useEffect(() => {
+    if (farmAnimals.length === 0) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setFarmAnimals((prevAnimals) => {
+        const res = advanceLivestockSimulation(
+          prevAnimals,
+          farmStationStockRef.current,
+          now
+        );
+        if (res.stationStock !== farmStationStockRef.current) {
+          farmStationStockRef.current = res.stationStock;
+          setFarmStationStock(res.stationStock);
+        }
+        return res.animals;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [farmAnimals.length]);
+
   const handleSwitchMap = (nextMap: 'xom_cui' | 'garden' | 'house') => {
     if (nextMap === activeMap) return;
     setActiveMap(nextMap);
@@ -276,6 +474,7 @@ export default function App() {
     setShopOpen(false);
     setPotShopOpen(false);
     setActiveFarmBuilding(null);
+    setActiveAnimalId(null);
     setActiveGardenSlot(null);
     dragToolRef.current = null;
     setDragTool(null);
@@ -454,17 +653,28 @@ export default function App() {
     const recipe = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
     if (!recipe) return;
     setFarmInventory((prev) => {
-      const canCraft = recipe.ingredients.every(
-        (ing) => (prev.crops[ing.plantId] ?? 0) >= ing.qty
+      const canCraft = recipe.ingredients.every((ing) =>
+        ing.kind === 'crop'
+          ? (prev.crops[ing.id] ?? 0) >= ing.qty
+          : (prev.produce[ing.id] ?? 0) >= ing.qty
       );
       if (!canCraft) return prev;
       const nextCrops = { ...prev.crops };
+      const nextProduce = { ...prev.produce };
       for (const ing of recipe.ingredients) {
-        nextCrops[ing.plantId] = Math.max(0, (nextCrops[ing.plantId] ?? 0) - ing.qty);
+        if (ing.kind === 'crop') {
+          nextCrops[ing.id] = Math.max(0, (nextCrops[ing.id] ?? 0) - ing.qty);
+        } else {
+          nextProduce[ing.id] = Math.max(
+            0,
+            (nextProduce[ing.id] ?? 0) - ing.qty
+          );
+        }
       }
       return {
         ...prev,
         crops: nextCrops,
+        produce: nextProduce,
         products: {
           ...prev.products,
           [productId]: (prev.products[productId] ?? 0) + 1,
@@ -499,6 +709,20 @@ export default function App() {
     }));
   };
 
+  const handleSellFarmProduce = (produceId: AnimalProduceId) => {
+    if ((farmInventory.produce[produceId] ?? 0) <= 0) return;
+    const meta = ANIMAL_PRODUCE_BY_ID[produceId];
+    if (!meta) return;
+    setCoins((c) => c + meta.sellPrice);
+    setFarmInventory((prev) => ({
+      ...prev,
+      produce: {
+        ...prev.produce,
+        [produceId]: Math.max(0, (prev.produce[produceId] ?? 0) - 1),
+      },
+    }));
+  };
+
   const handleSellFarmProduct = (productId: FarmProductId) => {
     if ((farmInventory.products[productId] ?? 0) <= 0) return;
     const meta = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
@@ -509,6 +733,165 @@ export default function App() {
       products: {
         ...prev.products,
         [productId]: Math.max(0, (prev.products[productId] ?? 0) - 1),
+      },
+    }));
+  };
+
+  const handleBuyLivestock = (species: LivestockSpecies) => {
+    const spec = LIVESTOCK_BY_SPECIES[species];
+    if (!spec || coins < spec.buyPrice) return;
+    const sameSpecies = farmAnimals.filter((a) => a.species === species);
+    if (sameSpecies.length >= spec.maxCount) return;
+
+    const now = Date.now();
+    const spawn = getFarmPastureSpawn(species, sameSpecies.length);
+    const newAnimal: FarmAnimalState = {
+      id: `${species}_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      species,
+      stage: 'baby',
+      purchasedAt: now,
+      growthProgressMs: 0,
+      hungerRemainingMs: 0, // Must feed to start 2h growth timer
+      isSick: false,
+      productionProgressMs: 0,
+      lastTickAt: now,
+      x: spawn.x,
+      y: spawn.y,
+    };
+
+    setCoins((c) => c - spec.buyPrice);
+    setFarmAnimals((prev) => [...prev, newAnimal]);
+  };
+
+  const handleConfirmCureAll = () => {
+    const sickCount = farmAnimals.filter((a) => a.isSick).length;
+    if (sickCount <= 0) return;
+    if ((farmInventory.supplies.thuoc_chua_benh ?? 0) < sickCount) return;
+
+    setFarmInventory((prev) => ({
+      ...prev,
+      supplies: {
+        ...prev.supplies,
+        thuoc_chua_benh: Math.max(0, prev.supplies.thuoc_chua_benh - sickCount),
+      },
+    }));
+    setFarmAnimals((prev) =>
+      prev.map((a) => (a.isSick ? { ...a, isSick: false } : a))
+    );
+  };
+
+  const handleConfirmFeedGroup = (group: LivestockGroup) => {
+    const supplyId: FarmSupplyId =
+      group === 'poultry' ? 'thuc_an_gia_cam' : 'thuc_an_gia_suc';
+    const hungryTargets = farmAnimals.filter(
+      (a) =>
+        LIVESTOCK_BY_SPECIES[a.species].group === group &&
+        a.hungerRemainingMs <= 0
+    );
+    const needed = hungryTargets.length;
+    if (needed <= 0) return;
+    if ((farmInventory.supplies[supplyId] ?? 0) < needed) return;
+
+    const now = Date.now();
+    const targetIds = new Set(hungryTargets.map((a) => a.id));
+
+    setFarmInventory((prev) => ({
+      ...prev,
+      supplies: {
+        ...prev.supplies,
+        [supplyId]: Math.max(0, prev.supplies[supplyId] - needed),
+      },
+    }));
+
+    setFarmAnimals((prev) =>
+      prev.map((a) => {
+        if (!targetIds.has(a.id)) return a;
+        const spec = LIVESTOCK_BY_SPECIES[a.species];
+        const fullnessMs =
+          a.stage === 'baby'
+            ? spec.babyFeedDurationMs
+            : spec.adultHungerIntervalMs;
+        // Small chance of getting sick ONLY upon eating food
+        const gotSick = a.isSick || Math.random() < ANIMAL_SICK_ON_FEED_CHANCE;
+        return {
+          ...a,
+          hungerRemainingMs: fullnessMs,
+          isSick: gotSick,
+          lastTickAt: now,
+        };
+      })
+    );
+
+    setFeedEvent({
+      id: now,
+      group,
+      targetAnimalIds: Array.from(targetIds),
+      triggeredAt: now,
+    });
+    setActiveAnimalId(null);
+  };
+
+  const handleUseTestMedicine = (animalId: string) => {
+    if ((farmInventory.supplies.thuoc_test_thu ?? 0) <= 0) return;
+    const target = farmAnimals.find((a) => a.id === animalId);
+    if (!target || target.stage !== 'baby') return;
+    const spec = LIVESTOCK_BY_SPECIES[target.species];
+    const now = Date.now();
+
+    setFarmInventory((prev) => ({
+      ...prev,
+      supplies: {
+        ...prev.supplies,
+        thuoc_test_thu: Math.max(0, prev.supplies.thuoc_test_thu - 1),
+      },
+    }));
+
+    setFarmAnimals((prev) =>
+      prev.map((a) =>
+        a.id === animalId
+          ? {
+              ...a,
+              stage: 'adult',
+              growthProgressMs: spec.babyGrowMs,
+              hungerRemainingMs: spec.adultHungerIntervalMs,
+              productionProgressMs: 0,
+              lastTickAt: now,
+            }
+          : a
+      )
+    );
+  };
+
+  const handleSellAnimal = (animalId: string) => {
+    const target = farmAnimals.find((a) => a.id === animalId);
+    if (!target) return;
+    const spec = LIVESTOCK_BY_SPECIES[target.species];
+    if (Date.now() - target.purchasedAt < spec.sellDays * DAY_MS) return;
+
+    setCoins((c) => c + spec.sellPrice);
+    setFarmAnimals((prev) => prev.filter((a) => a.id !== animalId));
+    setActiveAnimalId(null);
+  };
+
+  const handleInteractStation = (stationId: FarmStationId) => {
+    const count = farmStationStock[stationId] ?? 0;
+    if (count <= 0) return;
+    const produceId: AnimalProduceId =
+      stationId === 'meat_freezer'
+        ? 'thit_lon'
+        : stationId === 'milk_fridge'
+          ? 'binh_sua'
+          : 'trung_ga';
+
+    setFarmStationStock((prev) => ({
+      ...prev,
+      [stationId]: 0,
+    }));
+    setFarmInventory((prev) => ({
+      ...prev,
+      produce: {
+        ...prev.produce,
+        [produceId]: (prev.produce[produceId] ?? 0) + count,
       },
     }));
   };
@@ -717,6 +1100,9 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           gardenPots={gardenPots}
           gardenPlants={gardenPlants}
+          animals={farmAnimals}
+          stationStock={farmStationStock}
+          feedEvent={feedEvent}
           zoom={zoom}
           onZoomChange={setZoom}
           dragTool={dragTool}
@@ -726,6 +1112,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setActiveFarmBuilding(null);
+            setActiveAnimalId(null);
             setActiveGardenSlot({
               slotIndex,
               mode,
@@ -737,7 +1124,16 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setActiveGardenSlot(null);
+            setActiveAnimalId(null);
             setActiveFarmBuilding(buildingId);
+          }}
+          onInteractStation={handleInteractStation}
+          onInteractAnimal={(animalId) => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setActiveGardenSlot(null);
+            setActiveFarmBuilding(null);
+            setActiveAnimalId(animalId);
           }}
           onClearSlotSelection={() => setActiveGardenSlot(null)}
         />
@@ -963,13 +1359,14 @@ export default function App() {
           />
         )}
 
-      {/* Farm Buildings Modals: Nhà Kho, Nhà Bếp, Xe Bus Lưu Động */}
+      {/* Farm Buildings Modals: Nhà Kho, Nhà Bếp, Xe Bus Lưu Động & Vật Nuôi */}
       {activeMap === 'garden' && activeFarmBuilding === 'warehouse' && (
         <FarmWarehouseModal
           coins={coins}
           farmInventory={farmInventory}
           potInventory={potInventory}
           onSellCrop={handleSellFarmCrop}
+          onSellProduce={handleSellFarmProduce}
           onSellProduct={handleSellFarmProduct}
           onClose={() => setActiveFarmBuilding(null)}
         />
@@ -988,12 +1385,40 @@ export default function App() {
         <FarmBusShopModal
           coins={coins}
           farmInventory={farmInventory}
+          animals={farmAnimals}
+          onBuyLivestock={handleBuyLivestock}
           onBuySupply={handleBuyFarmSupply}
           onSellCrop={handleSellFarmCrop}
+          onSellProduce={handleSellFarmProduce}
           onSellProduct={handleSellFarmProduct}
           onClose={() => setActiveFarmBuilding(null)}
         />
       )}
+
+      {activeMap === 'garden' &&
+        activeAnimalId &&
+        (() => {
+          const selectedAnimal = farmAnimals.find(
+            (a) => a.id === activeAnimalId
+          );
+          if (!selectedAnimal) return null;
+          return (
+            <AnimalActionModal
+              animal={selectedAnimal}
+              allAnimals={farmAnimals}
+              farmInventory={farmInventory}
+              onConfirmCureAll={handleConfirmCureAll}
+              onConfirmFeedGroup={handleConfirmFeedGroup}
+              onUseTestMedicine={handleUseTestMedicine}
+              onSellAnimal={handleSellAnimal}
+              onGoToBusShop={() => {
+                setActiveAnimalId(null);
+                setActiveFarmBuilding('bus_shop');
+              }}
+              onClose={() => setActiveAnimalId(null)}
+            />
+          );
+        })()}
 
       {/* Furniture Shop Modal */}
       {activeMap === 'house' && shopOpen && (

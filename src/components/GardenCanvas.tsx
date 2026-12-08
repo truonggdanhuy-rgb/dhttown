@@ -1,5 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  FarmAnimalState,
+  FarmStationId,
+  FarmStationStock,
+  LivestockGroup,
+} from '../data/farmCatalog';
+import {
   PLANT_BY_ID,
   PLANT_GROW_MS,
   PlantedCropState,
@@ -15,6 +21,8 @@ import {
 } from '../engine/farmAssets';
 import {
   FARM_BUILDINGS,
+  FARM_PASTURE_ZONES,
+  FARM_STATIONS,
   FarmBuildingId,
   findGardenPath,
   GARDEN_BASE_VIEW_H,
@@ -24,9 +32,16 @@ import {
   GARDEN_W,
   GardenHitResult,
   hitTestFarmBuilding,
+  hitTestFarmStation,
   hitTestGardenPot,
   isGardenWalkable,
 } from '../engine/gardenWorld';
+import {
+  drawFarmStation,
+  drawLivestockStatusIcon,
+  getLivestockBounds,
+  getLivestockSprite,
+} from '../engine/livestockSpriteRenderer';
 import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
 import {
   getMaturePlantSprite,
@@ -50,12 +65,22 @@ import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { GardenDragTool } from './PlantRadialMenu';
 
+export interface FarmFeedEvent {
+  id: number;
+  group: LivestockGroup;
+  targetAnimalIds: string[];
+  triggeredAt: number;
+}
+
 interface GardenCanvasProps {
   config: AvatarConfig;
   manualAction: CharacterAction | null;
   onClearManualAction: () => void;
   gardenPots: PotId[];
   gardenPlants: (PlantedCropState | null)[];
+  animals: FarmAnimalState[];
+  stationStock: FarmStationStock;
+  feedEvent: FarmFeedEvent | null;
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
   dragTool: GardenDragTool | null;
@@ -71,6 +96,8 @@ interface GardenCanvasProps {
     anchor: { x: number; y: number }
   ) => void;
   onInteractBuilding: (buildingId: FarmBuildingId) => void;
+  onInteractStation: (stationId: FarmStationId) => void;
+  onInteractAnimal: (animalId: string) => void;
   onClearSlotSelection: () => void;
 }
 
@@ -115,12 +142,34 @@ function drawPlantSparkles(
   }
 }
 
+interface AnimalAgent {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  waitUntil: number;
+  facingLeft: boolean;
+  rushFeedUntil: number;
+}
+
+interface FeedParticle {
+  sx: number;
+  sy: number;
+  ex: number;
+  ey: number;
+  delayMs: number;
+  color: string;
+}
+
 export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   config,
   manualAction,
   onClearManualAction,
   gardenPots,
   gardenPlants,
+  animals,
+  stationStock,
+  feedEvent,
   zoom,
   onZoomChange,
   dragTool,
@@ -128,6 +177,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onDragToolEnd,
   onInteractSlot,
   onInteractBuilding,
+  onInteractStation,
+  onInteractAnimal,
   onClearSlotSelection,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -136,6 +187,21 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const hoverHitRef = useRef<GardenHitResult | null>(null);
   const hoverBuildingRef = useRef<FarmBuildingId | null>(null);
+  const hoverStationRef = useRef<FarmStationId | null>(null);
+  const hoverAnimalIdRef = useRef<string | null>(null);
+
+  const animalAgentsRef = useRef<Map<string, AnimalAgent>>(new Map());
+  const activeFeedRef = useRef<{
+    id: number;
+    group: LivestockGroup;
+    startNow: number;
+    animEndNow: number;
+    pileEndNow: number;
+    pileX: number;
+    pileY: number;
+    particles: FeedParticle[];
+  } | null>(null);
+  const lastFeedEventIdRef = useRef<number>(0);
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -147,6 +213,10 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   gardenPotsRef.current = gardenPots;
   const gardenPlantsRef = useRef(gardenPlants);
   gardenPlantsRef.current = gardenPlants;
+  const animalsRef = useRef(animals);
+  animalsRef.current = animals;
+  const stationStockRef = useRef(stationStock);
+  stationStockRef.current = stationStock;
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
@@ -161,6 +231,10 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onInteractSlotRef.current = onInteractSlot;
   const onInteractBuildingRef = useRef(onInteractBuilding);
   onInteractBuildingRef.current = onInteractBuilding;
+  const onInteractStationRef = useRef(onInteractStation);
+  onInteractStationRef.current = onInteractStation;
+  const onInteractAnimalRef = useRef(onInteractAnimal);
+  onInteractAnimalRef.current = onInteractAnimal;
   const onClearSlotSelectionRef = useRef(onClearSlotSelection);
   onClearSlotSelectionRef.current = onClearSlotSelection;
 
@@ -223,6 +297,59 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       unsubFarm();
     };
   }, []);
+
+  // Trigger scatter feed animation & animal rush whenever feedEvent increments
+  useEffect(() => {
+    if (!feedEvent || feedEvent.id === lastFeedEventIdRef.current) return;
+    lastFeedEventIdRef.current = feedEvent.id;
+
+    const s = stateRef.current;
+    s.waypoints = [];
+    const now = performance.now();
+    const pileX = Math.max(100, Math.min(GARDEN_W - 110, s.x + 12));
+    const pileY = Math.max(190, Math.min(GARDEN_H - 80, s.y + 22));
+    const palette =
+      feedEvent.group === 'poultry'
+        ? ['#FACC15', '#FDE047', '#F59E0B', '#FEF08A']
+        : ['#4ADE80', '#86EFAC', '#FACC15', '#A3E635'];
+
+    const particles: FeedParticle[] = [];
+    for (let i = 0; i < 18; i++) {
+      const ang = (i / 18) * Math.PI * 2 + (i % 3) * 0.4;
+      const rad = 5 + (i % 5) * 4.5;
+      particles.push({
+        sx: s.x + 14,
+        sy: s.y - 34,
+        ex: Math.round(pileX + Math.cos(ang) * rad),
+        ey: Math.round(pileY + Math.sin(ang) * (rad * 0.48)),
+        delayMs: (i % 6) * 140,
+        color: palette[i % palette.length],
+      });
+    }
+
+    activeFeedRef.current = {
+      id: feedEvent.id,
+      group: feedEvent.group,
+      startNow: now,
+      animEndNow: now + 1500,
+      pileEndNow: now + 4200,
+      pileX,
+      pileY,
+      particles,
+    };
+
+    const targetSet = new Set(feedEvent.targetAnimalIds);
+    for (const [id, agent] of animalAgentsRef.current.entries()) {
+      if (targetSet.has(id)) {
+        const idx = Array.from(targetSet).indexOf(id);
+        const offsetAng = (idx / Math.max(1, targetSet.size)) * Math.PI * 2;
+        agent.tx = pileX + Math.cos(offsetAng) * 26;
+        agent.ty = pileY + Math.sin(offsetAng) * 16;
+        agent.rushFeedUntil = now + 4000;
+        agent.waitUntil = 0;
+      }
+    }
+  }, [feedEvent]);
 
   const isDraggingTool = Boolean(dragTool);
   useEffect(() => {
@@ -408,10 +535,53 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       const s = stateRef.current;
       const farmAssets = farmAssetsRef.current ?? getFarmBakedAssets();
       const ground = farmAssets.groundCanvas;
+      const feedState = activeFeedRef.current;
+      const isFeedingAnim = Boolean(feedState && now < feedState.animEndNow);
 
-      const activeAction: CharacterAction = moving
-        ? 'walk'
-        : manualActionRef.current ?? 'idle';
+      // Update roaming / eating AI for all animals smoothly
+      const currentAnimals = animalsRef.current;
+      const agents = animalAgentsRef.current;
+      const activeIds = new Set(currentAnimals.map((a) => a.id));
+      for (const id of agents.keys()) {
+        if (!activeIds.has(id)) agents.delete(id);
+      }
+      for (const a of currentAnimals) {
+        let ag = agents.get(a.id);
+        if (!ag) {
+          ag = {
+            x: a.x,
+            y: a.y,
+            tx: a.x,
+            ty: a.y,
+            waitUntil: now + 800 + Math.random() * 2000,
+            facingLeft: false,
+            rushFeedUntil: 0,
+          };
+          agents.set(a.id, ag);
+        }
+        const rushing = ag.rushFeedUntil > now;
+        const speed = rushing ? 115 : 26;
+        const dx = ag.tx - ag.x;
+        const dy = ag.ty - ag.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 3) {
+          const step = Math.min(dist, speed * dt);
+          ag.x += (dx / dist) * step;
+          ag.y += (dy / dist) * step;
+          if (Math.abs(dx) > 1) ag.facingLeft = dx < 0;
+        } else if (!rushing && now >= ag.waitUntil) {
+          const zone = FARM_PASTURE_ZONES[a.species];
+          ag.tx = zone.x1 + Math.random() * (zone.x2 - zone.x1);
+          ag.ty = zone.y1 + Math.random() * (zone.y2 - zone.y1);
+          ag.waitUntil = now + 2200 + Math.random() * 3400;
+        }
+      }
+
+      const activeAction: CharacterAction = isFeedingAnim
+        ? 'feed'
+        : moving
+          ? 'walk'
+          : manualActionRef.current ?? 'idle';
 
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const rawViewH = GARDEN_BASE_VIEW_H / z;
@@ -464,6 +634,33 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
         drawDuckPondRipples(vCtx, tick, ixCamX, bufW);
 
+        // Draw scattered food particles in front of player when feeding livestock/poultry
+        if (feedState && now < feedState.pileEndNow) {
+          const elapsed = now - feedState.startNow;
+          const fadeOut =
+            now > feedState.pileEndNow - 600
+              ? Math.max(0, (feedState.pileEndNow - now) / 600)
+              : 1;
+          vCtx.save();
+          vCtx.globalAlpha = fadeOut;
+          for (const p of feedState.particles) {
+            const pt = elapsed - p.delayMs;
+            if (pt < 0) continue;
+            const dur = 380;
+            const prog = Math.min(1, pt / dur);
+            const arc = Math.sin(prog * Math.PI) * 18;
+            const px = Math.round(p.sx + (p.ex - p.sx) * prog);
+            const py = Math.round(p.sy + (p.ey - p.sy) * prog - arc);
+            vCtx.fillStyle = '#3F2718';
+            vCtx.fillRect(px - 1, py - 1, 5, 4);
+            vCtx.fillStyle = p.color;
+            vCtx.fillRect(px, py, 3, 2);
+          }
+          vCtx.restore();
+        } else if (feedState && now >= feedState.pileEndNow) {
+          activeFeedRef.current = null;
+        }
+
         if (s.clickMarker && now < s.clickMarker.until) {
           drawPixelTargetRing(
             vCtx,
@@ -479,23 +676,27 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         const pFrame =
           activeAction === 'walk'
             ? Math.floor(((tick % 640) / 640) * 6)
-            : activeAction === 'wave'
-              ? Math.floor(((tick % 942) / 942) * 4)
-              : activeAction === 'jump'
-                ? Math.floor(((tick % 680) / 680) * 5)
-                : activeAction === 'cry'
-                  ? Math.floor(((tick % 840) / 840) * 4)
-                  : Math.floor(tick / 350) % 2;
+            : activeAction === 'feed'
+              ? Math.floor(((tick % 480) / 480) * 4)
+              : activeAction === 'wave'
+                ? Math.floor(((tick % 942) / 942) * 4)
+                : activeAction === 'jump'
+                  ? Math.floor(((tick % 680) / 680) * 5)
+                  : activeAction === 'cry'
+                    ? Math.floor(((tick % 840) / 840) * 4)
+                    : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'walk'
             ? pFrame * 107 + 30
-            : activeAction === 'wave'
-              ? pFrame * 235 + 40
-              : activeAction === 'jump'
-                ? pFrame * 136 + 20
-                : activeAction === 'cry'
-                  ? pFrame * 210 + 20
-                  : pFrame * 650 + 20;
+            : activeAction === 'feed'
+              ? pFrame * 120 + 20
+              : activeAction === 'wave'
+                ? pFrame * 235 + 40
+                : activeAction === 'jump'
+                  ? pFrame * 136 + 20
+                  : activeAction === 'cry'
+                    ? pFrame * 210 + 20
+                    : pFrame * 650 + 20;
         const pKey = `${s.view}|${activeAction}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
@@ -509,15 +710,21 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
-        // Y-sort farm buildings, 30 pots (+ plants & sparkles), and player cleanly
+        // Y-sort farm buildings, stations, animals, 30 pots, and player cleanly
         const pots = gardenPotsRef.current;
         const plants = gardenPlantsRef.current;
         const wallClockNow = Date.now();
         const hovered = hoverHitRef.current;
         const hoveredBuilding = hoverBuildingRef.current;
+        const hoveredStation = hoverStationRef.current;
+        const hoveredAnimalId = hoverAnimalIdRef.current;
+        const stStock = stationStockRef.current;
+
         type Entry =
           | { kind: 'pot'; groundY: number; slotIndex: number }
           | { kind: 'building'; groundY: number; buildingId: FarmBuildingId }
+          | { kind: 'station'; groundY: number; stationId: FarmStationId }
+          | { kind: 'animal'; groundY: number; animal: FarmAnimalState; agent: AnimalAgent }
           | { kind: 'player'; groundY: number };
 
         const entries: Entry[] = [
@@ -525,7 +732,17 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           { kind: 'building', groundY: FARM_BUILDINGS.kitchen.groundY, buildingId: 'kitchen' },
           { kind: 'building', groundY: FARM_BUILDINGS.warehouse.groundY, buildingId: 'warehouse' },
           { kind: 'building', groundY: FARM_BUILDINGS.bus_shop.groundY, buildingId: 'bus_shop' },
+          { kind: 'station', groundY: FARM_STATIONS.egg_nest_1.groundY, stationId: 'egg_nest_1' },
+          { kind: 'station', groundY: FARM_STATIONS.egg_nest_2.groundY, stationId: 'egg_nest_2' },
+          { kind: 'station', groundY: FARM_STATIONS.meat_freezer.groundY, stationId: 'meat_freezer' },
+          { kind: 'station', groundY: FARM_STATIONS.milk_fridge.groundY, stationId: 'milk_fridge' },
         ];
+        for (const animal of currentAnimals) {
+          const agent = agents.get(animal.id);
+          if (agent) {
+            entries.push({ kind: 'animal', groundY: agent.y, animal, agent });
+          }
+        }
         for (const slot of GARDEN_SLOTS) {
           entries.push({
             kind: 'pot',
@@ -541,6 +758,51 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               playerFrameCanvas,
               Math.round(s.x - 48),
               Math.round(s.y - (98 + BASE2_TOP_PAD))
+            );
+          } else if (entry.kind === 'station') {
+            drawFarmStation(
+              vCtx,
+              entry.stationId,
+              stStock[entry.stationId] ?? 0,
+              hoveredStation === entry.stationId,
+              tick
+            );
+          } else if (entry.kind === 'animal') {
+            const { animal, agent } = entry;
+            const movingAnimal = Math.hypot(agent.tx - agent.x, agent.ty - agent.y) > 3;
+            const walkFrame = movingAnimal
+              ? (Math.floor(tick / 170) % 2 === 0 ? 1 : 2)
+              : 0;
+            const sprite = getLivestockSprite(animal.species, animal.stage, walkFrame);
+            const bounds = getLivestockBounds(animal.species, animal.stage);
+            const dx = Math.round(agent.x - bounds.w / 2);
+            const dy = Math.round(agent.y - bounds.footY);
+
+            vCtx.save();
+            vCtx.imageSmoothingEnabled = false;
+            if (hoveredAnimalId === animal.id) {
+              vCtx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+              vCtx.lineWidth = 2;
+              vCtx.beginPath();
+              vCtx.ellipse(agent.x, agent.y - 2, bounds.w * 0.42, 7, 0, 0, Math.PI * 2);
+              vCtx.stroke();
+            }
+            if (agent.facingLeft) {
+              vCtx.translate(Math.round(agent.x * 2), 0);
+              vCtx.scale(-1, 1);
+              vCtx.drawImage(sprite, Math.round(agent.x - bounds.w / 2), dy);
+            } else {
+              vCtx.drawImage(sprite, dx, dy);
+            }
+            vCtx.restore();
+
+            drawLivestockStatusIcon(
+              vCtx,
+              Math.round(agent.x),
+              dy,
+              animal.isSick,
+              animal.hungerRemainingMs <= 0,
+              tick
             );
           } else if (entry.kind === 'building') {
             const bSpec = FARM_BUILDINGS[entry.buildingId];
@@ -804,7 +1066,40 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       return;
     }
 
+    const findHoveredAnimalId = (wx: number, wy: number): string | null => {
+      const sorted = [...animalsRef.current].sort((a, b) => {
+        const ay = animalAgentsRef.current.get(a.id)?.y ?? a.y;
+        const by = animalAgentsRef.current.get(b.id)?.y ?? b.y;
+        return by - ay;
+      });
+      for (const a of sorted) {
+        const ag = animalAgentsRef.current.get(a.id);
+        const ax = ag ? ag.x : a.x;
+        const ay = ag ? ag.y : a.y;
+        const b = getLivestockBounds(a.species, a.stage);
+        if (
+          wx >= ax - b.w / 2 - 6 &&
+          wx <= ax + b.w / 2 + 6 &&
+          wy >= ay - b.footY - 12 &&
+          wy <= ay + 8
+        ) {
+          return a.id;
+        }
+      }
+      return null;
+    };
+
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+
+    // 1. Click any animal anywhere on the farm -> open animal quick-action panel immediately
+    const hitAnimalId = findHoveredAnimalId(wx, wy);
+    if (hitAnimalId) {
+      onClearSlotSelectionRef.current();
+      onInteractAnimalRef.current(hitAnimalId);
+      return;
+    }
+
+    // 2. Click pot/plant
     const hit = hitTestGardenPot(wx, wy);
     if (hit) {
       const slot = GARDEN_SLOTS[hit.slotIndex];
@@ -813,6 +1108,27 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       return;
     }
 
+    // 3. Click Farm Station (Egg Nest 1/2, Meat Freezer, Milk Fridge)
+    const stationHit = hitTestFarmStation(wx, wy);
+    if (stationHit) {
+      onClearSlotSelectionRef.current();
+      const s = stateRef.current;
+      const { target, waypoints } = findGardenPath(
+        s.x,
+        s.y,
+        stationHit.interactSpot.x,
+        stationHit.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 800 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onInteractStationRef.current(stationHit.id);
+      return;
+    }
+
+    // 4. Click Farm Building (Kitchen, Warehouse, Mobile Bus)
     const buildingHit = hitTestFarmBuilding(wx, wy);
     if (buildingHit) {
       onClearSlotSelectionRef.current();
@@ -880,10 +1196,42 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
     const hit = hitTestGardenPot(wx, wy);
     hoverHitRef.current = hit;
-    const buildingHit = hit ? null : hitTestFarmBuilding(wx, wy);
+
+    let hitAnimal: string | null = null;
+    if (!hit) {
+      const sorted = [...animalsRef.current].sort((a, b) => {
+        const ay = animalAgentsRef.current.get(a.id)?.y ?? a.y;
+        const by = animalAgentsRef.current.get(b.id)?.y ?? b.y;
+        return by - ay;
+      });
+      for (const a of sorted) {
+        const ag = animalAgentsRef.current.get(a.id);
+        const ax = ag ? ag.x : a.x;
+        const ay = ag ? ag.y : a.y;
+        const b = getLivestockBounds(a.species, a.stage);
+        if (
+          wx >= ax - b.w / 2 - 6 &&
+          wx <= ax + b.w / 2 + 6 &&
+          wy >= ay - b.footY - 12 &&
+          wy <= ay + 8
+        ) {
+          hitAnimal = a.id;
+          break;
+        }
+      }
+    }
+    hoverAnimalIdRef.current = hitAnimal;
+
+    const stationHit = hit || hitAnimal ? null : hitTestFarmStation(wx, wy);
+    hoverStationRef.current = stationHit ? stationHit.id : null;
+
+    const buildingHit =
+      hit || hitAnimal || stationHit ? null : hitTestFarmBuilding(wx, wy);
     hoverBuildingRef.current = buildingHit ? buildingHit.id : null;
+
     if (canvasRef.current) {
-      canvasRef.current.style.cursor = hit || buildingHit ? 'pointer' : 'default';
+      canvasRef.current.style.cursor =
+        hit || hitAnimal || stationHit || buildingHit ? 'pointer' : 'default';
     }
   };
 

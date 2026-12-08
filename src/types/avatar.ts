@@ -9,7 +9,8 @@ export type CharacterAction =
   | 'cheer'
   | 'wave'
   | 'cry'
-  | 'sit';
+  | 'sit'
+  | 'feed';
 
 export type ArmPoseId = 'relaxed' | 'hold_left' | 'hold_right' | 'hold_both';
 

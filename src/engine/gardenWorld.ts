@@ -1,8 +1,9 @@
+import { FarmStationId, LivestockSpecies } from '../data/farmCatalog';
 import { GARDEN_COLS, GARDEN_POT_COUNT } from '../data/potCatalog';
 import { POT_WORLD_H, POT_WORLD_W } from './potSpriteLoader';
 import { Point2D, WorldRect } from './xomCuiWorld';
 
-// Upgraded Expanded Farm Map (wider to the right for Kitchen, Warehouse, Bus Shop & Duck Pond!)
+// Expanded Farm Map (wider to the right for Kitchen, Warehouse, Bus Shop, Pasture & Duck Pond)
 export const GARDEN_W = 2460;
 export const GARDEN_H = 1120;
 export const GARDEN_BASE_VIEW_H = 720;
@@ -71,32 +72,122 @@ export const FARM_BUILDINGS: Record<FarmBuildingId, FarmBuildingSpec> = {
   },
 };
 
-// Large scenic farm Duck Pond ("Ao vịt") with space reserved for future duck slots
+export interface FarmStationSpec {
+  id: FarmStationId;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  groundY: number;
+  hitRect: WorldRect;
+  collisionRect: WorldRect;
+  interactSpot: Point2D;
+}
+
+// 2 Detailed Egg Nests, 1 Big Meat Freezer, 1 Big Milk Fridge along the pasture edge
+export const FARM_STATIONS: Record<FarmStationId, FarmStationSpec> = {
+  egg_nest_1: {
+    id: 'egg_nest_1',
+    name: 'Ổ Gà #1',
+    x: 990,
+    y: 506,
+    w: 84,
+    h: 66,
+    groundY: 572,
+    hitRect: { x1: 988, y1: 504, x2: 1076, y2: 574 },
+    collisionRect: { x1: 994, y1: 538, x2: 1070, y2: 570 },
+    interactSpot: { x: 1032, y: 598 },
+  },
+  egg_nest_2: {
+    id: 'egg_nest_2',
+    name: 'Ổ Gà #2',
+    x: 1090,
+    y: 506,
+    w: 84,
+    h: 66,
+    groundY: 572,
+    hitRect: { x1: 1088, y1: 504, x2: 1176, y2: 574 },
+    collisionRect: { x1: 1094, y1: 538, x2: 1170, y2: 570 },
+    interactSpot: { x: 1132, y: 598 },
+  },
+  meat_freezer: {
+    id: 'meat_freezer',
+    name: 'Tủ Đông Thịt',
+    x: 1196,
+    y: 478,
+    w: 120,
+    h: 96,
+    groundY: 574,
+    hitRect: { x1: 1194, y1: 476, x2: 1318, y2: 576 },
+    collisionRect: { x1: 1200, y1: 532, x2: 1312, y2: 572 },
+    interactSpot: { x: 1256, y: 600 },
+  },
+  milk_fridge: {
+    id: 'milk_fridge',
+    name: 'Tủ Đựng Sữa',
+    x: 1336,
+    y: 454,
+    w: 105,
+    h: 120,
+    groundY: 574,
+    hitRect: { x1: 1334, y1: 452, x2: 1443, y2: 576 },
+    collisionRect: { x1: 1340, y1: 532, x2: 1437, y2: 572 },
+    interactSpot: { x: 1388, y: 600 },
+  },
+};
+
+// Livestock pasture roaming zones (sunny meadow beside stations & pond)
+export const FARM_PASTURE_ZONES: Record<LivestockSpecies, WorldRect> = {
+  chicken: { x1: 1010, y1: 642, x2: 1330, y2: 920 },
+  pig: { x1: 1350, y1: 650, x2: 1620, y2: 960 },
+  cow: { x1: 1500, y1: 528, x2: 2220, y2: 676 },
+};
+
+export function getFarmPastureSpawn(
+  species: LivestockSpecies,
+  index: number
+): Point2D {
+  const z = FARM_PASTURE_ZONES[species];
+  const cols = species === 'cow' ? 4 : 3;
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  const w = z.x2 - z.x1;
+  const h = z.y2 - z.y1;
+  const rx = (col + 0.5) / cols;
+  const ry = species === 'cow' ? 0.55 : (row + 0.5) / 2;
+  return {
+    x: Math.round(z.x1 + w * rx),
+    y: Math.round(z.y1 + h * ry),
+  };
+}
+
+// Resized scenic Duck Pond ("hồ nhỏ lại một chút, đừng nhỏ quá") on bottom-right
 export const FARM_DUCK_POND: WorldRect = {
-  x1: 1230,
-  y1: 548,
-  x2: 2230,
-  y2: 996,
+  x1: 1680,
+  y1: 710,
+  x2: 2360,
+  y2: 1040,
 };
 
 // Wooden feeding pier jutting onto the left edge of the pond (walkable!)
 export const FARM_POND_PIER: WorldRect = {
-  x1: 1188,
-  y1: 724,
-  x2: 1326,
-  y2: 816,
+  x1: 1644,
+  y1: 836,
+  x2: 1756,
+  y2: 916,
 };
 
 // Pre-planned anchor points on the pond water ready for duck slots later
 export const FARM_DUCK_SLOT_ANCHORS: Point2D[] = [
-  { x: 1470, y: 690 },
-  { x: 1640, y: 660 },
-  { x: 1830, y: 675 },
-  { x: 2020, y: 710 },
-  { x: 1520, y: 840 },
-  { x: 1710, y: 865 },
-  { x: 1910, y: 850 },
-  { x: 2060, y: 825 },
+  { x: 1840, y: 810 },
+  { x: 1970, y: 785 },
+  { x: 2110, y: 800 },
+  { x: 2220, y: 840 },
+  { x: 1860, y: 920 },
+  { x: 2000, y: 940 },
+  { x: 2140, y: 925 },
+  { x: 2240, y: 900 },
 ];
 
 export interface GardenSlotGeometry {
@@ -185,7 +276,16 @@ export function hitTestFarmBuilding(wx: number, wy: number): FarmBuildingSpec | 
   return null;
 }
 
-// Perimeter tree belt + buildings + organic pond collision
+export function hitTestFarmStation(wx: number, wy: number): FarmStationSpec | null {
+  for (const st of Object.values(FARM_STATIONS)) {
+    if (pointInRect(wx, wy, st.hitRect)) {
+      return st;
+    }
+  }
+  return null;
+}
+
+// Perimeter tree belt + buildings + farm stations + bench collision
 const GARDEN_STATIC_OBSTACLES: WorldRect[] = [
   // Outer tree border belt
   { x1: 0, y1: 0, x2: GARDEN_W, y2: 158 },
@@ -198,8 +298,14 @@ const GARDEN_STATIC_OBSTACLES: WorldRect[] = [
   FARM_BUILDINGS.warehouse.collisionRect,
   FARM_BUILDINGS.bus_shop.collisionRect,
 
-  // Cozy wooden garden bench near pond promenade
-  { x1: 1030, y1: 936, x2: 1146, y2: 982 },
+  // Farm livestock product stations (2 Egg Nests, Meat Freezer, Milk Fridge)
+  FARM_STATIONS.egg_nest_1.collisionRect,
+  FARM_STATIONS.egg_nest_2.collisionRect,
+  FARM_STATIONS.meat_freezer.collisionRect,
+  FARM_STATIONS.milk_fridge.collisionRect,
+
+  // Cozy wooden garden bench overlooking the pond
+  { x1: 1500, y1: 966, x2: 1616, y2: 1012 },
 ];
 
 export function isInsideFarmPondWater(x: number, y: number): boolean {

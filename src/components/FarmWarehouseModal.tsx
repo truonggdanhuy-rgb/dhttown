@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, Package, Sprout, UtensilsCrossed, Warehouse, X } from 'lucide-react';
 import {
+  Coins,
+  Package,
+  Sprout,
+  UtensilsCrossed,
+  Warehouse,
+  X,
+} from 'lucide-react';
+import {
+  ANIMAL_PRODUCE_CATALOG,
+  AnimalProduceId,
   CROP_SELL_PRICES,
   FARM_PRODUCT_CATALOG,
   FARM_SUPPLY_CATALOG,
@@ -9,15 +18,26 @@ import {
 } from '../data/farmCatalog';
 import { PLANT_CATALOG, PlantId } from '../data/plantCatalog';
 import { POT_CATALOG, PotId } from '../data/potCatalog';
-import { getPlantThumbUrl, warmPlantSprites } from '../engine/plantSpriteRenderer';
-import { getPotThumbUrl, subscribePotSheetReady } from '../engine/potSpriteLoader';
-import { FarmProductIcon, FarmSupplyIcon } from './FarmItemIcon';
+import {
+  getPlantThumbUrl,
+  warmPlantSprites,
+} from '../engine/plantSpriteRenderer';
+import {
+  getPotThumbUrl,
+  subscribePotSheetReady,
+} from '../engine/potSpriteLoader';
+import {
+  FarmProduceIcon,
+  FarmProductIcon,
+  FarmSupplyIcon,
+} from './FarmItemIcon';
 
 interface FarmWarehouseModalProps {
   coins: number;
   farmInventory: FarmInventoryState;
   potInventory: Record<PotId, number>;
   onSellCrop: (plantId: PlantId) => void;
+  onSellProduce: (produceId: AnimalProduceId) => void;
   onSellProduct: (productId: FarmProductId) => void;
   onClose: () => void;
 }
@@ -29,6 +49,7 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
   farmInventory,
   potInventory,
   onSellCrop,
+  onSellProduce,
   onSellProduct,
   onClose,
 }) => {
@@ -40,8 +61,13 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
     return subscribePotSheetReady(() => setReadyTick((t) => t + 1));
   }, []);
 
-  const totalCrops = Object.values(farmInventory.crops).reduce((a, b) => a + b, 0);
-  const totalProducts = Object.values(farmInventory.products).reduce((a, b) => a + b, 0);
+  const totalCrops =
+    Object.values(farmInventory.crops).reduce((a, b) => a + b, 0) +
+    Object.values(farmInventory.produce).reduce((a, b) => a + b, 0);
+  const totalProducts = Object.values(farmInventory.products).reduce(
+    (a, b) => a + b,
+    0
+  );
   const ownedPots = POT_CATALOG.filter((p) => (potInventory[p.id] ?? 0) > 0);
   const totalSupplies =
     Object.values(farmInventory.supplies).reduce((a, b) => a + b, 0) +
@@ -89,7 +115,10 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
         <div className="px-3.5 sm:px-5 pt-2.5 pb-2 border-b border-amber-200/70 bg-amber-50/60 flex items-center gap-1.5 overflow-x-auto">
           {(
             [
-              { id: 'ALL', label: `Tất cả (${totalCrops + totalProducts + totalSupplies})` },
+              {
+                id: 'ALL',
+                label: `Tất cả (${totalCrops + totalProducts + totalSupplies})`,
+              },
               { id: 'crops', label: `Nông sản (${totalCrops})` },
               { id: 'products', label: `Thành phẩm (${totalProducts})` },
               { id: 'supplies', label: `Vật tư (${totalSupplies})` },
@@ -112,7 +141,7 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
 
         {/* Inventory Lists — 6 Items Per Row! */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
-          {/* 1. NÔNG SẢN (9 loại cây trồng) */}
+          {/* 1. NÔNG SẢN (15 cây trồng + 3 sản vật chăn nuôi) */}
           {(activeTab === 'ALL' || activeTab === 'crops') && (
             <section>
               <div className="flex items-center gap-1.5 mb-2">
@@ -164,6 +193,45 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
                         }`}
                       >
                         Bán +{sellPrice} Xu
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {ANIMAL_PRODUCE_CATALOG.map((prod) => {
+                  const qty = farmInventory.produce[prod.id] ?? 0;
+                  return (
+                    <div
+                      key={prod.id}
+                      className={`rounded-2xl border-2 p-1.5 sm:p-2 flex flex-col items-center transition-opacity ${
+                        qty > 0
+                          ? 'border-amber-300 bg-white shadow-sm'
+                          : 'border-slate-200 bg-slate-50/70 opacity-65'
+                      }`}
+                    >
+                      <div className="w-full aspect-square max-h-14 rounded-xl bg-amber-50/70 border border-amber-100 flex items-center justify-center relative">
+                        <FarmProduceIcon
+                          produceId={prod.id}
+                          className="w-9 h-9 sm:w-11 sm:h-11"
+                        />
+                        <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold leading-none">
+                          x{qty}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] sm:text-xs font-extrabold text-slate-800 truncate w-full text-center">
+                        {prod.name}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={qty <= 0}
+                        onClick={() => onSellProduce(prod.id)}
+                        className={`mt-1 w-full py-0.5 sm:py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
+                          qty > 0
+                            ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
+                            : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                        }`}
+                      >
+                        Bán +{prod.sellPrice} Xu
                       </button>
                     </div>
                   );
@@ -228,7 +296,7 @@ export const FarmWarehouseModal: React.FC<FarmWarehouseModalProps> = ({
             </section>
           )}
 
-          {/* 3. VẬT TƯ (Phân bón, cám vịt, hạt giống, chậu dự trữ...) */}
+          {/* 3. VẬT TƯ (Thức ăn gia súc/gia cầm, thuốc, phân bón, chậu...) */}
           {(activeTab === 'ALL' || activeTab === 'supplies') && (
             <section>
               <div className="flex items-center gap-1.5 mb-2">

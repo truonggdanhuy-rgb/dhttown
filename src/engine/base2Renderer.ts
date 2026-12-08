@@ -351,6 +351,16 @@ function getBase2Anim(
     leftHandY = 69 + bob;
     rightHandX = rightExtended ? 66 : 61;
     rightHandY = 69 + bob;
+  } else if (action === 'feed') {
+    const bob = breath === 1 ? 1 : 0;
+    const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
+    headY = bob;
+    bodyY = 0;
+    // Left hand holds the feed bag steady; right arm swings gently to scatter food
+    leftHandX = 28;
+    leftHandY = 67 + bob;
+    rightHandX = 63 + Math.round(toss * 5);
+    rightHandY = 58 + Math.round(Math.cos((tick % 480) / 480 * Math.PI * 2) * 5);
   }
 
   return {
@@ -2655,7 +2665,17 @@ export function renderBase2ToCanvas(
   drawHeadwear(buf, config, anim, 'overHair', tick);
   drawMascot(buf, config, tick);
 
-  if (config.handId !== 'none' && action !== 'cry') {
+  if (action === 'feed') {
+    // Draw cute feed bag held in the character's other (left) hand
+    const bx = Math.round(anim.leftHandX);
+    const by = Math.round(anim.leftHandY);
+    buf.fillRoundedRect(bx - 5, by - 2, 11, 13, 3, OUTLINE);
+    buf.fillRoundedRect(bx - 4, by - 1, 9, 11, 2, '#FDE68A');
+    buf.rect(bx - 3, by + 2, 7, 6, '#F59E0B');
+    buf.rect(bx - 2, by + 4, 5, 2, '#FEF9C3');
+    buf.rect(bx - 3, by - 4, 7, 3, '#D97706');
+    buf.fillCircle(bx, by, 2.3, SKIN_PALETTES[config.skinTone].base);
+  } else if (config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
       drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true);
     }
