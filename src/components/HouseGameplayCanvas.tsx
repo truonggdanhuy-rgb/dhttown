@@ -184,6 +184,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     clickMarker: { x: number; y: number; until: number } | null;
     bufW: number;
     bufH: number;
+    aspect: number;
     layout: HouseLayout;
   }>({
     x: Math.round((initLiving.x1 + initLiving.x2) * 0.45),
@@ -196,6 +197,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     clickMarker: null,
     bufW: 1138,
     bufH: BASE_WORLD_H,
+    aspect: 16 / 9,
     layout: initLayout,
   });
 
@@ -333,12 +335,20 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 
       s.bufW = bufW;
       s.bufH = bufH;
+      s.aspect = vw / vh;
       s.layout = nextLayout;
       bakedRef.current = null;
     };
 
+    const onOrientation = () => {
+      resize();
+      window.setTimeout(resize, 120);
+    };
+
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', onOrientation);
+    window.visualViewport?.addEventListener('resize', resize);
 
     const stepPhysics = (dt: number) => {
       const s = stateRef.current;
@@ -459,11 +469,14 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
       }
 
-      // Smooth camera zoom & focus tracking
+      // Smooth camera zoom & focus tracking (aspect-accurate so portrait/square never stretches)
       const z = Math.max(1, Math.min(2.5, zoomRef.current));
+      const rawViewH = s.bufH / z;
+      const rawViewW = rawViewH * s.aspect;
+      const fitScale = Math.max(1, rawViewW / s.bufW, rawViewH / s.bufH);
       const cam = camRef.current;
-      cam.viewW = s.bufW / z;
-      cam.viewH = s.bufH / z;
+      cam.viewW = rawViewW / fitScale;
+      cam.viewH = rawViewH / fitScale;
 
       if (!isEditModeRef.current && !pinchRef.current) {
         const targetFX = s.x;
@@ -684,6 +697,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', onOrientation);
+      window.visualViewport?.removeEventListener('resize', resize);
     };
   }, []);
 
@@ -772,7 +787,11 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         canvas.setPointerCapture(e.pointerId);
       } else {
         onSelectRef.current(null);
-        if (zoomRef.current > 1) {
+        if (
+          zoomRef.current > 1 ||
+          camRef.current.viewW < s.bufW - 1 ||
+          camRef.current.viewH < s.bufH - 1
+        ) {
           panRef.current = { lastClientX: e.clientX, lastClientY: e.clientY };
           canvas.setPointerCapture(e.pointerId);
         }

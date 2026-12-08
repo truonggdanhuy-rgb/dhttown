@@ -583,13 +583,27 @@ export default function App() {
 
   useEffect(() => {
     const checkOrientation = () => {
-      setIsPortrait(
-        window.innerHeight > window.innerWidth && window.innerWidth < 900
-      );
+      const ua = navigator.userAgent || '';
+      const isIpadOrTablet =
+        /iPad|Tablet/i.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setIsPortrait(!isIpadOrTablet && vh > vw && vw < 600);
+    };
+    const onOrientation = () => {
+      checkOrientation();
+      window.setTimeout(checkOrientation, 120);
     };
     checkOrientation();
     window.addEventListener('resize', checkOrientation);
-    return () => window.removeEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', onOrientation);
+    window.visualViewport?.addEventListener('resize', checkOrientation);
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', onOrientation);
+      window.visualViewport?.removeEventListener('resize', checkOrientation);
+    };
   }, []);
 
   const placedCounts = useMemo(() => {
@@ -1256,7 +1270,7 @@ export default function App() {
     <main
       className={`relative w-dvw h-dvh overflow-hidden select-none ${
         activeMap === 'xom_cui'
-          ? 'bg-[#85B970]'
+          ? 'bg-[#6D945D]'
           : activeMap === 'garden'
             ? 'bg-[#85B970]'
             : 'bg-[#4A3423]'

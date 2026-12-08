@@ -273,7 +273,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     if (isMature) {
       return (
-        <div className="fixed inset-0 z-40" onClick={onClose}>
+        <div className="fixed inset-0 z-40 touch-none select-none" onClick={onClose}>
           <div
             className="fixed -translate-x-1/2 -translate-y-1/2 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-900/88 backdrop-blur-md border border-amber-400/50 shadow-2xl text-white"
             style={{ left: cx, top: panelTop }}
@@ -318,7 +318,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     const thumb = getPlantThumbUrl(plantedCrop.plantId);
     return (
-      <div className="fixed inset-0 z-40" onClick={onClose}>
+      <div className="fixed inset-0 z-40 touch-none select-none" onClick={onClose}>
         <div
           className="fixed -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-900/88 backdrop-blur-md border border-white/20 shadow-2xl text-white"
           style={{ left: cx, top: panelTop }}
@@ -362,7 +362,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   const hoverCanAfford = activeHoverMeta ? coins >= activeHoverMeta.seedPrice : true;
 
   return (
-    <div className="fixed inset-0 z-40" onClick={onClose}>
+    <div className="fixed inset-0 z-40 touch-none select-none" onClick={onClose}>
       {/* Subtle translucent radial fan backdrop wedge */}
       <svg
         className="fixed inset-0 w-full h-full pointer-events-none"

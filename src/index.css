@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
 @layer base {
+  html,
   body {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   h1,

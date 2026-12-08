@@ -42,87 +42,87 @@ export interface VillageHouseSpec {
   collisionRect: WorldRect;
 }
 
-// 5 village houses arranged logically across the back row (2 West + 3 East of Cổng Làng)
+// 5 village houses arranged logically across the back row with proper front courtyards ("sân trước nhà")
 export const XOM_CUI_HOUSES: VillageHouseSpec[] = [
   {
     id: 'house_1',
     name: 'Nhà Đầu Xóm',
     x: 244,
-    y: 250,
+    y: 224,
     w: 336,
     h: 196,
-    groundY: 446,
+    groundY: 420,
     wallHex: '#F5EAD0',
     roofHex: '#C65A42',
     trimHex: '#7A482B',
     style: 'bac_3gian',
     antenna: 'yagi_right',
-    yardRect: { x1: 266, y1: 442, x2: 556, y2: 472 },
-    collisionRect: { x1: 244, y1: 250, x2: 580, y2: 448 },
+    yardRect: { x1: 244, y1: 414, x2: 580, y2: 466 },
+    collisionRect: { x1: 244, y1: 224, x2: 580, y2: 424 },
   },
   {
     id: 'house_2',
     name: 'Nhà Vườn Hoa',
     x: 760,
-    y: 252,
+    y: 226,
     w: 332,
     h: 194,
-    groundY: 446,
+    groundY: 420,
     wallHex: '#F2E5C6',
     roofHex: '#B85C40',
     trimHex: '#784A2E',
     style: 'vuon_trellis',
     antenna: 'dish_left',
-    yardRect: { x1: 782, y1: 442, x2: 1068, y2: 472 },
-    collisionRect: { x1: 760, y1: 252, x2: 1092, y2: 448 },
+    yardRect: { x1: 760, y1: 414, x2: 1092, y2: 466 },
+    collisionRect: { x1: 760, y1: 226, x2: 1092, y2: 424 },
   },
   {
     id: 'house_3',
     name: 'Nhà Giữa Làng',
     x: 2516,
-    y: 248,
+    y: 222,
     w: 336,
     h: 198,
-    groundY: 446,
+    groundY: 420,
     wallHex: '#F6ECD4',
     roofHex: '#C85E45',
     trimHex: '#7A482B',
     style: 'nam_hien',
     antenna: 'dish_right',
-    yardRect: { x1: 2540, y1: 442, x2: 2828, y2: 472 },
-    collisionRect: { x1: 2516, y1: 248, x2: 2852, y2: 448 },
+    yardRect: { x1: 2516, y1: 414, x2: 2852, y2: 466 },
+    collisionRect: { x1: 2516, y1: 222, x2: 2852, y2: 424 },
   },
   {
     id: 'house_4',
     name: 'Nhà Ông Bảy',
     x: 3080,
-    y: 252,
+    y: 226,
     w: 336,
     h: 194,
-    groundY: 446,
+    groundY: 420,
     wallHex: '#EFE2BE',
     roofHex: '#B4523E',
     trimHex: '#6F4228',
     style: 'bac_3gian',
     antenna: 'yagi_left',
-    yardRect: { x1: 3102, y1: 442, x2: 3392, y2: 472 },
-    collisionRect: { x1: 3080, y1: 252, x2: 3416, y2: 448 },
+    yardRect: { x1: 3080, y1: 414, x2: 3416, y2: 466 },
+    collisionRect: { x1: 3080, y1: 226, x2: 3416, y2: 424 },
   },
   {
     id: 'house_5',
     name: 'Quán Nước Cuối Xóm',
     x: 3726,
-    y: 254,
+    y: 228,
     w: 310,
     h: 194,
-    groundY: 448,
+    groundY: 422,
     wallHex: '#F5EAD0',
     roofHex: '#C45840',
     trimHex: '#7A482B',
     style: 'quan_nuoc',
     antenna: 'yagi_right',
-    yardRect: { x1: 3748, y1: 444, x2: 4014, y2: 474 },
-    collisionRect: { x1: 3726, y1: 254, x2: 4036, y2: 450 },
+    yardRect: { x1: 3726, y1: 416, x2: 4036, y2: 466 },
+    collisionRect: { x1: 3726, y1: 228, x2: 4036, y2: 426 },
   },
 ];
 
@@ -269,9 +269,9 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 0, y1: 0, x2: 76, y2: XOM_CUI_H },
   { x1: XOM_CUI_W - 76, y1: 0, x2: XOM_CUI_W, y2: XOM_CUI_H },
 
-  // Northern horizon / 5 houses / rice fields (open ONLY at Cổng Làng arch: 2080..2256)
-  { x1: 0, y1: 0, x2: 2080, y2: 448 },
-  { x1: 2256, y1: 0, x2: XOM_CUI_W, y2: 448 },
+  // Northern horizon / 5 houses / rice fields (open ONLY at Cổng Làng arch: 2080..2256, houses front yards walkable from y=424)
+  { x1: 0, y1: 0, x2: 2080, y2: 424 },
+  { x1: 2256, y1: 0, x2: XOM_CUI_W, y2: 424 },
 
   // Top stop inside Cổng Làng archway
   { x1: 2070, y1: 0, x2: 2266, y2: 338 },
@@ -321,12 +321,33 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 2566, y1: 992, x2: 2662, y2: 1030 }, // Ghế gỗ Đông
   { x1: 3288, y1: 924, x2: 3452, y2: 1036 }, // Chòi Nghỉ Mát Đông
   { x1: 3522, y1: 912, x2: 3594, y2: 974 }, // Cây Phượng Đông
-  { x1: 4092, y1: 960, x2: 4176, y2: 1046 }, // Cây Liễu Ven Sông Đông
+  { x1: 4152, y1: 960, x2: 4236, y2: 1046 }, // Cây Liễu Ven Sông Đông
 
   // Cozy resting benches along riverside lane
   { x1: 1318, y1: 1054, x2: 1412, y2: 1084 },
   { x1: 2374, y1: 1054, x2: 2468, y2: 1084 },
   { x1: 2878, y1: 1054, x2: 2972, y2: 1084 },
+
+  // Countryside props anchored cleanly to house yards, side yards, Quầy Cần Câu & Bến Đò
+  { x1: 164, y1: 416, x2: 242, y2: 442 }, // firewood_h1
+  { x1: 256, y1: 418, x2: 308, y2: 444 }, // jars_h1
+  { x1: 494, y1: 420, x2: 566, y2: 448 }, // drying_rice_h1
+  { x1: 572, y1: 416, x2: 644, y2: 444 }, // haystack_h1
+  { x1: 696, y1: 420, x2: 752, y2: 446 }, // hibiscus_h2
+  { x1: 774, y1: 420, x2: 848, y2: 448 }, // drying_chili_h2
+  { x1: 1004, y1: 420, x2: 1064, y2: 446 }, // bicycle_h2
+  { x1: 1196, y1: 416, x2: 1300, y2: 446 }, // clothesline_h2
+  { x1: 2256, y1: 418, x2: 2368, y2: 446 }, // hibiscus_gate + jars_h3
+  { x1: 2530, y1: 418, x2: 2584, y2: 446 }, // jars_h3_front
+  { x1: 2762, y1: 420, x2: 2834, y2: 448 }, // drying_rice_h3
+  { x1: 2968, y1: 416, x2: 3072, y2: 446 }, // clothesline_h4
+  { x1: 3098, y1: 420, x2: 3158, y2: 446 }, // bicycle_h4
+  { x1: 3330, y1: 416, x2: 3408, y2: 446 }, // firewood_h4
+  { x1: 3554, y1: 416, x2: 3638, y2: 444 }, // haystack_h4
+  { x1: 3740, y1: 418, x2: 3794, y2: 444 }, // jars_h5
+  { x1: 4154, y1: 418, x2: 4262, y2: 452 }, // fish_rack_h5
+  { x1: 2246, y1: 1054, x2: 2354, y2: 1090 }, // fish_rack_dock
+  { x1: 4022, y1: 1038, x2: 4130, y2: 1074 }, // fish_rack_tackle
 ];
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {

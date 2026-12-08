@@ -181,8 +181,15 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       stateRef.current.aspect = vw / vh;
     };
 
+    const onOrientation = () => {
+      resize();
+      window.setTimeout(resize, 120);
+    };
+
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', onOrientation);
+    window.visualViewport?.addEventListener('resize', resize);
 
     const stepPhysics = (dt: number) => {
       const s = stateRef.current;
@@ -257,7 +264,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
-      const rawViewH = XOM_CUI_BASE_VIEW_H / z;
+      const baseViewH =
+        s.aspect < 1
+          ? Math.min(
+              920,
+              Math.round(XOM_CUI_BASE_VIEW_H / Math.max(0.78, s.aspect * 1.02))
+            )
+          : XOM_CUI_BASE_VIEW_H;
+      const rawViewH = baseViewH / z;
       const rawViewW = rawViewH * s.aspect;
       const fitScale = Math.max(
         1,
@@ -473,6 +487,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', onOrientation);
+      window.visualViewport?.removeEventListener('resize', resize);
     };
   }, []);
 
