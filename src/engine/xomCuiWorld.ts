@@ -451,23 +451,42 @@ export function findXomCuiPath(
   rawTy: number
 ): { target: Point2D; waypoints: Point2D[] } {
   const target = clampWalkableTarget(rawTx, rawTy);
-  const start = { x: sx, y: sy };
+  const start = isXomCuiWalkable(sx, sy)
+    ? { x: sx, y: sy }
+    : clampWalkableTarget(sx, sy);
 
   if (hasLineOfSight(start, target)) {
     return { target, waypoints: [target] };
   }
 
   const grid = getWalkGrid();
-  const sc = Math.max(0, Math.min(GRID_COLS - 1, Math.floor(sx / GRID_STEP)));
-  const sr = Math.max(0, Math.min(GRID_ROWS - 1, Math.floor(sy / GRID_STEP)));
-  const tc = Math.max(
-    0,
-    Math.min(GRID_COLS - 1, Math.floor(target.x / GRID_STEP))
-  );
-  const tr = Math.max(
-    0,
-    Math.min(GRID_ROWS - 1, Math.floor(target.y / GRID_STEP))
-  );
+  const findNearestWalkableCell = (wx: number, wy: number) => {
+    const baseC = Math.max(0, Math.min(GRID_COLS - 1, Math.floor(wx / GRID_STEP)));
+    const baseR = Math.max(0, Math.min(GRID_ROWS - 1, Math.floor(wy / GRID_STEP)));
+    if (grid[baseR * GRID_COLS + baseC] === 1) {
+      return { c: baseC, r: baseR };
+    }
+    for (let rad = 1; rad <= 5; rad++) {
+      for (let dr = -rad; dr <= rad; dr++) {
+        for (let dc = -rad; dc <= rad; dc++) {
+          const nc = baseC + dc;
+          const nr = baseR + dr;
+          if (nc < 0 || nc >= GRID_COLS || nr < 0 || nr >= GRID_ROWS) continue;
+          if (grid[nr * GRID_COLS + nc] === 1) {
+            return { c: nc, r: nr };
+          }
+        }
+      }
+    }
+    return { c: baseC, r: baseR };
+  };
+
+  const scCell = findNearestWalkableCell(start.x, start.y);
+  const tcCell = findNearestWalkableCell(target.x, target.y);
+  const sc = scCell.c;
+  const sr = scCell.r;
+  const tc = tcCell.c;
+  const tr = tcCell.r;
 
   const total = GRID_COLS * GRID_ROWS;
   const gScore = new Float32Array(total).fill(1e9);

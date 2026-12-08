@@ -19,6 +19,7 @@ import { FarmKitchenModal } from './components/FarmKitchenModal';
 import { FarmWarehouseModal } from './components/FarmWarehouseModal';
 import { FishingStallModal } from './components/FishingStallModal';
 import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
+import { HairSalonModal } from './components/HairSalonModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { OxcartOrderModal } from './components/OxcartOrderModal';
 import { PhoneOverlay } from './components/PhoneOverlay';
@@ -28,13 +29,21 @@ import {
   ActiveGardenSlotAction,
   PotSlotModal,
 } from './components/PotSlotModal';
+import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { ShopModal } from './components/ShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
   DEFAULT_AVATAR_CONFIG,
   DEFAULT_HOUSE_THEMES,
+  DEFAULT_OWNED_HAIRS,
+  DEFAULT_OWNED_PRESETS,
+  FashionSetBundle,
   FURNITURE_CATALOG,
+  getUnlockedFashionParts,
+  HAIR_OPTIONS,
+  HairSalonItem,
+  PRESET_OPTIONS,
 } from './data/catalog';
 import {
   ANIMAL_PRODUCE_BY_ID,
@@ -113,6 +122,7 @@ import {
   CharacterAction,
   FloorPatternId,
   FurnitureItemId,
+  HairStyleId,
   HouseThemeMap,
   PlacedFurnitureItem,
   WallPatternId,
@@ -144,6 +154,63 @@ const STORAGE_KEY_LIVESTOCK = 'dhttown_farm_livestock_v1';
 const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
 const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
 const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
+const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
+
+const VALID_PRESET_ID_SET = new Set(PRESET_OPTIONS.map((p) => p.id));
+const VALID_HAIR_ID_SET = new Set<HairStyleId>(HAIR_OPTIONS.map((h) => h.id));
+
+interface SavedFashionState {
+  ownedPresets: string[];
+  ownedHairs: HairStyleId[];
+  avatarConfig: AvatarConfig;
+}
+
+function loadSavedFashionState(): SavedFashionState {
+  const fallback: SavedFashionState = {
+    ownedPresets: [...DEFAULT_OWNED_PRESETS],
+    ownedHairs: [...DEFAULT_OWNED_HAIRS],
+    avatarConfig: { ...DEFAULT_AVATAR_CONFIG },
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_FASHION);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+
+    const presetSet = new Set<string>(DEFAULT_OWNED_PRESETS);
+    if (Array.isArray(parsed?.ownedPresets)) {
+      for (const pid of parsed.ownedPresets) {
+        if (typeof pid === 'string' && VALID_PRESET_ID_SET.has(pid)) {
+          presetSet.add(pid);
+        }
+      }
+    }
+
+    const hairSet = new Set<HairStyleId>(DEFAULT_OWNED_HAIRS);
+    if (Array.isArray(parsed?.ownedHairs)) {
+      for (const hid of parsed.ownedHairs) {
+        if (typeof hid === 'string' && VALID_HAIR_ID_SET.has(hid as HairStyleId)) {
+          hairSet.add(hid as HairStyleId);
+        }
+      }
+    }
+
+    let avatarConfig = fallback.avatarConfig;
+    if (parsed?.avatarConfig && typeof parsed.avatarConfig === 'object') {
+      avatarConfig = {
+        ...DEFAULT_AVATAR_CONFIG,
+        ...parsed.avatarConfig,
+      };
+    }
+
+    return {
+      ownedPresets: Array.from(presetSet),
+      ownedHairs: Array.from(hairSet),
+      avatarConfig,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 function loadSavedXomCuiOrders(initialFarmInventory: FarmInventoryState): {
   villageOrders: DailyVillageOrderState;
@@ -576,8 +643,17 @@ function loadSavedGardenState(): {
 
 export default function App() {
   const initialSaved = useMemo(() => loadSavedGardenState(), []);
+  const initialFashion = useMemo(() => loadSavedFashionState(), []);
 
-  const [config, setConfig] = useState<AvatarConfig>(DEFAULT_AVATAR_CONFIG);
+  const [config, setConfig] = useState<AvatarConfig>(
+    () => initialFashion.avatarConfig
+  );
+  const [ownedPresets, setOwnedPresets] = useState<string[]>(
+    () => initialFashion.ownedPresets
+  );
+  const [ownedHairs, setOwnedHairs] = useState<HairStyleId[]>(
+    () => initialFashion.ownedHairs
+  );
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
   );
@@ -638,6 +714,8 @@ export default function App() {
   const [fishingStallOpen, setFishingStallOpen] = useState(false);
   const [villageOrderOpen, setVillageOrderOpen] = useState(false);
   const [oxcartOrderOpen, setOxcartOrderOpen] = useState(false);
+  const [hairSalonOpen, setHairSalonOpen] = useState(false);
+  const [boutiqueShopOpen, setBoutiqueShopOpen] = useState(false);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -767,6 +845,21 @@ export default function App() {
     }
   }, [villageOrders, oxcartOrders]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_FASHION,
+        JSON.stringify({
+          ownedPresets,
+          ownedHairs,
+          avatarConfig: config,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [ownedPresets, ownedHairs, config]);
+
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
   useEffect(() => {
     const checkMidnightReset = () => {
@@ -866,6 +959,8 @@ export default function App() {
     setFishingStallOpen(false);
     setVillageOrderOpen(false);
     setOxcartOrderOpen(false);
+    setHairSalonOpen(false);
+    setBoutiqueShopOpen(false);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -977,6 +1072,56 @@ export default function App() {
       ...prev,
       [potId]: (prev[potId] ?? 0) + 1,
     }));
+  };
+
+  const handleBuySetBundle = (bundle: FashionSetBundle) => {
+    if (ownedPresets.includes(bundle.presetId)) return;
+    if (coinsRef.current < bundle.price) {
+      showCoinWarning(
+        `Hết xu! Cần ${bundle.price} Xu để may ${bundle.label}.`
+      );
+      return;
+    }
+    const nextCoins = coinsRef.current - bundle.price;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setOwnedPresets((prev) =>
+      prev.includes(bundle.presetId) ? prev : [...prev, bundle.presetId]
+    );
+    setOwnedHairs((prev) =>
+      prev.includes(bundle.apply.hairStyle)
+        ? prev
+        : [...prev, bundle.apply.hairStyle]
+    );
+    setConfig((prev) => ({ ...prev, ...bundle.apply }));
+  };
+
+  const handleEquipSetBundle = (bundle: FashionSetBundle) => {
+    if (!ownedPresets.includes(bundle.presetId)) return;
+    setConfig((prev) => ({ ...prev, ...bundle.apply }));
+  };
+
+  const handleBuyHair = (item: HairSalonItem) => {
+    if (ownedHairs.includes(item.id)) return;
+    if (coinsRef.current < item.price) {
+      showCoinWarning(
+        `Hết xu! Cần ${item.price} Xu để cắt tóc ${item.label}.`
+      );
+      return;
+    }
+    const nextCoins = coinsRef.current - item.price;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setOwnedHairs((prev) =>
+      prev.includes(item.id) ? prev : [...prev, item.id]
+    );
+    setConfig((prev) => ({ ...prev, hairStyle: item.id }));
+  };
+
+  const handleEquipHair = (hairId: HairStyleId) => {
+    const unlocked = getUnlockedFashionParts(ownedPresets, ownedHairs);
+    if (!unlocked.ownedHairSet.has(hairId)) return;
+    setConfig((prev) => ({ ...prev, hairStyle: hairId }));
   };
 
   const handleToggleBambooRod = () => {
@@ -1807,6 +1952,8 @@ export default function App() {
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
             setPotShopOpen(true);
           }}
           onOpenFishingStall={() => {
@@ -1815,6 +1962,8 @@ export default function App() {
             setPotShopOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
             setFishingStallOpen(true);
           }}
           onOpenOrderBoard={() => {
@@ -1823,6 +1972,8 @@ export default function App() {
             setPotShopOpen(false);
             setFishingStallOpen(false);
             setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
             const today = getLocalDateKey();
             setVillageOrders((prev) =>
               prev.dateKey === today ? prev : generateDailyVillageOrder(today)
@@ -1835,7 +1986,29 @@ export default function App() {
             setPotShopOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
             setOxcartOrderOpen(true);
+          }}
+          onOpenHairSalon={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setBoutiqueShopOpen(false);
+            setHairSalonOpen(true);
+          }}
+          onOpenBoutiqueShop={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(true);
           }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
@@ -2113,6 +2286,35 @@ export default function App() {
         />
       )}
 
+      {/* Tiệm Tóc Chị Hai Modal */}
+      {activeMap === 'xom_cui' && hairSalonOpen && (
+        <HairSalonModal
+          coins={coins}
+          ownedHairs={ownedHairs}
+          currentHairStyle={config.hairStyle}
+          currentHairColor={config.hairColor}
+          onChangeHairColor={(hex) =>
+            setConfig((prev) => ({ ...prev, hairColor: hex }))
+          }
+          onBuyHair={handleBuyHair}
+          onEquipHair={handleEquipHair}
+          onClose={() => setHairSalonOpen(false)}
+        />
+      )}
+
+      {/* Nhà May Sài Gòn Tân Thời Modal */}
+      {activeMap === 'xom_cui' && boutiqueShopOpen && (
+        <BoutiqueShopModal
+          coins={coins}
+          ownedPresets={ownedPresets}
+          currentSetId={config.setId}
+          currentHairStyle={config.hairStyle}
+          onBuySetBundle={handleBuySetBundle}
+          onEquipSetBundle={handleEquipSetBundle}
+          onClose={() => setBoutiqueShopOpen(false)}
+        />
+      )}
+
       {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting & Sickle Drag Menu */}
       {activeMap === 'garden' &&
         (activeGardenSlot?.mode === 'plant' || dragTool) && (
@@ -2267,6 +2469,8 @@ export default function App() {
           ownsBambooRod={ownsBambooRod}
           onToggleBambooRod={handleToggleBambooRod}
           fishInventory={fishInventory}
+          ownedPresets={ownedPresets}
+          ownedHairs={ownedHairs}
           onClose={() => setPhoneOpen(false)}
         />
       )}

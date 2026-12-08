@@ -1,6 +1,7 @@
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import {
+  clampWalkableTarget,
   findXomCuiPath,
   isXomCuiWalkable,
   Point2D,
@@ -70,6 +71,9 @@ export interface VillageNpc {
   dogX: number;
   dogY: number;
   dogColor: 'gold' | 'spotted';
+  lastProgressX: number;
+  lastProgressY: number;
+  stuckElapsed: number;
   spriteCanvas: HTMLCanvasElement;
 }
 
@@ -158,8 +162,8 @@ function makeBaseNpcConfig(patch: Partial<AvatarConfig>): AvatarConfig {
   };
 }
 
-const ROAD_Y_TOP = 466;
-const ROAD_Y_LOW = 486;
+const ROAD_Y_TOP = 482;
+const ROAD_Y_LOW = 502;
 const RIVER_LANE_Y = 1108;
 
 export function createXomCuiNpcs(): VillageNpc[] {
@@ -181,12 +185,12 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: ROAD_Y_LOW,
       speed: 56,
       patrolRoutes: [
-        { x: 410, y: 478 },
-        { x: 1360, y: 472 },
-        { x: 2170, y: 484 },
-        { x: 2820, y: 476 },
-        { x: 3920, y: 482 },
-        { x: 2240, y: 476 },
+        { x: 410, y: 496 },
+        { x: 1360, y: 492 },
+        { x: 2170, y: 498 },
+        { x: 2820, y: 494 },
+        { x: 3920, y: 498 },
+        { x: 2240, y: 496 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'warm_tan',
@@ -203,10 +207,10 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: ROAD_Y_TOP,
       speed: 50,
       patrolRoutes: [
-        { x: 640, y: 468 },
-        { x: 1940, y: 468 },
-        { x: 3420, y: 468 },
-        { x: 2380, y: 472 },
+        { x: 640, y: 486 },
+        { x: 1940, y: 486 },
+        { x: 3420, y: 486 },
+        { x: 2380, y: 488 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'honey',
@@ -224,10 +228,10 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: ROAD_Y_TOP,
       speed: 62,
       patrolRoutes: [
-        { x: 2320, y: 466 },
-        { x: 3940, y: 470 },
-        { x: 2680, y: 472 },
-        { x: 1180, y: 468 },
+        { x: 2320, y: 484 },
+        { x: 3940, y: 486 },
+        { x: 2680, y: 488 },
+        { x: 1180, y: 486 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'warm_tan',
@@ -245,8 +249,8 @@ export function createXomCuiNpcs(): VillageNpc[] {
       speed: 68,
       dogColor: 'gold',
       patrolRoutes: [
-        { x: 1480, y: 484 },
-        { x: 1035, y: 484 },
+        { x: 1480, y: 496 },
+        { x: 1035, y: 496 },
         { x: 1035, y: 804 },
         { x: 740, y: 804 }, // walks past Trạm Thú Cưng!
         { x: 430, y: 804 },
@@ -271,10 +275,10 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: ROAD_Y_LOW,
       speed: 55,
       patrolRoutes: [
-        { x: 4040, y: 480 },
-        { x: 2860, y: 476 },
-        { x: 1760, y: 478 },
-        { x: 740, y: 476 },
+        { x: 4040, y: 496 },
+        { x: 2860, y: 494 },
+        { x: 1760, y: 496 },
+        { x: 740, y: 494 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'warm_tan',
@@ -492,6 +496,9 @@ export function createXomCuiNpcs(): VillageNpc[] {
       dogX: sp.startX + 26,
       dogY: sp.startY + 8,
       dogColor: sp.dogColor ?? 'gold',
+      lastProgressX: sp.startX,
+      lastProgressY: sp.startY,
+      stuckElapsed: 0,
       spriteCanvas: initCanvas,
     };
   });
@@ -539,19 +546,34 @@ function stepTowardsSmart(
   playerX: number,
   playerY: number
 ): boolean {
+  // Recover immediately if an NPC ever ended up on an unwalkable tile
+  if (!isXomCuiWalkable(npc.x, npc.y)) {
+    const safe = clampWalkableTarget(npc.x, npc.y);
+    npc.x = safe.x;
+    npc.y = safe.y;
+  }
+
+  const prevX = npc.x;
+  const prevY = npc.y;
   const dx = tx - npc.x;
   const dy = ty - npc.y;
   const dist = Math.hypot(dx, dy);
   const step = npc.speed * dt;
   if (dist <= step + 2) {
-    npc.x = tx;
-    npc.y = ty;
+    if (isXomCuiWalkable(tx, ty)) {
+      npc.x = tx;
+      npc.y = ty;
+    }
+    if (Math.abs(dx) > 0.25) npc.dirSign = dx >= 0 ? 1 : -1;
+    npc.view = dy < -Math.max(4, Math.abs(dx) * 1.15) ? 'back' : 'front';
     return true;
   }
 
   // Unit target vector
-  let vx = dx / dist;
-  let vy = dy / dist;
+  const dirX = dx / dist;
+  const dirY = dy / dist;
+  let vx = dirX;
+  let vy = dirY;
 
   // Anti-overlap personal-space steering around other NPCs & Player!
   let sepX = 0;
@@ -561,23 +583,23 @@ function stepTowardsSmart(
     const ox = npc.x - other.x;
     const oy = npc.y - other.y;
     const od = Math.hypot(ox, oy);
-    if (od > 0.1 && od < 52) {
-      const weight = (52 - od) / 52;
-      sepX += (ox / od) * weight * 1.1;
-      sepY += (oy / od) * weight * 0.6;
+    if (od > 0.1 && od < 46) {
+      const weight = (46 - od) / 46;
+      sepX += (ox / od) * weight * 0.85;
+      sepY += (oy / od) * weight * 0.45;
     }
   }
   const px = npc.x - playerX;
   const py = npc.y - playerY;
   const pd = Math.hypot(px, py);
-  if (pd > 0.1 && pd < 54) {
-    const w = (54 - pd) / 54;
-    sepX += (px / pd) * w * 1.25;
-    sepY += (py / pd) * w * 0.65;
+  if (pd > 0.1 && pd < 50) {
+    const w = (50 - pd) / 50;
+    sepX += (px / pd) * w * 1.0;
+    sepY += (py / pd) * w * 0.55;
   }
 
-  vx += sepX * 0.85;
-  vy += sepY * 0.85;
+  vx += sepX * 0.7;
+  vy += sepY * 0.7;
   const vLen = Math.hypot(vx, vy) || 1;
   vx /= vLen;
   vy /= vLen;
@@ -593,18 +615,47 @@ function stepTowardsSmart(
   } else if (isXomCuiWalkable(npc.x, ny)) {
     npc.y = ny;
   } else {
-    npc.x = Math.max(88, Math.min(4246, npc.x + (dx / dist) * step));
-    npc.y = Math.max(340, Math.min(1250, npc.y + (dy / dist) * step));
+    // Try pure target direction or perpendicular wall-slide (NEVER walk into walls!)
+    const tryDirs: Array<[number, number]> = [
+      [dirX, dirY],
+      [-dirY, dirX],
+      [dirY, -dirX],
+    ];
+    for (const [cx, cy] of tryDirs) {
+      const txStep = npc.x + cx * step;
+      const tyStep = npc.y + cy * step;
+      if (isXomCuiWalkable(txStep, tyStep)) {
+        npc.x = txStep;
+        npc.y = tyStep;
+        break;
+      }
+      if (isXomCuiWalkable(txStep, npc.y)) {
+        npc.x = txStep;
+        break;
+      }
+      if (isXomCuiWalkable(npc.x, tyStep)) {
+        npc.y = tyStep;
+        break;
+      }
+    }
   }
 
-  if (Math.abs(dx) > 0.25) {
+  const movedX = npc.x - prevX;
+  const movedY = npc.y - prevY;
+  if (Math.abs(movedX) > 0.1) {
+    npc.dirSign = movedX >= 0 ? 1 : -1;
+  } else if (Math.abs(dx) > 0.5) {
     npc.dirSign = dx >= 0 ? 1 : -1;
   }
-  // Strictly 2-direction facing ('front' | 'back')
-  if (dy < -0.35) {
+
+  // Strictly 2-direction facing ('front' | 'back'):
+  // Face 'back' ONLY when moving predominantly UPWARD; horizontal & downward walks always face 'front'!
+  if (movedY < -0.2 && -movedY > Math.abs(movedX) * 1.15) {
     npc.view = 'back';
-  } else {
+  } else if (Math.hypot(movedX, movedY) > 0.08) {
     npc.view = 'front';
+  } else {
+    npc.view = dy < -Math.max(4, Math.abs(dx) * 1.15) ? 'back' : 'front';
   }
   return false;
 }
@@ -646,13 +697,19 @@ export function updateXomCuiNpcs(
   for (const npc of npcs) {
     const inView = isNpcInView(npc, viewBounds);
 
-    // Offscreen culling: skip animation & complex AI; run ultra-lightweight waypoint advance only
+    // Offscreen culling: skip animation & complex AI, while strictly staying on walkable roads!
     if (!inView) {
       if (npc.role !== 'fisherman' && npc.state === 'patrol') {
+        if (!isXomCuiWalkable(npc.x, npc.y)) {
+          const safe = clampWalkableTarget(npc.x, npc.y);
+          npc.x = safe.x;
+          npc.y = safe.y;
+          npc.waypoints = [];
+        }
         if (npc.waypoints.length === 0) {
           npc.routeIndex = (npc.routeIndex + 1) % npc.patrolRoutes.length;
           const pt = npc.patrolRoutes[npc.routeIndex];
-          npc.waypoints = [{ x: pt.x, y: pt.y }];
+          npc.waypoints = buildSmartWaypoints(npc.x, npc.y, pt.x, pt.y);
         }
         const wp = npc.waypoints[0];
         if (wp) {
@@ -661,12 +718,28 @@ export function updateXomCuiNpcs(
           const dist = Math.hypot(dx, dy);
           const step = npc.speed * dt;
           if (dist <= step + 2) {
-            npc.x = wp.x;
-            npc.y = wp.y;
+            if (isXomCuiWalkable(wp.x, wp.y)) {
+              npc.x = wp.x;
+              npc.y = wp.y;
+            }
             npc.waypoints.shift();
           } else {
-            npc.x += (dx / dist) * step;
-            npc.y += (dy / dist) * step;
+            const nx = npc.x + (dx / dist) * step;
+            const ny = npc.y + (dy / dist) * step;
+            if (isXomCuiWalkable(nx, ny)) {
+              npc.x = nx;
+              npc.y = ny;
+            } else if (isXomCuiWalkable(nx, npc.y)) {
+              npc.x = nx;
+            } else if (isXomCuiWalkable(npc.x, ny)) {
+              npc.y = ny;
+            } else {
+              // Recompute valid A* route around obstacle
+              const dest = npc.patrolRoutes[npc.routeIndex];
+              npc.waypoints = buildSmartWaypoints(npc.x, npc.y, dest.x, dest.y);
+            }
+            npc.view =
+              dy < -Math.max(4, Math.abs(dx) * 1.15) ? 'back' : 'front';
           }
           if (npc.role === 'walk_dog') {
             npc.dogX = npc.x + (dx >= 0 ? 26 : -26);
@@ -813,17 +886,46 @@ export function updateXomCuiNpcs(
     // 4. Customer seeking street vendor (Kids + hungry villagers!)
     if (npc.state === 'seeking_vendor') {
       const v = npc.partnerId ? byId.get(npc.partnerId) : null;
-      if (!v || (v.state !== 'patrol' && v.state !== 'pause_idle' && v.state !== 'selling_snack')) {
+      if (
+        !v ||
+        now > npc.stateUntil ||
+        (v.state !== 'patrol' && v.state !== 'pause_idle' && v.state !== 'selling_snack')
+      ) {
         npc.state = 'patrol';
         npc.partnerId = null;
+        npc.waypoints = [];
+        npc.stuckElapsed = 0;
       } else {
         const meetX = v.x + (npc.x < v.x ? -34 : 34);
         const meetY = v.y + 4;
-        const arrived = stepTowardsSmart(npc, meetX, meetY, dt, npcs, playerX, playerY);
+        if (npc.waypoints.length === 0) {
+          npc.waypoints = buildSmartWaypoints(npc.x, npc.y, meetX, meetY);
+        }
+        const wp = npc.waypoints[0] ?? { x: meetX, y: meetY };
+        const arrived = stepTowardsSmart(npc, wp.x, wp.y, dt, npcs, playerX, playerY);
+        if (arrived && npc.waypoints.length > 0) {
+          npc.waypoints.shift();
+        }
+        if (Math.hypot(npc.x - npc.lastProgressX, npc.y - npc.lastProgressY) > 6) {
+          npc.lastProgressX = npc.x;
+          npc.lastProgressY = npc.y;
+          npc.stuckElapsed = 0;
+        } else {
+          npc.stuckElapsed += dt;
+          if (npc.stuckElapsed > 0.7) {
+            npc.state = 'patrol';
+            npc.partnerId = null;
+            npc.waypoints = [];
+            npc.stuckElapsed = 0;
+            npc.hungerCooldownUntil = now + 10000;
+          }
+        }
         npc.action = 'walk';
-        if (arrived || Math.hypot(npc.x - v.x, npc.y - v.y) < 48) {
+        if (Math.hypot(npc.x - v.x, npc.y - v.y) < 48) {
           npc.state = 'buying_snack';
           npc.stateUntil = now + 2500;
+          npc.waypoints = [];
+          npc.stuckElapsed = 0;
           npc.emote = 'snack';
           npc.emoteUntil = now + 2400;
           v.state = 'selling_snack';
@@ -853,11 +955,19 @@ export function updateXomCuiNpcs(
         const freeVendor = vendors.find(
           (v) =>
             (v.state === 'patrol' || v.state === 'pause_idle') &&
-            Math.hypot(v.x - npc.x, v.y - npc.y) < 1100
+            Math.hypot(v.x - npc.x, v.y - npc.y) < 620
         );
         if (freeVendor) {
           npc.state = 'seeking_vendor';
           npc.partnerId = freeVendor.id;
+          npc.stateUntil = now + 6500;
+          npc.waypoints = buildSmartWaypoints(
+            npc.x,
+            npc.y,
+            freeVendor.x,
+            freeVendor.y
+          );
+          npc.stuckElapsed = 0;
           continue;
         }
       }
@@ -872,7 +982,7 @@ export function updateXomCuiNpcs(
       ) {
         npc.restCooldownUntil = now + 30000 + Math.random() * 15000;
         const shadeX = 1480 + Math.round((Math.random() - 0.5) * 140);
-        npc.waypoints = buildSmartWaypoints(npc.x, npc.y, shadeX, 470);
+        npc.waypoints = buildSmartWaypoints(npc.x, npc.y, shadeX, 492);
         npc.partnerId = 'shade_goal';
       } else {
         npc.routeIndex = (npc.routeIndex + 1) % npc.patrolRoutes.length;
@@ -884,6 +994,20 @@ export function updateXomCuiNpcs(
     const wp = npc.waypoints[0];
     if (wp) {
       const done = stepTowardsSmart(npc, wp.x, wp.y, dt, npcs, playerX, playerY);
+      if (Math.hypot(npc.x - npc.lastProgressX, npc.y - npc.lastProgressY) > 6) {
+        npc.lastProgressX = npc.x;
+        npc.lastProgressY = npc.y;
+        npc.stuckElapsed = 0;
+      } else {
+        npc.stuckElapsed += dt;
+        if (npc.stuckElapsed > 0.75) {
+          npc.stuckElapsed = 0;
+          npc.routeIndex = (npc.routeIndex + 1) % npc.patrolRoutes.length;
+          const nextPt = npc.patrolRoutes[npc.routeIndex];
+          npc.waypoints = buildSmartWaypoints(npc.x, npc.y, nextPt.x, nextPt.y);
+        }
+      }
+
       if (done) {
         npc.waypoints.shift();
         if (npc.waypoints.length === 0) {

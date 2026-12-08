@@ -37,6 +37,7 @@ import {
   EYE_COLORS,
   EYE_OPTIONS,
   FLOOR_COLOR_SWATCHES,
+  getUnlockedFashionParts,
   HAIR_COLORS,
   HAIR_OPTIONS,
   HAND_OPTIONS,
@@ -54,6 +55,7 @@ import { HOUSE_ROOMS, RoomDef } from '../engine/houseWorld';
 import {
   AvatarConfig,
   CharacterAction,
+  HairStyleId,
   HouseThemeMap,
   WardrobeCategoryId,
 } from '../types/avatar';
@@ -84,6 +86,8 @@ interface PhoneOverlayProps {
   ownsBambooRod: boolean;
   onToggleBambooRod: () => void;
   fishInventory: FishInventoryMap;
+  ownedPresets: string[];
+  ownedHairs: HairStyleId[];
   onClose: () => void;
 }
 
@@ -105,6 +109,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownsBambooRod,
   onToggleBambooRod,
   fishInventory,
+  ownedPresets,
+  ownedHairs,
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
@@ -125,41 +131,57 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     return () => window.clearInterval(id);
   }, []);
 
+  const {
+    ownedPresetSet,
+    ownedSetIds,
+    ownedHairSet,
+    ownedHeadwearIds,
+    ownedBackIds,
+  } = getUnlockedFashionParts(ownedPresets, ownedHairs);
+
   const renderWardrobeGrid = () => {
     if (wardrobeCat === 'preset') {
+      const visiblePresets = PRESET_OPTIONS.filter((item) =>
+        ownedPresetSet.has(item.id)
+      );
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {PRESET_OPTIONS.map((item) => {
-            const active =
-              config.setId === item.apply.setId &&
-              config.hairStyle === item.apply.hairStyle &&
-              config.headwearId === item.apply.headwearId &&
-              config.backId === item.apply.backId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    ...item.apply,
-                  }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
-                  active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
-                  <MannequinThumb patch={item.apply} alt={item.label} />
-                </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+            {visiblePresets.map((item) => {
+              const active =
+                config.setId === item.apply.setId &&
+                config.hairStyle === item.apply.hairStyle &&
+                config.headwearId === item.apply.headwearId &&
+                config.backId === item.apply.backId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
+                      ...item.apply,
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                    active
+                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                    <MannequinThumb patch={item.apply} alt={item.label} />
+                  </div>
+                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-slate-500">
+            Ghé <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span> ở Xóm Củi để mua thêm Set đồ (kèm tóc)!
+          </p>
         </div>
       );
     }
@@ -199,9 +221,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'headwear') {
+      const visibleHeadwear = HEADWEAR_OPTIONS.filter((item) =>
+        ownedHeadwearIds.has(item.id)
+      );
       return (
         <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {HEADWEAR_OPTIONS.map((item) => {
+          {visibleHeadwear.map((item) => {
             const active = config.headwearId === item.id;
             return (
               <button
@@ -236,10 +261,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'hair') {
+      const visibleHairs = HAIR_OPTIONS.filter((item) =>
+        ownedHairSet.has(item.id)
+      );
       return (
         <div className="space-y-2.5">
           <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-            {HAIR_OPTIONS.map((item) => {
+            {visibleHairs.map((item) => {
               const active = config.hairStyle === item.id;
               return (
                 <button
@@ -292,6 +320,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               />
             ))}
           </div>
+
+          <p className="text-[11px] font-medium text-slate-500">
+            Ghé <span className="font-bold text-rose-700">Tiệm Tóc Chị Hai</span> ở Xóm Củi để mua thêm các kiểu tóc lẻ!
+          </p>
         </div>
       );
     }
@@ -380,9 +412,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'top') {
+      const visibleTops = TOP_OPTIONS.filter(
+        (item) => item.id === 'none' || item.id === 'starter_tee'
+      );
       return (
         <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {TOP_OPTIONS.map((item) => {
+          {visibleTops.map((item) => {
             const active = config.topId === item.id;
             return (
               <button
@@ -416,9 +451,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'bottom') {
+      const visibleBottoms = BOTTOM_OPTIONS.filter(
+        (item) => item.id === 'none' || item.id === 'starter_shorts'
+      );
       return (
         <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {BOTTOM_OPTIONS.map((item) => {
+          {visibleBottoms.map((item) => {
             const active = config.bottomId === item.id;
             return (
               <button
@@ -455,47 +493,53 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'set') {
+      const visibleSets = SET_OPTIONS.filter((item) => ownedSetIds.has(item.id));
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-          {SET_OPTIONS.map((item) => {
-            const active = config.setId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    setId: item.apply.setId,
-                    topId: item.apply.topId,
-                    bottomId: item.apply.bottomId,
-                    ...(item.apply.shoesId !== undefined
-                      ? { shoesId: item.apply.shoesId }
-                      : {}),
-                  }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
-                  active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
-                  <MannequinThumb
-                    patch={{
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+            {visibleSets.map((item) => {
+              const active = config.setId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
                       setId: item.apply.setId,
                       topId: item.apply.topId,
                       bottomId: item.apply.bottomId,
-                    }}
-                    alt={item.label}
-                  />
-                </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+                      ...(item.apply.shoesId !== undefined
+                        ? { shoesId: item.apply.shoesId }
+                        : {}),
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                    active
+                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{
+                        setId: item.apply.setId,
+                        topId: item.apply.topId,
+                        bottomId: item.apply.bottomId,
+                      }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-slate-500">
+            Mua thêm Set mới tại <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span>.
+          </p>
         </div>
       );
     }
@@ -610,10 +654,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       );
     }
 
-    // Back accessories: static mannequin shows 'back' view when an item is previewed so it is clearly visible
+    // Back accessories: filtered to unlocked set backs
+    const visibleBacks = BACK_OPTIONS.filter((item) => ownedBackIds.has(item.id));
     return (
       <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
-        {BACK_OPTIONS.map((item) => {
+        {visibleBacks.map((item) => {
           const active = config.backId === item.id;
           return (
             <button

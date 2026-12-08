@@ -56,6 +56,8 @@ interface XomCuiCanvasProps {
   onOpenFishingStall?: () => void;
   onOpenOrderBoard?: () => void;
   onOpenOxcart?: () => void;
+  onOpenHairSalon?: () => void;
+  onOpenBoutiqueShop?: () => void;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
   fishingStamina: number;
   fishingStaminaUpdatedAt: number;
@@ -63,6 +65,8 @@ interface XomCuiCanvasProps {
 }
 
 const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
+const HAIR_SALON_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_toc_chi_hai')!;
+const BOUTIQUE_SHOP_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'sai_gon_tan_thoi')!;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
@@ -77,6 +81,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenFishingStall,
   onOpenOrderBoard,
   onOpenOxcart,
+  onOpenHairSalon,
+  onOpenBoutiqueShop,
   onCatchFish,
   fishingStamina,
   fishingStaminaUpdatedAt,
@@ -120,6 +126,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenOrderBoardRef.current = onOpenOrderBoard;
   const onOpenOxcartRef = useRef(onOpenOxcart);
   onOpenOxcartRef.current = onOpenOxcart;
+  const onOpenHairSalonRef = useRef(onOpenHairSalon);
+  onOpenHairSalonRef.current = onOpenHairSalon;
+  const onOpenBoutiqueShopRef = useRef(onOpenBoutiqueShop);
+  onOpenBoutiqueShopRef.current = onOpenBoutiqueShop;
   const onCatchFishRef = useRef(onCatchFish);
   onCatchFishRef.current = onCatchFish;
   const fishingStaminaRef = useRef(fishingStamina);
@@ -797,6 +807,58 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Tiệm Tóc Chị Hai" opens the Hair Salon shop
+    if (
+      wx >= HAIR_SALON_SPEC.x &&
+      wx <= HAIR_SALON_SPEC.x + HAIR_SALON_SPEC.w &&
+      wy >= HAIR_SALON_SPEC.y &&
+      wy <= HAIR_SALON_SPEC.y + HAIR_SALON_SPEC.h
+    ) {
+      const apronSpotX = Math.round(
+        (HAIR_SALON_SPEC.apronRect.x1 + HAIR_SALON_SPEC.apronRect.x2) / 2
+      );
+      const apronSpotY = Math.round(HAIR_SALON_SPEC.apronRect.y1 + 22);
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        apronSpotX,
+        apronSpotY
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenHairSalonRef.current?.();
+      return;
+    }
+
+    // Clicking/tapping "Nhà May Sài Gòn Tân Thời" opens the Fashion Set Boutique
+    if (
+      wx >= BOUTIQUE_SHOP_SPEC.x &&
+      wx <= BOUTIQUE_SHOP_SPEC.x + BOUTIQUE_SHOP_SPEC.w &&
+      wy >= BOUTIQUE_SHOP_SPEC.y &&
+      wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h
+    ) {
+      const apronSpotX = Math.round(
+        (BOUTIQUE_SHOP_SPEC.apronRect.x1 + BOUTIQUE_SHOP_SPEC.apronRect.x2) / 2
+      );
+      const apronSpotY = Math.round(BOUTIQUE_SHOP_SPEC.apronRect.y1 + 22);
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        apronSpotX,
+        apronSpotY
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenBoutiqueShopRef.current?.();
+      return;
+    }
+
     const { target, waypoints } = findXomCuiPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
@@ -855,8 +917,23 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wx >= ob.x1 && wx <= ob.x2 && wy >= ob.y1 && wy <= ob.y2;
       const overOxcart =
         wx >= oc.x1 && wx <= oc.x2 && wy >= oc.y1 && wy <= oc.y2;
+      const overHairSalon =
+        wx >= HAIR_SALON_SPEC.x &&
+        wx <= HAIR_SALON_SPEC.x + HAIR_SALON_SPEC.w &&
+        wy >= HAIR_SALON_SPEC.y &&
+        wy <= HAIR_SALON_SPEC.y + HAIR_SALON_SPEC.h;
+      const overBoutiqueShop =
+        wx >= BOUTIQUE_SHOP_SPEC.x &&
+        wx <= BOUTIQUE_SHOP_SPEC.x + BOUTIQUE_SHOP_SPEC.w &&
+        wy >= BOUTIQUE_SHOP_SPEC.y &&
+        wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h;
       canvas.style.cursor =
-        overPotStall || overFishStall || overOrderBoard || overOxcart
+        overPotStall ||
+        overFishStall ||
+        overOrderBoard ||
+        overOxcart ||
+        overHairSalon ||
+        overBoutiqueShop
           ? 'pointer'
           : 'default';
     }

@@ -1552,8 +1552,7 @@ export function buildOxCartProp(): HTMLCanvasElement {
   const sackMid: RGB = [212, 180, 126];
   const sackHi: RGB = [234, 210, 162];
 
-  // Ground shadow under ox and cart
-  g.ellipse(32, 70, 24, 5, [24, 52, 20], 60);
+  // Ground shadow under cart (ox shadow is drawn dynamically with breathing)
   g.ellipse(98, 70, 34, 5, [24, 52, 20], 60);
 
   // 1. Far-side cart wheel hint behind cart bed
@@ -1601,74 +1600,14 @@ export function buildOxCartProp(): HTMLCanvasElement {
   g.ellipse(125, 38, 3, 3, [250, 146, 52]);
   g.rect(125, 33, 2, 2, [34, 120, 44]);
 
-  // 3. Cute Rounded Golden Village Ox ("Bò vàng") on left (x = 5..54)
-  // Far legs
-  g.rect(24, 54, 5, 16, outline);
-  g.rect(25, 54, 3, 14, oxDark);
-  g.rect(25, 67, 3, 2, hoofCol);
-  g.rect(42, 54, 5, 16, outline);
-  g.rect(43, 54, 3, 14, oxDark);
-  g.rect(43, 67, 3, 2, hoofCol);
-
-  // Swinging tail
-  g.rect(49, 41, 3, 14, outline);
-  g.rect(50, 42, 1, 11, oxDark);
-  g.ellipse(50, 55, 2, 3, hoofCol);
-
-  // Soft rounded ox torso + subtle hump
-  g.ellipse(34, 45, 17, 12, outline);
-  g.ellipse(25, 36, 7, 5, outline); // shoulder hump outline
-  g.ellipse(34, 45, 16, 11, oxMid);
-  g.ellipse(25, 36, 6, 4, oxMid);
-  g.ellipse(33, 41, 12, 6, oxHi);
-  g.ellipse(25, 35, 4, 2, oxHi);
-  g.ellipse(34, 52, 11, 3, oxBelly);
-
-  // Near legs
-  g.rect(20, 54, 6, 17, outline);
-  g.rect(21, 54, 4, 14, oxMid);
-  g.rect(21, 54, 2, 12, oxHi);
-  g.rect(21, 68, 4, 2, hoofCol);
-
-  g.rect(39, 54, 6, 17, outline);
-  g.rect(40, 54, 4, 14, oxMid);
-  g.rect(40, 54, 2, 12, oxHi);
-  g.rect(40, 68, 4, 2, hoofCol);
-
-  // Rounded friendly ox head (facing left)
-  g.ellipse(14, 42, 9, 8, outline);
-  // Ears
-  g.ellipse(21, 38, 4, 2, outline);
-  g.ellipse(21, 38, 3, 1, oxDark);
-  // Curved pale horns
-  g.rect(9, 29, 3, 7, outline);
-  g.rect(10, 30, 1, 5, hornCol);
-  g.px(8, 30, outline);
-  g.px(9, 30, hornCol);
-  g.rect(17, 29, 3, 7, outline);
-  g.rect(18, 30, 1, 5, hornCol);
-  g.px(20, 30, outline);
-  g.px(19, 30, hornCol);
-
-  // Face fill & rosy muzzle
-  g.ellipse(14, 42, 8, 7, oxMid);
-  g.ellipse(14, 39, 6, 3, oxHi);
-  g.ellipse(11, 46, 6, 4, outline);
-  g.ellipse(11, 46, 5, 3, muzzle);
-  // Gentle dark eye with shine + nostrils + brass nose ring
-  g.rect(11, 40, 2, 2, [28, 22, 18]);
-  g.px(11, 40, [255, 255, 255]);
-  g.px(9, 46, [120, 66, 52]);
-  g.px(13, 46, [120, 66, 52]);
-  g.ellipse(11, 49, 2, 2, brassCol);
-  g.px(11, 49, muzzle);
-
-  // Wooden collar yoke & cart shafts ("Ách & càng xe")
-  g.rect(22, 33, 5, 16, outline);
-  g.rect(23, 34, 3, 14, woodDark);
-  g.rect(24, 35, 1, 12, woodHi);
-  g.rect(26, 46, 39, 4, outline);
-  g.rect(26, 47, 39, 2, woodMid);
+  // Animated living village cow/ox & cart shafts are rendered dynamically in drawShopAnimatedAccent!
+  void oxDark;
+  void oxMid;
+  void oxHi;
+  void oxBelly;
+  void muzzle;
+  void hornCol;
+  void hoofCol;
 
   // 4. Rustic Wooden Slatted Cart Body (x = 62..136)
   // Main frame box
@@ -1976,12 +1915,185 @@ export function drawLotusPondRipples(
   }
 }
 
+const oxSpriteCache = new Map<string, HTMLCanvasElement>();
+
+function getPixelOxFrame(
+  breath: number,
+  chew: number,
+  blink: boolean,
+  tailShift: number,
+  earDrop: number,
+  stepLift: number
+): HTMLCanvasElement {
+  const key = `${breath}_${chew}_${blink ? 1 : 0}_${tailShift}_${earDrop}_${stepLift}`;
+  const cached = oxSpriteCache.get(key);
+  if (cached) return cached;
+
+  // 72x78 half-res PixelGrid -> upscaled 2x (144x156) to match buildOxCartProp's exact 2px pixel scale!
+  const gw = 72;
+  const gh = 78;
+  const g = new PixelGrid(gw, gh);
+
+  const outline: RGB = [52, 29, 16];
+  const oxDark: RGB = [156, 88, 42];
+  const oxMid: RGB = [208, 130, 66];
+  const oxHi: RGB = [232, 166, 104];
+  const cream: RGB = [250, 240, 214];
+  const muzzleFill: RGB = [244, 186, 174];
+  const muzzleHi: RGB = [252, 210, 200];
+  const nostril: RGB = [148, 72, 60];
+  const hornFill: RGB = [246, 236, 208];
+  const hoofFill: RGB = [74, 50, 36];
+  const woodDark: RGB = [110, 64, 32];
+  const woodMid: RGB = [158, 98, 52];
+  const woodHi: RGB = [194, 130, 74];
+  const brass: RGB = [236, 196, 78];
+
+  const by = breath; // 0 or 1 subtle breathing bob
+
+  // 1. Soft pixel ground shadow beneath cow
+  g.ellipse(34, 70, 20, 3, [24, 52, 20], 60);
+
+  // 2. Straight wooden cart shaft connecting yoke to cart body (cart starts at x = 62)
+  g.rect(25, 45, 41, 3, outline);
+  g.rect(26, 46, 40, 1, woodMid);
+
+  // 3. Far-side legs (straight, solid, darkened for clear depth!)
+  // Front-far leg (x=25..28)
+  g.rect(25, 53, 4, 15, outline);
+  g.rect(26, 53, 2, 13, oxDark);
+  g.rect(26, 66, 2, 1, hoofFill);
+  // Back-far leg (x=46..49)
+  g.rect(46, 53, 4, 15, outline);
+  g.rect(47, 53, 2, 13, oxDark);
+  g.rect(47, 66, 2, 1, hoofFill);
+
+  // 4. Tail hanging from rump with gentle pixel sway
+  const tx = 52 + tailShift;
+  g.rect(50, 39 + by, 2, 3, outline);
+  g.rect(tx - 1, 41 + by, 3, 14, outline);
+  g.rect(tx, 41 + by, 1, 13, oxDark);
+  // Fluffy tail tuft
+  g.rect(tx - 1, 54 + by, 3, 4, outline);
+  g.rect(tx, 55 + by, 1, 2, [96, 52, 28]);
+
+  // 5. Plump Pixel Cow Torso (x=20..51, y=37..55)
+  g.rect(20, 37 + by, 31, 18, outline);
+  g.rect(22, 36 + by, 9, 2, outline); // gentle shoulder crest
+  g.rect(21, 38 + by, 29, 16, oxMid);
+  g.rect(23, 37 + by, 7, 2, oxMid);
+  // Top highlight & creamy dairy belly
+  g.rect(23, 38 + by, 23, 2, oxHi);
+  g.rect(22, 51 + by, 26, 3, cream);
+  // Cute cream patches on flank & shoulder
+  g.rect(36, 42 + by, 7, 5, cream);
+  g.rect(37, 41 + by, 5, 7, cream);
+  g.rect(28, 40 + by, 4, 4, cream);
+
+  // 6. Near-side sturdy straight legs (NO weird bent knees, seamless fill inside outline!)
+  const fl = stepLift;
+  // Front-near leg outline then continuous fill
+  g.rect(20, 51 + Math.floor(by * 0.5), 6, 9 - fl, outline);
+  g.rect(21, 58 - fl, 4, 12, outline);
+  g.rect(21, 51 + Math.floor(by * 0.5), 4, 8 - fl, oxMid);
+  g.rect(22, 57 - fl, 2, 10, oxMid);
+  g.rect(22, 67 - fl, 2, 2, hoofFill);
+
+  // Back-near leg outline then continuous fill
+  g.rect(41, 49 + Math.floor(by * 0.5), 7, 10, outline);
+  g.rect(42, 57, 5, 13, outline);
+  g.rect(42, 49 + Math.floor(by * 0.5), 5, 9, oxMid);
+  g.rect(43, 56, 3, 11, oxMid);
+  g.rect(43, 67, 3, 2, hoofFill);
+
+  // 7. Wooden shoulder yoke + cute brass cowbell
+  g.rect(22, 34 + by, 4, 16, outline);
+  g.rect(23, 35 + by, 2, 14, woodDark);
+  g.rect(23, 36 + by, 1, 11, woodHi);
+  g.px(24, 46 + by, woodMid);
+  // Dewlap & hanging cowbell under throat
+  g.rect(18, 47 + by, 4, 5, outline);
+  g.rect(19, 48 + by, 2, 3, cream);
+  g.rect(17, 51 + by, 4, 4, outline);
+  g.rect(18, 52 + by, 2, 2, brass);
+
+  // 8. Friendly Cute Pixel Cow Head (x=5..22, y=28..48)
+  const hy = by;
+  // Far ear & horn
+  g.rect(7, 34 + hy, 3, 3, outline);
+  g.rect(8, 35 + hy, 1, 1, oxDark);
+  // Curved little ivory horns (cute & rounded)
+  g.rect(9, 28 + hy, 3, 5, outline);
+  g.rect(10, 29 + hy, 1, 4, hornFill);
+  g.rect(17, 28 + hy, 3, 5, outline);
+  g.rect(18, 29 + hy, 1, 4, hornFill);
+
+  // Main head block (warm rounded square)
+  g.rect(8, 32 + hy, 13, 12, outline);
+  g.rect(9, 33 + hy, 11, 10, oxMid);
+  g.rect(10, 33 + hy, 8, 2, oxHi);
+  // Cream forehead blaze cleanly separated from eye
+  g.rect(13, 34 + hy, 3, 4, cream);
+
+  // Floppy near ear (twitches 1px)
+  g.rect(19, 34 + hy + earDrop, 5, 4, outline);
+  g.rect(20, 35 + hy + earDrop, 3, 2, oxMid);
+
+  // Gentle cute 2x2 pixel eye (warm dark eye + tiny 1px sparkle, NEVER scary white!)
+  if (blink) {
+    g.rect(10, 37 + hy, 3, 1, outline);
+  } else {
+    g.rect(10, 36 + hy, 2, 2, [34, 18, 10]);
+    g.px(10, 36 + hy, [255, 255, 255]);
+  }
+
+  // Broad rosy cow muzzle (shifts 1px down when chewing)
+  const my = 40 + hy + chew;
+  g.rect(5, my, 11, 7, outline);
+  g.rect(6, my + 1, 9, 5, muzzleFill);
+  g.rect(7, my + 1, 6, 1, muzzleHi);
+  // Two tiny nostrils + subtle smiling lip
+  g.px(7, my + 3, nostril);
+  g.px(11, my + 3, nostril);
+  g.rect(8, my + 5, 3, 1, nostril);
+
+  // Upscale 2x nearest-neighbor so every pixel aligns crisply with the cart!
+  const small = g.toCanvas();
+  const out = createCanvas(gw * 2, gh * 2);
+  const oCtx = out.getContext('2d')!;
+  oCtx.imageSmoothingEnabled = false;
+  oCtx.drawImage(small, 0, 0, out.width, out.height);
+  oxSpriteCache.set(key, out);
+  return out;
+}
+
+function drawAnimatedVillageOx(ctx: CanvasRenderingContext2D, tick: number) {
+  const ox = 1796;
+  const oy = 548;
+
+  const breath = Math.sin(tick * 0.0024) > 0.35 ? 1 : 0;
+  const chew = tick % 2600 < 950 && Math.floor(tick / 190) % 2 === 0 ? 1 : 0;
+  const blink = tick % 3900 < 150;
+  const tailWave = Math.sin(tick * 0.0042);
+  const tailShift = tailWave > 0.45 ? 1 : tailWave < -0.45 ? -1 : 0;
+  const earDrop = tick % 5100 < 220 ? 1 : 0;
+  const stepLift = tick % 4800 < 260 ? 1 : 0;
+
+  const sprite = getPixelOxFrame(breath, chew, blink, tailShift, earDrop, stepLift);
+  const prevSmooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprite, ox, oy);
+  ctx.imageSmoothingEnabled = prevSmooth;
+}
+
 export function drawShopAnimatedAccent(
   ctx: CanvasRenderingContext2D,
   propId: string,
   tick: number
 ) {
-  if (propId === 'tiem_toc_chi_hai') {
+  if (propId === 'ox_cart') {
+    drawAnimatedVillageOx(ctx, tick);
+  } else if (propId === 'tiem_toc_chi_hai') {
     const bx = 2368 + 21;
     const by = 492 + 117;
     const offset = Math.floor(tick / 120) % 12;

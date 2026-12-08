@@ -116,7 +116,7 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
           ))}
         </div>
 
-        {/* Pots Grid (Names & Rank Tags Only, 1 Xu Each) */}
+        {/* Pots Grid (Names & Rank Tags) */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
             {visiblePots.map((pot) => {

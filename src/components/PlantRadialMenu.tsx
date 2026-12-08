@@ -168,17 +168,17 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
 
-  const flipDown = anchorY < 148;
-  const cx = Math.max(138, Math.min(vw - 138, anchorX));
+  const flipDown = anchorY < 164;
+  const cx = Math.max(158, Math.min(vw - 158, anchorX));
   const cy = flipDown
-    ? Math.max(36, Math.min(vh - 150, anchorY))
-    : Math.max(148, Math.min(vh - 50, anchorY));
+    ? Math.max(40, Math.min(vh - 168, anchorY))
+    : Math.max(164, Math.min(vh - 54, anchorY));
 
   const fanNodes = useMemo(() => {
     const innerCount = 6;
     const outerCount = PLANT_CATALOG.length - innerCount;
-    const rInner = 74;
-    const rOuter = 122;
+    const rInner = 84;
+    const rOuter = 138;
 
     const nodes: Array<{
       plant: (typeof PLANT_CATALOG)[number];
@@ -188,7 +188,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
 
     for (let i = 0; i < innerCount; i++) {
       const t = i / (innerCount - 1);
-      const deg = flipDown ? 154 - t * 128 : -154 + t * 128;
+      const deg = flipDown ? 156 - t * 132 : -156 + t * 132;
       const rad = (deg * Math.PI) / 180;
       nodes.push({
         plant: PLANT_CATALOG[i],
@@ -451,27 +451,30 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             style={{
               left: x,
               top: y,
+              background: isHovered
+                ? 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.30), rgba(16, 48, 32, 0.52))'
+                : 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.20), rgba(15, 38, 26, 0.40))',
               borderColor: !canAfford
-                ? '#FCA5A5'
+                ? 'rgba(252, 165, 165, 0.85)'
                 : isHovered
                   ? plant.accentHex
-                  : 'rgba(255,255,255,0.85)',
+                  : 'rgba(255,255,255,0.45)',
             }}
-            className={`fixed -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-xl border-2 bg-white/95 backdrop-blur-md shadow-md flex items-center justify-center transition-transform duration-150 touch-none ${
+            className={`fixed -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-xl border-[1.5px] backdrop-blur-[3px] shadow-md flex items-center justify-center transition-transform duration-150 touch-none ${
               canAfford
                 ? 'cursor-grab active:cursor-grabbing'
                 : 'opacity-55 cursor-not-allowed'
-            } ${isHovered ? 'scale-120 shadow-xl z-10' : 'hover:scale-110'} active:scale-95`}
+            } ${isHovered ? 'scale-115 shadow-xl z-10' : 'hover:scale-108'} active:scale-95`}
           >
             <img
               src={thumb}
               alt={plant.name}
-              className="w-6 h-6 object-contain pointer-events-none"
+              className="w-9 h-9 object-contain pointer-events-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]"
             />
             <span
-              className={`absolute -bottom-1 -right-1 px-1 rounded text-[8px] font-black leading-tight border pointer-events-none ${
+              className={`absolute -bottom-1 -right-1 px-1 rounded text-[9px] font-black leading-tight border pointer-events-none tabular-nums ${
                 canAfford
-                  ? 'bg-amber-300 text-amber-950 border-amber-700/60'
+                  ? 'bg-amber-300/95 text-amber-950 border-amber-700/70'
                   : 'bg-rose-500 text-white border-rose-800'
               }`}
             >

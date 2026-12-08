@@ -846,12 +846,50 @@ export function getPlantThumbUrl(plantId: PlantId): string {
   if (hit) return hit;
 
   const sprite = getMaturePlantSprite(plantId);
+  const sCtx = sprite.getContext('2d')!;
+  const { width: sw, height: sh, data } = sCtx.getImageData(
+    0,
+    0,
+    sprite.width,
+    sprite.height
+  );
+
+  let minX = sw;
+  let minY = sh;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
+      if (data[(y * sw + x) * 4 + 3] > 16) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
   const c = document.createElement('canvas');
   c.width = 76;
   c.height = 76;
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(sprite, 1, 4, PLANT_SPRITE_W - 2, 86, 0, 0, 76, 76);
+
+  if (maxX >= minX && maxY >= minY) {
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    const pad = 4;
+    const avail = 76 - pad * 2;
+    const scale = Math.min(avail / bw, avail / bh);
+    const dw = Math.max(1, Math.round(bw * scale));
+    const dh = Math.max(1, Math.round(bh * scale));
+    const dx = Math.round((76 - dw) / 2);
+    const dy = Math.round((76 - dh) / 2);
+    ctx.drawImage(sprite, minX, minY, bw, bh, dx, dy, dw, dh);
+  } else {
+    ctx.drawImage(sprite, 1, 4, PLANT_SPRITE_W - 2, 86, 0, 0, 76, 76);
+  }
+
   const url = c.toDataURL('image/png');
   thumbCache.set(plantId, url);
   return url;

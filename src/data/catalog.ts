@@ -611,7 +611,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'clock_wall',
     name: 'Đồng hồ treo tường',
     category: 'wall',
-    price: 1,
+    price: 120,
     widthPx: 24,
     heightPx: 24,
     footprintH: 24,
@@ -622,7 +622,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'wooden_chair',
     name: 'Ghế gỗ',
     category: 'floor',
-    price: 1,
+    price: 110,
     widthPx: 32,
     heightPx: 28,
     footprintH: 16,
@@ -634,7 +634,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'wooden_table',
     name: 'Bàn gỗ',
     category: 'floor',
-    price: 1,
+    price: 240,
     widthPx: 76,
     heightPx: 40,
     footprintH: 22,
@@ -650,7 +650,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'wooden_wardrobe',
     name: 'Tủ quần áo gỗ',
     category: 'floor',
-    price: 1,
+    price: 520,
     widthPx: 54,
     heightPx: 58,
     footprintH: 16,
@@ -662,7 +662,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'small_bookshelf',
     name: 'Kệ sách nhỏ',
     category: 'floor',
-    price: 1,
+    price: 340,
     widthPx: 96,
     heightPx: 32,
     footprintH: 14,
@@ -678,7 +678,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'fruit_plate',
     name: 'Đĩa trái cây',
     category: 'floor',
-    price: 1,
+    price: 45,
     widthPx: 22,
     heightPx: 16,
     footprintH: 10,
@@ -690,7 +690,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'small_vase',
     name: 'Bình hoa nhỏ',
     category: 'floor',
-    price: 1,
+    price: 55,
     widthPx: 16,
     heightPx: 20,
     footprintH: 10,
@@ -702,7 +702,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'tea_set',
     name: 'Bộ ấm trà sứ trắng',
     category: 'floor',
-    price: 1,
+    price: 140,
     widthPx: 30,
     heightPx: 18,
     footprintH: 12,
@@ -714,7 +714,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'flower_pot',
     name: 'Chậu hoa',
     category: 'floor',
-    price: 1,
+    price: 75,
     widthPx: 20,
     heightPx: 24,
     footprintH: 12,
@@ -726,7 +726,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'decor_set_3x1',
     name: 'Khay sách & cây 3×1',
     category: 'floor',
-    price: 1,
+    price: 220,
     widthPx: 72,
     heightPx: 18,
     footprintH: 12,
@@ -738,7 +738,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_floor_vn_tile',
     name: 'Sàn gạch men Việt Nam',
     category: 'floor_paint',
-    price: 1,
+    price: 160,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -748,7 +748,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_floor_jp_tatami',
     name: 'Sàn chiếu Tatami',
     category: 'floor_paint',
-    price: 1,
+    price: 260,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -758,7 +758,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_floor_eu_herringbone',
     name: 'Sàn gỗ xương cá Âu',
     category: 'floor_paint',
-    price: 1,
+    price: 380,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -768,7 +768,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_floor_med_terracotta',
     name: 'Sàn đá Địa Trung Hải',
     category: 'floor_paint',
-    price: 1,
+    price: 310,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -778,7 +778,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_floor_nordic_cream',
     name: 'Sàn đá kem Bắc Âu',
     category: 'floor_paint',
-    price: 1,
+    price: 210,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -788,7 +788,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_wall_daisy',
     name: 'Tường hoa cúc',
     category: 'wall_paint',
-    price: 1,
+    price: 150,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -798,7 +798,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_wall_nordic_sage',
     name: 'Tường xô thơm Bắc Âu',
     category: 'wall_paint',
-    price: 1,
+    price: 230,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -808,7 +808,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_wall_jp_shoji',
     name: 'Tường gỗ Shoji Nhật',
     category: 'wall_paint',
-    price: 1,
+    price: 290,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -818,7 +818,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_wall_eu_wainscot',
     name: 'Tường phào chỉ Âu',
     category: 'wall_paint',
-    price: 1,
+    price: 360,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
@@ -828,10 +828,193 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
     id: 'paint_wall_med_lime',
     name: 'Tường vôi Địa Trung Hải',
     category: 'wall_paint',
-    price: 1,
+    price: 190,
     widthPx: 20,
     heightPx: 22,
     footprintH: 12,
     hint: 'Địa Trung Hải • Kem vôi mộc mạc',
   },
 ];
+
+// Starter Wardrobe: Default Outfit Set + 1 Male Hair + 1 Female Hair
+export const DEFAULT_OWNED_PRESETS: string[] = ['preset_winter_gala_male'];
+export const DEFAULT_OWNED_HAIRS: HairStyleId[] = [
+  'winter_gala',
+  'f_long_straight_bangs',
+];
+
+export interface FashionSetBundle {
+  presetId: string;
+  label: string;
+  category: 'traditional' | 'modern';
+  price: number;
+  badge: string;
+  apply: OutfitPresetOption['apply'];
+}
+
+const PRESET_BY_ID: Record<string, OutfitPresetOption> = Object.fromEntries(
+  PRESET_OPTIONS.map((p) => [p.id, p])
+);
+
+export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
+  {
+    presetId: 'preset_ba_ba_male',
+    label: 'Bà ba nón lá (Nam)',
+    category: 'traditional',
+    price: 850,
+    badge: 'Set + Tóc & Nón lá',
+    apply: PRESET_BY_ID['preset_ba_ba_male'].apply,
+  },
+  {
+    presetId: 'preset_ba_ba_female',
+    label: 'Bà ba (Nữ)',
+    category: 'traditional',
+    price: 850,
+    badge: 'Set + Tóc tết',
+    apply: PRESET_BY_ID['preset_ba_ba_female'].apply,
+  },
+  {
+    presetId: 'preset_ba_ba_female_non_la',
+    label: 'Bà ba nón lá (Nữ)',
+    category: 'traditional',
+    price: 1050,
+    badge: 'Set + Tóc & Nón lá',
+    apply: PRESET_BY_ID['preset_ba_ba_female_non_la'].apply,
+  },
+  {
+    presetId: 'preset_academy_male',
+    label: 'Học viện (Nam)',
+    category: 'modern',
+    price: 1450,
+    badge: 'Set + Tóc, Mũ & Balo',
+    apply: PRESET_BY_ID['preset_academy_male'].apply,
+  },
+  {
+    presetId: 'preset_academy_female',
+    label: 'Học viện (Nữ)',
+    category: 'modern',
+    price: 1550,
+    badge: 'Set + Tóc, Mũ & Balo',
+    apply: PRESET_BY_ID['preset_academy_female'].apply,
+  },
+  {
+    presetId: 'preset_viet_xanh_male',
+    label: 'Việt xanh (Nam)',
+    category: 'traditional',
+    price: 2100,
+    badge: 'Set + Tóc & Khăn xếp',
+    apply: PRESET_BY_ID['preset_viet_xanh_male'].apply,
+  },
+  {
+    presetId: 'preset_viet_xanh_female',
+    label: 'Việt xanh (Nữ)',
+    category: 'traditional',
+    price: 2200,
+    badge: 'Set + Tóc búi trâm',
+    apply: PRESET_BY_ID['preset_viet_xanh_female'].apply,
+  },
+  {
+    presetId: 'preset_viet_do_male',
+    label: 'Việt đỏ (Nam)',
+    category: 'traditional',
+    price: 2600,
+    badge: 'Set + Tóc & Khăn đỏ',
+    apply: PRESET_BY_ID['preset_viet_do_male'].apply,
+  },
+  {
+    presetId: 'preset_viet_do_female',
+    label: 'Việt đỏ (Nữ)',
+    category: 'traditional',
+    price: 2800,
+    badge: 'Set + Tóc hoa gấm',
+    apply: PRESET_BY_ID['preset_viet_do_female'].apply,
+  },
+  {
+    presetId: 'preset_winter_gala_female',
+    label: 'Dạ tiệc mùa đông (Nữ)',
+    category: 'modern',
+    price: 3200,
+    badge: 'Set + Tóc & Sừng nơ',
+    apply: PRESET_BY_ID['preset_winter_gala_female'].apply,
+  },
+  {
+    presetId: 'preset_snow_prince',
+    label: 'Hoàng tử tuyết',
+    category: 'modern',
+    price: 3600,
+    badge: 'Set + Tóc, Miện & Choàng',
+    apply: PRESET_BY_ID['preset_snow_prince'].apply,
+  },
+];
+
+export interface HairSalonItem {
+  id: HairStyleId;
+  label: string;
+  gender: 'male' | 'female' | 'unisex';
+  price: number;
+}
+
+export const HAIR_SALON_CATALOG: HairSalonItem[] = [
+  // Tóc Nam lẻ
+  { id: 'm_neat_part', label: 'Rẽ lệch gọn gàng', gender: 'male', price: 420 },
+  { id: 'm_side_swept', label: 'Vuốt lệch 7/3', gender: 'male', price: 480 },
+  { id: 'm_bowl_cut', label: 'Đầu nấm mái bằng', gender: 'male', price: 520 },
+  { id: 'm_short_crown', label: 'Tóc ngắn chỏm phồng', gender: 'male', price: 560 },
+  { id: 'm_fluffy_messy', label: 'Xù nhẹ tự nhiên', gender: 'male', price: 620 },
+  { id: 'm_layered_part', label: 'Tỉa layer rẽ ngôi', gender: 'male', price: 680 },
+  { id: 'm_fluffy_mop', label: 'Xù bồng tròn', gender: 'male', price: 740 },
+  { id: 'm_wavy_curtain', label: 'Xoăn nhẹ rẽ giữa', gender: 'male', price: 820 },
+  { id: 'm_curtain_part', label: 'Rẽ ngôi lãng tử', gender: 'male', price: 920 },
+  // Tóc Nữ lẻ
+  { id: 'f_side_ponytail', label: 'Cột lệch năng động', gender: 'female', price: 450 },
+  { id: 'f_high_bun', label: 'Búi củ tỏi cao', gender: 'female', price: 520 },
+  { id: 'f_headband_bob', label: 'Băng đô trắng', gender: 'female', price: 600 },
+  { id: 'f_double_buns', label: 'Búi Na Tra', gender: 'female', price: 680 },
+  { id: 'f_long_ahoge', label: 'Dài xoăn cọng ngố', gender: 'female', price: 760 },
+  { id: 'f_long_wavy_part', label: 'Dài xoăn sóng', gender: 'female', price: 850 },
+  { id: 'f_pink_clips_wavy', label: 'Xoăn lơi kẹp hồng', gender: 'female', price: 940 },
+  { id: 'f_twintails_bow', label: 'Hai chùm nơ hồng', gender: 'female', price: 1050 },
+  { id: 'f_princess_curl', label: 'Xoăn công chúa', gender: 'female', price: 1250 },
+  // Tóc Unisex lẻ
+  { id: 'u_short_ahoge', label: 'Tóc ngắn cọng ngố', gender: 'unisex', price: 500 },
+  { id: 'u_soft_fluffy', label: 'Xù mềm anime', gender: 'unisex', price: 720 },
+  { id: 'u_fluffy_bob', label: 'Bob bồng mái bay', gender: 'unisex', price: 780 },
+];
+
+export function getUnlockedFashionParts(
+  ownedPresets: string[],
+  ownedHairs: HairStyleId[]
+): {
+  ownedPresetSet: Set<string>;
+  ownedSetIds: Set<SetId>;
+  ownedHairSet: Set<HairStyleId>;
+  ownedHeadwearIds: Set<HeadwearId>;
+  ownedBackIds: Set<BackId>;
+} {
+  const ownedPresetSet = new Set<string>(ownedPresets);
+  const ownedSetIds = new Set<SetId>(['none']);
+  const ownedHairSet = new Set<HairStyleId>(ownedHairs);
+  const ownedHeadwearIds = new Set<HeadwearId>(['none']);
+  const ownedBackIds = new Set<BackId>(['none']);
+
+  for (const presetId of ownedPresets) {
+    const preset = PRESET_BY_ID[presetId];
+    if (!preset) continue;
+    ownedSetIds.add(preset.apply.setId);
+    ownedHairSet.add(preset.apply.hairStyle);
+    if (preset.apply.headwearId !== 'none') {
+      ownedHeadwearIds.add(preset.apply.headwearId);
+    }
+    if (preset.apply.backId !== 'none') {
+      ownedBackIds.add(preset.apply.backId);
+    }
+  }
+
+  return {
+    ownedPresetSet,
+    ownedSetIds,
+    ownedHairSet,
+    ownedHeadwearIds,
+    ownedBackIds,
+  };
+}
