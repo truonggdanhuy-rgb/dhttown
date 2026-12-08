@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Backpack,
   Home,
@@ -14,7 +14,7 @@ import { BagModal, EditModeDock } from './components/BagModal';
 import { GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
-import { PlantRadialMenu } from './components/PlantRadialMenu';
+import { GardenDragTool, PlantRadialMenu } from './components/PlantRadialMenu';
 import { PotShopModal } from './components/PotShopModal';
 import {
   ActiveGardenSlotAction,
@@ -29,6 +29,7 @@ import {
 } from './data/catalog';
 import {
   PLANT_BY_ID,
+  PLANT_GROW_MS,
   PlantedCropState,
   PlantId,
 } from './data/plantCatalog';
@@ -171,10 +172,17 @@ export default function App() {
   const [gardenPlants, setGardenPlants] = useState<(PlantedCropState | null)[]>(
     () => initialSaved.gardenPlants ?? createEmptyGardenPlants()
   );
+  const gardenPlantsRef = useRef<(PlantedCropState | null)[]>(gardenPlants);
+  useEffect(() => {
+    gardenPlantsRef.current = gardenPlants;
+  }, [gardenPlants]);
+
   const [potShopOpen, setPotShopOpen] = useState(false);
   const [activeGardenSlot, setActiveGardenSlot] = useState<
     (ActiveGardenSlotAction & { anchorX: number; anchorY: number }) | null
   >(null);
+  const [dragTool, setDragTool] = useState<GardenDragTool | null>(null);
+  const dragToolRef = useRef<GardenDragTool | null>(null);
 
   const [activeMap, setActiveMap] = useState<'xom_cui' | 'garden' | 'house'>(
     'xom_cui'
@@ -200,6 +208,8 @@ export default function App() {
     setShopOpen(false);
     setPotShopOpen(false);
     setActiveGardenSlot(null);
+    dragToolRef.current = null;
+    setDragTool(null);
     setIsEditMode(false);
     setSelectedInstanceId(null);
     setSittingInstanceId(null);
@@ -312,22 +322,88 @@ export default function App() {
 
   const handleSelectGardenPlant = (slotIndex: number, plantId: PlantId) => {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
-    setGardenPlants((prev) =>
-      prev.map((item, idx) =>
-        idx === slotIndex ? { plantId, plantedAt: Date.now() } : item
-      )
+    const next = gardenPlantsRef.current.map((item, idx) =>
+      idx === slotIndex ? { plantId, plantedAt: Date.now() } : item
     );
+    gardenPlantsRef.current = next;
+    setGardenPlants(next);
     setActiveGardenSlot(null);
   };
 
   const handleHarvestOrClearPlant = (slotIndex: number, isMature: boolean) => {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
-    setGardenPlants((prev) =>
-      prev.map((item, idx) => (idx === slotIndex ? null : item))
+    const next = gardenPlantsRef.current.map((item, idx) =>
+      idx === slotIndex ? null : item
     );
+    gardenPlantsRef.current = next;
+    setGardenPlants(next);
     if (isMature) {
       setCoins((c) => c + 2);
     }
+    setActiveGardenSlot(null);
+  };
+
+  const applyDragToolActionToSlot = (
+    slotIndex: number,
+    tool: GardenDragTool
+  ) => {
+    if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    if (tool.kind === 'seed') {
+      if (gardenPlantsRef.current[slotIndex] !== null) return;
+      const next = gardenPlantsRef.current.slice();
+      next[slotIndex] = { plantId: tool.plantId, plantedAt: Date.now() };
+      gardenPlantsRef.current = next;
+      setGardenPlants(next);
+    } else {
+      const crop = gardenPlantsRef.current[slotIndex];
+      if (!crop) return;
+      if (Date.now() - crop.plantedAt < PLANT_GROW_MS) return;
+      const next = gardenPlantsRef.current.slice();
+      next[slotIndex] = null;
+      gardenPlantsRef.current = next;
+      setGardenPlants(next);
+      setCoins((c) => c + 2);
+    }
+  };
+
+  const handleStartDragTool = (tool: GardenDragTool) => {
+    dragToolRef.current = tool;
+    setDragTool(tool);
+  };
+
+  const handleDragToolMove = (
+    clientX: number,
+    clientY: number,
+    hitSlotIndex: number | null
+  ) => {
+    const curr = dragToolRef.current;
+    if (!curr) return;
+    let sweepActivated = curr.sweepActivated;
+    if (hitSlotIndex !== null) {
+      if (!sweepActivated) {
+        // Strict origin lock: sweep ONLY activates once pointer enters originSlotIndex first!
+        if (hitSlotIndex === curr.originSlotIndex) {
+          sweepActivated = true;
+          applyDragToolActionToSlot(hitSlotIndex, curr);
+        }
+      } else {
+        applyDragToolActionToSlot(hitSlotIndex, curr);
+      }
+    }
+    const nextTool: GardenDragTool = {
+      ...curr,
+      sweepActivated,
+      clientX,
+      clientY,
+    };
+    dragToolRef.current = nextTool;
+    setDragTool(nextTool);
+  };
+
+  const handleDragToolEnd = () => {
+    if (!dragToolRef.current) return;
+    dragToolRef.current = null;
+    setDragTool(null);
     setActiveGardenSlot(null);
   };
 
@@ -496,6 +572,9 @@ export default function App() {
           gardenPlants={gardenPlants}
           zoom={zoom}
           onZoomChange={setZoom}
+          dragTool={dragTool}
+          onDragToolMove={handleDragToolMove}
+          onDragToolEnd={handleDragToolEnd}
           onInteractSlot={(slotIndex, mode, anchor) => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
@@ -687,19 +766,36 @@ export default function App() {
         />
       )}
 
-      {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting Menu */}
-      {activeMap === 'garden' && activeGardenSlot && (
-        activeGardenSlot.mode === 'plant' ? (
+      {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting & Sickle Drag Menu */}
+      {activeMap === 'garden' &&
+        (activeGardenSlot?.mode === 'plant' || dragTool) && (
           <PlantRadialMenu
-            slotIndex={activeGardenSlot.slotIndex}
-            anchorX={activeGardenSlot.anchorX}
-            anchorY={activeGardenSlot.anchorY}
-            plantedCrop={gardenPlants[activeGardenSlot.slotIndex] ?? null}
-            onSelectPlant={handleSelectGardenPlant}
-            onHarvestOrClear={handleHarvestOrClearPlant}
-            onClose={() => setActiveGardenSlot(null)}
+            slotIndex={
+              activeGardenSlot?.slotIndex ?? dragTool?.originSlotIndex ?? 0
+            }
+            anchorX={activeGardenSlot?.anchorX ?? 0}
+            anchorY={activeGardenSlot?.anchorY ?? 0}
+            plantedCrop={
+              activeGardenSlot
+                ? (gardenPlants[activeGardenSlot.slotIndex] ?? null)
+                : null
+            }
+            dragTool={dragTool}
+            onSelectPlantTap={handleSelectGardenPlant}
+            onHarvestOrClearTap={handleHarvestOrClearPlant}
+            onStartDragTool={handleStartDragTool}
+            onClose={() => {
+              dragToolRef.current = null;
+              setDragTool(null);
+              setActiveGardenSlot(null);
+            }}
           />
-        ) : (
+        )}
+
+      {activeMap === 'garden' &&
+        !dragTool &&
+        activeGardenSlot &&
+        activeGardenSlot.mode === 'pot' && (
           <PotSlotModal
             action={activeGardenSlot}
             currentPotId={gardenPots[activeGardenSlot.slotIndex] ?? 'dat_nung'}
@@ -711,8 +807,7 @@ export default function App() {
             }}
             onClose={() => setActiveGardenSlot(null)}
           />
-        )
-      )}
+        )}
 
       {/* Furniture Shop Modal */}
       {activeMap === 'house' && shopOpen && (

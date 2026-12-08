@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Sparkles, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Trash2, X } from 'lucide-react';
 import {
   PLANT_BY_ID,
   PLANT_CATALOG,
@@ -9,13 +9,73 @@ import {
 } from '../data/plantCatalog';
 import { getPlantThumbUrl, warmPlantSprites } from '../engine/plantSpriteRenderer';
 
+export type GardenDragTool =
+  | {
+      kind: 'seed';
+      plantId: PlantId;
+      originSlotIndex: number;
+      sweepActivated: boolean;
+      clientX: number;
+      clientY: number;
+    }
+  | {
+      kind: 'sickle';
+      originSlotIndex: number;
+      sweepActivated: boolean;
+      clientX: number;
+      clientY: number;
+    };
+
+export const SickleSvg: React.FC<{ className?: string }> = ({
+  className = 'w-7 h-7',
+}) => (
+  <svg
+    viewBox="0 0 36 36"
+    fill="none"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* Warm wooden handle */}
+    <path
+      d="M7 29L14 22"
+      stroke="#5C3216"
+      strokeWidth="6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M7 29L14 22"
+      stroke="#C68446"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+    />
+    {/* Brass ferrule */}
+    <circle cx="14.5" cy="21.5" r="2.6" fill="#F59E0B" stroke="#78350F" strokeWidth="1.2" />
+    {/* Curved Hay Day silver scythe/sickle blade */}
+    <path
+      d="M15 20C21 21 29 16 28 7C25 11 19 14 14 16L15 20Z"
+      fill="#E2E8F0"
+      stroke="#1E293B"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M16.5 18.2C21.5 18.5 26.5 14.5 27.2 9.2"
+      stroke="#FFFFFF"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 interface PlantRadialMenuProps {
   slotIndex: number;
   anchorX: number;
   anchorY: number;
   plantedCrop: PlantedCropState | null;
-  onSelectPlant: (slotIndex: number, plantId: PlantId) => void;
-  onHarvestOrClear: (slotIndex: number, isMature: boolean) => void;
+  dragTool: GardenDragTool | null;
+  onSelectPlantTap: (slotIndex: number, plantId: PlantId) => void;
+  onHarvestOrClearTap: (slotIndex: number, isMature: boolean) => void;
+  onStartDragTool: (tool: GardenDragTool) => void;
   onClose: () => void;
 }
 
@@ -24,12 +84,21 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   anchorX,
   anchorY,
   plantedCrop,
-  onSelectPlant,
-  onHarvestOrClear,
+  dragTool,
+  onSelectPlantTap,
+  onHarvestOrClearTap,
+  onStartDragTool,
   onClose,
 }) => {
   const [hoveredPlant, setHoveredPlant] = useState<PlantId | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const dragPressRef = useRef<{
+    startX: number;
+    startY: number;
+    kind: 'seed' | 'sickle';
+    plantId?: PlantId;
+    promoted: boolean;
+  } | null>(null);
 
   useEffect(() => {
     warmPlantSprites();
@@ -41,17 +110,67 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
     return () => window.clearInterval(id);
   }, [plantedCrop]);
 
+  // Promote a held press into a live drag-sweep tool once pointer moves > 6px
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const p = dragPressRef.current;
+      if (!p || p.promoted) return;
+      if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) > 6) {
+        p.promoted = true;
+        if (p.kind === 'seed' && p.plantId) {
+          onStartDragTool({
+            kind: 'seed',
+            plantId: p.plantId,
+            originSlotIndex: slotIndex,
+            sweepActivated: false,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        } else if (p.kind === 'sickle') {
+          onStartDragTool({
+            kind: 'sickle',
+            originSlotIndex: slotIndex,
+            sweepActivated: false,
+            clientX: e.clientX,
+            clientY: e.clientY,
+          });
+        }
+      }
+    };
+
+    const onUp = () => {
+      const p = dragPressRef.current;
+      if (!p) return;
+      if (!p.promoted) {
+        // Quick tap without dragging -> immediately act on origin pot only
+        if (p.kind === 'seed' && p.plantId) {
+          onSelectPlantTap(slotIndex, p.plantId);
+        } else if (p.kind === 'sickle') {
+          onHarvestOrClearTap(slotIndex, true);
+        }
+      }
+      dragPressRef.current = null;
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [slotIndex, onSelectPlantTap, onHarvestOrClearTap, onStartDragTool]);
+
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
 
-  // Flip fan downward if the pot is near the top edge of the screen
   const flipDown = anchorY < 165;
   const cx = Math.max(152, Math.min(vw - 152, anchorX));
   const cy = flipDown
     ? Math.max(36, Math.min(vh - 170, anchorY))
     : Math.max(162, Math.min(vh - 54, anchorY));
 
-  // 2-tier fan layout: 4 inner + 5 outer surrounding the pot cleanly
   const fanNodes = useMemo(() => {
     const innerCount = 4;
     const outerCount = 5;
@@ -89,19 +208,117 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
     return nodes;
   }, [cx, cy, flipDown]);
 
+  // While actively dragging a seed or sickle across the garden, render only the floating tool ghost
+  if (dragTool) {
+    return (
+      <div className="fixed inset-0 z-50 pointer-events-none select-none">
+        <div
+          className="fixed -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+          style={{ left: dragTool.clientX, top: dragTool.clientY }}
+        >
+          {dragTool.kind === 'sickle' ? (
+            <div
+              className={`w-14 h-14 rounded-2xl border-2 shadow-2xl flex items-center justify-center -rotate-12 transition-colors ${
+                dragTool.sweepActivated
+                  ? 'bg-amber-100/95 border-amber-500'
+                  : 'bg-white/90 border-slate-400'
+              }`}
+            >
+              <SickleSvg className="w-10 h-10" />
+            </div>
+          ) : (
+            <div
+              className={`w-12 h-12 rounded-2xl border-2 shadow-2xl flex items-center justify-center transition-colors ${
+                dragTool.sweepActivated
+                  ? 'bg-emerald-50/95 border-emerald-500'
+                  : 'bg-white/92 border-slate-400'
+              }`}
+            >
+              <img
+                src={getPlantThumbUrl(dragTool.plantId)}
+                alt={PLANT_BY_ID[dragTool.plantId].name}
+                className="w-9 h-9 object-contain"
+              />
+            </div>
+          )}
+          <span
+            className={`absolute top-full mt-1.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold whitespace-nowrap shadow ${
+              dragTool.sweepActivated
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-900/90 text-amber-300'
+            }`}
+          >
+            {dragTool.sweepActivated
+              ? dragTool.kind === 'sickle'
+                ? 'Kéo gặt'
+                : 'Kéo rải hạt'
+              : `Chạm chậu #${dragTool.originSlotIndex + 1} trước`}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // Occupied pot: either Hay Day Sickle (when mature) or Countdown + Remove (when growing)
   if (plantedCrop) {
     const meta = PLANT_BY_ID[plantedCrop.plantId];
     const elapsed = Math.max(0, now - plantedCrop.plantedAt);
     const remainingSec = Math.ceil((PLANT_GROW_MS - elapsed) / 1000);
     const isMature = elapsed >= PLANT_GROW_MS;
-    const thumb = getPlantThumbUrl(plantedCrop.plantId);
     const dy = flipDown ? 64 : -68;
+    const panelTop = Math.max(48, Math.min(vh - 48, cy + dy));
 
+    if (isMature) {
+      return (
+        <div className="fixed inset-0 z-40" onClick={onClose}>
+          <div
+            className="fixed -translate-x-1/2 -translate-y-1/2 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-900/88 backdrop-blur-md border border-amber-400/50 shadow-2xl text-white"
+            style={{ left: cx, top: panelTop }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pr-0.5">
+              <p className="text-xs font-extrabold leading-tight">{meta.name}</p>
+              <p className="text-[10px] font-semibold text-amber-300">
+                Kéo từ chậu #{slotIndex + 1} để gặt
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                dragPressRef.current = {
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  kind: 'sickle',
+                  promoted: false,
+                };
+              }}
+              title="Bấm để gặt hoặc kéo từ chậu này sang các chậu chín khác"
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-300 border-2 border-amber-700 shadow-lg flex items-center justify-center cursor-grab active:cursor-grabbing hover:scale-105 active:scale-95 transition-transform touch-none"
+            >
+              <SickleSvg className="w-8 h-8 pointer-events-none" />
+            </button>
+
+            <button
+              type="button"
+              aria-label="Đóng"
+              onClick={onClose}
+              className="w-7 h-7 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const thumb = getPlantThumbUrl(plantedCrop.plantId);
     return (
       <div className="fixed inset-0 z-40" onClick={onClose}>
         <div
           className="fixed -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-900/88 backdrop-blur-md border border-white/20 shadow-2xl text-white"
-          style={{ left: cx, top: Math.max(48, Math.min(vh - 48, cy + dy)) }}
+          style={{ left: cx, top: panelTop }}
           onClick={(e) => e.stopPropagation()}
         >
           <img
@@ -112,30 +329,17 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
           <div className="pr-1">
             <p className="text-xs font-extrabold leading-tight">{meta.name}</p>
             <p className="text-[11px] font-semibold text-emerald-300">
-              {isMature ? 'Đã lớn' : `Đang lớn • ${remainingSec}s`}
+              Đang lớn • {remainingSec}s
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => onHarvestOrClear(slotIndex, isMature)}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 transition-transform active:scale-95 ${
-              isMature
-                ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                : 'bg-rose-500/90 hover:bg-rose-600 text-white'
-            }`}
+            onClick={() => onHarvestOrClearTap(slotIndex, false)}
+            className="px-2.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1 bg-rose-500/90 hover:bg-rose-600 text-white active:scale-95 transition-transform"
           >
-            {isMature ? (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Thu hoạch</span>
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Nhổ</span>
-              </>
-            )}
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Nhổ</span>
           </button>
 
           <button
@@ -201,7 +405,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
         )}
       </div>
 
-      {/* 9 Modern Fan Buttons */}
+      {/* 9 Modern Fan Buttons: Tap to plant 1 OR Drag to origin pot #N to sweep! */}
       {fanNodes.map(({ plant, x, y }) => {
         const thumb = getPlantThumbUrl(plant.id);
         const isHovered = hoveredPlant === plant.id;
@@ -212,16 +416,23 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             type="button"
             onMouseEnter={() => setHoveredPlant(plant.id)}
             onMouseLeave={() => setHoveredPlant(null)}
-            onClick={(e) => {
+            onPointerDown={(e) => {
               e.stopPropagation();
-              onSelectPlant(slotIndex, plant.id);
+              dragPressRef.current = {
+                startX: e.clientX,
+                startY: e.clientY,
+                kind: 'seed',
+                plantId: plant.id,
+                promoted: false,
+              };
             }}
+            onClick={(e) => e.stopPropagation()}
             style={{
               left: x,
               top: y,
               borderColor: isHovered ? plant.accentHex : 'rgba(255,255,255,0.75)',
             }}
-            className={`fixed -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-2xl border-2 bg-white/92 backdrop-blur-md shadow-xl flex flex-col items-center justify-center transition-all duration-150 ${
+            className={`fixed -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-2xl border-2 bg-white/92 backdrop-blur-md shadow-xl flex flex-col items-center justify-center transition-transform duration-150 touch-none cursor-grab active:cursor-grabbing ${
               isHovered ? 'scale-115 shadow-2xl z-10' : 'hover:scale-110'
             } active:scale-95`}
           >

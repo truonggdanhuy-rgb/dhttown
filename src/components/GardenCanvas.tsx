@@ -33,6 +33,7 @@ import {
 } from '../engine/potSpriteLoader';
 import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
+import { GardenDragTool } from './PlantRadialMenu';
 
 interface GardenCanvasProps {
   config: AvatarConfig;
@@ -42,6 +43,13 @@ interface GardenCanvasProps {
   gardenPlants: (PlantedCropState | null)[];
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
+  dragTool: GardenDragTool | null;
+  onDragToolMove: (
+    clientX: number,
+    clientY: number,
+    hitSlotIndex: number | null
+  ) => void;
+  onDragToolEnd: () => void;
   onInteractSlot: (
     slotIndex: number,
     mode: 'pot' | 'plant',
@@ -256,6 +264,9 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   gardenPlants,
   zoom,
   onZoomChange,
+  dragTool,
+  onDragToolMove,
+  onDragToolEnd,
   onInteractSlot,
   onClearSlotSelection,
 }) => {
@@ -279,6 +290,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
+  const dragToolRef = useRef(dragTool);
+  dragToolRef.current = dragTool;
+  const onDragToolMoveRef = useRef(onDragToolMove);
+  onDragToolMoveRef.current = onDragToolMove;
+  const onDragToolEndRef = useRef(onDragToolEnd);
+  onDragToolEndRef.current = onDragToolEnd;
   const onInteractSlotRef = useRef(onInteractSlot);
   onInteractSlotRef.current = onInteractSlot;
   const onClearSlotSelectionRef = useRef(onClearSlotSelection);
@@ -335,6 +352,57 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       // Pot sprites load into potSpriteLoader cache automatically
     });
   }, []);
+
+  const isDraggingTool = Boolean(dragTool);
+  useEffect(() => {
+    if (!isDraggingTool) return;
+
+    const canvas = canvasRef.current;
+    const cam = camRef.current;
+    const resolveHitSlot = (clientX: number, clientY: number) => {
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      const wx = cam.camX + ((clientX - rect.left) / rect.width) * cam.viewW;
+      const wy = cam.camY + ((clientY - rect.top) / rect.height) * cam.viewH;
+      const hit = hitTestGardenPot(wx, wy);
+      hoverHitRef.current = hit;
+      return hit ? hit.slotIndex : null;
+    };
+
+    if (dragToolRef.current && !dragToolRef.current.sweepActivated) {
+      const initHit = resolveHitSlot(
+        dragToolRef.current.clientX,
+        dragToolRef.current.clientY
+      );
+      if (initHit === dragToolRef.current.originSlotIndex) {
+        onDragToolMoveRef.current(
+          dragToolRef.current.clientX,
+          dragToolRef.current.clientY,
+          initHit
+        );
+      }
+    }
+
+    const handleWindowMove = (e: PointerEvent) => {
+      const hitSlot = resolveHitSlot(e.clientX, e.clientY);
+      onDragToolMoveRef.current(e.clientX, e.clientY, hitSlot);
+    };
+
+    const handleWindowUp = () => {
+      hoverHitRef.current = null;
+      onDragToolEndRef.current();
+    };
+
+    window.addEventListener('pointermove', handleWindowMove);
+    window.addEventListener('pointerup', handleWindowUp);
+    window.addEventListener('pointercancel', handleWindowUp);
+    return () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerup', handleWindowUp);
+      window.removeEventListener('pointercancel', handleWindowUp);
+    };
+  }, [isDraggingTool]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -636,8 +704,57 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               }
             }
 
-            // Highlight ONLY the exact touched zone when hovered
-            if (hovered && hovered.slotIndex === entry.slotIndex) {
+            // Highlight target pot cleanly depending on whether drag-sweep is active
+            const activeTool = dragToolRef.current;
+            if (activeTool && !activeTool.sweepActivated) {
+              // Locked before touching origin pot: ONLY pulse the origin pot!
+              if (entry.slotIndex === activeTool.originSlotIndex) {
+                const pulse = 0.55 + 0.45 * Math.sin(tick * 0.01);
+                const isSickle = activeTool.kind === 'sickle';
+                vCtx.strokeStyle = isSickle
+                  ? `rgba(245, 158, 11, ${pulse.toFixed(2)})`
+                  : `rgba(16, 185, 129, ${pulse.toFixed(2)})`;
+                vCtx.fillStyle = isSickle
+                  ? 'rgba(245, 158, 11, 0.18)'
+                  : 'rgba(16, 185, 129, 0.18)';
+                vCtx.lineWidth = 2.5;
+                vCtx.fillRect(
+                  slot.plantZone.x1 + 2,
+                  slot.plantZone.y1 + 2,
+                  slot.plantZone.x2 - slot.plantZone.x1 - 4,
+                  slot.potBodyZone.y2 - slot.plantZone.y1 - 4
+                );
+                vCtx.strokeRect(
+                  slot.plantZone.x1 + 1,
+                  slot.plantZone.y1 + 1,
+                  slot.plantZone.x2 - slot.plantZone.x1 - 2,
+                  slot.potBodyZone.y2 - slot.plantZone.y1 - 2
+                );
+              }
+            } else if (activeTool && activeTool.sweepActivated) {
+              if (hovered && hovered.slotIndex === entry.slotIndex) {
+                const isSickle = activeTool.kind === 'sickle';
+                vCtx.strokeStyle = isSickle
+                  ? 'rgba(245, 158, 11, 0.95)'
+                  : 'rgba(16, 185, 129, 0.95)';
+                vCtx.fillStyle = isSickle
+                  ? 'rgba(245, 158, 11, 0.16)'
+                  : 'rgba(16, 185, 129, 0.16)';
+                vCtx.lineWidth = 2;
+                vCtx.fillRect(
+                  slot.plantZone.x1 + 2,
+                  slot.plantZone.y1 + 2,
+                  slot.plantZone.x2 - slot.plantZone.x1 - 4,
+                  slot.potBodyZone.y2 - slot.plantZone.y1 - 4
+                );
+                vCtx.strokeRect(
+                  slot.plantZone.x1 + 1,
+                  slot.plantZone.y1 + 1,
+                  slot.plantZone.x2 - slot.plantZone.x1 - 2,
+                  slot.potBodyZone.y2 - slot.plantZone.y1 - 2
+                );
+              }
+            } else if (hovered && hovered.slotIndex === entry.slotIndex) {
               if (hovered.zone === 'plant') {
                 vCtx.strokeStyle = 'rgba(16, 185, 129, 0.92)';
                 vCtx.lineWidth = 2;
