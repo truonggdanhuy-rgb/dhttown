@@ -1038,73 +1038,232 @@ function buildFishingTackleShopProp(): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  ctx.fillStyle = 'rgba(26, 48, 20, 0.24)';
-  ctx.fillRect(10, h - 9, w - 20, 9);
+  // Soft sunlit ground shadow
+  ctx.fillStyle = 'rgba(22, 54, 48, 0.2)';
+  ctx.fillRect(10, h - 8, w - 20, 8);
 
-  // Weathered timber boardwalk deck
-  drawOutlineRect(ctx, 14, h - 18, w - 28, 12, '#B67D4B', '#4A2B16');
-  ctx.fillStyle = '#CE9662';
-  ctx.fillRect(16, h - 16, w - 32, 3);
+  // Sunlit Honey-Cedar Deck Platform with beveled planks & stepping stair
+  drawOutlineRect(ctx, 12, h - 18, w - 24, 13, '#DC9E62', '#6B3E1C');
+  ctx.fillStyle = '#F6CA8E';
+  ctx.fillRect(14, h - 16, w - 28, 4);
+  for (let px = 24; px < w - 24; px += 18) {
+    ctx.fillStyle = '#B87740';
+    ctx.fillRect(px, h - 15, 2, 8);
+    ctx.fillStyle = '#FCE1B6';
+    ctx.fillRect(px + 2, h - 16, 12, 2);
+  }
+  // Cute front wooden step slab centered beneath counter
+  drawOutlineRect(ctx, 74, h - 8, 66, 7, '#E8B173', '#6B3E1C');
+  ctx.fillStyle = '#FDE5BF';
+  ctx.fillRect(76, h - 7, 62, 2);
 
-  // Bamboo shack walls & posts (x = 22..182)
-  drawOutlineRect(ctx, 28, 86, 146, h - 104, '#E8D5A8', '#52381A');
-  drawWoodenPorchColumns(ctx, [22, 174, w - 29], 86, h - 16, '#96703B');
+  // Bright Sunlit Cream-Bamboo Wall Backboard (x = 24..180)
+  drawOutlineRect(ctx, 26, 86, 152, h - 104, '#FFF7DF', '#6B4423');
+  // Subtle warm woven bamboo vertical texture
+  for (let bx = 32; bx < 174; bx += 6) {
+    ctx.fillStyle = bx % 12 === 0 ? '#F7E7BE' : '#FFFBF0';
+    ctx.fillRect(bx, 88, 3, h - 108);
+  }
+  // Turquoise coastal wainscot dado rail
+  ctx.fillStyle = '#4BB4BA';
+  ctx.fillRect(28, 132, 148, 24);
+  ctx.fillStyle = '#89DCE0';
+  ctx.fillRect(28, 132, 148, 3);
 
-  // Bamboo tackle counter (y=124..160)
-  drawOutlineRect(ctx, 34, 124, 134, 34, '#9E683B', '#3B2010');
-  ctx.fillStyle = '#C78E59';
-  ctx.fillRect(36, 126, 130, 4);
-  // Tackle box, cork bobbers & bait jar on counter
-  drawOutlineRect(ctx, 48, 110, 26, 14, '#B85442', '#4D1F17');
-  drawOutlineRect(ctx, 88, 112, 22, 12, '#538298', '#223D4A');
-  drawPillCircle(ctx, 132, 119, 4, '#D96B4B', '#4A2418');
-  drawPillCircle(ctx, 144, 119, 4, '#EFE7D2', '#4A2418');
-
-  // Hanging woven bamboo fish creels ("giỏ cá") tucked cleanly under crossbeam (y=88..106)
-  for (const bx of [54, 126]) {
-    drawOutlineRect(ctx, bx, 89, 15, 17, '#CFA25E', '#5C3A18');
-    ctx.fillStyle = '#925B28';
-    ctx.fillRect(bx + 2, 97, 11, 2);
+  // Carved Light-Golden Bamboo Porch Pillars with brass joint bands
+  for (const px of [20, 174, w - 29]) {
+    drawOutlineRect(ctx, px, 84, 9, h - 101, '#E6B667', '#5E3817');
+    ctx.fillStyle = '#FDE4A6';
+    ctx.fillRect(px + 2, 85, 3, h - 103);
+    for (let gy = 98; gy < h - 22; gy += 16) {
+      ctx.fillStyle = '#9C6226';
+      ctx.fillRect(px + 1, gy, 7, 2);
+    }
   }
 
-  // Right Bamboo Fishing Rod Rack (x = 186..244) with 5 angled/upright rods
-  drawOutlineRect(ctx, 188, 130, 52, 28, '#8E5832', '#3B2010');
-  const rodCols = ['#C88A38', '#4F8299', '#5A9466', '#B85442', '#D4A848'];
+  // Hanging Fish-Emblem Tackle Shelf & Lures inside shop window (y = 89..114)
+  drawOutlineRect(ctx, 36, 94, 132, 4, '#C88547', '#5C3414');
+  // Detailed hand-woven golden bamboo fish creels & bright lures hanging
+  for (const [bx, tint] of [
+    [42, '#F0B654'],
+    [136, '#E8A448'],
+  ] as const) {
+    // Rope hanger
+    ctx.fillStyle = '#784820';
+    ctx.fillRect(bx + 7, 88, 2, 7);
+    // Rounded woven basket
+    drawOutlineRect(ctx, bx, 95, 16, 18, tint, '#5C3414');
+    ctx.fillStyle = '#FCE19B';
+    ctx.fillRect(bx + 2, 97, 12, 3);
+    ctx.fillStyle = '#9C5C22';
+    ctx.fillRect(bx + 1, 102, 14, 2);
+    ctx.fillRect(bx + 1, 107, 14, 2);
+    ctx.fillStyle = '#784820';
+    ctx.fillRect(bx + 5, 95, 2, 16);
+    ctx.fillRect(bx + 10, 95, 2, 16);
+  }
+  // Display shelf center items: glass jar of fireflies/bait, tiny boat model & colorful lures
+  drawOutlineRect(ctx, 70, 88, 14, 9, '#BAE6FD', '#2563EB');
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(73, 91, 3, 3);
+  ctx.fillRect(78, 90, 3, 3);
+  // Colorful hanging bobber garland in window
+  const garlandCols = ['#F43F5E', '#FACC15', '#22C55E', '#38BDF8'];
+  for (let i = 0; i < 4; i++) {
+    const gx = 92 + i * 10;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(gx + 1, 88, 1, 5);
+    drawPillCircle(ctx, gx + 1, 95, 3, garlandCols[i], '#1E293B');
+  }
+
+  // Bright Honey-Wood Sales Counter (x = 32..172, y = 122..158)
+  drawOutlineRect(ctx, 32, 122, 140, 36, '#CA884A', '#593012');
+  ctx.fillStyle = '#F6C682';
+  ctx.fillRect(34, 124, 136, 5);
+  // Decorative front counter trim panels
+  drawOutlineRect(ctx, 38, 132, 38, 22, '#E4A662', '#6B3B18');
+  drawOutlineRect(ctx, 82, 132, 38, 22, '#E4A662', '#6B3B18');
+  drawOutlineRect(ctx, 126, 132, 40, 22, '#E4A662', '#6B3B18');
+  // Red-white bobber & golden coin emblem painted on center panel
+  drawPillCircle(ctx, 101, 143, 6, '#38BDF8', '#1E3A8A');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(98, 141, 6, 4);
+
+  // Items neatly displayed ON counter top (y = 109..123)
+  // 1. Bright Red & Ivory Tackle Box with brass latch
+  drawOutlineRect(ctx, 42, 110, 28, 13, '#EF4444', '#7F1D1D');
+  ctx.fillStyle = '#FCA5A5';
+  ctx.fillRect(44, 111, 24, 3);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(54, 115, 4, 3);
+  // 2. Aqua Bait Jar
+  drawOutlineRect(ctx, 80, 111, 18, 12, '#38BDF8', '#0C4A6E');
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(82, 113, 6, 7);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(82, 109, 14, 3);
+  // 3. Pile of bright cork bobbers & coiled rope
+  drawPillCircle(ctx, 114, 118, 4, '#FB7185', '#4C0519');
+  drawPillCircle(ctx, 124, 118, 4, '#FACC15', '#713F12');
+  drawPillCircle(ctx, 134, 118, 4, '#FFFFFF', '#334155');
+  drawOutlineRect(ctx, 146, 113, 18, 10, '#FDE68A', '#78350F');
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(148, 116, 14, 2);
+
+  // Right-side Sunny Bamboo Fishing Rod Showcase Rack (x = 186..244)
+  drawOutlineRect(ctx, 186, 128, 56, 30, '#C88648', '#593012');
+  ctx.fillStyle = '#F5C47E';
+  ctx.fillRect(188, 130, 52, 4);
+  // 5 Finely Crafted Bamboo & Enamel Fishing Rods with gold ferrules & dangling lines
+  const rodStyles = [
+    ['#EAB308', '#EF4444'],
+    ['#14B8A6', '#FACC15'],
+    ['#F97316', '#38BDF8'],
+    ['#22C55E', '#FB7185'],
+    ['#38BDF8', '#FDE047'],
+  ] as const;
   for (let i = 0; i < 5; i++) {
-    const rx = 194 + i * 9;
-    ctx.fillStyle = '#3B2410';
+    const rx = 192 + i * 10;
+    // Rod shaft
+    ctx.fillStyle = '#3B2310';
     ctx.fillRect(rx - 1, 74, 4, 62);
-    ctx.fillStyle = rodCols[i];
-    ctx.fillRect(rx, 75, 2, 60);
-    // Tiny cork bobber on tip
-    ctx.fillStyle = '#C84E48';
-    ctx.fillRect(rx + 2, 78 + i * 2, 3, 3);
+    ctx.fillStyle = rodStyles[i][0];
+    ctx.fillRect(rx, 75, 2, 59);
+    // Gold reel ring & highlight
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(rx, 76, 1, 45);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(rx - 1, 118, 4, 3);
+    // Dangling bobber lure at tip
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(rx + 2, 75, 1, 5 + (i % 3) * 2);
+    ctx.fillStyle = rodStyles[i][1];
+    ctx.fillRect(rx + 1, 80 + (i % 3) * 2, 3, 3);
   }
-  // Wooden water bait bucket + draped net tucked cleanly on far right post
-  drawOutlineRect(ctx, 214, h - 32, 17, 15, '#588CA8', '#244152');
-  ctx.fillStyle = 'rgba(226, 232, 224, 0.72)';
-  for (let ny = 86; ny < 116; ny += 5) {
+
+  // Vivid Sky-Blue Water Tub with live silver fish splashing on right deck
+  drawOutlineRect(ctx, 204, h - 34, 24, 17, '#0EA5E9', '#075985');
+  ctx.fillStyle = '#7DD3FC';
+  ctx.fillRect(206, h - 32, 20, 6);
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillRect(204, h - 24, 24, 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(212, h - 30, 5, 2);
+
+  // Draped white landing net on far right pillar
+  drawOutlineRect(ctx, 241, 82, 16, 14, '#E0F2FE', '#0284C7');
+  ctx.fillStyle = '#94A3B8';
+  for (let ny = 86; ny < 118; ny += 5) {
     ctx.fillRect(242, ny, 14, 1);
   }
   for (let nx = 243; nx <= 255; nx += 4) {
-    ctx.fillRect(nx, 86, 1, 30);
+    ctx.fillRect(nx, 85, 1, 33);
   }
 
-  // Thick Nipa Palm Thatch Roof (y = 18..68) + Clean Fascia Signboard (y = 68..86)
-  drawThatchRoof(ctx, 8, 20, w - 16, 48);
-  drawOutlineRect(ctx, 16, 68, w - 32, 18, '#6B4223', '#38200E');
+  // Golden Sunlit Palm-Thatch Roof with Bright Bamboo Ridge & Aqua-Cream Striped Canopy
+  drawOutlineRect(ctx, 8, 18, w - 16, 48, '#D9A44E', '#6B421A');
+  // Sunlit straw shingle layers
+  const thatchLayers = [
+    { y: 20, col: '#F6CC6B', hi: '#FEF08A' },
+    { y: 31, col: '#E8B654', hi: '#FDE084' },
+    { y: 42, col: '#DAA242', hi: '#F6CA6A' },
+    { y: 53, col: '#C98E34', hi: '#E8B454' },
+  ];
+  for (const layer of thatchLayers) {
+    ctx.fillStyle = layer.col;
+    ctx.fillRect(10, layer.y, w - 20, 11);
+    ctx.fillStyle = layer.hi;
+    ctx.fillRect(10, layer.y, w - 20, 2);
+    for (let sx = 12; sx < w - 14; sx += 10) {
+      ctx.fillStyle = '#8C5820';
+      ctx.fillRect(sx, layer.y + 8, 2, 3);
+    }
+  }
+  // Ornate top bamboo ridge pole + golden finials
+  drawOutlineRect(ctx, 6, 14, w - 12, 8, '#FACC15', '#713F12');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(8, 15, w - 16, 2);
+  drawPillCircle(ctx, 10, 18, 4, '#FDE047', '#713F12');
+  drawPillCircle(ctx, w - 10, 18, 4, '#FDE047', '#713F12');
+
+  // Hanging Golden Fish Mascot Emblem above Signboard
+  drawPillCircle(ctx, 198, 43, 14, '#0284C7', '#0C4A6E');
+  drawPillCircle(ctx, 198, 43, 11, '#38BDF8', '#0284C7');
+  // Crisp Pixel Golden Koi inside rooftop badge
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(193, 41, 9, 4);
+  ctx.fillStyle = '#F97316';
+  ctx.fillRect(195, 40, 6, 5);
+  ctx.fillRect(202, 41, 3, 3);
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(194, 41, 1, 1);
+
+  // Scalloped Turquoise-and-Ivory Awning Skirt (y = 66..76)
+  drawClothAwning(ctx, 12, 65, w - 24, 11, '#22B8CF', '#FFFDF5', '#0E7490');
+
+  // Bright Carved Ocean-Teal Signboard with Golden Letters ("QUẦY CẦN CÂU")
   drawWoodenFasciaSign(
     ctx,
-    108,
-    67,
-    124,
-    19,
+    132,
+    74,
+    162,
+    20,
     'QUẦY CẦN CÂU',
-    '#2F5563',
-    '#162B33',
-    '#FCEB9F',
+    '#0E7490',
+    '#083344',
+    '#FEF08A',
     11
   );
+
+  // Warm Glowing Hanging Paper Lantern on Left Eave
+  ctx.fillStyle = '#472B1C';
+  ctx.fillRect(30, 88, 2, 5);
+  drawOutlineRect(ctx, 24, 93, 14, 15, '#FB923C', '#7C2D12');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(27, 96, 8, 9);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(25, 93, 12, 2);
+  ctx.fillRect(25, 106, 12, 2);
 
   return c;
 }
@@ -1525,5 +1684,17 @@ export function drawShopAnimatedAccent(
     const blink = Math.floor(tick / 420) % 2 === 0;
     ctx.fillStyle = blink ? '#D9534F' : '#85B8D0';
     ctx.fillRect(3282 + 287, 486 + 152, 8, 3);
+  } else if (propId === 'quay_can_cau') {
+    // Warm sunlit shimmer on lantern & lively splash glint in bait tub
+    const pulse = 0.55 + 0.45 * Math.sin(tick * 0.005);
+    ctx.save();
+    ctx.globalAlpha = pulse * 0.45;
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(3748 + 25, 900 + 94, 12, 13);
+    ctx.restore();
+    // Subtle fish splash shimmer in the right-side aqua tub
+    const splashX = 3748 + 208 + Math.floor(tick / 260) % 10;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(splashX, 900 + 176 - 31, 4, 2);
   }
 }

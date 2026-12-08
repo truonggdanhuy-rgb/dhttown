@@ -1,16 +1,28 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   FarmAnimalState,
   FarmStationId,
   FarmStationStock,
   LivestockGroup,
 } from '../data/farmCatalog';
+import { FishSpeciesMeta } from '../data/fishingCatalog';
 import {
   PLANT_BY_ID,
   PlantedCropState,
 } from '../data/plantCatalog';
 import { PotId } from '../data/potCatalog';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createFishingSession,
+  detectFishingSpot,
+  drawActiveFishingWorld,
+  FishingHudState,
+  FishingSession,
+  getFishingHudSnapshot,
+  pullFishingLine,
+  startFishingCast,
+  updateFishingSession,
+} from '../engine/fishingEngine';
 import {
   drawDuckPondRipples,
   drawLightweightKitchenSmoke,
@@ -62,6 +74,7 @@ import {
 } from '../engine/potSpriteLoader';
 import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
+import { FishingHudControl } from './FishingHudControl';
 import { GardenDragTool } from './PlantRadialMenu';
 
 export interface FarmFeedEvent {
@@ -99,6 +112,7 @@ interface GardenCanvasProps {
   onInteractStation: (stationId: FarmStationId) => void;
   onInteractAnimal: (animalId: string) => void;
   onClearSlotSelection: () => void;
+  onCatchFish?: (fish: FishSpeciesMeta) => void;
 }
 
 const MIN_ZOOM = 1;
@@ -181,6 +195,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onInteractStation,
   onInteractAnimal,
   onClearSlotSelection,
+  onCatchFish,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -190,6 +205,16 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   const hoverBuildingRef = useRef<FarmBuildingId | null>(null);
   const hoverStationRef = useRef<FarmStationId | null>(null);
   const hoverAnimalIdRef = useRef<string | null>(null);
+
+  const fishingSessionRef = useRef<FishingSession>(createFishingSession());
+  const nearbySpotRef = useRef<ReturnType<typeof detectFishingSpot>>(null);
+  const [fishingHud, setFishingHud] = useState<FishingHudState>({
+    visible: false,
+    phase: 'idle',
+    canCast: false,
+    biteProgress: 0,
+  });
+  const lastHudSyncRef = useRef<{ sig: string; at: number }>({ sig: '', at: 0 });
 
   const animalAgentsRef = useRef<Map<string, AnimalAgent>>(new Map());
   const activeFeedRef = useRef<{
@@ -240,6 +265,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onInteractAnimalRef.current = onInteractAnimal;
   const onClearSlotSelectionRef = useRef(onClearSlotSelection);
   onClearSlotSelectionRef.current = onClearSlotSelection;
+  const onCatchFishRef = useRef(onCatchFish);
+  onCatchFishRef.current = onCatchFish;
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -255,6 +282,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     x: number;
     y: number;
     view: AvatarConfig['view'];
+    dirX: number;
+    dirY: number;
     waypoints: Point2D[];
     keys: Set<string>;
     clickMarker: { x: number; y: number; until: number } | null;
@@ -263,6 +292,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     x: GARDEN_SPAWN.x,
     y: GARDEN_SPAWN.y,
     view: config.view,
+    dirX: 0,
+    dirY: config.view === 'back' ? -1 : 1,
     waypoints: [],
     keys: new Set<string>(),
     clickMarker: null,
@@ -280,11 +311,28 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
   useEffect(() => {
     stateRef.current.view = config.view;
+    stateRef.current.dirX = 0;
+    stateRef.current.dirY = config.view === 'back' ? -1 : 1;
   }, [config.view]);
 
   useEffect(() => {
     playerCacheRef.current.clear();
   }, [config]);
+
+  const handleCastFishing = () => {
+    if (configRef.current.handId !== 'bamboo_rod') return;
+    const spot = nearbySpotRef.current;
+    if (!spot) return;
+    stateRef.current.waypoints = [];
+    if (manualActionRef.current) onClearActionRef.current();
+    startFishingCast(fishingSessionRef.current, spot, performance.now());
+  };
+
+  const handlePullFishing = () => {
+    pullFishingLine(fishingSessionRef.current, performance.now(), (fish) => {
+      onCatchFishRef.current?.(fish);
+    });
+  };
 
   useEffect(() => {
     warmPlantSprites();
@@ -440,6 +488,19 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         if (manualActionRef.current) {
           onClearActionRef.current();
         }
+      } else if (k === ' ') {
+        const sess = fishingSessionRef.current;
+        if (sess.phase === 'biting') {
+          e.preventDefault();
+          handlePullFishing();
+        } else if (
+          (sess.phase === 'idle' || sess.phase === 'caught' || sess.phase === 'escaped') &&
+          nearbySpotRef.current &&
+          configRef.current.handId === 'bamboo_rod'
+        ) {
+          e.preventDefault();
+          handleCastFishing();
+        }
       }
     };
 
@@ -513,6 +574,11 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           s.y += vy;
           moving = true;
         }
+        const dirLen = Math.hypot(vx, vy);
+        if (dirLen > 0.001) {
+          s.dirX = vx / dirLen;
+          s.dirY = vy / dirLen;
+        }
         if (vy < -0.05) {
           s.view = 'back';
         } else if (vy > 0.05) {
@@ -525,6 +591,10 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         const dist = Math.hypot(dx, dy);
         const stepDist = speed * dt;
 
+        if (dist > 0.5) {
+          s.dirX = dx / dist;
+          s.dirY = dy / dist;
+        }
         if (dist <= stepDist + 0.5) {
           s.x = wp.x;
           s.y = wp.y;
@@ -595,11 +665,41 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         }
       }
 
+      const hasRodEquipped = configRef.current.handId === 'bamboo_rod';
+      const fishSess = fishingSessionRef.current;
+      updateFishingSession(fishSess, now, moving || isFeedingAnim, hasRodEquipped);
+      const nearbySpot =
+        !moving && !isFeedingAnim && hasRodEquipped
+          ? detectFishingSpot('garden', s.x, s.y, s.view, s.dirX, s.dirY)
+          : null;
+      nearbySpotRef.current = nearbySpot;
+
+      const hudSnap = getFishingHudSnapshot(fishSess, nearbySpot, hasRodEquipped, now);
+      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.caughtFish?.id ?? ''}`;
+      if (
+        hudSig !== lastHudSyncRef.current.sig ||
+        (hudSnap.phase === 'biting' && now - lastHudSyncRef.current.at > 60)
+      ) {
+        lastHudSyncRef.current = { sig: hudSig, at: now };
+        setFishingHud(hudSnap);
+      }
+
+      const isFishingWaitPose =
+        fishSess.phase === 'casting' ||
+        fishSess.phase === 'waiting_shadow' ||
+        fishSess.phase === 'shadow_ready' ||
+        fishSess.phase === 'nibbling';
+      const isFishingBitePose = fishSess.phase === 'biting';
+
       const activeAction: CharacterAction = isFeedingAnim
         ? 'feed'
         : moving
           ? 'walk'
-          : manualActionRef.current ?? 'idle';
+          : isFishingBitePose
+            ? 'fish_bite'
+            : isFishingWaitPose
+              ? 'fish_wait'
+              : manualActionRef.current ?? 'idle';
 
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -697,32 +797,44 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           );
         }
 
+        const hideHandDuringFishing =
+          fishSess.phase === 'casting' ||
+          fishSess.phase === 'waiting_shadow' ||
+          fishSess.phase === 'shadow_ready' ||
+          fishSess.phase === 'nibbling' ||
+          fishSess.phase === 'biting' ||
+          fishSess.phase === 'caught';
+
         // Cached player frame
         const pFrame =
           activeAction === 'walk'
             ? Math.floor(((tick % 640) / 640) * 6)
-            : activeAction === 'feed'
-              ? Math.floor(((tick % 480) / 480) * 4)
-              : activeAction === 'wave'
-                ? Math.floor(((tick % 942) / 942) * 4)
-                : activeAction === 'jump'
-                  ? Math.floor(((tick % 680) / 680) * 5)
-                  : activeAction === 'cry'
-                    ? Math.floor(((tick % 840) / 840) * 4)
-                    : Math.floor(tick / 350) % 2;
+            : activeAction === 'fish_bite'
+              ? Math.floor(tick / 120) % 2
+              : activeAction === 'feed'
+                ? Math.floor(((tick % 480) / 480) * 4)
+                : activeAction === 'wave'
+                  ? Math.floor(((tick % 942) / 942) * 4)
+                  : activeAction === 'jump'
+                    ? Math.floor(((tick % 680) / 680) * 5)
+                    : activeAction === 'cry'
+                      ? Math.floor(((tick % 840) / 840) * 4)
+                      : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'walk'
             ? pFrame * 107 + 30
-            : activeAction === 'feed'
+            : activeAction === 'fish_bite'
               ? pFrame * 120 + 20
-              : activeAction === 'wave'
-                ? pFrame * 235 + 40
-                : activeAction === 'jump'
-                  ? pFrame * 136 + 20
-                  : activeAction === 'cry'
-                    ? pFrame * 210 + 20
-                    : pFrame * 650 + 20;
-        const pKey = `${s.view}|${activeAction}|${pFrame}`;
+              : activeAction === 'feed'
+                ? pFrame * 120 + 20
+                : activeAction === 'wave'
+                  ? pFrame * 235 + 40
+                  : activeAction === 'jump'
+                    ? pFrame * 136 + 20
+                    : activeAction === 'cry'
+                      ? pFrame * 210 + 20
+                      : pFrame * 650 + 20;
+        const pKey = `${s.view}|${activeAction}|${hideHandDuringFishing ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
           playerFrameCanvas = document.createElement('canvas');
@@ -730,7 +842,11 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             playerFrameCanvas,
             { ...configRef.current, view: s.view },
             1,
-            { action: activeAction, tick: pSampleTick }
+            {
+              action: activeAction,
+              tick: pSampleTick,
+              hideHandItem: hideHandDuringFishing,
+            }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
@@ -780,11 +896,24 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
         for (const entry of entries) {
           if (entry.kind === 'player') {
-            vCtx.drawImage(
-              playerFrameCanvas,
-              Math.round(s.x - 48),
-              Math.round(s.y - (98 + BASE2_TOP_PAD))
-            );
+            if (fishSess.phase === 'biting' && fishSess.spot) {
+              const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
+              vCtx.save();
+              vCtx.translate(Math.round(s.x), Math.round(s.y));
+              vCtx.rotate(leanAngle);
+              vCtx.drawImage(
+                playerFrameCanvas,
+                -48,
+                -(98 + BASE2_TOP_PAD) - 1
+              );
+              vCtx.restore();
+            } else {
+              vCtx.drawImage(
+                playerFrameCanvas,
+                Math.round(s.x - 48),
+                Math.round(s.y - (98 + BASE2_TOP_PAD))
+              );
+            }
           } else if (entry.kind === 'station') {
             drawFarmStation(
               vCtx,
@@ -1034,6 +1163,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             }
           }
         }
+
+        drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);
 
         vCtx.restore();
 
@@ -1297,14 +1428,21 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   };
 
   return (
-    <canvas
-      ref={canvasRef}
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      className="block w-full h-full touch-none [image-rendering:pixelated]"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className="block w-full h-full touch-none [image-rendering:pixelated]"
+      />
+      <FishingHudControl
+        hud={fishingHud}
+        onCast={handleCastFishing}
+        onPull={handlePullFishing}
+      />
+    </>
   );
 };

@@ -17,6 +17,7 @@ import { BagModal, EditModeDock } from './components/BagModal';
 import { FarmBusShopModal } from './components/FarmBusShopModal';
 import { FarmKitchenModal } from './components/FarmKitchenModal';
 import { FarmWarehouseModal } from './components/FarmWarehouseModal';
+import { FishingStallModal } from './components/FishingStallModal';
 import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
@@ -59,6 +60,15 @@ import {
   LivestockGroup,
   LivestockSpecies,
 } from './data/farmCatalog';
+import {
+  BAMBOO_ROD_ITEM,
+  createInitialFishInventory,
+  FISH_BY_ID,
+  FISH_CATALOG,
+  FishId,
+  FishInventoryMap,
+  FishSpeciesMeta,
+} from './data/fishingCatalog';
 import {
   PLANT_BY_ID,
   PlantedCropState,
@@ -110,6 +120,38 @@ const STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
 const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v2';
 const STORAGE_KEY_LIVESTOCK = 'dhttown_farm_livestock_v1';
 const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
+const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
+
+interface SavedFishingState {
+  ownsBambooRod: boolean;
+  fishInventory: FishInventoryMap;
+}
+
+function loadSavedFishingState(): SavedFishingState {
+  const fallback: SavedFishingState = {
+    ownsBambooRod: false,
+    fishInventory: createInitialFishInventory(),
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_FISHING);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.ownsBambooRod === 'boolean') {
+      fallback.ownsBambooRod = parsed.ownsBambooRod;
+    }
+    if (parsed?.fishInventory && typeof parsed.fishInventory === 'object') {
+      for (const f of FISH_CATALOG) {
+        const val = parsed.fishInventory[f.id];
+        if (typeof val === 'number' && val >= 0) {
+          fallback.fishInventory[f.id] = Math.floor(val);
+        }
+      }
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const EMPTY_STATION_STOCK: FarmStationStock = {
   egg_nest_1: 0,
@@ -447,6 +489,15 @@ export default function App() {
   }, [gardenPlants]);
 
   const [potShopOpen, setPotShopOpen] = useState(false);
+  const [fishingStallOpen, setFishingStallOpen] = useState(false);
+  const initialFishing = useMemo(() => loadSavedFishingState(), []);
+  const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
+    () => initialFishing.ownsBambooRod
+  );
+  const [fishInventory, setFishInventory] = useState<FishInventoryMap>(
+    () => initialFishing.fishInventory
+  );
+  const savedHandBeforeRodRef = useRef<AvatarConfig['handId']>('none');
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
   );
@@ -523,6 +574,17 @@ export default function App() {
     }
   }, [kitchenState]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_FISHING,
+        JSON.stringify({ ownsBambooRod, fishInventory })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [ownsBambooRod, fishInventory]);
+
   const hasCookingKitchenSlot = kitchenState.slots.some((s) => s !== null);
   useEffect(() => {
     if (activeMap !== 'garden' || !hasCookingKitchenSlot) return;
@@ -569,6 +631,7 @@ export default function App() {
     setBagOpen(false);
     setShopOpen(false);
     setPotShopOpen(false);
+    setFishingStallOpen(false);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -680,6 +743,73 @@ export default function App() {
       ...prev,
       [potId]: (prev[potId] ?? 0) + 1,
     }));
+  };
+
+  const handleToggleBambooRod = () => {
+    if (!ownsBambooRod) return;
+    setConfig((prev) => {
+      if (prev.handId === 'bamboo_rod') {
+        const restore =
+          savedHandBeforeRodRef.current !== 'bamboo_rod'
+            ? savedHandBeforeRodRef.current
+            : 'none';
+        savedHandBeforeRodRef.current = 'none';
+        return { ...prev, handId: restore };
+      }
+      savedHandBeforeRodRef.current = prev.handId;
+      return { ...prev, handId: 'bamboo_rod' };
+    });
+  };
+
+  const handleBuyBambooRod = () => {
+    if (ownsBambooRod) return;
+    if (coinsRef.current < BAMBOO_ROD_ITEM.price) {
+      showCoinWarning(
+        `Hết xu! Cần ${BAMBOO_ROD_ITEM.price} Xu để mua ${BAMBOO_ROD_ITEM.name}.`
+      );
+      return;
+    }
+    const nextCoins = coinsRef.current - BAMBOO_ROD_ITEM.price;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setOwnsBambooRod(true);
+    setConfig((prev) => {
+      if (prev.handId !== 'bamboo_rod') {
+        savedHandBeforeRodRef.current = prev.handId;
+      }
+      return { ...prev, handId: 'bamboo_rod' };
+    });
+  };
+
+  const handleCatchFish = (fish: FishSpeciesMeta) => {
+    setFishInventory((prev) => ({
+      ...prev,
+      [fish.id]: (prev[fish.id] ?? 0) + 1,
+    }));
+  };
+
+  const handleSellFishSelection = (
+    selection: Partial<Record<FishId, number>>
+  ) => {
+    let earned = 0;
+    const next = { ...fishInventory };
+    for (const [idStr, reqQty] of Object.entries(selection)) {
+      const id = idStr as FishId;
+      const meta = FISH_BY_ID[id];
+      if (!meta || typeof reqQty !== 'number' || reqQty <= 0) continue;
+      const avail = next[id] ?? 0;
+      const qty = Math.min(avail, Math.floor(reqQty));
+      if (qty > 0) {
+        next[id] = avail - qty;
+        earned += qty * meta.sellPrice;
+      }
+    }
+    if (earned <= 0) return;
+
+    setFishInventory(next);
+    const nextCoins = coinsRef.current + earned;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
   };
 
   const handleSwapGardenPot = (slotIndex: number, newPotId: PotId) => {
@@ -1287,8 +1417,16 @@ export default function App() {
           onOpenPotShop={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
+            setFishingStallOpen(false);
             setPotShopOpen(true);
           }}
+          onOpenFishingStall={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(true);
+          }}
+          onCatchFish={handleCatchFish}
         />
       ) : activeMap === 'garden' ? (
         <GardenCanvas
@@ -1334,6 +1472,7 @@ export default function App() {
             setActiveAnimalId(animalId);
           }}
           onClearSlotSelection={() => setActiveGardenSlot(null)}
+          onCatchFish={handleCatchFish}
         />
       ) : (
         <HouseGameplayCanvas
@@ -1519,6 +1658,20 @@ export default function App() {
         />
       )}
 
+      {/* Fishing Tackle Shop Modal (Quầy Cần Câu beside Xóm Củi river) */}
+      {activeMap === 'xom_cui' && fishingStallOpen && (
+        <FishingStallModal
+          coins={coins}
+          ownsBambooRod={ownsBambooRod}
+          isHoldingRod={config.handId === 'bamboo_rod'}
+          fishInventory={fishInventory}
+          onBuyBambooRod={handleBuyBambooRod}
+          onToggleHoldRod={handleToggleBambooRod}
+          onSellFishSelection={handleSellFishSelection}
+          onClose={() => setFishingStallOpen(false)}
+        />
+      )}
+
       {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting & Sickle Drag Menu */}
       {activeMap === 'garden' &&
         (activeGardenSlot?.mode === 'plant' || dragTool) && (
@@ -1670,6 +1823,9 @@ export default function App() {
           houseThemes={effectiveHouseThemes}
           onUpdateRoomTheme={handleUpdateRoomTheme}
           initialRoomId={activeRoomId}
+          ownsBambooRod={ownsBambooRod}
+          onToggleBambooRod={handleToggleBambooRod}
+          fishInventory={fishInventory}
           onClose={() => setPhoneOpen(false)}
         />
       )}

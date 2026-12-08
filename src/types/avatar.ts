@@ -10,7 +10,9 @@ export type CharacterAction =
   | 'wave'
   | 'cry'
   | 'sit'
-  | 'feed';
+  | 'feed'
+  | 'fish_wait'
+  | 'fish_bite';
 
 export type ArmPoseId = 'relaxed' | 'hold_left' | 'hold_right' | 'hold_both';
 
@@ -124,7 +126,8 @@ export type HandId =
   | 'wooden_sword'
   | 'lantern'
   | 'hot_cocoa'
-  | 'ice_bouquet';
+  | 'ice_bouquet'
+  | 'bamboo_rod';
 
 export type BackId =
   | 'none'

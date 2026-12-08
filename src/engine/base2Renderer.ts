@@ -361,6 +361,24 @@ function getBase2Anim(
     leftHandY = 67 + bob;
     rightHandX = 63 + Math.round(toss * 5);
     rightHandY = 58 + Math.round(Math.cos((tick % 480) / 480 * Math.PI * 2) * 5);
+  } else if (action === 'fish_wait') {
+    const bob = breath === 1 ? 1 : 0;
+    headY = bob;
+    bodyY = 0;
+    leftHandX = leftExtended ? 27 : 33;
+    leftHandY = 68 + bob;
+    rightHandX = rightExtended ? 68 : 62;
+    rightHandY = 68 + bob;
+  } else if (action === 'fish_bite') {
+    const tug = Math.floor(tick / 120) % 2;
+    bodyY = -1;
+    headY = -1 + tug;
+    leftLegDy = -1;
+    rightLegDy = 0;
+    leftHandX = leftExtended ? 26 : 31;
+    leftHandY = 58 + tug;
+    rightHandX = rightExtended ? 69 : 64;
+    rightHandY = 58 + tug;
   }
 
   return {
@@ -664,6 +682,20 @@ function drawHandItem(
     b.fillCircle(fx + 3, fy - 1, 3, '#BAE6FD');
     b.fillCircle(fx, fy - 5, 3, '#FFFFFF');
     b.px(fx, fy - 5, '#FACC15');
+  } else if (config.handId === 'bamboo_rod') {
+    // Crisp golden bamboo fishing rod held upright/angled with cork handle & bobber
+    const tipX = hx + dir * 9;
+    const tipY = hy - 25;
+    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 2.0, OUTLINE);
+    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 1.0, '#D97706');
+    b.fillCapsule(hx, hy + 1, tipX - dir * 1, tipY + 2, 0.8, '#FACC15');
+    // Cork grip
+    b.fillCapsule(hx - dir * 1, hy + 4, hx + dir * 1, hy - 1, 1.6, '#78350F');
+    // Hanging line + tiny red/white bobber
+    b.rect(tipX, tipY + 1, 1, 7, '#E2E8F0');
+    b.fillCircle(tipX, tipY + 9, 2.2, OUTLINE);
+    b.rect(tipX - 1, tipY + 8, 2, 1, '#EF4444');
+    b.rect(tipX - 1, tipY + 9, 2, 1, '#FFFFFF');
   }
 
   b.fillCircle(hx, hy, 2.3, skin.base);
@@ -2645,6 +2677,7 @@ export function renderBase2ToCanvas(
   options: {
     action?: CharacterAction;
     tick?: number;
+    hideHandItem?: boolean;
   } = {}
 ) {
   const action = options.action ?? 'idle';
@@ -2675,7 +2708,7 @@ export function renderBase2ToCanvas(
     buf.rect(bx - 2, by + 4, 5, 2, '#FEF9C3');
     buf.rect(bx - 3, by - 4, 7, 3, '#D97706');
     buf.fillCircle(bx, by, 2.3, SKIN_PALETTES[config.skinTone].base);
-  } else if (config.handId !== 'none' && action !== 'cry') {
+  } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
       drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true);
     }

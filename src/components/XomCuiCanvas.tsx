@@ -1,5 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FishSpeciesMeta } from '../data/fishingCatalog';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createFishingSession,
+  detectFishingSpot,
+  drawActiveFishingWorld,
+  FishingHudState,
+  FishingSession,
+  getFishingHudSnapshot,
+  pullFishingLine,
+  startFishingCast,
+  updateFishingSession,
+} from '../engine/fishingEngine';
 import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
 import {
   BakedXomCuiWorld,
@@ -24,10 +36,12 @@ import {
   RIVER_TOP_Y,
   XOM_CUI_BASE_VIEW_H,
   XOM_CUI_H,
+  XOM_CUI_SHOPS,
   XOM_CUI_SPAWN,
   XOM_CUI_W,
 } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
+import { FishingHudControl } from './FishingHudControl';
 
 interface XomCuiCanvasProps {
   config: AvatarConfig;
@@ -36,7 +50,11 @@ interface XomCuiCanvasProps {
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
   onOpenPotShop?: () => void;
+  onOpenFishingStall?: () => void;
+  onCatchFish?: (fish: FishSpeciesMeta) => void;
 }
+
+const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
@@ -48,12 +66,23 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   zoom,
   onZoomChange,
   onOpenPotShop,
+  onOpenFishingStall,
+  onCatchFish,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const bakedRef = useRef<BakedXomCuiWorld | null>(null);
   const npcsRef = useRef<VillageNpc[] | null>(null);
+  const fishingSessionRef = useRef<FishingSession>(createFishingSession());
+  const nearbySpotRef = useRef<ReturnType<typeof detectFishingSpot>>(null);
+  const [fishingHud, setFishingHud] = useState<FishingHudState>({
+    visible: false,
+    phase: 'idle',
+    canCast: false,
+    biteProgress: 0,
+  });
+  const lastHudSyncRef = useRef<{ sig: string; at: number }>({ sig: '', at: 0 });
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -67,6 +96,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onZoomChangeRef.current = onZoomChange;
   const onOpenPotShopRef = useRef(onOpenPotShop);
   onOpenPotShopRef.current = onOpenPotShop;
+  const onOpenFishingStallRef = useRef(onOpenFishingStall);
+  onOpenFishingStallRef.current = onOpenFishingStall;
+  const onCatchFishRef = useRef(onCatchFish);
+  onCatchFishRef.current = onCatchFish;
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -82,6 +115,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     x: number;
     y: number;
     view: AvatarConfig['view'];
+    dirX: number;
+    dirY: number;
     waypoints: Point2D[];
     keys: Set<string>;
     clickMarker: { x: number; y: number; until: number } | null;
@@ -90,6 +125,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     x: XOM_CUI_SPAWN.x,
     y: XOM_CUI_SPAWN.y,
     view: config.view,
+    dirX: 0,
+    dirY: config.view === 'back' ? -1 : 1,
     waypoints: [],
     keys: new Set<string>(),
     clickMarker: null,
@@ -107,11 +144,28 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
   useEffect(() => {
     stateRef.current.view = config.view;
+    stateRef.current.dirX = 0;
+    stateRef.current.dirY = config.view === 'back' ? -1 : 1;
   }, [config.view]);
 
   useEffect(() => {
     playerCacheRef.current.clear();
   }, [config]);
+
+  const handleCastFishing = () => {
+    if (configRef.current.handId !== 'bamboo_rod') return;
+    const spot = nearbySpotRef.current;
+    if (!spot) return;
+    stateRef.current.waypoints = [];
+    if (manualActionRef.current) onClearActionRef.current();
+    startFishingCast(fishingSessionRef.current, spot, performance.now());
+  };
+
+  const handlePullFishing = () => {
+    pullFishingLine(fishingSessionRef.current, performance.now(), (fish) => {
+      onCatchFishRef.current?.(fish);
+    });
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -139,6 +193,19 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         stateRef.current.waypoints = [];
         if (manualActionRef.current) {
           onClearActionRef.current();
+        }
+      } else if (k === ' ') {
+        const sess = fishingSessionRef.current;
+        if (sess.phase === 'biting') {
+          e.preventDefault();
+          handlePullFishing();
+        } else if (
+          (sess.phase === 'idle' || sess.phase === 'caught' || sess.phase === 'escaped') &&
+          nearbySpotRef.current &&
+          configRef.current.handId === 'bamboo_rod'
+        ) {
+          e.preventDefault();
+          handleCastFishing();
         }
       }
     };
@@ -217,6 +284,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           moving = true;
         }
 
+        const dirLen = Math.hypot(vx, vy);
+        if (dirLen > 0.001) {
+          s.dirX = vx / dirLen;
+          s.dirY = vy / dirLen;
+        }
         if (vy < -0.05) {
           s.view = 'back';
         } else if (vy > 0.05) {
@@ -229,6 +301,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         const dist = Math.hypot(dx, dy);
         const stepDist = speed * dt;
 
+        if (dist > 0.5) {
+          s.dirX = dx / dist;
+          s.dirY = dy / dist;
+        }
         if (dist <= stepDist + 0.5) {
           s.x = wp.x;
           s.y = wp.y;
@@ -258,9 +334,39 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const baked = bakedRef.current!;
       const npcs = npcsRef.current!;
 
+      const hasRodEquipped = configRef.current.handId === 'bamboo_rod';
+      const fishSess = fishingSessionRef.current;
+      updateFishingSession(fishSess, now, moving, hasRodEquipped);
+      const nearbySpot =
+        !moving && hasRodEquipped
+          ? detectFishingSpot('xom_cui', s.x, s.y, s.view, s.dirX, s.dirY)
+          : null;
+      nearbySpotRef.current = nearbySpot;
+
+      const hudSnap = getFishingHudSnapshot(fishSess, nearbySpot, hasRodEquipped, now);
+      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.caughtFish?.id ?? ''}`;
+      if (
+        hudSig !== lastHudSyncRef.current.sig ||
+        (hudSnap.phase === 'biting' && now - lastHudSyncRef.current.at > 60)
+      ) {
+        lastHudSyncRef.current = { sig: hudSig, at: now };
+        setFishingHud(hudSnap);
+      }
+
+      const isFishingWaitPose =
+        fishSess.phase === 'casting' ||
+        fishSess.phase === 'waiting_shadow' ||
+        fishSess.phase === 'shadow_ready' ||
+        fishSess.phase === 'nibbling';
+      const isFishingBitePose = fishSess.phase === 'biting';
+
       const activeAction: CharacterAction = moving
         ? 'walk'
-        : manualActionRef.current ?? 'idle';
+        : isFishingBitePose
+          ? 'fish_bite'
+          : isFishingWaitPose
+            ? 'fish_wait'
+            : manualActionRef.current ?? 'idle';
 
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -369,27 +475,39 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
 
         // 4. Zero-lag cached player sprite frame
+        const hideHandDuringFishing =
+          fishSess.phase === 'casting' ||
+          fishSess.phase === 'waiting_shadow' ||
+          fishSess.phase === 'shadow_ready' ||
+          fishSess.phase === 'nibbling' ||
+          fishSess.phase === 'biting' ||
+          fishSess.phase === 'caught';
+
         const pFrame =
           activeAction === 'walk'
             ? Math.floor(((tick % 640) / 640) * 6)
-            : activeAction === 'wave'
-              ? Math.floor(((tick % 942) / 942) * 4)
-              : activeAction === 'jump'
-                ? Math.floor(((tick % 680) / 680) * 5)
-                : activeAction === 'cry'
-                  ? Math.floor(((tick % 840) / 840) * 4)
-                  : Math.floor(tick / 350) % 2;
+            : activeAction === 'fish_bite'
+              ? Math.floor(tick / 120) % 2
+              : activeAction === 'wave'
+                ? Math.floor(((tick % 942) / 942) * 4)
+                : activeAction === 'jump'
+                  ? Math.floor(((tick % 680) / 680) * 5)
+                  : activeAction === 'cry'
+                    ? Math.floor(((tick % 840) / 840) * 4)
+                    : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'walk'
             ? pFrame * 107 + 30
-            : activeAction === 'wave'
-              ? pFrame * 235 + 40
-              : activeAction === 'jump'
-                ? pFrame * 136 + 20
-                : activeAction === 'cry'
-                  ? pFrame * 210 + 20
-                  : pFrame * 650 + 20;
-        const pKey = `${s.view}|${activeAction}|${pFrame}`;
+            : activeAction === 'fish_bite'
+              ? pFrame * 120 + 20
+              : activeAction === 'wave'
+                ? pFrame * 235 + 40
+                : activeAction === 'jump'
+                  ? pFrame * 136 + 20
+                  : activeAction === 'cry'
+                    ? pFrame * 210 + 20
+                    : pFrame * 650 + 20;
+        const pKey = `${s.view}|${activeAction}|${hideHandDuringFishing ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
           playerFrameCanvas = document.createElement('canvas');
@@ -397,17 +515,35 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             playerFrameCanvas,
             { ...configRef.current, view: s.view },
             1,
-            { action: activeAction, tick: pSampleTick }
+            {
+              action: activeAction,
+              tick: pSampleTick,
+              hideHandItem: hideHandDuringFishing,
+            }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
         const drawCharacter = () => {
-          vCtx.drawImage(
-            playerFrameCanvas!,
-            Math.round(s.x - 48),
-            Math.round(s.y - (98 + BASE2_TOP_PAD))
-          );
+          if (fishSess.phase === 'biting' && fishSess.spot) {
+            // Lean character backward slightly away from pulling fish
+            const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
+            vCtx.save();
+            vCtx.translate(Math.round(s.x), Math.round(s.y));
+            vCtx.rotate(leanAngle);
+            vCtx.drawImage(
+              playerFrameCanvas!,
+              -48,
+              -(98 + BASE2_TOP_PAD) - 1
+            );
+            vCtx.restore();
+          } else {
+            vCtx.drawImage(
+              playerFrameCanvas!,
+              Math.round(s.x - 48),
+              Math.round(s.y - (98 + BASE2_TOP_PAD))
+            );
+          }
         };
 
         // 5. Y-Sorted Village Props, NPCs & Player (with viewport culling)
@@ -459,6 +595,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawCharacter();
           }
         }
+
+        // Draw active fishing rod bend, line, bobber, fish shadows & leaping catch
+        drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);
 
         vCtx.restore();
 
@@ -552,6 +691,32 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Quầy Cần Câu" beside the river opens the Fishing Tackle Shop
+    if (
+      wx >= FISHING_STALL_SPEC.x &&
+      wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
+      wy >= FISHING_STALL_SPEC.y &&
+      wy <= FISHING_STALL_SPEC.y + FISHING_STALL_SPEC.h
+    ) {
+      const apronSpotX = Math.round(
+        (FISHING_STALL_SPEC.apronRect.x1 + FISHING_STALL_SPEC.apronRect.x2) / 2
+      );
+      const apronSpotY = Math.round(FISHING_STALL_SPEC.apronRect.y2 - 8);
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        apronSpotX,
+        apronSpotY
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenFishingStallRef.current?.();
+      return;
+    }
+
     const { target, waypoints } = findXomCuiPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
@@ -598,8 +763,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     if (canvas) {
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const r = POT_SHOP_STALL.hitRect;
-      const overStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
-      canvas.style.cursor = overStall ? 'pointer' : 'default';
+      const overPotStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
+      const overFishStall =
+        wx >= FISHING_STALL_SPEC.x &&
+        wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
+        wy >= FISHING_STALL_SPEC.y &&
+        wy <= FISHING_STALL_SPEC.y + FISHING_STALL_SPEC.h;
+      canvas.style.cursor = overPotStall || overFishStall ? 'pointer' : 'default';
     }
   };
 
@@ -615,14 +785,21 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   };
 
   return (
-    <canvas
-      ref={canvasRef}
-      onWheel={handleWheel}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      className="block w-full h-full touch-none cursor-pointer [image-rendering:pixelated]"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className="block w-full h-full touch-none cursor-pointer [image-rendering:pixelated]"
+      />
+      <FishingHudControl
+        hud={fishingHud}
+        onCast={handleCastFishing}
+        onPull={handlePullFishing}
+      />
+    </>
   );
 };
