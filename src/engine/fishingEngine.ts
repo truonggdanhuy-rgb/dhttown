@@ -1,5 +1,8 @@
 import {
   FISH_PULL_WINDOW_MS,
+  FISH_STAMINA_MAX,
+  FISH_STAMINA_REGEN_MS,
+  FISHING_CAST_COOLDOWN_MS,
   FishShadowSize,
   FishSpeciesMeta,
   pickRandomFishSpecies,
@@ -48,6 +51,10 @@ export interface FishingHudState {
   phase: FishingPhase;
   canCast: boolean;
   biteProgress: number; // 0..1 remaining time during biting
+  stamina: number;
+  maxStamina: number;
+  regenSecLeft: number;
+  cooldownSecLeft: number;
   rarity?: FishSpeciesMeta['rarity'];
   caughtFish?: FishSpeciesMeta;
   message?: string;
@@ -58,12 +65,15 @@ export interface FishingSession {
   spot: FishingSpot | null;
   phaseStartAt: number;
   shadowAt: number;
+  shadowAngleOffset: number;
   nibbleTimes: number[];
   nextNibbleIdx: number;
   lastNibblePulseAt: number;
   biteAt: number;
   biteEndAt: number;
   resultEndAt: number;
+  cooldownEndAt: number;
+  staminaDeducted: boolean;
   species: FishSpeciesMeta | null;
 }
 
@@ -73,12 +83,15 @@ export function createFishingSession(): FishingSession {
     spot: null,
     phaseStartAt: 0,
     shadowAt: 0,
+    shadowAngleOffset: 0.35,
     nibbleTimes: [],
     nextNibbleIdx: 0,
     lastNibblePulseAt: 0,
     biteAt: 0,
     biteEndAt: 0,
     resultEndAt: 0,
+    cooldownEndAt: 0,
+    staminaDeducted: false,
     species: null,
   };
 }
@@ -104,7 +117,6 @@ export function detectFishingSpot(
   dirX: number,
   dirY: number
 ): FishingSpot | null {
-  // Normalize facing direction fallback from view if zero
   let fx = dirX;
   let fy = dirY;
   const flen = Math.hypot(fx, fy);
@@ -123,27 +135,26 @@ export function detectFishingSpot(
       y > RIVER_SHORE_Y + 2;
 
     if (onDock) {
-      // On wooden dock: water is West, East, and South
       if (y >= PIER_WALK_RECT.y2 - 42 && (fy > -0.25 || view === 'front')) {
         return {
-          bobberX: Math.round(x + fx * 10),
-          bobberY: Math.round(Math.max(PIER_WALK_RECT.y2 + 28, y + 66)),
+          bobberX: Math.round(x + fx * 12),
+          bobberY: Math.round(Math.max(PIER_WALK_RECT.y2 + 34, y + 72)),
           dirX: fx,
           dirY: 1,
         };
       }
       if (x <= PIER_WALK_RECT.x1 + 32 && fx < -0.25) {
         return {
-          bobberX: PIER_WALK_RECT.x1 - 58,
-          bobberY: Math.round(Math.max(RIVER_TOP_Y + 26, y + 16)),
+          bobberX: PIER_WALK_RECT.x1 - 64,
+          bobberY: Math.round(Math.max(RIVER_TOP_Y + 28, y + 16)),
           dirX: -1,
           dirY: 0.25,
         };
       }
       if (x >= PIER_WALK_RECT.x2 - 32 && fx > 0.25) {
         return {
-          bobberX: PIER_WALK_RECT.x2 + 58,
-          bobberY: Math.round(Math.max(RIVER_TOP_Y + 26, y + 16)),
+          bobberX: PIER_WALK_RECT.x2 + 64,
+          bobberY: Math.round(Math.max(RIVER_TOP_Y + 28, y + 16)),
           dirX: 1,
           dirY: 0.25,
         };
@@ -151,11 +162,10 @@ export function detectFishingSpot(
       return null;
     }
 
-    // Riverbank shoreline: must stand close to river and face downward toward river water
     if (y >= RIVER_SHORE_Y - 42 && y <= RIVER_SHORE_Y + 2) {
       if (view === 'front' || fy > 0.2) {
         const bx = Math.max(120, Math.min(XOM_CUI_W - 120, x + fx * 18));
-        const by = Math.max(RIVER_TOP_Y + 46, y + 68);
+        const by = Math.max(RIVER_TOP_Y + 48, y + 72);
         return {
           bobberX: Math.round(bx),
           bobberY: Math.round(by),
@@ -167,14 +177,12 @@ export function detectFishingSpot(
     return null;
   }
 
-  // Garden duck pond + wooden pier detection
   const onPier =
     x >= FARM_POND_PIER.x1 - 16 &&
     x <= FARM_POND_PIER.x2 + 8 &&
     y >= FARM_POND_PIER.y1 - 8 &&
     y <= FARM_POND_PIER.y2 + 8;
 
-  // Quick coarse bounding check around pond
   if (
     x < FARM_DUCK_POND.x1 - 56 ||
     x > FARM_DUCK_POND.x2 + 56 ||
@@ -184,7 +192,6 @@ export function detectFishingSpot(
     return null;
   }
 
-  // Verify player is genuinely close to pond shoreline (or on pier)
   let nearWater = onPier && x >= FARM_POND_PIER.x1 + 20;
   if (!nearWater) {
     for (let i = 0; i < 16; i++) {
@@ -200,7 +207,6 @@ export function detectFishingSpot(
   }
   if (!nearWater) return null;
 
-  // Find best deep-water cast point aligned with player's facing direction
   let bestScore = -1;
   let bestPoint: FishingSpot | null = null;
   for (let i = 0; i < 24; i++) {
@@ -210,11 +216,11 @@ export function detectFishingSpot(
     const dot = ux * fx + uy * fy;
     if (dot < 0.25) continue;
 
-    for (const dist of [74, 62, 86]) {
+    for (const dist of [78, 66, 90]) {
       const wx = x + ux * dist;
       const wy = y + uy * dist;
       if (isDeepPondWater(wx, wy)) {
-        const score = dot - Math.abs(dist - 74) * 0.002;
+        const score = dot - Math.abs(dist - 78) * 0.002;
         if (score > bestScore) {
           bestScore = score;
           bestPoint = {
@@ -235,8 +241,12 @@ export function detectFishingSpot(
 export function startFishingCast(
   session: FishingSession,
   spot: FishingSpot,
-  now: number
-) {
+  now: number,
+  stamina: number
+): boolean {
+  if (stamina <= 0 || now < session.cooldownEndAt) {
+    return false;
+  }
   unlockFishingAudio();
   const species = pickRandomFishSpecies();
   const nibbleCount = 1 + Math.floor(Math.random() * 3); // 1-3 random nibbles
@@ -248,22 +258,25 @@ export function startFishingCast(
   let t = firstNibbleAt;
   for (let i = 0; i < nibbleCount; i++) {
     nibbleTimes.push(t);
-    t += 950 + Math.round(Math.random() * 400);
+    t += 1150 + Math.round(Math.random() * 600);
   }
-  const biteAt = nibbleTimes[nibbleTimes.length - 1] + 680;
+  const biteAt = nibbleTimes[nibbleTimes.length - 1] + 720;
   const biteDuration = FISH_PULL_WINDOW_MS[species.rarity];
 
   session.phase = 'casting';
   session.spot = { ...spot };
   session.phaseStartAt = now;
   session.shadowAt = shadowAppearAt;
+  session.shadowAngleOffset = (Math.random() > 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.55);
   session.nibbleTimes = nibbleTimes;
   session.nextNibbleIdx = 0;
   session.lastNibblePulseAt = 0;
   session.biteAt = biteAt;
   session.biteEndAt = biteAt + biteDuration;
   session.resultEndAt = 0;
+  session.staminaDeducted = false;
   session.species = species;
+  return true;
 }
 
 export function pullFishingLine(
@@ -276,7 +289,8 @@ export function pullFishingLine(
   const caught = session.species;
   session.phase = 'caught';
   session.phaseStartAt = now;
-  session.resultEndAt = now + 1350;
+  session.resultEndAt = now + 1450;
+  session.cooldownEndAt = now + FISHING_CAST_COOLDOWN_MS;
   playCatchSuccessSound(caught.rarity === 'rare');
   onCatchFish(caught);
   return true;
@@ -288,13 +302,15 @@ export function resetFishingSession(session: FishingSession) {
   session.species = null;
   session.nibbleTimes = [];
   session.nextNibbleIdx = 0;
+  session.staminaDeducted = false;
 }
 
 export function updateFishingSession(
   session: FishingSession,
   now: number,
   isMoving: boolean,
-  hasRodEquipped: boolean
+  hasRodEquipped: boolean,
+  onCastSplashSpendStamina?: () => void
 ) {
   const activeMidCast =
     session.phase === 'casting' ||
@@ -311,6 +327,10 @@ export function updateFishingSession(
   if (session.phase === 'casting') {
     if (now >= session.phaseStartAt + 280) {
       session.phase = 'waiting_shadow';
+      if (!session.staminaDeducted) {
+        session.staminaDeducted = true;
+        onCastSplashSpendStamina?.();
+      }
       playCastSplashSound();
     }
   } else if (session.phase === 'waiting_shadow') {
@@ -334,7 +354,8 @@ export function updateFishingSession(
     if (now >= session.biteEndAt) {
       session.phase = 'escaped';
       session.phaseStartAt = now;
-      session.resultEndAt = now + 1100;
+      session.resultEndAt = now + 1150;
+      session.cooldownEndAt = now + FISHING_CAST_COOLDOWN_MS;
       playFishEscapeSound();
     }
   } else if (session.phase === 'caught' || session.phase === 'escaped') {
@@ -348,10 +369,37 @@ export function getFishingHudSnapshot(
   session: FishingSession,
   nearbySpot: FishingSpot | null,
   hasRodEquipped: boolean,
-  now: number
+  now: number,
+  stamina: number,
+  staminaUpdatedAt: number,
+  wallNow: number
 ): FishingHudState {
+  const regenSecLeft =
+    stamina >= FISH_STAMINA_MAX
+      ? 0
+      : Math.max(
+          1,
+          Math.ceil(
+            (FISH_STAMINA_REGEN_MS - Math.max(0, wallNow - staminaUpdatedAt)) /
+              1000
+          )
+        );
+  const cooldownSecLeft =
+    now < session.cooldownEndAt
+      ? Math.max(1, Math.ceil((session.cooldownEndAt - now) / 1000))
+      : 0;
+
   if (!hasRodEquipped) {
-    return { visible: false, phase: 'idle', canCast: false, biteProgress: 0 };
+    return {
+      visible: false,
+      phase: 'idle',
+      canCast: false,
+      biteProgress: 0,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft: 0,
+    };
   }
 
   if (session.phase === 'biting') {
@@ -362,6 +410,10 @@ export function getFishingHudSnapshot(
       phase: 'biting',
       canCast: false,
       biteProgress: rem / total,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft: 0,
       rarity: session.species?.rarity,
     };
   }
@@ -377,6 +429,10 @@ export function getFishingHudSnapshot(
       phase: session.phase,
       canCast: false,
       biteProgress: 0,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft: 0,
     };
   }
 
@@ -384,8 +440,16 @@ export function getFishingHudSnapshot(
     return {
       visible: true,
       phase: 'caught',
-      canCast: Boolean(nearbySpot) && now >= session.phaseStartAt + 650,
+      canCast:
+        Boolean(nearbySpot) &&
+        stamina > 0 &&
+        now >= session.cooldownEndAt &&
+        now >= session.phaseStartAt + 750,
       biteProgress: 0,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft,
       caughtFish: session.species,
     };
   }
@@ -394,8 +458,12 @@ export function getFishingHudSnapshot(
     return {
       visible: true,
       phase: 'escaped',
-      canCast: Boolean(nearbySpot),
+      canCast: Boolean(nearbySpot) && stamina > 0 && now >= session.cooldownEndAt,
       biteProgress: 0,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft,
       message: 'Cá chạy mất rồi!',
     };
   }
@@ -404,25 +472,178 @@ export function getFishingHudSnapshot(
     return {
       visible: true,
       phase: 'idle',
-      canCast: true,
+      canCast: stamina > 0 && now >= session.cooldownEndAt,
       biteProgress: 0,
+      stamina,
+      maxStamina: FISH_STAMINA_MAX,
+      regenSecLeft,
+      cooldownSecLeft,
     };
   }
 
-  return { visible: false, phase: 'idle', canCast: false, biteProgress: 0 };
+  return {
+    visible: false,
+    phase: 'idle',
+    canCast: false,
+    biteProgress: 0,
+    stamina,
+    maxStamina: FISH_STAMINA_MAX,
+    regenSecLeft,
+    cooldownSecLeft: 0,
+  };
 }
 
-function getShadowDims(size: FishShadowSize): { rx: number; ry: number } {
-  if (size === 'large') return { rx: 19, ry: 7.5 };
-  if (size === 'medium') return { rx: 13, ry: 5.5 };
-  return { rx: 8.5, ry: 3.8 };
+interface ShadowDimensions {
+  mouthX: number;
+  tailBaseX: number;
+  bodyW: number;
+  tailLen: number;
+  tailSpread: number;
+  finLen: number;
+}
+
+function getShadowDims(size: FishShadowSize): ShadowDimensions {
+  if (size === 'large') {
+    return {
+      mouthX: 16,
+      tailBaseX: 14,
+      bodyW: 7.4,
+      tailLen: 10.5,
+      tailSpread: 7.8,
+      finLen: 6.2,
+    };
+  }
+  if (size === 'medium') {
+    return {
+      mouthX: 11.5,
+      tailBaseX: 10,
+      bodyW: 5.3,
+      tailLen: 7.8,
+      tailSpread: 5.8,
+      finLen: 4.5,
+    };
+  }
+  return {
+    mouthX: 7.5,
+    tailBaseX: 6.8,
+    bodyW: 3.6,
+    tailLen: 5.4,
+    tailSpread: 4.1,
+    finLen: 3.1,
+  };
+}
+
+function drawGracefulFishShadow(
+  ctx: CanvasRenderingContext2D,
+  dims: ShadowDimensions,
+  tailWag: number,
+  finFlutter: number,
+  mouthOpen: number
+) {
+  const { mouthX, tailBaseX, bodyW, tailLen, tailSpread, finLen } = dims;
+
+  const traceSilhouette = (pad: number) => {
+    const mX = mouthX + pad * 0.7;
+    const bW = bodyW + pad;
+    const tBase = -tailBaseX;
+    const tEnd = -(tailBaseX + tailLen + pad);
+
+    // Body + streamlined head tapering to caudal peduncle
+    ctx.beginPath();
+    ctx.moveTo(mX, -mouthOpen * 0.45);
+    // Upper shoulder curve
+    ctx.bezierCurveTo(
+      mX * 0.65,
+      -bW * 0.95,
+      -tailBaseX * 0.2,
+      -bW * 0.92,
+      tBase,
+      -bW * 0.24
+    );
+    // Swaying forked tail fin (upper & lower lobes)
+    ctx.quadraticCurveTo(
+      tBase - tailLen * 0.55,
+      -tailSpread * 0.78 + tailWag,
+      tEnd,
+      -tailSpread - pad * 0.5 + tailWag
+    );
+    ctx.quadraticCurveTo(
+      tBase - tailLen * 0.45,
+      tailWag * 0.6,
+      tBase - tailLen * 0.42,
+      tailWag * 0.5
+    );
+    ctx.quadraticCurveTo(
+      tBase - tailLen * 0.55,
+      tailSpread * 0.78 + tailWag,
+      tEnd,
+      tailSpread + pad * 0.5 + tailWag
+    );
+    ctx.quadraticCurveTo(
+      tBase - tailLen * 0.55,
+      bW * 0.55 + tailWag * 0.4,
+      tBase,
+      bW * 0.24
+    );
+    // Lower belly curve back to mouth
+    ctx.bezierCurveTo(
+      -tailBaseX * 0.2,
+      bW * 0.92,
+      mX * 0.65,
+      bW * 0.95,
+      mX,
+      mouthOpen * 0.45
+    );
+    // Snout/mouth tip
+    ctx.quadraticCurveTo(mX + 1.5, 0, mX, -mouthOpen * 0.45);
+    ctx.closePath();
+  };
+
+  const tracePectoralFin = (side: -1 | 1, pad: number) => {
+    const fx = mouthX * 0.28;
+    const fy = side * bodyW * 0.62;
+    const flutter = side * finFlutter;
+    ctx.beginPath();
+    ctx.moveTo(fx + finLen * 0.2, fy);
+    ctx.quadraticCurveTo(
+      fx - finLen * 0.25,
+      fy + side * (finLen + pad) + flutter,
+      fx - finLen * 0.85,
+      fy + side * (finLen * 0.72 + pad) + flutter * 0.7
+    );
+    ctx.quadraticCurveTo(
+      fx - finLen * 0.5,
+      fy + side * 0.5,
+      fx - finLen * 0.35,
+      fy * 0.65
+    );
+    ctx.closePath();
+  };
+
+  // Soft translucent underwater edge halo
+  ctx.fillStyle = 'rgba(10, 42, 62, 0.18)';
+  traceSilhouette(1.4);
+  ctx.fill();
+  tracePectoralFin(-1, 0.8);
+  ctx.fill();
+  tracePectoralFin(1, 0.8);
+  ctx.fill();
+
+  // Crisp core underwater fish silhouette
+  ctx.fillStyle = 'rgba(7, 29, 46, 0.44)';
+  traceSilhouette(0);
+  ctx.fill();
+  tracePectoralFin(-1, 0);
+  ctx.fill();
+  tracePectoralFin(1, 0);
+  ctx.fill();
 }
 
 /**
  * Draws active world-space fishing visuals:
- * - Curved/bent bamboo rod from player's hands
+ * - Long curved/bent bamboo rod from player's hands
  * - Fishing line connecting rod tip to bobber
- * - Play-Together style fish shadows (bé / vừa / to)
+ * - Play-Together style fish shadows (bé / vừa / to) facing & nibbling with their MOUTH
  * - Nibble dart & bobber submerge + water ripples
  * - Caught pixel fish leaping up out of water with +1 tag
  */
@@ -439,36 +660,36 @@ export function drawActiveFishingWorld(
 
   const spot = session.spot;
   const handX = Math.round(playerX + spot.dirX * 8);
-  const handY = Math.round(playerY - 29);
+  const handY = Math.round(playerY - 28);
 
-  // Rod tip extends toward cast direction; bends heavily downward when fish bites!
   const isBiting = session.phase === 'biting';
   const nibbleDelta = now - session.lastNibblePulseAt;
   const isNibblingNow =
-    session.phase === 'nibbling' && nibbleDelta >= 0 && nibbleDelta < 340;
+    session.phase === 'nibbling' && nibbleDelta >= 0 && nibbleDelta < 360;
   const isCasting = session.phase === 'casting';
   const isCaught = session.phase === 'caught';
 
-  const tugShake = isBiting ? Math.sin(tick * 0.055) * 3.5 : 0;
-  const bendDown = isBiting ? 16 : isNibblingNow ? 4 : 0;
+  const tugShake = isBiting ? Math.sin(tick * 0.055) * 3.8 : 0;
+  const bendDown = isBiting ? 20 : isNibblingNow ? 5 : 0;
 
-  const baseTipX = playerX + spot.dirX * 38;
+  // Long graceful rod reaching out toward cast direction
+  const baseTipX = playerX + spot.dirX * 52;
   const baseTipY =
     playerY -
-    62 +
-    (spot.dirY > 0.35 ? 10 : spot.dirY < -0.35 ? -6 : 0) +
+    76 +
+    (spot.dirY > 0.35 ? 12 : spot.dirY < -0.35 ? -8 : 0) +
     bendDown +
     tugShake;
 
   const castArcLift = isCasting
-    ? Math.sin(((now - session.phaseStartAt) / 280) * Math.PI) * -14
+    ? Math.sin(((now - session.phaseStartAt) / 280) * Math.PI) * -16
     : 0;
   const tipX = Math.round(baseTipX);
   const tipY = Math.round(baseTipY + castArcLift);
 
-  // 1. Draw Bamboo Rod (with arched curve — bows dramatically when biting!)
-  const archLift = isBiting ? 22 : 9;
-  const rodSteps = 26;
+  // 1. Draw Long Bamboo Rod (with arched curve & joints — bows dramatically when biting!)
+  const archLift = isBiting ? 26 : 11;
+  const rodSteps = 34;
   for (let i = 0; i <= rodSteps; i++) {
     const t = i / rodSteps;
     const rx = Math.round(handX + (tipX - handX) * t);
@@ -477,7 +698,8 @@ export function drawActiveFishingWorld(
     );
     ctx.fillStyle = '#2A1A0B';
     ctx.fillRect(rx - 1, ry - 1, 3, 3);
-    ctx.fillStyle = t < 0.2 ? '#78350F' : '#EAB308';
+    ctx.fillStyle =
+      t < 0.2 ? '#78350F' : i > 6 && i % 7 === 0 ? '#713F12' : '#EAB308';
     ctx.fillRect(rx, ry, 2, 2);
   }
 
@@ -491,7 +713,7 @@ export function drawActiveFishingWorld(
       tipY + (spot.bobberY - tipY) * p - Math.sin(p * Math.PI) * 28
     );
   } else if (isNibblingNow) {
-    const p = nibbleDelta / 340;
+    const p = nibbleDelta / 360;
     bobY = Math.round(spot.bobberY + Math.sin(p * Math.PI) * 5);
   } else if (isBiting) {
     bobY = Math.round(spot.bobberY + 5 + Math.sin(tick * 0.045) * 2.5);
@@ -500,7 +722,7 @@ export function drawActiveFishingWorld(
     bobY = Math.round(spot.bobberY + Math.sin(tick * 0.005) * 1.4);
   }
 
-  // 2. Draw Fish Shadow beneath water (appears 3s after cast: bé / vừa / to)
+  // 2. Draw Fish Shadow beneath water (nibbles with MOUTH pointing right at bobber!)
   const showShadow =
     (session.phase === 'shadow_ready' ||
       session.phase === 'nibbling' ||
@@ -509,40 +731,42 @@ export function drawActiveFishingWorld(
 
   if (showShadow && session.species) {
     const dims = getShadowDims(session.species.shadowSize);
-    // Swim angle facing bobber
-    const approachAng = Math.atan2(-spot.dirY, -spot.dirX) + Math.PI;
-    let distFromBobber = 24 + Math.sin(tick * 0.003) * 4;
+    // Place fish further out in water relative to bobber, so it always faces BACK toward bobber
+    const waterOutwardAng =
+      Math.atan2(spot.dirY, spot.dirX) + session.shadowAngleOffset;
+
+    let mouthGap = 11 + Math.sin(tick * 0.0032) * 2.4;
     if (isNibblingNow) {
-      const p = nibbleDelta / 340;
-      distFromBobber = 24 * (1 - Math.sin(p * Math.PI) * 0.88);
+      const p = nibbleDelta / 360;
+      mouthGap = 11 * (1 - Math.sin(p * Math.PI) * 0.94);
     } else if (isBiting) {
-      distFromBobber = 3 + Math.sin(tick * 0.03) * 2;
+      mouthGap = 0.5 + Math.sin(tick * 0.03) * 1.2;
     }
 
-    const sx = Math.round(spot.bobberX + Math.cos(approachAng) * distFromBobber);
-    const sy = Math.round(spot.bobberY + Math.sin(approachAng) * distFromBobber + 6);
+    const centerDist = dims.mouthX + mouthGap;
+    const sx = bobX + Math.cos(waterOutwardAng) * centerDist;
+    const sy = bobY + Math.sin(waterOutwardAng) * centerDist + 3;
+
+    // Angle strictly from fish center (sx, sy) toward bobber (bobX, bobY + 1) -> +X MOUTH touches bobber!
+    const faceAng = Math.atan2(bobY + 1 - sy, bobX - sx);
+
+    const wagSpeed = isBiting ? 0.045 : isNibblingNow ? 0.032 : 0.011;
+    const wagAmp = isBiting ? 3.2 : isNibblingNow ? 2.4 : 1.7;
+    const tailWag = Math.sin(tick * wagSpeed) * wagAmp;
+    const finFlutter = Math.sin(tick * wagSpeed * 0.8 + 0.6) * 1.2;
+    const mouthOpen = isNibblingNow ? Math.sin((nibbleDelta / 360) * Math.PI) * 1.4 : isBiting ? 1.2 : 0;
 
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.rotate(approachAng);
-    ctx.fillStyle = 'rgba(12, 34, 52, 0.44)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, dims.rx, dims.ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Tail triangle shadow
-    ctx.beginPath();
-    ctx.moveTo(-dims.rx + 2, 0);
-    ctx.lineTo(-dims.rx - dims.ry * 0.9, -dims.ry * 0.72);
-    ctx.lineTo(-dims.rx - dims.ry * 0.9, dims.ry * 0.72);
-    ctx.closePath();
-    ctx.fill();
+    ctx.rotate(faceAng);
+    drawGracefulFishShadow(ctx, dims, tailWag, finFlutter, mouthOpen);
     ctx.restore();
   }
 
   // 3. Draw Water Ripples around bobber
   if (!isCasting && !isCaught) {
     if (isNibblingNow) {
-      const p = nibbleDelta / 340;
+      const p = nibbleDelta / 360;
       const rad = 6 + p * 16;
       ctx.save();
       ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - p) * 0.9})`;
@@ -580,7 +804,6 @@ export function drawActiveFishingWorld(
     const fx = Math.round(spot.bobberX + (playerX - spot.bobberX) * p * 0.45);
     const fy = Math.round(spot.bobberY - 12 - p * 42 - jumpArc);
 
-    // Line up to leaping fish
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -588,7 +811,6 @@ export function drawActiveFishingWorld(
     ctx.lineTo(fx, fy);
     ctx.stroke();
 
-    // Crisp Pixel Sprite of the Caught Creature!
     const fishSprite = getFishSpriteCanvas(session.species.id);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -598,7 +820,6 @@ export function drawActiveFishingWorld(
       Math.round(fy - fishSprite.height / 2)
     );
 
-    // Sparkling water droplets & golden +1 label above fish
     const labelY = Math.round(fy - fishSprite.height / 2 - 14);
     ctx.font = 'bold 11px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.textAlign = 'center';
@@ -621,7 +842,6 @@ export function drawActiveFishingWorld(
     ctx.fillText(text, fx, labelY + 0.5);
     ctx.restore();
   } else if (session.phase !== 'escaped') {
-    // Taut line (with slight sag while waiting, straight & vibrating when biting)
     ctx.strokeStyle = isBiting
       ? 'rgba(254, 240, 138, 0.95)'
       : 'rgba(248, 250, 252, 0.85)';
@@ -637,7 +857,6 @@ export function drawActiveFishingWorld(
     }
     ctx.stroke();
 
-    // Red-and-white cork bobber
     const sinkOffset = isBiting ? 3 : isNibblingNow ? 2 : 0;
     ctx.fillStyle = '#1E293B';
     ctx.fillRect(bobX - 3, bobY - 5 + sinkOffset, 6, 8 - sinkOffset);

@@ -5,12 +5,13 @@ import {
   FarmStationStock,
   LivestockGroup,
 } from '../data/farmCatalog';
-import { FishSpeciesMeta } from '../data/fishingCatalog';
+import { FISH_STAMINA_MAX, FishSpeciesMeta } from '../data/fishingCatalog';
 import {
   PLANT_BY_ID,
   PlantedCropState,
 } from '../data/plantCatalog';
 import { PotId } from '../data/potCatalog';
+import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import {
   createFishingSession,
@@ -113,6 +114,9 @@ interface GardenCanvasProps {
   onInteractAnimal: (animalId: string) => void;
   onClearSlotSelection: () => void;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
+  fishingStamina: number;
+  fishingStaminaUpdatedAt: number;
+  onSpendFishingStamina: () => void;
 }
 
 const MIN_ZOOM = 1;
@@ -196,9 +200,13 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onInteractAnimal,
   onClearSlotSelection,
   onCatchFish,
+  fishingStamina,
+  fishingStaminaUpdatedAt,
+  onSpendFishingStamina,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
+  const upBufRef = useRef<HTMLCanvasElement | null>(null);
   const farmAssetsRef = useRef<FarmBakedAssets | null>(null);
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const hoverHitRef = useRef<GardenHitResult | null>(null);
@@ -213,6 +221,10 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     phase: 'idle',
     canCast: false,
     biteProgress: 0,
+    stamina: fishingStamina,
+    maxStamina: FISH_STAMINA_MAX,
+    regenSecLeft: 0,
+    cooldownSecLeft: 0,
   });
   const lastHudSyncRef = useRef<{ sig: string; at: number }>({ sig: '', at: 0 });
 
@@ -267,6 +279,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onClearSlotSelectionRef.current = onClearSlotSelection;
   const onCatchFishRef = useRef(onCatchFish);
   onCatchFishRef.current = onCatchFish;
+  const fishingStaminaRef = useRef(fishingStamina);
+  fishingStaminaRef.current = fishingStamina;
+  const fishingStaminaUpdatedAtRef = useRef(fishingStaminaUpdatedAt);
+  fishingStaminaUpdatedAtRef.current = fishingStaminaUpdatedAt;
+  const onSpendFishingStaminaRef = useRef(onSpendFishingStamina);
+  onSpendFishingStaminaRef.current = onSpendFishingStamina;
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -325,7 +343,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     if (!spot) return;
     stateRef.current.waypoints = [];
     if (manualActionRef.current) onClearActionRef.current();
-    startFishingCast(fishingSessionRef.current, spot, performance.now());
+    startFishingCast(
+      fishingSessionRef.current,
+      spot,
+      performance.now(),
+      fishingStaminaRef.current
+    );
   };
 
   const handlePullFishing = () => {
@@ -522,6 +545,9 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     if (!viewBufRef.current) {
       viewBufRef.current = document.createElement('canvas');
     }
+    if (!upBufRef.current) {
+      upBufRef.current = document.createElement('canvas');
+    }
     if (!farmAssetsRef.current) {
       farmAssetsRef.current = getFarmBakedAssets();
     }
@@ -667,15 +693,25 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
       const hasRodEquipped = configRef.current.handId === 'bamboo_rod';
       const fishSess = fishingSessionRef.current;
-      updateFishingSession(fishSess, now, moving || isFeedingAnim, hasRodEquipped);
+      updateFishingSession(fishSess, now, moving || isFeedingAnim, hasRodEquipped, () => {
+        onSpendFishingStaminaRef.current();
+      });
       const nearbySpot =
         !moving && !isFeedingAnim && hasRodEquipped
           ? detectFishingSpot('garden', s.x, s.y, s.view, s.dirX, s.dirY)
           : null;
       nearbySpotRef.current = nearbySpot;
 
-      const hudSnap = getFishingHudSnapshot(fishSess, nearbySpot, hasRodEquipped, now);
-      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.caughtFish?.id ?? ''}`;
+      const hudSnap = getFishingHudSnapshot(
+        fishSess,
+        nearbySpot,
+        hasRodEquipped,
+        now,
+        fishingStaminaRef.current,
+        fishingStaminaUpdatedAtRef.current,
+        Date.now()
+      );
+      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.stamina}|${hudSnap.regenSecLeft}|${hudSnap.cooldownSecLeft}|${hudSnap.caughtFish?.id ?? ''}`;
       if (
         hudSig !== lastHudSyncRef.current.sig ||
         (hudSnap.phase === 'biting' && now - lastHudSyncRef.current.at > 60)
@@ -734,8 +770,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
 
-      const bufW = Math.max(1, Math.ceil(cam.viewW));
-      const bufH = Math.max(1, Math.ceil(cam.viewH));
+      const bufW = Math.max(1, Math.ceil(cam.viewW) + 2);
+      const bufH = Math.max(1, Math.ceil(cam.viewH) + 2);
       const viewBuf = viewBufRef.current!;
       if (viewBuf.width !== bufW || viewBuf.height !== bufH) {
         viewBuf.width = bufW;
@@ -1168,20 +1204,18 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
         vCtx.restore();
 
-        dispCtx.imageSmoothingEnabled = false;
-        dispCtx.clearRect(0, 0, canvas.width, canvas.height);
         const subOffX = cam.camX - ixCamX;
         const subOffY = cam.camY - ixCamY;
-        dispCtx.drawImage(
+        blitViewportSmooth(
+          dispCtx,
+          canvas.width,
+          canvas.height,
           viewBuf,
           subOffX,
           subOffY,
           cam.viewW,
           cam.viewH,
-          0,
-          0,
-          canvas.width,
-          canvas.height
+          upBufRef.current!
         );
       }
 
@@ -1436,7 +1470,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="block w-full h-full touch-none [image-rendering:pixelated]"
+        className="block w-full h-full touch-none"
       />
       <FishingHudControl
         hud={fishingHud}

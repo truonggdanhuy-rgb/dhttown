@@ -1,14 +1,15 @@
 import {
   buildBloomingTreeProp,
+  buildCountrysideLanternPostProp,
   buildFlowerGardenBedProp,
   buildGazeboProp,
   buildGorgeousPotShopPavilion,
   buildLotusPondCanvas,
-  buildNoticeBoardProp,
   buildOrchardTeaHutProp,
+  buildOxCartProp,
   buildShopSpriteBySpec,
-  buildStreetLampProp,
-  buildVillageWellProp,
+  buildWoodenUtilityPoleProp,
+  buildXomCuiOrderBoardProp,
 } from './xomCuiTownProps';
 import {
   buildClotheslineProp,
@@ -22,6 +23,9 @@ import {
   buildWaterJarClusterProp,
 } from './xomCuiCountrysideProps';
 import {
+  BG_NATIVE_H,
+  BG_NATIVE_W,
+  BG_SCALE,
   CAY_DA_POS,
   CONG_LANG_POS,
   MIEU_POS,
@@ -33,6 +37,8 @@ import {
   VillageHouseSpec,
   XOM_CUI_H,
   XOM_CUI_HOUSES,
+  XOM_CUI_ORDER_BOARD,
+  XOM_CUI_OXCART,
   XOM_CUI_PONDS,
   XOM_CUI_SHOPS,
   XOM_CUI_W,
@@ -296,84 +302,386 @@ function drawBambooFenceSpan(
   }
 }
 
+function buildMeadowAndRoadsLayer(): HTMLCanvasElement {
+  const nw = BG_NATIVE_W; // 2167
+  const nh = BG_NATIVE_H; // 725
+  const meadowTopY = 184; // y = 368 world
+  const shoreY = Math.floor(RIVER_SHORE_Y / BG_SCALE); // 573
+
+  // 1. Rasterize all village paths & plazas into ONE unified 1x binary mask (zero overlaps!)
+  const maskCanvas = createCanvas(nw, nh);
+  const mCtx = maskCanvas.getContext('2d')!;
+  mCtx.clearRect(0, 0, nw, nh);
+  mCtx.fillStyle = '#FFFFFF';
+  mCtx.strokeStyle = '#FFFFFF';
+  mCtx.lineCap = 'round';
+  mCtx.lineJoin = 'round';
+
+  // A. Main East-West Northern Village Road (y ~ 250 native = 500 world)
+  mCtx.lineWidth = 22;
+  mCtx.beginPath();
+  mCtx.moveTo(70, 251);
+  mCtx.quadraticCurveTo(360, 247, 680, 250);
+  mCtx.quadraticCurveTo(920, 253, 1084, 249);
+  mCtx.quadraticCurveTo(1360, 246, 1690, 250);
+  mCtx.quadraticCurveTo(1920, 253, 2100, 249);
+  mCtx.stroke();
+
+  // B. Mid-Town Commercial Boulevard (y ~ 400 native = 800 world)
+  mCtx.lineWidth = 23;
+  mCtx.beginPath();
+  mCtx.moveTo(70, 400);
+  mCtx.quadraticCurveTo(350, 404, 650, 398);
+  mCtx.quadraticCurveTo(910, 395, 1084, 400);
+  mCtx.quadraticCurveTo(1360, 404, 1660, 398);
+  mCtx.quadraticCurveTo(1900, 396, 2100, 401);
+  mCtx.stroke();
+
+  // C. Riverside Promenade (y ~ 557 native = 1114 world)
+  mCtx.lineWidth = 22;
+  mCtx.beginPath();
+  mCtx.moveTo(84, 557);
+  mCtx.quadraticCurveTo(370, 553, 680, 558);
+  mCtx.quadraticCurveTo(910, 561, 1084, 557);
+  mCtx.quadraticCurveTo(1360, 553, 1670, 558);
+  mCtx.quadraticCurveTo(1880, 559, 2080, 555);
+  mCtx.stroke();
+
+  // D. Central Avenue from the Northern East-West Road (clean grass at Cổng Làng threshold) down to Bến Đò
+  mCtx.lineWidth = 26;
+  mCtx.beginPath();
+  mCtx.moveTo(1084, 249);
+  mCtx.quadraticCurveTo(1086, 380, 1084, 570);
+  mCtx.stroke();
+
+  // E. Neighborhood North-South Connector Lanes
+  mCtx.lineWidth = 21;
+  mCtx.beginPath();
+  // West 1
+  mCtx.moveTo(216, 248);
+  mCtx.quadraticCurveTo(211, 325, 215, 402);
+  mCtx.quadraticCurveTo(219, 480, 213, 556);
+  // West 2
+  mCtx.moveTo(518, 248);
+  mCtx.quadraticCurveTo(523, 325, 517, 400);
+  mCtx.quadraticCurveTo(512, 480, 518, 556);
+  // West 3 (from Cây Đa down to Riverside)
+  mCtx.moveTo(740, 228);
+  mCtx.quadraticCurveTo(745, 320, 741, 399);
+  mCtx.quadraticCurveTo(736, 479, 742, 557);
+  // East 1
+  mCtx.moveTo(1356, 248);
+  mCtx.quadraticCurveTo(1351, 325, 1357, 400);
+  mCtx.quadraticCurveTo(1361, 480, 1354, 556);
+  // East 2
+  mCtx.moveTo(1601, 249);
+  mCtx.quadraticCurveTo(1606, 325, 1600, 399);
+  mCtx.quadraticCurveTo(1595, 478, 1601, 556);
+  // East 3
+  mCtx.moveTo(1840, 249);
+  mCtx.quadraticCurveTo(1846, 325, 1841, 399);
+  mCtx.quadraticCurveTo(1836, 478, 1842, 557);
+  mCtx.stroke();
+
+  // F. Curved stepping spurs to Quầy Cần Câu, Chòi Trà & Cái Miễu (gazebos & Miễu plaza remain seamless meadow)
+  mCtx.lineWidth = 18;
+  mCtx.beginPath();
+  mCtx.moveTo(1840, 542);
+  mCtx.quadraticCurveTo(1885, 547, 1941, 544);
+  mCtx.moveTo(1843, 346);
+  mCtx.quadraticCurveTo(1900, 353, 1965, 347);
+  mCtx.moveTo(888, 228);
+  mCtx.quadraticCurveTo(886, 240, 888, 250);
+  mCtx.stroke();
+
+  // G. Soft organic clearings under Cây Đa & Cái Miễu (fused directly into mask)
+  for (const [cx, cy, rx, ry] of [
+    [Math.round(CAY_DA_POS.cx / 2), 228, 36, 10],
+    [Math.round(MIEU_POS.cx / 2), 228, 26, 9],
+  ]) {
+    mCtx.beginPath();
+    mCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    mCtx.fill();
+  }
+
+  const maskData = mCtx.getImageData(0, 0, nw, nh).data;
+  const rawRoad = new Uint8Array(nw * nh);
+  for (let i = 0; i < rawRoad.length; i++) {
+    rawRoad[i] = maskData[i * 4 + 3] > 110 ? 1 : 0;
+  }
+
+  // 2. Organic wobble & grass-nibbled pixel edge (ZERO borders, ZERO concentric rings!)
+  const roadMask = new Uint8Array(nw * nh);
+  const archX1 = Math.floor((CONG_LANG_POS.archLeftX - 18) / BG_SCALE);
+  const archX2 = Math.ceil((CONG_LANG_POS.archLeftX + 194) / BG_SCALE);
+
+  const hash2d = (x: number, y: number) =>
+    (((x * 374761393) ^ (y * 668265263)) >>> 0) & 255;
+
+  for (let y = 166; y < shoreY; y++) {
+    const rowOff = y * nw;
+    for (let x = 2; x < nw - 2; x++) {
+      const idx = rowOff + x;
+      const cur = rawRoad[idx];
+      // Keep straight clean edges inside Cổng Làng arch shadow (y < 184)
+      if (y < meadowTopY) {
+        roadMask[idx] = cur;
+        continue;
+      }
+      const n4 =
+        rawRoad[idx - 1] +
+        rawRoad[idx + 1] +
+        rawRoad[idx - nw] +
+        rawRoad[idx + nw];
+      const wob =
+        Math.sin(x * 0.17 + y * 0.11) + Math.cos(x * 0.08 - y * 0.19);
+      const h = hash2d(x, y);
+
+      if (cur === 1) {
+        if (n4 < 4) {
+          // Rim pixel: grass blades naturally nibble inward, never forming a solid outline!
+          roadMask[idx] = wob < -0.52 || h < 72 ? 0 : 1;
+        } else {
+          roadMask[idx] = 1;
+        }
+      } else if (n4 > 0 && wob > 0.78 && h > 165) {
+        // Occasional natural earth crumb spilling 1px into grass
+        roadMask[idx] = 1;
+      }
+    }
+  }
+
+  // 3. Paint cohesive 2px-aligned pixel grass + borderless sunlit earth path into one PixelGrid
+  const g = new PixelGrid(nw, nh);
+  const grassBase: RGB = [148, 197, 114]; // #94C572
+  const grassShade: RGB = [140, 189, 108]; // #8DBD6C (calm low-contrast clover)
+  const grassLight: RGB = [157, 205, 123]; // #9DCD7B
+  const grassTuftDark: RGB = [125, 174, 94]; // #7DAE5E
+  const grassTuftHi: RGB = [172, 218, 138]; // #ACDA8A
+  const archShade: RGB = [132, 181, 99]; // #84B563
+  const archEdge: RGB = [116, 164, 85]; // #74A455
+
+  const roadBase: RGB = [223, 202, 159]; // #DFCA9F (warm sandy earth)
+  const roadDark: RGB = [214, 191, 144]; // #D6BF90
+  const roadLight: RGB = [230, 212, 174]; // #E6D4AE
+  const pebbleDark: RGB = [202, 180, 134]; // #CAB486
+  const pebbleLight: RGB = [235, 224, 196]; // #EBE0C4
+
+  for (let y = 114; y < shoreY; y++) {
+    const rowOff = y * nw;
+    for (let x = 0; x < nw; x++) {
+      const idx = rowOff + x;
+      if (y < meadowTopY) {
+        if (x < archX1 || x > archX2) continue;
+        if (roadMask[idx] === 1) {
+          const patch = Math.sin(x * 0.22 + y * 0.17) + Math.cos(x * 0.12 - y * 0.25);
+          g.px(x, y, patch < -0.5 ? roadDark : patch > 0.6 ? roadLight : roadBase);
+        } else if (x < archX1 + 12 || x > archX2 - 12) {
+          g.px(x, y, archEdge);
+        } else {
+          g.px(x, y, archShade);
+        }
+        continue;
+      }
+
+      if (roadMask[idx] === 1) {
+        const patch =
+          Math.sin(x * 0.11 + y * 0.09) + Math.cos(x * 0.07 - y * 0.13);
+        const h = hash2d(x, y);
+        let col: RGB =
+          patch < -0.55 ? roadDark : patch > 0.65 ? roadLight : roadBase;
+        if (h < 9) col = pebbleDark;
+        else if (h > 249) col = pebbleLight;
+        g.px(x, y, col);
+      } else {
+        const patch =
+          Math.sin(x * 0.08 + y * 0.09) + Math.cos(x * 0.05 - y * 0.11);
+        const col: RGB =
+          patch < -0.68 ? grassShade : patch > 0.72 ? grassLight : grassBase;
+        g.px(x, y, col);
+      }
+    }
+  }
+
+  // 4. Calm pixel-art grass tufts & tiny meadow wildflowers (same pixel resolution as buildings!)
+  for (let gy = meadowTopY + 6; gy < shoreY - 8; gy += 18) {
+    for (let gx = 14; gx < nw - 14; gx += 26) {
+      const h = hash2d(gx, gy);
+      const tx = gx + (h % 7);
+      const ty = gy + ((h >> 3) % 5);
+      // Skip if near road
+      let nearRoad = false;
+      for (let dy = -2; dy <= 2 && !nearRoad; dy++) {
+        for (let dx = -2; dx <= 3; dx++) {
+          if (roadMask[(ty + dy) * nw + (tx + dx)] === 1) {
+            nearRoad = true;
+            break;
+          }
+        }
+      }
+      if (nearRoad) continue;
+
+      if (h % 5 === 0) {
+        g.px(tx, ty, grassTuftDark);
+        g.px(tx, ty - 1, grassTuftHi);
+        g.px(tx + 2, ty, grassTuftDark);
+        g.px(tx + 2, ty - 1, grassTuftDark);
+      } else if (h % 13 === 4) {
+        g.px(tx, ty + 1, grassTuftDark);
+        g.px(tx + 1, ty + 1, grassTuftDark);
+        g.px(tx, ty, h % 2 === 0 ? [247, 226, 139] : [250, 247, 232]);
+        g.px(tx + 1, ty, h % 2 === 0 ? [247, 226, 139] : [250, 247, 232]);
+      }
+    }
+  }
+
+  // 5. Flat warm village flagstones (NO dark borders!) on Central Avenue, Giếng Làng & intersections
+  const stoneTopA: RGB = [230, 223, 203]; // #E6DFCB
+  const stoneTopB: RGB = [221, 212, 188]; // #DDD4BC
+  const stoneEdge: RGB = [204, 193, 167]; // #CCC1A7 (soft natural depth, zero outline)
+
+  const stampFlagstone = (sx: number, sy: number, sw: number, sh: number, alt: boolean) => {
+    for (let dy = 0; dy < sh; dy++) {
+      for (let dx = 0; dx < sw; dx++) {
+        // Soft clipped corners for rounded village paving stones
+        if (
+          (dx === 0 || dx === sw - 1) &&
+          (dy === 0 || dy === sh - 1)
+        ) {
+          continue;
+        }
+        const px = sx + dx;
+        const py = sy + dy;
+        if (px < 1 || py < 168 || px >= nw - 1 || py >= shoreY - 1) continue;
+        if (roadMask[py * nw + px] !== 1) return; // keep cleanly inside earth path
+      }
+    }
+    const topCol = alt ? stoneTopA : stoneTopB;
+    for (let dy = 0; dy < sh; dy++) {
+      for (let dx = 0; dx < sw; dx++) {
+        if ((dx === 0 || dx === sw - 1) && (dy === 0 || dy === sh - 1)) continue;
+        g.px(sx + dx, sy + dy, dy === sh - 1 ? stoneEdge : topCol);
+      }
+    }
+  };
+
+  // Central Avenue flagstones (Northern Lane -> Bến Đò, stopping short of Cổng Làng)
+  for (let sy = 252; sy < shoreY - 12; sy += 11) {
+    const h = hash2d(1084, sy);
+    const x1 = 1074 + (h % 4);
+    const x2 = 1085 + ((h >> 2) % 4);
+    stampFlagstone(x1, sy, 6 + (h % 3), 4, h % 2 === 0);
+    if ((h & 7) > 1) {
+      stampFlagstone(x2, sy + 3, 6 + ((h >> 3) % 3), 4, (h >> 1) % 2 === 0);
+    }
+  }
+
+  // Calm stepping stones around main intersections
+  for (const [cx, cy, rx, ry] of [
+    [216, 400, 12, 8],
+    [518, 400, 12, 8],
+    [740, 400, 12, 8],
+    [1356, 400, 12, 8],
+    [1601, 400, 12, 8],
+    [1841, 400, 12, 8],
+  ]) {
+    for (let dy = -ry; dy <= ry; dy += 8) {
+      for (let dx = -rx; dx <= rx; dx += 11) {
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 0.85) continue;
+        const h = hash2d(cx + dx, cy + dy);
+        if (h % 3 === 0) continue;
+        stampFlagstone(
+          cx + dx + (h % 3) - 1,
+          cy + dy + ((h >> 2) % 3) - 1,
+          5 + (h % 3),
+          4,
+          h % 2 === 0
+        );
+      }
+    }
+  }
+
+  return g.toCanvas();
+}
+
 function paintProceduralTerrainSlice(
   ctx: CanvasRenderingContext2D,
   offsetX: number,
-  sliceW: number
+  sliceW: number,
+  meadowLayer: HTMLCanvasElement
 ) {
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
   ctx.save();
   ctx.translate(-offsetX, 0);
 
-  // 1. Soft morning countryside sky (warm pale cerulean, gentle on eyes)
-  ctx.fillStyle = '#C9E1EC';
+  // 1. Bright sunny morning countryside sky (light, cheerful, calm on eyes)
+  ctx.fillStyle = '#D5ECF6';
   ctx.fillRect(0, 0, XOM_CUI_W, 88);
-  ctx.fillStyle = '#D6E9F2';
+  ctx.fillStyle = '#E1F2FA';
   ctx.fillRect(0, 88, XOM_CUI_W, 60);
-  ctx.fillStyle = '#E2F0F6';
+  ctx.fillStyle = '#ECF7FC';
   ctx.fillRect(0, 148, XOM_CUI_W, 44);
 
   // Fluffy soft pixel clouds spaced calmly across sky
   for (let cx = 140; cx < XOM_CUI_W; cx += 420) {
     const cy = 44 + ((cx * 7) % 34);
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(cx - 48, cy, 96, 16);
     ctx.fillRect(cx - 32, cy - 12, 64, 14);
     ctx.fillRect(cx - 14, cy - 20, 28, 10);
-    ctx.fillStyle = '#DFECF2';
+    ctx.fillStyle = '#E6F2F7';
     ctx.fillRect(cx - 46, cy + 12, 92, 4);
   }
 
-  // 2. Distant misty mountain & muted bamboo horizon ("Lũy tre làng dịu mắt")
+  // 2. Distant misty hills & fresh spring bamboo horizon
   for (let mx = 0; mx < XOM_CUI_W; mx += 260) {
     const mh = 34 + ((mx * 13) % 28);
-    ctx.fillStyle = '#A8C4B4';
+    ctx.fillStyle = '#B7D4C2';
     ctx.fillRect(mx, 174 - mh, 260, mh + 30);
-    ctx.fillStyle = '#8BAF95';
+    ctx.fillStyle = '#9BC2A5';
     ctx.fillRect(mx + 24, 184 - Math.round(mh * 0.7), 210, mh + 20);
   }
 
-  // Layered muted sage-olive bamboo groves across top horizon (y = 160..285)
+  // Layered sunlit bamboo groves across top horizon (y = 160..285)
   for (let bx = 0; bx < XOM_CUI_W; bx += 42) {
     const bump = ((bx * 17) % 26) - 8;
     const shade = (bx / 42) % 3;
-    ctx.fillStyle = '#4C7650';
+    ctx.fillStyle = '#6A9B64';
     ctx.fillRect(bx - 10, 176 + bump, 52, 96);
-    ctx.fillStyle = shade === 0 ? '#5D8A5E' : shade === 1 ? '#669464' : '#558156';
+    ctx.fillStyle = shade === 0 ? '#7BAF72' : shade === 1 ? '#85B979' : '#73A66B';
     ctx.fillRect(bx - 6, 182 + bump, 44, 84);
-    ctx.fillStyle = '#79A572';
+    ctx.fillStyle = '#98C988';
     ctx.fillRect(bx + 2, 186 + bump, 26, 26);
   }
 
-  // 3. Soft sunlit terraced paddy fields behind the 5 houses (y = 250..380)
-  ctx.fillStyle = '#92AB65';
+  // 3. Sunlit spring rice paddies behind the 5 houses (y = 250..380)
+  ctx.fillStyle = '#B0CF74';
   ctx.fillRect(0, 252, XOM_CUI_W, 118);
 
-  // Subtle horizontal rice crop stripes, water sheen & earthen paddy dikes
   for (let py = 262; py < 366; py += 16) {
-    ctx.fillStyle = py % 32 === 6 ? '#859E59' : '#9EB66F';
+    ctx.fillStyle = py % 32 === 6 ? '#A3C468' : '#BCDA80';
     ctx.fillRect(0, py, XOM_CUI_W, 8);
-    ctx.fillStyle = 'rgba(176, 206, 188, 0.22)';
+    ctx.fillStyle = 'rgba(220, 242, 230, 0.25)';
     ctx.fillRect(0, py + 8, XOM_CUI_W, 2);
   }
   for (let dx = 180; dx < XOM_CUI_W; dx += 480) {
-    ctx.fillStyle = '#AC9566';
+    ctx.fillStyle = '#C2AB7C';
     ctx.fillRect(dx, 252, 12, 116);
-    ctx.fillStyle = '#BFB07F';
+    ctx.fillStyle = '#D3C294';
     ctx.fillRect(dx + 2, 252, 6, 116);
   }
-  ctx.fillStyle = '#A68F61';
+  ctx.fillStyle = '#BDA676';
   ctx.fillRect(0, 252, XOM_CUI_W, 6);
   ctx.fillRect(0, 314, XOM_CUI_W, 5);
 
   // Little countryside scarecrows ("bù nhìn") & white herons ("cò trắng") out in the rice paddies
   for (const sx of [640, 1900, 3480]) {
-    ctx.fillStyle = '#6E4B23';
+    ctx.fillStyle = '#7D582C';
     ctx.fillRect(sx, 272, 3, 28);
     ctx.fillRect(sx - 9, 280, 21, 2);
-    ctx.fillStyle = '#B85C4E';
+    ctx.fillStyle = '#C86A5A';
     ctx.fillRect(sx - 4, 278, 11, 10);
-    ctx.fillStyle = '#E6CC80';
+    ctx.fillStyle = '#EED488';
     ctx.fillRect(sx - 5, 270, 13, 4);
     ctx.fillRect(sx - 2, 267, 7, 3);
   }
@@ -383,202 +691,26 @@ function paintProceduralTerrainSlice(
     [2920, 290],
     [3920, 282],
   ]) {
-    ctx.fillStyle = '#F5F7F0';
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(hx, hy, 7, 4);
     ctx.fillRect(hx + 5, hy - 4, 3, 4);
-    ctx.fillStyle = '#D99B48';
+    ctx.fillStyle = '#E4A652';
     ctx.fillRect(hx + 8, hy - 3, 4, 2);
-    ctx.fillStyle = '#524B3E';
+    ctx.fillStyle = '#5C5446';
     ctx.fillRect(hx + 3, hy + 4, 1, 5);
   }
 
-  // 4. Main village soothing muted olive-sage meadow (low-glare, eye-friendly)
-  ctx.fillStyle = '#6D945D';
-  ctx.fillRect(0, 368, XOM_CUI_W, RIVER_SHORE_Y - 368);
-
-  // Rich organic pixel turf texture (rounded dithered clover patches, grass tufts & meadow blooms)
-  for (let gy = 376; gy < RIVER_SHORE_Y - 16; gy += 28) {
-    for (let gx = 24; gx < XOM_CUI_W - 24; gx += 42) {
-      const h = ((gx * 23 + gy * 37) >> 4) % 12;
-      if (h === 0 || h === 4 || h === 8) {
-        ctx.fillStyle = '#638954';
-        ctx.fillRect(gx + 2, gy + 2, 22, 10);
-        ctx.fillRect(gx + 6, gy, 14, 14);
-      } else if (h === 2 || h === 7) {
-        ctx.fillStyle = '#769E65';
-        ctx.fillRect(gx + 6, gy + 4, 18, 8);
-        ctx.fillRect(gx + 10, gy + 2, 10, 12);
-      } else if (h === 5 || h === 10) {
-        // Fine grass blade tuft
-        ctx.fillStyle = '#527645';
-        ctx.fillRect(gx + 11, gy + 9, 2, 4);
-        ctx.fillRect(gx + 15, gy + 8, 2, 5);
-        ctx.fillRect(gx + 19, gy + 10, 2, 3);
-        ctx.fillStyle = '#84AC72';
-        ctx.fillRect(gx + 13, gy + 8, 2, 4);
-      } else if (h === 9) {
-        // Subtle warm wildflower / white clover dot
-        ctx.fillStyle = '#557A47';
-        ctx.fillRect(gx + 12, gy + 10, 8, 3);
-        ctx.fillStyle = (gx + gy) % 3 === 0 ? '#EAD286' : '#EDEAD6';
-        ctx.fillRect(gx + 14, gy + 8, 3, 2);
-      }
-    }
-  }
-
-  // 5. Shady bamboo grove floor inside Cổng Làng archway (walkable up to y=340)
-  ctx.fillStyle = '#5B824D';
-  ctx.fillRect(CONG_LANG_POS.archLeftX - 18, 228, 212, 224);
-  ctx.fillStyle = '#4B703E';
-  ctx.fillRect(CONG_LANG_POS.archLeftX - 14, 240, 24, 198);
-  ctx.fillRect(CONG_LANG_POS.archRightX - 10, 240, 24, 198);
-
-  // 6. Low-Frequency Organic Scattered Stone Paths ("Đường rải đá thưa tự nhiên, không vuông, không chồng đá")
-  const drawSparseStonePath = (
-    rx1: number,
-    ry1: number,
-    rx2: number,
-    ry2: number,
-    axis: 'h' | 'v'
-  ) => {
-    const rw = rx2 - rx1;
-    const rh = ry2 - ry1;
-    // Calm compacted mossy-earth base (soft, low-glare)
-    ctx.fillStyle = '#829964';
-    ctx.fillRect(rx1 - 2, ry1 - 2, rw + 4, rh + 4);
-    ctx.fillStyle = '#96916A';
-    ctx.fillRect(rx1 + 2, ry1 + 2, Math.max(2, rw - 4), Math.max(2, rh - 4));
-    ctx.fillStyle = '#A29B73';
-    ctx.fillRect(rx1 + 6, ry1 + 6, Math.max(2, rw - 12), Math.max(2, rh - 12));
-
-    // Gentle grass tufts along road verge
-    for (let gx = rx1 + 12; gx < rx2 - 14; gx += 42) {
-      const n = (gx * 13) % 4;
-      ctx.fillStyle = '#6D945D';
-      ctx.fillRect(gx, ry1 - 2, 6 + n, 3);
-      ctx.fillRect(gx + 14, ry2 - 1, 6 + n, 3);
-    }
-
-    // Large grid cells + low occupancy (~23%) so stones are truly sparse & restful on eyes
-    const cellW = axis === 'h' ? 44 : 32;
-    const cellH = axis === 'h' ? 28 : 38;
-    const cols = Math.max(1, Math.floor((rw - 8) / cellW));
-    const rows = Math.max(1, Math.floor((rh - 8) / cellH));
-    const startX = rx1 + Math.round((rw - cols * cellW) / 2);
-    const startY = ry1 + Math.round((rh - rows * cellH) / 2);
-
-    const stoneBodies = ['#BDB69F', '#B3AC96', '#C4BDA7', '#ACA590', '#B9B19A'];
-    const stoneHighs = ['#CEC8B2', '#C5BFA9', '#D4CEB8', '#BEB8A3', '#CAC3AC'];
-    const stoneShades = ['#99927C', '#908A75', '#A19A84', '#89836F', '#968F79'];
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cx = startX + c * cellW;
-        const cy = startY + r * cellH;
-        const hash = Math.abs((cx * 73 + cy * 139 + r * 31 + c * 17) | 0);
-        // Low frequency: only ~23% of large cells receive a stone
-        if (!(hash % 13 === 1 || hash % 13 === 6 || hash % 13 === 10)) continue;
-
-        const rot = (hash >> 2) % 3;
-        const sw =
-          rot === 0 ? 12 + (hash % 5) : rot === 1 ? 11 + (hash % 4) : 9 + (hash % 4);
-        const sh =
-          rot === 0 ? 7 + ((hash >> 3) % 3) : rot === 1 ? 8 + ((hash >> 3) % 3) : 7 + ((hash >> 3) % 2);
-
-        const maxOffX = Math.max(1, cellW - sw - 6);
-        const maxOffY = Math.max(1, cellH - sh - 6);
-        const sx = cx + 3 + ((hash >> 5) % maxOffX);
-        const sy = cy + 3 + ((hash >> 7) % maxOffY);
-        const pal = hash % stoneBodies.length;
-        const asymDir = ((hash >> 9) % 3) - 1; // -1, 0, +1 for natural irregular contour
-
-        // Compute smooth rounded/organic row spans strictly inside [sx..sx+sw, sy..sy+sh]
-        const rowBounds: Array<{ x: number; w: number }> = [];
-        for (let dy = 0; dy < sh; dy++) {
-          const ny = ((dy + 0.5) / sh) * 2 - 1;
-          const curve = Math.sqrt(Math.max(0.08, 1 - ny * ny));
-          const rowW = Math.max(4, Math.round(sw * curve));
-          const skew = Math.round(ny * asymDir);
-          const rawX = sx + Math.round((sw - rowW) / 2) + skew;
-          const rowX = Math.max(sx, Math.min(sx + sw - rowW, rawX));
-          rowBounds.push({ x: rowX, w: rowW });
-        }
-
-        // Soft earthy pebble rim
-        ctx.fillStyle = '#7A745B';
-        for (let dy = 0; dy < sh; dy++) {
-          ctx.fillRect(rowBounds[dy].x, sy + dy, rowBounds[dy].w, 1);
-        }
-
-        // Inner organic stone face, bottom shade & gentle top highlight
-        for (let dy = 1; dy < sh - 1; dy++) {
-          const { x: rx, w: rwInner } = rowBounds[dy];
-          if (rwInner <= 2) continue;
-          const innerX = rx + 1;
-          const innerW = rwInner - 2;
-          if (dy === sh - 2) {
-            ctx.fillStyle = stoneShades[pal];
-            ctx.fillRect(innerX, sy + dy, innerW, 1);
-          } else {
-            ctx.fillStyle = stoneBodies[pal];
-            ctx.fillRect(innerX, sy + dy, innerW, 1);
-            if (dy === 1 && innerW >= 3) {
-              ctx.fillStyle = stoneHighs[pal];
-              ctx.fillRect(innerX + 1, sy + dy, Math.max(2, innerW - 3), 1);
-            }
-          }
-        }
-      }
-    }
-  };
-
-  // Main East-West village stone road (sits cleanly below house yards y=468..528)
-  drawSparseStonePath(74, 468, XOM_CUI_W - 74, 528, 'h');
-
-  // Mid-Town East-West Shopping Boulevard
-  drawSparseStonePath(74, 768, XOM_CUI_W - 74, 836, 'h');
-
-  // North-South stone avenue passing through Cổng Làng archway down to Bến Đò
-  drawSparseStonePath(
-    CONG_LANG_POS.archLeftX + 18,
-    336,
-    CONG_LANG_POS.archRightX - 18,
-    RIVER_SHORE_Y + 4,
-    'v'
-  );
-
-  // Logical North-South neighborhood connector lanes (y = 524..1098)
-  for (const [lx1, lx2] of [
-    [396, 466],
-    [1002, 1068],
-    [1440, 1520],
-    [2676, 2746],
-    [3166, 3236],
-    [3642, 3716],
-  ]) {
-    drawSparseStonePath(lx1, 524, lx2, 1098, 'v');
-  }
-
-  // Riverside promenade path along south grass edge
-  drawSparseStonePath(120, 1094, XOM_CUI_W - 120, 1140, 'h');
-
-  // Cozy sparse stepping stones connecting Chòi Nghỉ Mát (gazebos) to nearby paths
-  drawSparseStonePath(1272, 956, 1442, 996, 'h');
-  drawSparseStonePath(3234, 956, 3294, 996, 'h');
+  // 4. Unified crisp 2px pixel-art meadow grass & borderless earthen/flagstone village roads
+  const prevSmooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(meadowLayer, 0, 0, BG_NATIVE_W, BG_NATIVE_H, 0, 0, XOM_CUI_W, XOM_CUI_H);
+  ctx.imageSmoothingEnabled = prevSmooth;
 
   // 7. Bamboo fences with lush vine/stone bases connecting homesteads
   drawBambooFenceSpan(ctx, 646, 704, 434);
   drawBambooFenceSpan(ctx, 1102, 1344, 434);
   drawBambooFenceSpan(ctx, 2860, 3076, 434);
   drawBambooFenceSpan(ctx, 3424, 3720, 434);
-
-  // Soft stone flagstone apron in front of Cây Đa, Cái Miễu & Giếng Làng
-  ctx.fillStyle = '#8E9988';
-  ctx.fillRect(CAY_DA_POS.cx - 88, 442, 176, 26);
-  ctx.fillStyle = '#A8B2A1';
-  ctx.fillRect(MIEU_POS.cx - 64, 442, 128, 26);
-  ctx.fillStyle = '#9EA898';
-  ctx.fillRect(1640, 650, 180, 118);
 
   // Generous front & side brick courtyards ("Sân gạch tàu trước nhà & cạnh nhà") for ALL 5 village houses!
   for (const h of XOM_CUI_HOUSES) {
@@ -615,7 +747,7 @@ function paintProceduralTerrainSlice(
     );
   }
 
-  // Cute chalk hopscotch grid ("Nhảy lò cò") in front of Tiệm Đồ Chơi (soft pastel countryside tones)
+  // Cute chalk hopscotch grid ("Nhảy lò cò") in front of Tiệm Đồ Chơi
   const hx = 1218;
   const hy = 708;
   const hopCols = ['#DCA0A0', '#DECC82', '#97B8CC', '#96BF92', '#CE9FB6'];
@@ -634,29 +766,29 @@ function paintProceduralTerrainSlice(
     ctx.drawImage(pondSprite, pond.x1, pond.y1);
   }
 
-  // 8. Organic riverbank earthen slope, reeds & calm jade-blue countryside river
-  ctx.fillStyle = '#8F8A5C';
+  // 8. Organic riverbank earthen slope, reeds & fresh jade-aqua countryside river
+  ctx.fillStyle = '#A8A26F';
   ctx.fillRect(0, RIVER_SHORE_Y - 2, XOM_CUI_W, 8);
-  ctx.fillStyle = '#BEA97A';
+  ctx.fillStyle = '#D2BE8F';
   ctx.fillRect(0, RIVER_SHORE_Y + 4, XOM_CUI_W, RIVER_TOP_Y - RIVER_SHORE_Y - 4);
   for (let sx = 18; sx < XOM_CUI_W - 20; sx += 44) {
     const wave = (sx * 5) % 4;
-    ctx.fillStyle = '#6D945D';
+    ctx.fillStyle = '#94C572';
     ctx.fillRect(sx, RIVER_SHORE_Y - 3, 18, 4 + wave);
-    ctx.fillStyle = '#87926A';
+    ctx.fillStyle = '#9EB07C';
     ctx.fillRect(sx + 20, RIVER_SHORE_Y + 2, 10, 4);
   }
 
-  // Calm layered river water (soft soothing jade-teal)
-  ctx.fillStyle = '#5CA0B5';
+  // Fresh clear layered river water (bright jade-aqua)
+  ctx.fillStyle = '#6BB9CE';
   ctx.fillRect(0, RIVER_TOP_Y, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y);
-  ctx.fillStyle = '#5293A8';
+  ctx.fillStyle = '#5FACBE';
   ctx.fillRect(0, RIVER_TOP_Y + 64, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y - 64);
-  ctx.fillStyle = '#48869B';
+  ctx.fillStyle = '#549FB2';
   ctx.fillRect(0, RIVER_TOP_Y + 150, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y - 150);
 
   // Soft riverbank shoreline foam edge
-  ctx.fillStyle = 'rgba(218, 240, 247, 0.45)';
+  ctx.fillStyle = 'rgba(228, 248, 255, 0.52)';
   ctx.fillRect(0, RIVER_TOP_Y, XOM_CUI_W, 4);
 
   // Clean wooden boat dock extending into the river below Cổng Làng
@@ -666,17 +798,24 @@ function paintProceduralTerrainSlice(
   void sliceW;
 }
 
-const TILE_W = Math.ceil(XOM_CUI_W / 2); // 2167px (< 4096px GPU texture limit)
+const TILE_W = 2168; // Even integer (2 * 1084) for exact 2x pixel alignment
 
 function buildGroundTiles(): HTMLCanvasElement[] {
+  const meadowLayer = buildMeadowAndRoadsLayer();
   const tileLeft = createCanvas(TILE_W, XOM_CUI_H);
   const tileRight = createCanvas(XOM_CUI_W - TILE_W, XOM_CUI_H);
 
-  paintProceduralTerrainSlice(tileLeft.getContext('2d')!, 0, tileLeft.width);
+  paintProceduralTerrainSlice(
+    tileLeft.getContext('2d')!,
+    0,
+    tileLeft.width,
+    meadowLayer
+  );
   paintProceduralTerrainSlice(
     tileRight.getContext('2d')!,
     TILE_W,
-    tileRight.width
+    tileRight.width,
+    meadowLayer
   );
 
   return [tileLeft, tileRight];
@@ -1597,12 +1736,13 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
 
   // 5. Redesigned gorgeous "Tiệm Chậu" + All 6 New Town Shops + Landmarks & Park Decor
   const bench = buildWoodenBenchProp();
-  const lamp = buildStreetLampProp();
-  const well = buildVillageWellProp();
+  const countrysideLantern = buildCountrysideLanternPostProp();
+  const woodenPole = buildWoodenUtilityPoleProp();
   const gazeboWest = buildGazeboProp('#C65A42');
   const gazeboEast = buildGazeboProp('#2E7D6F');
   const teaHut = buildOrchardTeaHutProp();
-  const noticeBoard = buildNoticeBoardProp();
+  const orderBoard = buildXomCuiOrderBoardProp();
+  const oxCart = buildOxCartProp();
   const phuongTree = buildBloomingTreeProp('phuong');
   const hoaSuTree = buildBloomingTreeProp('hoa_su');
   const mangoTree = buildBloomingTreeProp('mango');
@@ -1628,9 +1768,21 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       canvas: buildShopSpriteBySpec(shop),
     })),
 
-    // Giếng Làng, Bảng Tin Xóm & Chòi Trà Vườn Đông Bắc
-    { id: 'gieng_lang', x: 1664, y: 564, groundY: 682, canvas: well },
-    { id: 'notice_board', x: 1942, y: 526, groundY: 604, canvas: noticeBoard },
+    // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng + Chòi Trà Vườn Đông Bắc
+    {
+      id: 'xom_cui_order_board',
+      x: XOM_CUI_ORDER_BOARD.x,
+      y: XOM_CUI_ORDER_BOARD.y,
+      groundY: XOM_CUI_ORDER_BOARD.groundY,
+      canvas: orderBoard,
+    },
+    {
+      id: 'ox_cart',
+      x: XOM_CUI_OXCART.x,
+      y: XOM_CUI_OXCART.y,
+      groundY: XOM_CUI_OXCART.groundY,
+      canvas: oxCart,
+    },
     { id: 'orchard_tea_hut', x: 3810, y: 528, groundY: 684, canvas: teaHut },
     { id: 'mango_east_north', x: 4070, y: 512, groundY: 678, canvas: mangoTree },
 
@@ -1710,29 +1862,38 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'mooring_tackle', x: 3840, y: 1102, groundY: 1152, canvas: mooring }
   );
 
-  // Streetlamps neatly lining the Mid-Town Boulevard & Central Avenue
+  // Warm Countryside Lantern Posts (sparse, calm village spacing — clear of Miễu plaza)
   for (const [lx, ly] of [
-    [484, 766],
-    [1074, 766],
-    [1536, 766],
-    [2044, 560],
-    [2262, 560],
-    [2044, 766],
-    [2262, 766],
-    [2756, 766],
-    [3244, 766],
-    [3724, 766],
+    [492, 766],
+    [1496, 766],
+    [2278, 558],
+    [3246, 766],
     [1020, 1094],
-    [1980, 1094],
-    [2320, 1094],
+    [2324, 1094],
+  ]) {
+    props.push({
+      id: `lantern_${lx}_${ly}`,
+      x: lx,
+      y: ly - 92,
+      groundY: ly,
+      canvas: countrysideLantern,
+    });
+  }
+
+  // Rustic Wooden Utility/Lamp Poles along village lanes (standalone wooden poles, zero house wires)
+  for (const [px, py] of [
+    [1074, 766],
+    [2052, 558],
+    [2756, 766],
+    [3724, 766],
     [3250, 1094],
   ]) {
     props.push({
-      id: `lamp_${lx}_${ly}`,
-      x: lx,
-      y: ly - 88,
-      groundY: ly,
-      canvas: lamp,
+      id: `wood_pole_${px}_${py}`,
+      x: px,
+      y: py - 110,
+      groundY: py,
+      canvas: woodenPole,
     });
   }
 

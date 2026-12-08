@@ -46,12 +46,39 @@ export interface FishSpeciesMeta {
   habitat: string;
 }
 
-// Equal sell price per rarity tier with gentle spread
+// Balanced sell prices per rarity tier (complements farming without eclipsing crop/kitchen loops)
 export const FISH_TIER_SELL_PRICES: Record<FishRarity, number> = {
-  common: 8,
-  medium: 11,
-  rare: 15,
+  common: 4,
+  medium: 6,
+  rare: 9,
 };
+
+// Anti-spam stamina & natural cast rhythm (gardening also restores fishing stamina!)
+export const FISH_STAMINA_MAX = 10;
+export const FISH_STAMINA_REGEN_MS = 35_000;
+export const FISHING_CAST_COOLDOWN_MS = 2_800;
+
+export function resolveRegeneratedFishingStamina(
+  energy: number,
+  updatedAt: number,
+  now: number
+): { energy: number; updatedAt: number } {
+  const clamped = Math.max(0, Math.min(FISH_STAMINA_MAX, Math.floor(energy)));
+  if (clamped >= FISH_STAMINA_MAX) {
+    return { energy: FISH_STAMINA_MAX, updatedAt: now };
+  }
+  const elapsed = Math.max(0, now - updatedAt);
+  const gained = Math.floor(elapsed / FISH_STAMINA_REGEN_MS);
+  if (gained <= 0) {
+    return { energy: clamped, updatedAt };
+  }
+  const nextEnergy = Math.min(FISH_STAMINA_MAX, clamped + gained);
+  const nextUpdatedAt =
+    nextEnergy >= FISH_STAMINA_MAX
+      ? now
+      : updatedAt + gained * FISH_STAMINA_REGEN_MS;
+  return { energy: nextEnergy, updatedAt: nextUpdatedAt };
+}
 
 export const FISH_RARITY_LABELS: Record<FishRarity, string> = {
   common: 'Thường',
@@ -61,9 +88,9 @@ export const FISH_RARITY_LABELS: Record<FishRarity, string> = {
 
 // Rarer fish bite faster & give a shorter reaction window to pull
 export const FISH_PULL_WINDOW_MS: Record<FishRarity, number> = {
-  common: 2150,
-  medium: 1450,
-  rare: 920,
+  common: 2000,
+  medium: 1400,
+  rare: 880,
 };
 
 export const FISH_CATALOG: FishSpeciesMeta[] = [

@@ -20,6 +20,7 @@ import { FarmWarehouseModal } from './components/FarmWarehouseModal';
 import { FishingStallModal } from './components/FishingStallModal';
 import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
+import { OxcartOrderModal } from './components/OxcartOrderModal';
 import { PhoneOverlay } from './components/PhoneOverlay';
 import { GardenDragTool, PlantRadialMenu } from './components/PlantRadialMenu';
 import { PotShopModal } from './components/PotShopModal';
@@ -28,6 +29,7 @@ import {
   PotSlotModal,
 } from './components/PotSlotModal';
 import { ShopModal } from './components/ShopModal';
+import { VillageOrderModal } from './components/VillageOrderModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
   DEFAULT_AVATAR_CONFIG,
@@ -65,10 +67,30 @@ import {
   createInitialFishInventory,
   FISH_BY_ID,
   FISH_CATALOG,
+  FISH_STAMINA_MAX,
   FishId,
   FishInventoryMap,
   FishSpeciesMeta,
+  resolveRegeneratedFishingStamina,
 } from './data/fishingCatalog';
+import {
+  canDeliverWholeVillageOrder,
+  canFulfillOxcartSlip,
+  DailyVillageOrderState,
+  deductFishByRarity,
+  generateDailyVillageOrder,
+  generateInitialOxcartOrders,
+  generateOxcartSlip,
+  getLocalDateKey,
+  getOxcartSlipReward,
+  getTotalVillageOrderReward,
+  OXCART_DELETE_COOLDOWN_MS,
+  OXCART_SLIP_COUNT,
+  OxcartOrderSlip,
+  OxcartOrdersState,
+  resolveReadyOxcartSlips,
+  VillageOrderRequirement,
+} from './data/xomCuiOrders';
 import {
   PLANT_BY_ID,
   PlantedCropState,
@@ -121,16 +143,128 @@ const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v2';
 const STORAGE_KEY_LIVESTOCK = 'dhttown_farm_livestock_v1';
 const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
 const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
+const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
+
+function loadSavedXomCuiOrders(initialFarmInventory: FarmInventoryState): {
+  villageOrders: DailyVillageOrderState;
+  oxcartOrders: OxcartOrdersState;
+} {
+  const today = getLocalDateKey();
+  const fallbackVillage = generateDailyVillageOrder(today);
+  const fallbackOxcart = generateInitialOxcartOrders(initialFarmInventory);
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_XOM_CUI_ORDERS);
+    if (!raw) {
+      return { villageOrders: fallbackVillage, oxcartOrders: fallbackOxcart };
+    }
+    const parsed = JSON.parse(raw);
+
+    let villageOrders = fallbackVillage;
+    if (
+      parsed?.villageOrders?.dateKey === today &&
+      typeof parsed.villageOrders.completed === 'boolean' &&
+      Array.isArray(parsed.villageOrders.items) &&
+      parsed.villageOrders.items.length > 0
+    ) {
+      const validItems = parsed.villageOrders.items.filter(
+        (it: unknown): it is VillageOrderRequirement => {
+          if (!it || typeof it !== 'object') return false;
+          const r = it as VillageOrderRequirement;
+          if (typeof r.id !== 'string' || typeof r.qty !== 'number' || r.qty <= 0) {
+            return false;
+          }
+          if (r.kind === 'crop') return r.plantId in PLANT_BY_ID;
+          if (r.kind === 'produce') return r.produceId in ANIMAL_PRODUCE_BY_ID;
+          if (r.kind === 'product') return r.productId in FARM_PRODUCT_BY_ID;
+          if (r.kind === 'fish_tier') {
+            return r.rarity === 'common' || r.rarity === 'medium';
+          }
+          return false;
+        }
+      );
+      if (validItems.length === parsed.villageOrders.items.length) {
+        villageOrders = {
+          dateKey: today,
+          completed: parsed.villageOrders.completed,
+          items: validItems,
+        };
+      }
+    }
+
+    let oxcartOrders = fallbackOxcart;
+    if (
+      Array.isArray(parsed?.oxcartOrders?.slips) &&
+      parsed.oxcartOrders.slips.length === OXCART_SLIP_COUNT
+    ) {
+      const validSlips = parsed.oxcartOrders.slips.filter(
+        (s: unknown): s is OxcartOrderSlip => {
+          if (!s || typeof s !== 'object') return false;
+          const candidate = s as Record<string, unknown>;
+          if (typeof candidate.id !== 'string') return false;
+          if (candidate.kind === 'cooldown') {
+            return (
+              typeof candidate.readyAt === 'number' &&
+              Number.isFinite(candidate.readyAt)
+            );
+          }
+          if (candidate.kind === 'active') {
+            if (
+              typeof candidate.title !== 'string' ||
+              !Array.isArray(candidate.items) ||
+              candidate.items.length !== 2
+            ) {
+              return false;
+            }
+            return candidate.items.every((req) => {
+              if (!req || typeof req !== 'object') return false;
+              const r = req as { kind?: string; qty?: number; plantId?: string; produceId?: string; productId?: string };
+              if (typeof r.qty !== 'number' || r.qty <= 0) return false;
+              if (r.kind === 'crop' && typeof r.plantId === 'string') {
+                return r.plantId in PLANT_BY_ID;
+              }
+              if (r.kind === 'produce' && typeof r.produceId === 'string') {
+                return r.produceId in ANIMAL_PRODUCE_BY_ID;
+              }
+              if (r.kind === 'product' && typeof r.productId === 'string') {
+                return r.productId in FARM_PRODUCT_BY_ID;
+              }
+              return false;
+            });
+          }
+          return false;
+        }
+      );
+      if (validSlips.length === OXCART_SLIP_COUNT) {
+        const resolved = resolveReadyOxcartSlips(
+          validSlips,
+          initialFarmInventory,
+          Date.now()
+        );
+        oxcartOrders = { slips: resolved.slips };
+      }
+    }
+
+    return { villageOrders, oxcartOrders };
+  } catch {
+    return { villageOrders: fallbackVillage, oxcartOrders: fallbackOxcart };
+  }
+}
 
 interface SavedFishingState {
   ownsBambooRod: boolean;
   fishInventory: FishInventoryMap;
+  fishingStamina: number;
+  fishingStaminaUpdatedAt: number;
 }
 
 function loadSavedFishingState(): SavedFishingState {
+  const now = Date.now();
   const fallback: SavedFishingState = {
     ownsBambooRod: false,
     fishInventory: createInitialFishInventory(),
+    fishingStamina: FISH_STAMINA_MAX,
+    fishingStaminaUpdatedAt: now,
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY_FISHING);
@@ -146,6 +280,18 @@ function loadSavedFishingState(): SavedFishingState {
           fallback.fishInventory[f.id] = Math.floor(val);
         }
       }
+    }
+    if (
+      typeof parsed?.fishingStamina === 'number' &&
+      typeof parsed?.fishingStaminaUpdatedAt === 'number'
+    ) {
+      const regen = resolveRegeneratedFishingStamina(
+        parsed.fishingStamina,
+        parsed.fishingStaminaUpdatedAt,
+        now
+      );
+      fallback.fishingStamina = regen.energy;
+      fallback.fishingStaminaUpdatedAt = regen.updatedAt;
     }
     return fallback;
   } catch {
@@ -490,6 +636,8 @@ export default function App() {
 
   const [potShopOpen, setPotShopOpen] = useState(false);
   const [fishingStallOpen, setFishingStallOpen] = useState(false);
+  const [villageOrderOpen, setVillageOrderOpen] = useState(false);
+  const [oxcartOrderOpen, setOxcartOrderOpen] = useState(false);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -497,9 +645,27 @@ export default function App() {
   const [fishInventory, setFishInventory] = useState<FishInventoryMap>(
     () => initialFishing.fishInventory
   );
+  const [fishingStaminaState, setFishingStaminaState] = useState<{
+    stamina: number;
+    updatedAt: number;
+  }>(() => ({
+    stamina: initialFishing.fishingStamina,
+    updatedAt: initialFishing.fishingStaminaUpdatedAt,
+  }));
   const savedHandBeforeRodRef = useRef<AvatarConfig['handId']>('none');
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
+  );
+  const initialOrders = useMemo(
+    () => loadSavedXomCuiOrders(farmInventory),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [villageOrders, setVillageOrders] = useState<DailyVillageOrderState>(
+    () => initialOrders.villageOrders
+  );
+  const [oxcartOrders, setOxcartOrders] = useState<OxcartOrdersState>(
+    () => initialOrders.oxcartOrders
   );
   const [kitchenState, setKitchenState] = useState<FarmKitchenState>(() =>
     loadSavedKitchenState()
@@ -578,12 +744,78 @@ export default function App() {
     try {
       localStorage.setItem(
         STORAGE_KEY_FISHING,
-        JSON.stringify({ ownsBambooRod, fishInventory })
+        JSON.stringify({
+          ownsBambooRod,
+          fishInventory,
+          fishingStamina: fishingStaminaState.stamina,
+          fishingStaminaUpdatedAt: fishingStaminaState.updatedAt,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [ownsBambooRod, fishInventory]);
+  }, [ownsBambooRod, fishInventory, fishingStaminaState]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_XOM_CUI_ORDERS,
+        JSON.stringify({ villageOrders, oxcartOrders })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [villageOrders, oxcartOrders]);
+
+  // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
+  useEffect(() => {
+    const checkMidnightReset = () => {
+      const today = getLocalDateKey();
+      setVillageOrders((prev) =>
+        prev.dateKey === today ? prev : generateDailyVillageOrder(today)
+      );
+    };
+    checkMidnightReset();
+    const timer = window.setInterval(checkMidnightReset, 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Automatic 30-minute respawn for deleted "Đơn hàng Xe bò" slips
+  const hasOxcartCooldown = oxcartOrders.slips.some(
+    (s) => s.kind === 'cooldown'
+  );
+  useEffect(() => {
+    if (!hasOxcartCooldown) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setOxcartOrders((prev) => {
+        const res = resolveReadyOxcartSlips(prev.slips, farmInventory, now);
+        return res.changed ? { slips: res.slips } : prev;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasOxcartCooldown, farmInventory]);
+
+  // Passive fishing stamina regeneration (1 stamina / 35s)
+  useEffect(() => {
+    if (!ownsBambooRod || fishingStaminaState.stamina >= FISH_STAMINA_MAX) return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setFishingStaminaState((prev) => {
+        if (prev.stamina >= FISH_STAMINA_MAX) return prev;
+        const regen = resolveRegeneratedFishingStamina(
+          prev.stamina,
+          prev.updatedAt,
+          now
+        );
+        if (regen.energy === prev.stamina && regen.updatedAt === prev.updatedAt) {
+          return prev;
+        }
+        return { stamina: regen.energy, updatedAt: regen.updatedAt };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [ownsBambooRod, fishingStaminaState.stamina]);
 
   const hasCookingKitchenSlot = kitchenState.slots.some((s) => s !== null);
   useEffect(() => {
@@ -632,6 +864,8 @@ export default function App() {
     setShopOpen(false);
     setPotShopOpen(false);
     setFishingStallOpen(false);
+    setVillageOrderOpen(false);
+    setOxcartOrderOpen(false);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -781,6 +1015,40 @@ export default function App() {
     });
   };
 
+  const handleSpendFishingStamina = () => {
+    const now = Date.now();
+    setFishingStaminaState((prev) => {
+      const regen = resolveRegeneratedFishingStamina(
+        prev.stamina,
+        prev.updatedAt,
+        now
+      );
+      if (regen.energy <= 0) {
+        return { stamina: 0, updatedAt: regen.updatedAt };
+      }
+      const nextStamina = regen.energy - 1;
+      const nextUpdatedAt =
+        regen.energy >= FISH_STAMINA_MAX ? now : regen.updatedAt;
+      return { stamina: nextStamina, updatedAt: nextUpdatedAt };
+    });
+  };
+
+  const restoreFishingStamina = (amount = 1) => {
+    const now = Date.now();
+    setFishingStaminaState((prev) => {
+      const regen = resolveRegeneratedFishingStamina(
+        prev.stamina,
+        prev.updatedAt,
+        now
+      );
+      const nextStamina = Math.min(FISH_STAMINA_MAX, regen.energy + amount);
+      return {
+        stamina: nextStamina,
+        updatedAt: nextStamina >= FISH_STAMINA_MAX ? now : regen.updatedAt,
+      };
+    });
+  };
+
   const handleCatchFish = (fish: FishSpeciesMeta) => {
     setFishInventory((prev) => ({
       ...prev,
@@ -810,6 +1078,122 @@ export default function App() {
     const nextCoins = coinsRef.current + earned;
     coinsRef.current = nextCoins;
     setCoins(nextCoins);
+  };
+
+  const handleDeliverWholeVillageOrder = () => {
+    if (
+      !canDeliverWholeVillageOrder(villageOrders, farmInventory, fishInventory)
+    ) {
+      return;
+    }
+
+    const workingFarm: FarmInventoryState = {
+      ...farmInventory,
+      crops: { ...farmInventory.crops },
+      produce: { ...farmInventory.produce },
+      products: { ...farmInventory.products },
+    };
+    let workingFish: FishInventoryMap = { ...fishInventory };
+
+    for (const item of villageOrders.items) {
+      if (item.kind === 'fish_tier') {
+        const nextFish = deductFishByRarity(workingFish, item.rarity, item.qty);
+        if (!nextFish) return;
+        workingFish = nextFish;
+      } else if (item.kind === 'crop') {
+        workingFarm.crops[item.plantId] = Math.max(
+          0,
+          (workingFarm.crops[item.plantId] ?? 0) - item.qty
+        );
+      } else if (item.kind === 'produce') {
+        workingFarm.produce[item.produceId] = Math.max(
+          0,
+          (workingFarm.produce[item.produceId] ?? 0) - item.qty
+        );
+      } else {
+        workingFarm.products[item.productId] = Math.max(
+          0,
+          (workingFarm.products[item.productId] ?? 0) - item.qty
+        );
+      }
+    }
+
+    const totalEarned = getTotalVillageOrderReward(villageOrders);
+    setFarmInventory(workingFarm);
+    setFishInventory(workingFish);
+    const nextCoins = coinsRef.current + totalEarned;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    setVillageOrders((prev) => ({
+      ...prev,
+      completed: true,
+    }));
+  };
+
+  const handleDeliverOxcartSlip = (slipId: string) => {
+    const slotIdx = oxcartOrders.slips.findIndex((s) => s.id === slipId);
+    if (slotIdx === -1) return;
+    const slip = oxcartOrders.slips[slotIdx];
+    if (slip.kind !== 'active') return;
+    if (!canFulfillOxcartSlip(slip, farmInventory)) return;
+
+    const nextFarm: FarmInventoryState = {
+      ...farmInventory,
+      crops: { ...farmInventory.crops },
+      produce: { ...farmInventory.produce },
+      products: { ...farmInventory.products },
+    };
+
+    for (const req of slip.items) {
+      if (req.kind === 'crop') {
+        nextFarm.crops[req.plantId] = Math.max(
+          0,
+          (nextFarm.crops[req.plantId] ?? 0) - req.qty
+        );
+      } else if (req.kind === 'produce') {
+        nextFarm.produce[req.produceId] = Math.max(
+          0,
+          (nextFarm.produce[req.produceId] ?? 0) - req.qty
+        );
+      } else {
+        nextFarm.products[req.productId] = Math.max(
+          0,
+          (nextFarm.products[req.productId] ?? 0) - req.qty
+        );
+      }
+    }
+
+    const reward = getOxcartSlipReward(slip);
+    setFarmInventory(nextFarm);
+    const nextCoins = coinsRef.current + reward;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    setOxcartOrders((prev) => ({
+      slips: prev.slips.map((s, idx) =>
+        idx === slotIdx ? generateOxcartSlip(nextFarm, idx) : s
+      ),
+    }));
+  };
+
+  const handleDeleteOxcartSlip = (slipId: string) => {
+    const slotIdx = oxcartOrders.slips.findIndex((s) => s.id === slipId);
+    if (slotIdx === -1) return;
+    const slip = oxcartOrders.slips[slotIdx];
+    if (slip.kind !== 'active') return;
+    const readyAt = Date.now() + OXCART_DELETE_COOLDOWN_MS;
+    setOxcartOrders((prev) => ({
+      slips: prev.slips.map((s, idx) =>
+        idx === slotIdx
+          ? {
+              kind: 'cooldown',
+              id: `ox_cd_${Date.now()}_${idx}`,
+              readyAt,
+            }
+          : s
+      ),
+    }));
   };
 
   const handleSwapGardenPot = (slotIndex: number, newPotId: PotId) => {
@@ -867,6 +1251,7 @@ export default function App() {
           [harvestedCrop.plantId]: (prev.crops[harvestedCrop.plantId] ?? 0) + 1,
         },
       }));
+      restoreFishingStamina(1);
     }
     setActiveGardenSlot(null);
   };
@@ -912,6 +1297,7 @@ export default function App() {
           [crop.plantId]: (prev.crops[crop.plantId] ?? 0) + 1,
         },
       }));
+      restoreFishingStamina(1);
     }
   };
 
@@ -1004,6 +1390,7 @@ export default function App() {
         [job.productId]: (prev.products[job.productId] ?? 0) + 1,
       },
     }));
+    restoreFishingStamina(1);
   };
 
   const handleBuyFarmSupply = (supplyId: FarmSupplyId) => {
@@ -1418,15 +1805,42 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
             setPotShopOpen(true);
           }}
           onOpenFishingStall={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
             setFishingStallOpen(true);
           }}
+          onOpenOrderBoard={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(false);
+            setOxcartOrderOpen(false);
+            const today = getLocalDateKey();
+            setVillageOrders((prev) =>
+              prev.dateKey === today ? prev : generateDailyVillageOrder(today)
+            );
+            setVillageOrderOpen(true);
+          }}
+          onOpenOxcart={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(true);
+          }}
           onCatchFish={handleCatchFish}
+          fishingStamina={fishingStaminaState.stamina}
+          fishingStaminaUpdatedAt={fishingStaminaState.updatedAt}
+          onSpendFishingStamina={handleSpendFishingStamina}
         />
       ) : activeMap === 'garden' ? (
         <GardenCanvas
@@ -1473,6 +1887,9 @@ export default function App() {
           }}
           onClearSlotSelection={() => setActiveGardenSlot(null)}
           onCatchFish={handleCatchFish}
+          fishingStamina={fishingStaminaState.stamina}
+          fishingStaminaUpdatedAt={fishingStaminaState.updatedAt}
+          onSpendFishingStamina={handleSpendFishingStamina}
         />
       ) : (
         <HouseGameplayCanvas
@@ -1669,6 +2086,30 @@ export default function App() {
           onToggleHoldRod={handleToggleBambooRod}
           onSellFishSelection={handleSellFishSelection}
           onClose={() => setFishingStallOpen(false)}
+        />
+      )}
+
+      {/* Bảng Cáo Thị Đơn Hàng Xóm Củi Modal */}
+      {activeMap === 'xom_cui' && villageOrderOpen && (
+        <VillageOrderModal
+          coins={coins}
+          orderState={villageOrders}
+          farmInventory={farmInventory}
+          fishInventory={fishInventory}
+          onDeliverWholeOrder={handleDeliverWholeVillageOrder}
+          onClose={() => setVillageOrderOpen(false)}
+        />
+      )}
+
+      {/* Bảng Đơn Hàng Xe Bò (Light-Blue 2x4 Hay Day Panel) Modal */}
+      {activeMap === 'xom_cui' && oxcartOrderOpen && (
+        <OxcartOrderModal
+          coins={coins}
+          slips={oxcartOrders.slips}
+          farmInventory={farmInventory}
+          onDeliverSlip={handleDeliverOxcartSlip}
+          onDeleteSlip={handleDeleteOxcartSlip}
+          onClose={() => setOxcartOrderOpen(false)}
         />
       )}
 

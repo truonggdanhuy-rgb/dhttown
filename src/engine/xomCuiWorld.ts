@@ -263,6 +263,30 @@ export const POT_SHOP_STALL = {
   interactSpot: { x: 240, y: 716 } as Point2D,
 };
 
+// Large Cáo Thị Notice Board ("Đơn hàng Xóm Củi") in the cleared plaza in front of Cái Miễu
+export const XOM_CUI_ORDER_BOARD = {
+  x: 1546,
+  y: 532,
+  w: 216,
+  h: 166,
+  groundY: 698,
+  hitRect: { x1: 1546, y1: 532, x2: 1762, y2: 698 } as WorldRect,
+  collisionRect: { x1: 1564, y1: 634, x2: 1744, y2: 696 } as WorldRect,
+  interactSpot: { x: 1654, y: 722 } as Point2D,
+};
+
+// Laden Village Oxcart ("Xe bò chở nông sản") beside the Cáo Thị board
+export const XOM_CUI_OXCART = {
+  x: 1796,
+  y: 548,
+  w: 284,
+  h: 156,
+  groundY: 704,
+  hitRect: { x1: 1796, y1: 548, x2: 2080, y2: 704 } as WorldRect,
+  collisionRect: { x1: 1812, y1: 636, x2: 2064, y2: 700 } as WorldRect,
+  interactSpot: { x: 1938, y: 726 } as Point2D,
+};
+
 // Solid collision rectangles (character foot anchor cannot enter)
 export const XOM_CUI_OBSTACLES: WorldRect[] = [
   // Left & Right outer world edge borders
@@ -298,9 +322,9 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   POT_SHOP_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
-  // Giếng Làng Đá Ong (West Square, cx = 1732) & Bảng Tin Xóm near Cổng Làng
-  { x1: 1672, y1: 604, x2: 1792, y2: 682 },
-  { x1: 1946, y1: 562, x2: 2018, y2: 604 },
+  // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
+  XOM_CUI_ORDER_BOARD.collisionRect,
+  XOM_CUI_OXCART.collisionRect,
 
   // Chòi Trà & Vườn Cây Ăn Trái (East-North Square, x = 3810..4046)
   { x1: 3818, y1: 590, x2: 4040, y2: 682 },

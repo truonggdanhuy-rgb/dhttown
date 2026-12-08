@@ -683,19 +683,64 @@ function drawHandItem(
     b.fillCircle(fx, fy - 5, 3, '#FFFFFF');
     b.px(fx, fy - 5, '#FACC15');
   } else if (config.handId === 'bamboo_rod') {
-    // Crisp golden bamboo fishing rod held upright/angled with cork handle & bobber
-    const tipX = hx + dir * 9;
-    const tipY = hy - 25;
-    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 2.0, OUTLINE);
-    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 1.0, '#D97706');
-    b.fillCapsule(hx, hy + 1, tipX - dir * 1, tipY + 2, 0.8, '#FACC15');
-    // Cork grip
-    b.fillCapsule(hx - dir * 1, hy + 4, hx + dir * 1, hy - 1, 1.6, '#78350F');
-    // Hanging line + tiny red/white bobber
-    b.rect(tipX, tipY + 1, 1, 7, '#E2E8F0');
-    b.fillCircle(tipX, tipY + 9, 2.2, OUTLINE);
-    b.rect(tipX - 1, tipY + 8, 2, 1, '#EF4444');
-    b.rect(tipX - 1, tipY + 9, 2, 1, '#FFFFFF');
+    // Long, graceful golden bamboo fishing rod with cork grip, bamboo nodes, slight tip flex & hanging bobber
+    const buttX = hx - dir * 5;
+    const buttY = hy + 9;
+    const tipX = hx + dir * 19;
+    const tipY = hy - 56;
+    const steps = 42;
+
+    // Pass 1: crisp dark outline along gracefully flexed rod curve
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const flexX = Math.pow(t, 2.2) * dir * 3.5;
+      const flexY = Math.sin(t * Math.PI) * -2.2;
+      const rx = buttX + (tipX - buttX) * t + flexX;
+      const ry = buttY + (tipY - buttY) * t + flexY;
+      const rad = t < 0.25 ? 2.1 : t < 0.72 ? 1.65 : 1.25;
+      b.fillCircle(rx, ry, rad, OUTLINE);
+    }
+
+    // Pass 2: bamboo shaft, dark joints & cork grip
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const flexX = Math.pow(t, 2.2) * dir * 3.5;
+      const flexY = Math.sin(t * Math.PI) * -2.2;
+      const rx = buttX + (tipX - buttX) * t + flexX;
+      const ry = buttY + (tipY - buttY) * t + flexY;
+      const isNode = i > 8 && i % 9 === 0;
+      const col =
+        t < 0.22
+          ? '#92400E'
+          : isNode
+            ? '#713F12'
+            : t > 0.72
+              ? '#FDE047'
+              : '#EAB308';
+      b.px(rx, ry, col);
+      if (t < 0.6) {
+        b.px(rx - dir * 0.5, ry, t < 0.22 ? '#B45309' : '#FACC15');
+      }
+    }
+
+    // Small brass reel & tip eyelet
+    b.fillCircle(hx - dir * 2, hy + 2, 2.2, OUTLINE);
+    b.px(hx - dir * 2, hy + 2, '#FACC15');
+
+    const finalTipX = Math.round(tipX + dir * 3.5);
+    const finalTipY = Math.round(tipY);
+    b.px(finalTipX, finalTipY, '#FEF08A');
+
+    // Hanging fishing line + red-and-white bobber
+    for (let ly = 1; ly <= 13; ly++) {
+      const swayX = ly > 6 ? dir * -1 : 0;
+      b.px(finalTipX + swayX, finalTipY + ly, '#E2E8F0');
+    }
+    const bobX = finalTipX - dir * 1;
+    const bobY = finalTipY + 15;
+    b.fillCircle(bobX, bobY, 2.4, OUTLINE);
+    b.rect(bobX - 1, bobY - 1, 2, 1, '#EF4444');
+    b.rect(bobX - 1, bobY, 2, 1, '#FFFFFF');
   }
 
   b.fillCircle(hx, hy, 2.3, skin.base);

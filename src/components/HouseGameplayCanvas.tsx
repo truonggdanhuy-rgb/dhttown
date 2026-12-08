@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { FURNITURE_CATALOG } from '../data/catalog';
+import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import { getFurnitureSprite } from '../engine/furnitureRenderer';
 import {
@@ -110,6 +111,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldBufRef = useRef<HTMLCanvasElement | null>(null);
+  const upBufRef = useRef<HTMLCanvasElement | null>(null);
   const spriteCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const configRef = useRef(config);
@@ -280,6 +282,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     if (!canvas) return;
     if (!worldBufRef.current) {
       worldBufRef.current = document.createElement('canvas');
+    }
+    if (!upBufRef.current) {
+      upBufRef.current = document.createElement('canvas');
     }
     if (!spriteCanvasRef.current) {
       spriteCanvasRef.current = document.createElement('canvas');
@@ -674,19 +679,17 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
         }
 
-        // 8. Nearest-neighbor blit zoomed viewport onto full-screen display canvas
-        dispCtx.imageSmoothingEnabled = false;
-        dispCtx.clearRect(0, 0, canvas.width, canvas.height);
-        dispCtx.drawImage(
+        // 8. Smooth bandlimited blit zoomed viewport onto full-screen display canvas
+        blitViewportSmooth(
+          dispCtx,
+          canvas.width,
+          canvas.height,
           worldBuf,
           cam.camX,
           cam.camY,
           cam.viewW,
           cam.viewH,
-          0,
-          0,
-          canvas.width,
-          canvas.height
+          upBufRef.current!
         );
       }
 
@@ -967,7 +970,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`pixelated block w-full h-full touch-none select-none ${
+      className={`block w-full h-full touch-none select-none ${
         isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
       }`}
     />

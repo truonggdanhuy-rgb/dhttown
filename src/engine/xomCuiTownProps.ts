@@ -1454,39 +1454,363 @@ export function buildOrchardTeaHutProp(): HTMLCanvasElement {
   return c;
 }
 
-export function buildNoticeBoardProp(): HTMLCanvasElement {
-  const w = 78;
-  const h = 80;
+export function buildXomCuiOrderBoardProp(): HTMLCanvasElement {
+  const w = 216;
+  const h = 166;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  drawWoodenPorchColumns(ctx, [15, w - 22], 24, h - 2, '#784A2C');
-  drawOutlineRect(ctx, 7, 18, w - 14, 38, '#B67B48', '#3B2010');
-  drawOutlineRect(ctx, 13, 24, w - 26, 26, '#966036', '#4A2B16');
-  drawOutlineRect(ctx, 18, 27, 18, 19, '#FAF2D4', '#8F5828');
-  drawOutlineRect(ctx, 41, 29, 17, 15, '#E8F2EE', '#3B5C6E');
-  ctx.fillStyle = '#C84E48';
-  ctx.fillRect(26, 28, 2, 2);
-  ctx.fillRect(48, 30, 2, 2);
-  drawCountrysideTileRoof(ctx, 4, 4, w - 8, 16, '#C45A42', '#4A241A', false);
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(22, 44, 18, 0.22)';
+  ctx.fillRect(16, h - 11, w - 32, 10);
+
+  // Carved stone plinths & heavy timber columns
+  drawOutlineRect(ctx, 22, h - 22, 20, 18, '#A1AA9A', '#3D4439');
+  drawOutlineRect(ctx, w - 42, h - 22, 20, 18, '#A1AA9A', '#3D4439');
+  drawWoodenPorchColumns(ctx, [28, w - 35], 38, h - 18, '#6B3D20');
+
+  // Decorative wooden lower lattice rail
+  drawOutlineRect(ctx, 34, h - 34, w - 68, 8, '#7E4A28', '#3B2010');
+
+  // Grand outer carved wooden Cáo Thị board frame
+  drawOutlineRect(ctx, 14, 42, w - 28, 92, '#8D562C', '#3B2010');
+  drawOutlineRect(ctx, 22, 62, w - 44, 64, '#CFA268', '#593319');
+  // Cedar plank seams inside cork/board backing
+  ctx.fillStyle = 'rgba(90, 52, 26, 0.22)';
+  ctx.fillRect(23, 82, w - 46, 1);
+  ctx.fillRect(23, 104, w - 46, 1);
+
+  // Bold crimson & gold fascia plaque: ĐƠN HÀNG XÓM CỦI
+  drawWoodenFasciaSign(
+    ctx,
+    w / 2,
+    37,
+    158,
+    22,
+    'ĐƠN HÀNG XÓM CỦI',
+    '#8E261F',
+    '#3E130E',
+    '#FCEB9F',
+    11
+  );
+
+  // Four crisp parchment Cáo Thị notices pinned across the wide board
+  const slips = [
+    { x: 29, y: 68, w: 36, h: 50, bg: '#FAF0D0', accent: '#2E7D6F' },
+    { x: 71, y: 66, w: 36, h: 52, bg: '#FFF8E3', accent: '#C45A42' },
+    { x: 113, y: 68, w: 36, h: 49, bg: '#F7EFE0', accent: '#D97706' },
+    { x: 154, y: 67, w: 34, h: 50, bg: '#FFF6DB', accent: '#0369A1' },
+  ];
+  for (const s of slips) {
+    drawOutlineRect(ctx, s.x, s.y, s.w, s.h, s.bg, '#7D4E24');
+    // Red tack pin at top
+    ctx.fillStyle = '#C83E37';
+    ctx.fillRect(s.x + Math.floor(s.w / 2) - 2, s.y + 2, 4, 4);
+    // Colored item title header bar & ink lines
+    ctx.fillStyle = s.accent;
+    ctx.fillRect(s.x + 5, s.y + 10, s.w - 10, 4);
+    ctx.fillStyle = '#6E4726';
+    ctx.fillRect(s.x + 5, s.y + 18, s.w - 12, 2);
+    ctx.fillRect(s.x + 5, s.y + 24, s.w - 10, 2);
+    ctx.fillRect(s.x + 5, s.y + 30, s.w - 14, 2);
+    ctx.fillRect(s.x + 5, s.y + 36, s.w - 11, 2);
+    // Red official wax seal stamp
+    drawPillCircle(ctx, s.x + s.w - 9, s.y + s.h - 9, 3, '#D14338', '#7A1C15');
+  }
+
+  // Grand double-eave terracotta tiled roof & upturned ridge finials
+  drawCountrysideTileRoof(ctx, 4, 8, w - 8, 32, '#C45A42', '#4A241A', true);
+  drawSoftPaperLantern(ctx, 18, 48);
+  drawSoftPaperLantern(ctx, w - 18, 48);
+
   return c;
 }
 
-export function buildStreetLampProp(): HTMLCanvasElement {
-  const w = 34;
-  const h = 92;
+export function buildOxCartProp(): HTMLCanvasElement {
+  // Built at 142x78 half-res PixelGrid and upscaled 2x (284x156) for crisp, cohesive village pixel-art!
+  const gw = 142;
+  const gh = 78;
+  const g = new PixelGrid(gw, gh);
+
+  const outline: RGB = [52, 29, 16];
+  const oxDark: RGB = [156, 88, 42];
+  const oxMid: RGB = [204, 128, 66];
+  const oxHi: RGB = [228, 160, 96];
+  const oxBelly: RGB = [240, 206, 164];
+  const muzzle: RGB = [235, 182, 162];
+  const hornCol: RGB = [244, 232, 202];
+  const hoofCol: RGB = [60, 40, 28];
+
+  const woodDark: RGB = [110, 64, 32];
+  const woodMid: RGB = [158, 98, 52];
+  const woodHi: RGB = [194, 130, 74];
+  const ironCol: RGB = [66, 62, 58];
+  const brassCol: RGB = [232, 190, 74];
+
+  const sackDark: RGB = [174, 138, 86];
+  const sackMid: RGB = [212, 180, 126];
+  const sackHi: RGB = [234, 210, 162];
+
+  // Ground shadow under ox and cart
+  g.ellipse(32, 70, 24, 5, [24, 52, 20], 60);
+  g.ellipse(98, 70, 34, 5, [24, 52, 20], 60);
+
+  // 1. Far-side cart wheel hint behind cart bed
+  g.ellipse(76, 60, 10, 10, [48, 28, 14]);
+  g.ellipse(76, 60, 7, 7, [0, 0, 0], 0);
+
+  // 2. Cart wooden cargo & overflowing produce (drawn behind cart side rails)
+  // Large tied rice/grain burlap sacks on right half
+  g.ellipse(115, 34, 10, 12, outline);
+  g.ellipse(115, 34, 9, 11, sackDark);
+  g.ellipse(114, 32, 8, 9, sackMid);
+  g.ellipse(113, 29, 5, 5, sackHi);
+  g.rect(111, 20, 8, 4, outline); // tied sack neck
+  g.rect(112, 21, 6, 2, sackMid);
+  g.rect(112, 24, 6, 1, woodDark); // tie rope
+
+  g.ellipse(99, 36, 9, 11, outline);
+  g.ellipse(99, 36, 8, 10, sackDark);
+  g.ellipse(98, 34, 7, 8, sackMid);
+  g.ellipse(97, 31, 4, 4, sackHi);
+  g.rect(95, 23, 7, 4, outline);
+  g.rect(96, 24, 5, 2, sackHi);
+  g.rect(96, 27, 5, 1, woodDark);
+
+  // Woven bamboo produce basket on left cargo bed overflowing with tomatoes, carrots & corn
+  g.rect(68, 35, 22, 13, outline);
+  g.rect(69, 36, 20, 11, [196, 150, 84]);
+  for (let bx = 71; bx < 88; bx += 4) {
+    g.rect(bx, 37, 2, 9, [152, 110, 56]);
+  }
+  // Red tomatoes & golden corn & leafy greens
+  g.ellipse(73, 34, 4, 3, [140, 26, 22]);
+  g.ellipse(73, 34, 3, 2, [226, 56, 48]);
+  g.px(72, 33, [252, 152, 142]);
+  g.ellipse(79, 33, 4, 3, [140, 26, 22]);
+  g.ellipse(79, 33, 3, 2, [238, 72, 56]);
+  g.ellipse(85, 34, 4, 3, [156, 104, 18]);
+  g.ellipse(85, 34, 3, 2, [242, 198, 56]);
+  g.ellipse(82, 29, 5, 3, [44, 128, 52]);
+  g.ellipse(82, 28, 3, 2, [86, 182, 74]);
+
+  // Ripe orange pumpkin resting by the back rail
+  g.ellipse(126, 39, 6, 5, [120, 44, 12]);
+  g.ellipse(126, 39, 5, 4, [236, 102, 28]);
+  g.ellipse(125, 38, 3, 3, [250, 146, 52]);
+  g.rect(125, 33, 2, 2, [34, 120, 44]);
+
+  // 3. Cute Rounded Golden Village Ox ("Bò vàng") on left (x = 5..54)
+  // Far legs
+  g.rect(24, 54, 5, 16, outline);
+  g.rect(25, 54, 3, 14, oxDark);
+  g.rect(25, 67, 3, 2, hoofCol);
+  g.rect(42, 54, 5, 16, outline);
+  g.rect(43, 54, 3, 14, oxDark);
+  g.rect(43, 67, 3, 2, hoofCol);
+
+  // Swinging tail
+  g.rect(49, 41, 3, 14, outline);
+  g.rect(50, 42, 1, 11, oxDark);
+  g.ellipse(50, 55, 2, 3, hoofCol);
+
+  // Soft rounded ox torso + subtle hump
+  g.ellipse(34, 45, 17, 12, outline);
+  g.ellipse(25, 36, 7, 5, outline); // shoulder hump outline
+  g.ellipse(34, 45, 16, 11, oxMid);
+  g.ellipse(25, 36, 6, 4, oxMid);
+  g.ellipse(33, 41, 12, 6, oxHi);
+  g.ellipse(25, 35, 4, 2, oxHi);
+  g.ellipse(34, 52, 11, 3, oxBelly);
+
+  // Near legs
+  g.rect(20, 54, 6, 17, outline);
+  g.rect(21, 54, 4, 14, oxMid);
+  g.rect(21, 54, 2, 12, oxHi);
+  g.rect(21, 68, 4, 2, hoofCol);
+
+  g.rect(39, 54, 6, 17, outline);
+  g.rect(40, 54, 4, 14, oxMid);
+  g.rect(40, 54, 2, 12, oxHi);
+  g.rect(40, 68, 4, 2, hoofCol);
+
+  // Rounded friendly ox head (facing left)
+  g.ellipse(14, 42, 9, 8, outline);
+  // Ears
+  g.ellipse(21, 38, 4, 2, outline);
+  g.ellipse(21, 38, 3, 1, oxDark);
+  // Curved pale horns
+  g.rect(9, 29, 3, 7, outline);
+  g.rect(10, 30, 1, 5, hornCol);
+  g.px(8, 30, outline);
+  g.px(9, 30, hornCol);
+  g.rect(17, 29, 3, 7, outline);
+  g.rect(18, 30, 1, 5, hornCol);
+  g.px(20, 30, outline);
+  g.px(19, 30, hornCol);
+
+  // Face fill & rosy muzzle
+  g.ellipse(14, 42, 8, 7, oxMid);
+  g.ellipse(14, 39, 6, 3, oxHi);
+  g.ellipse(11, 46, 6, 4, outline);
+  g.ellipse(11, 46, 5, 3, muzzle);
+  // Gentle dark eye with shine + nostrils + brass nose ring
+  g.rect(11, 40, 2, 2, [28, 22, 18]);
+  g.px(11, 40, [255, 255, 255]);
+  g.px(9, 46, [120, 66, 52]);
+  g.px(13, 46, [120, 66, 52]);
+  g.ellipse(11, 49, 2, 2, brassCol);
+  g.px(11, 49, muzzle);
+
+  // Wooden collar yoke & cart shafts ("Ách & càng xe")
+  g.rect(22, 33, 5, 16, outline);
+  g.rect(23, 34, 3, 14, woodDark);
+  g.rect(24, 35, 1, 12, woodHi);
+  g.rect(26, 46, 39, 4, outline);
+  g.rect(26, 47, 39, 2, woodMid);
+
+  // 4. Rustic Wooden Slatted Cart Body (x = 62..136)
+  // Main frame box
+  g.rect(62, 43, 74, 19, outline);
+  g.rect(63, 44, 72, 17, woodDark);
+  // Top & mid horizontal wooden side planks
+  g.rect(63, 44, 72, 4, woodMid);
+  g.rect(63, 45, 72, 1, woodHi);
+  g.rect(63, 51, 72, 4, woodMid);
+  g.rect(63, 52, 72, 1, woodHi);
+  // Vertical wooden ribs & chamfered corner posts
+  for (const sx of [62, 80, 98, 116, 132]) {
+    g.rect(sx, 40, 4, 22, outline);
+    g.rect(sx + 1, 41, 2, 20, woodMid);
+    g.rect(sx + 1, 41, 1, 18, woodHi);
+  }
+  // Small painted cart plaque in center
+  g.rect(86, 48, 24, 8, outline);
+  g.rect(87, 49, 22, 6, [246, 234, 204]);
+  g.rect(91, 51, 14, 2, [142, 38, 31]);
+
+  // 5. Crisp Pixel-Art Circular Spoked Wheels (transparent open spokes!)
+  for (const wx of [79, 118]) {
+    const wy = 60;
+    // Draw wheel spokes cleanly inside radius 10
+    for (let d = -9; d <= 9; d++) {
+      g.px(wx, wy + d, woodMid);
+      g.px(wx - 1, wy + d, woodDark);
+      g.px(wx + d, wy, woodMid);
+      g.px(wx + d, wy - 1, woodDark);
+      const dd = Math.round(d * 0.72);
+      g.px(wx + dd, wy + dd, woodDark);
+      g.px(wx + dd, wy - dd, woodDark);
+    }
+    // Outer circular iron tire & wooden felloe ring
+    for (let dy = -12; dy <= 12; dy++) {
+      for (let dx = -12; dx <= 12; dx++) {
+        const r2 = dx * dx + dy * dy;
+        if (r2 <= 144 && r2 >= 110) {
+          g.px(wx + dx, wy + dy, outline);
+        } else if (r2 < 110 && r2 >= 82) {
+          g.px(wx + dx, wy + dy, ironCol);
+        } else if (r2 < 82 && r2 >= 56) {
+          g.px(wx + dx, wy + dy, dx + dy < 0 ? woodHi : woodMid);
+        } else if (r2 < 56 && r2 >= 44) {
+          g.px(wx + dx, wy + dy, outline);
+        }
+      }
+    }
+    // Center axle hub
+    g.ellipse(wx, wy, 3, 3, outline);
+    g.ellipse(wx, wy, 2, 2, brassCol);
+  }
+
+  // Upscale 2x nearest-neighbor to 284x156
+  const small = g.toCanvas();
+  const out = createCanvas(gw * 2, gh * 2);
+  const oCtx = out.getContext('2d')!;
+  oCtx.imageSmoothingEnabled = false;
+  oCtx.drawImage(small, 0, 0, out.width, out.height);
+  return out;
+}
+
+export function buildCountrysideLanternPostProp(): HTMLCanvasElement {
+  const w = 44;
+  const h = 96;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = 'rgba(22, 44, 18, 0.22)';
-  ctx.fillRect(10, h - 6, 14, 6);
-  drawOutlineRect(ctx, 11, h - 18, 12, 14, '#7E867C', '#3A4038');
-  drawOutlineRect(ctx, 14, 18, 6, h - 34, '#4B3A2C', '#241B14');
-  drawOutlineRect(ctx, 7, 15, 20, 5, '#4B3A2C', '#241B14');
-  drawOutlineRect(ctx, 10, 5, 14, 13, '#F8E08E', '#4B3A2C');
-  ctx.fillStyle = '#FFFDF5';
-  ctx.fillRect(14, 8, 6, 7);
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(22, 44, 18, 0.2)';
+  ctx.fillRect(12, h - 7, 20, 6);
+
+  // Mossy countryside stone plinth
+  drawOutlineRect(ctx, 14, h - 18, 16, 14, '#92998E', '#3A4038');
+  ctx.fillStyle = '#6FA258';
+  ctx.fillRect(15, h - 9, 6, 3);
+
+  // Sturdy bamboo/timber vertical post with horizontal hanging arm
+  drawOutlineRect(ctx, 19, 14, 6, h - 30, '#784A29', '#38200E');
+  ctx.fillStyle = '#99643C';
+  ctx.fillRect(20, 16, 2, h - 34);
+  // Diagonal brace & hanging arm
+  drawOutlineRect(ctx, 18, 12, 22, 5, '#6B4022', '#38200E');
+  ctx.fillStyle = '#523018';
+  ctx.fillRect(25, 17, 5, 3);
+  ctx.fillRect(25, 20, 3, 3);
+
+  // Hanging cord
+  ctx.fillStyle = '#38200E';
+  ctx.fillRect(34, 17, 2, 5);
+
+  // Warm Vietnamese countryside tiled-cap bamboo paper lantern
+  drawOutlineRect(ctx, 27, 21, 16, 4, '#C45A42', '#4A241A');
+  drawOutlineRect(ctx, 29, 25, 12, 14, '#FDE68A', '#78350F');
+  ctx.fillStyle = '#FFFBEB';
+  ctx.fillRect(32, 27, 6, 9);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(31, 39, 8, 2);
+  ctx.fillStyle = '#B91C1C';
+  ctx.fillRect(34, 41, 2, 4); // Tiny red tassel
+
+  return c;
+}
+
+export function buildWoodenUtilityPoleProp(): HTMLCanvasElement {
+  const w = 38;
+  const h = 114;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(22, 44, 18, 0.2)';
+  ctx.fillRect(10, h - 7, 18, 6);
+
+  // Collar base stone
+  drawOutlineRect(ctx, 13, h - 16, 12, 12, '#8B9287', '#394037');
+
+  // Tall weathered wooden pole (NO power wires anywhere!)
+  drawOutlineRect(ctx, 15, 10, 8, h - 24, '#6E472B', '#331E10');
+  ctx.fillStyle = '#8C5D3B';
+  ctx.fillRect(16, 12, 3, h - 28);
+  // Subtle wood grain & iron band near top
+  ctx.fillStyle = '#4B301C';
+  ctx.fillRect(16, 26, 6, 2);
+  ctx.fillRect(16, 56, 6, 2);
+  ctx.fillRect(16, 82, 6, 2);
+
+  // Wooden crossarm ("Xà gỗ") & two tiny porcelain insulators (no wires!)
+  drawOutlineRect(ctx, 6, 16, 26, 5, '#7D5132', '#331E10');
+  drawOutlineRect(ctx, 8, 12, 4, 4, '#E8EEF2', '#475569');
+  drawOutlineRect(ctx, 26, 12, 4, 4, '#E8EEF2', '#475569');
+
+  // Compact enamel countryside cone lamp mounted directly on the pole
+  ctx.fillStyle = '#331E10';
+  ctx.fillRect(18, 24, 9, 2);
+  drawOutlineRect(ctx, 22, 26, 11, 4, '#3F6212', '#1A2E05');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(25, 30, 5, 4);
+
   return c;
 }
 

@@ -21,6 +21,7 @@ import {
 import {
   BAMBOO_ROD_ITEM,
   FISH_CATALOG,
+  FISH_TIER_SELL_PRICES,
   FishInventoryMap,
   FishRarity,
 } from '../data/fishingCatalog';
@@ -936,9 +937,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     {(
                       [
                         { id: 'ALL', label: `Tất cả (${FISH_CATALOG.length})` },
-                        { id: 'common', label: 'Thường (8 Xu)' },
-                        { id: 'medium', label: 'Trung (11 Xu)' },
-                        { id: 'rare', label: 'Hiếm (15 Xu)' },
+                        { id: 'common', label: `Thường (${FISH_TIER_SELL_PRICES.common} Xu)` },
+                        { id: 'medium', label: `Trung (${FISH_TIER_SELL_PRICES.medium} Xu)` },
+                        { id: 'rare', label: `Hiếm (${FISH_TIER_SELL_PRICES.rare} Xu)` },
                       ] as const
                     ).map((tabItem) => (
                       <button
