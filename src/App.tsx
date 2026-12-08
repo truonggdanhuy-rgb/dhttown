@@ -543,7 +543,7 @@ export default function App() {
     <main
       className={`relative w-dvw h-dvh overflow-hidden select-none ${
         activeMap === 'xom_cui'
-          ? 'bg-[#3C8E38]'
+          ? 'bg-[#85B970]'
           : activeMap === 'garden'
             ? 'bg-[#4E9D3B]'
             : 'bg-[#4A3423]'

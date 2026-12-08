@@ -10,7 +10,7 @@ export interface WorldRect {
   y2: number;
 }
 
-// Crisp 2x pixel-art world matching public/assets/aistudio/x_m_c_i_975b90d4.png (2167 x 725)
+// Crisp procedural pixel-art Xóm Củi world (4334 x 1450)
 export const BG_NATIVE_W = 2167;
 export const BG_NATIVE_H = 725;
 export const BG_SCALE = 2;
@@ -19,7 +19,7 @@ export const XOM_CUI_W = BG_NATIVE_W * BG_SCALE; // 4334
 export const XOM_CUI_H = BG_NATIVE_H * BG_SCALE; // 1450
 export const XOM_CUI_BASE_VIEW_H = 720;
 
-// River shoreline & water level in 2x world coordinates
+// River shoreline & water level
 export const RIVER_SHORE_Y = 1146;
 export const RIVER_TOP_Y = 1168;
 
@@ -42,59 +42,91 @@ export interface VillageHouseSpec {
   collisionRect: WorldRect;
 }
 
-// Houses aligned to the 3 village homes in x_m_c_i_975b90d4.png (2x coordinates)
+// 5 village houses arranged logically across the back row (2 West + 3 East of Cổng Làng)
 export const XOM_CUI_HOUSES: VillageHouseSpec[] = [
   {
-    id: 'house_west',
+    id: 'house_1',
     name: 'Nhà Đầu Xóm',
-    x: 204,
-    y: 256,
-    w: 342,
+    x: 244,
+    y: 250,
+    w: 336,
     h: 196,
-    groundY: 452,
-    wallHex: '#F7EBC6',
-    roofHex: '#C94D36',
+    groundY: 446,
+    wallHex: '#F5EAD0',
+    roofHex: '#C65A42',
     trimHex: '#7A482B',
     style: 'bac_3gian',
     antenna: 'yagi_right',
-    yardRect: { x1: 230, y1: 446, x2: 520, y2: 492 },
-    collisionRect: { x1: 200, y1: 250, x2: 550, y2: 452 },
+    yardRect: { x1: 266, y1: 442, x2: 556, y2: 472 },
+    collisionRect: { x1: 244, y1: 250, x2: 580, y2: 448 },
   },
   {
-    id: 'house_center',
+    id: 'house_2',
+    name: 'Nhà Vườn Hoa',
+    x: 760,
+    y: 252,
+    w: 332,
+    h: 194,
+    groundY: 446,
+    wallHex: '#F2E5C6',
+    roofHex: '#B85C40',
+    trimHex: '#784A2E',
+    style: 'vuon_trellis',
+    antenna: 'dish_left',
+    yardRect: { x1: 782, y1: 442, x2: 1068, y2: 472 },
+    collisionRect: { x1: 760, y1: 252, x2: 1092, y2: 448 },
+  },
+  {
+    id: 'house_3',
     name: 'Nhà Giữa Làng',
-    x: 1308 * 2,
-    y: 94 * 2,
-    w: 342,
-    h: 212,
-    groundY: 438,
-    wallHex: '#F7EBC6',
-    roofHex: '#CC513A',
+    x: 2516,
+    y: 248,
+    w: 336,
+    h: 198,
+    groundY: 446,
+    wallHex: '#F6ECD4',
+    roofHex: '#C85E45',
     trimHex: '#7A482B',
     style: 'nam_hien',
     antenna: 'dish_right',
-    yardRect: { x1: 2630, y1: 416, x2: 2946, y2: 470 },
-    collisionRect: { x1: 2600, y1: 188, x2: 2970, y2: 438 },
+    yardRect: { x1: 2540, y1: 442, x2: 2828, y2: 472 },
+    collisionRect: { x1: 2516, y1: 248, x2: 2852, y2: 448 },
   },
   {
-    id: 'house_east',
-    name: 'Nhà Cuối Xóm',
-    x: 1996 * 2,
-    y: 135 * 2,
-    w: 284,
-    h: 186,
-    groundY: 454,
-    wallHex: '#F7EBC6',
-    roofHex: '#C64D36',
+    id: 'house_4',
+    name: 'Nhà Ông Bảy',
+    x: 3080,
+    y: 252,
+    w: 336,
+    h: 194,
+    groundY: 446,
+    wallHex: '#EFE2BE',
+    roofHex: '#B4523E',
+    trimHex: '#6F4228',
+    style: 'bac_3gian',
+    antenna: 'yagi_left',
+    yardRect: { x1: 3102, y1: 442, x2: 3392, y2: 472 },
+    collisionRect: { x1: 3080, y1: 252, x2: 3416, y2: 448 },
+  },
+  {
+    id: 'house_5',
+    name: 'Quán Nước Cuối Xóm',
+    x: 3726,
+    y: 254,
+    w: 310,
+    h: 194,
+    groundY: 448,
+    wallHex: '#F5EAD0',
+    roofHex: '#C45840',
     trimHex: '#7A482B',
     style: 'quan_nuoc',
-    antenna: 'yagi_left',
-    yardRect: { x1: 3996, y1: 446, x2: 4254, y2: 492 },
-    collisionRect: { x1: 3980, y1: 260, x2: 4280, y2: 454 },
+    antenna: 'yagi_right',
+    yardRect: { x1: 3748, y1: 444, x2: 4014, y2: 474 },
+    collisionRect: { x1: 3726, y1: 254, x2: 4036, y2: 450 },
   },
 ];
 
-// Walkable wooden boat dock ("Bến đò") aligned below Cổng Làng center (x = 2168)
+// Walkable wooden boat dock ("Bến đò") aligned straight below Cổng Làng center (x = 2168)
 export const PIER_WALK_RECT: WorldRect = {
   x1: 2116,
   y1: 1138,
@@ -102,31 +134,37 @@ export const PIER_WALK_RECT: WorldRect = {
   y2: 1264,
 };
 
-// Cổng Làng arch & Cây Đa coordinates in 2x space
+// Cổng Làng arch, Cây Đa cổ thụ & Cái Miễu landmarks
 export const CONG_LANG_POS = {
-  cx: 2170,
-  topY: 48,
-  groundY: 432,
-  archLeftX: 2078,
-  archRightX: 2262,
+  cx: 2168,
+  topY: 82,
+  groundY: 444,
+  archLeftX: 2080,
+  archRightX: 2256,
 };
 
 export const CAY_DA_POS = {
-  cx: 1476,
-  topY: 10,
-  trunkGroundY: 436,
+  cx: 1472,
+  topY: 88,
+  trunkGroundY: 446,
 };
 
-// Rough "Tiệm chậu" stall positioned on the far left edge of Xóm Củi
+export const MIEU_POS = {
+  cx: 1776,
+  topY: 266,
+  groundY: 448,
+};
+
+// Rough "Tiệm chậu" stall on the far left edge of Xóm Củi along the village road shoulder
 export const POT_SHOP_STALL = {
-  x: 86,
-  y: 508,
+  x: 84,
+  y: 530,
   w: 116,
   h: 98,
-  groundY: 606,
-  hitRect: { x1: 86, y1: 508, x2: 202, y2: 608 } as WorldRect,
-  collisionRect: { x1: 90, y1: 548, x2: 198, y2: 604 } as WorldRect,
-  interactSpot: { x: 146, y: 622 } as Point2D,
+  groundY: 628,
+  hitRect: { x1: 84, y1: 530, x2: 200, y2: 630 } as WorldRect,
+  collisionRect: { x1: 88, y1: 568, x2: 196, y2: 624 } as WorldRect,
+  interactSpot: { x: 144, y: 644 } as Point2D,
 };
 
 // Solid collision rectangles (character foot anchor cannot enter)
@@ -135,34 +173,41 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 0, y1: 0, x2: 76, y2: XOM_CUI_H },
   { x1: XOM_CUI_W - 76, y1: 0, x2: XOM_CUI_W, y2: XOM_CUI_H },
 
-  // Northern horizon / houses / rice fields / fences (open ONLY at Cổng Làng arch: 2080..2260)
+  // Northern horizon / 5 houses / rice fields (open ONLY at Cổng Làng arch: 2080..2256)
   { x1: 0, y1: 0, x2: 2080, y2: 448 },
-  { x1: 2260, y1: 0, x2: XOM_CUI_W, y2: 448 },
+  { x1: 2256, y1: 0, x2: XOM_CUI_W, y2: 448 },
 
-  // Top stop inside Cổng Làng archway (keeps character framed neatly inside the gate)
-  { x1: 2070, y1: 0, x2: 2270, y2: 332 },
+  // Top stop inside Cổng Làng archway
+  { x1: 2070, y1: 0, x2: 2266, y2: 338 },
 
-  // Cổng Làng left & right stone pedestals
+  // Cổng Làng left & right brick pillars & stone pedestals
   { x1: 1966, y1: 380, x2: 2080, y2: 458 },
-  { x1: 2260, y1: 380, x2: 2376, y2: 458 },
+  { x1: 2256, y1: 380, x2: 2370, y2: 458 },
 
-  // Giant Cây Đa trunk & Miễu shrine protrusion just south of tree line
-  { x1: 1360, y1: 390, x2: 1590, y2: 462 },
-  { x1: 1632, y1: 395, x2: 1766, y2: 462 },
+  // Giant Cây Đa trunk & stone bench base + Cái Miễu shrine
+  { x1: 1372, y1: 392, x2: 1572, y2: 462 },
+  { x1: 1698, y1: 392, x2: 1854, y2: 462 },
 
-  // Tall decorative Coconut, Areca & Banana trees beside the 3 houses
-  { x1: 122, y1: 416, x2: 188, y2: 472 }, // Banana & Areca left of House 1
-  { x1: 552, y1: 416, x2: 616, y2: 474 }, // Tall Coconut right of House 1
-  { x1: 2512, y1: 414, x2: 2576, y2: 470 }, // Tall Areca left of House 2
-  { x1: 2972, y1: 416, x2: 3036, y2: 472 }, // Tall Coconut right of House 2
-  { x1: 3892, y1: 418, x2: 3960, y2: 474 }, // Tall Coconut & Banana left of House 3
+  // Tall Coconut, Areca & Banana trees flanking the 5 village houses
+  { x1: 120, y1: 418, x2: 196, y2: 470 }, // Banana left of House 1
+  { x1: 644, y1: 418, x2: 704, y2: 472 }, // Coconut between House 1 & 2
+  { x1: 1142, y1: 418, x2: 1196, y2: 470 }, // Areca right of House 2
+  { x1: 2434, y1: 418, x2: 2486, y2: 470 }, // Areca left of House 3
+  { x1: 2914, y1: 418, x2: 2974, y2: 472 }, // Coconut between House 3 & 4
+  { x1: 3476, y1: 418, x2: 3544, y2: 472 }, // Banana between House 4 & 5
+  { x1: 3634, y1: 418, x2: 3692, y2: 472 }, // Coconut left of House 5
+  { x1: 4086, y1: 418, x2: 4158, y2: 472 }, // Banana right of House 5
 
-  // Rough "Tiệm chậu" stall on left edge
-  { x1: 90, y1: 548, x2: 198, y2: 604 },
+  // "Tiệm chậu" stall on far left edge
+  { x1: 88, y1: 568, x2: 196, y2: 624 },
 
-  // Foreground corner trees along bottom meadow edges (left & right of background image)
-  { x1: 0, y1: 780, x2: 154, y2: 1146 },
-  { x1: 4160, y1: 810, x2: XOM_CUI_W, y2: 1146 },
+  // Cozy resting benches along riverside lane (wide spacing, leaves road & lawn clear)
+  { x1: 1320, y1: 1054, x2: 1412, y2: 1084 },
+  { x1: 2880, y1: 1054, x2: 2972, y2: 1084 },
+
+  // Foreground corner clumps along far left/right meadow edges
+  { x1: 0, y1: 830, x2: 142, y2: 1146 },
+  { x1: 4180, y1: 830, x2: XOM_CUI_W, y2: 1146 },
 ];
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {
@@ -170,7 +215,7 @@ function pointInRect(x: number, y: number, r: WorldRect): boolean {
 }
 
 export function isXomCuiWalkable(x: number, y: number): boolean {
-  if (x < 80 || x > XOM_CUI_W - 80 || y < 334 || y > XOM_CUI_H - 40) {
+  if (x < 80 || x > XOM_CUI_W - 80 || y < 340 || y > XOM_CUI_H - 40) {
     return false;
   }
 
@@ -207,7 +252,7 @@ function getWalkGrid(): Uint8Array {
 
 export function clampWalkableTarget(tx: number, ty: number): Point2D {
   const cx = Math.max(84, Math.min(XOM_CUI_W - 84, tx));
-  const cy = Math.max(336, Math.min(XOM_CUI_H - 44, ty));
+  const cy = Math.max(342, Math.min(XOM_CUI_H - 44, ty));
   if (isXomCuiWalkable(cx, cy)) return { x: cx, y: cy };
 
   for (let rad = 10; rad <= 260; rad += 12) {
@@ -380,6 +425,6 @@ export function findXomCuiPath(
 }
 
 export const XOM_CUI_SPAWN: Point2D = {
-  x: 2170,
-  y: 540,
+  x: 2168,
+  y: 556,
 };

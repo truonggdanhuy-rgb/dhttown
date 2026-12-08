@@ -1,4 +1,7 @@
 import {
+  CAY_DA_POS,
+  CONG_LANG_POS,
+  MIEU_POS,
   PIER_WALK_RECT,
   POT_SHOP_STALL,
   RIVER_SHORE_Y,
@@ -6,6 +9,7 @@ import {
   RoofAntennaType,
   VillageHouseSpec,
   XOM_CUI_H,
+  XOM_CUI_HOUSES,
   XOM_CUI_W,
 } from './xomCuiWorld';
 
@@ -141,20 +145,18 @@ function drawSoftBrickCourtyard(
   const h = y2 - y1;
   if (w <= 0 || h <= 0) return;
 
-  const brickA = '#E5AF95';
-  const brickB = '#DCA388';
-  const brickHi = '#F0C2AB';
-  const mortar = '#C78E74';
+  const brickA = '#E4B197';
+  const brickB = '#DCA58A';
+  const brickHi = '#EEC3AC';
+  const mortar = '#C79077';
   const curb = '#DDD0BA';
   const curbDark = '#B4A28A';
 
-  // Stone border curb
   ctx.fillStyle = curbDark;
   ctx.fillRect(x1, y1, w, h);
   ctx.fillStyle = curb;
   ctx.fillRect(x1 + 2, y1 + 2, w - 4, h - 4);
 
-  // Soft brick rows inside
   const ix1 = x1 + 4;
   const iy1 = y1 + 4;
   const ix2 = x2 - 4;
@@ -163,8 +165,8 @@ function drawSoftBrickCourtyard(
   ctx.fillStyle = mortar;
   ctx.fillRect(ix1, iy1, ix2 - ix1, iy2 - iy1);
 
-  const rowH = 10;
-  const brickW = 22;
+  const rowH = 9;
+  const brickW = 20;
   for (let row = 0, py = iy1; py < iy2; row++, py += rowH) {
     const bh = Math.min(rowH - 2, iy2 - py);
     if (bh <= 1) break;
@@ -192,11 +194,9 @@ function drawWoodenBoatDock(ctx: CanvasRenderingContext2D) {
   const w = pr.x2 - pr.x1;
   const h = pr.y2 - pr.y1;
 
-  // Soft water shadow under pier
-  ctx.fillStyle = 'rgba(30, 106, 142, 0.42)';
+  ctx.fillStyle = 'rgba(35, 92, 120, 0.35)';
   ctx.fillRect(pr.x1 - 6, pr.y1 + 26, w + 12, h - 10);
 
-  // Timber frame & planks
   ctx.fillStyle = '#5D3A21';
   ctx.fillRect(pr.x1, pr.y1, w, h);
 
@@ -207,12 +207,10 @@ function drawWoodenBoatDock(ctx: CanvasRenderingContext2D) {
     ctx.fillRect(pr.x1 + 4, py, w - 8, 2);
   }
 
-  // Side rails
   ctx.fillStyle = '#85532E';
   ctx.fillRect(pr.x1 + 2, pr.y1, 6, h);
   ctx.fillRect(pr.x2 - 8, pr.y1, 6, h);
 
-  // Mooring pilings
   for (const [px, py] of [
     [pr.x1, pr.y1 + 10],
     [pr.x2 - 12, pr.y1 + 10],
@@ -229,157 +227,238 @@ function drawWoodenBoatDock(ctx: CanvasRenderingContext2D) {
 }
 
 // =========================================================================
-// GROUND LAYER: Integrates x_m_c_i_975b90d4.png at crisp 2x (4334 x 1450)
+// SOOTHING PROCEDURAL COUNTRYSIDE TERRAIN (NO EXTERNAL AI BACKGROUND!)
 // =========================================================================
 
-const BG_IMAGE_URL = './assets/aistudio/x_m_c_i_975b90d4.png';
+function drawBambooFenceSpan(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  x2: number,
+  y: number
+) {
+  if (x2 - x1 < 16) return;
+  ctx.fillStyle = '#4D331B';
+  ctx.fillRect(x1, y - 16, x2 - x1, 4);
+  ctx.fillRect(x1, y - 7, x2 - x1, 4);
+  ctx.fillStyle = '#B49154';
+  ctx.fillRect(x1, y - 15, x2 - x1, 2);
+  ctx.fillRect(x1, y - 6, x2 - x1, 2);
 
-function drawCongLangSignboard(ctx: CanvasRenderingContext2D) {
-  // Cleanly cover old misspelled signboard pixels between the two cream pillars
-  const bx = 2054;
-  const by = 170;
-  const bw = 232;
-  const bh = 34;
-
-  // Base warm mahogany wood tone matching x_m_c_i_975b90d4.png
-  ctx.fillStyle = '#6E3824';
-  ctx.fillRect(bx, by, bw, bh);
-
-  // Subtle top recess shadow & warm wood bevel
-  ctx.fillStyle = '#572B1B';
-  ctx.fillRect(bx, by, bw, 2);
-  ctx.fillRect(bx, by, 2, bh);
-  ctx.fillRect(bx + bw - 2, by, 2, bh);
-  ctx.fillStyle = '#844830';
-  ctx.fillRect(bx + 2, by + bh - 2, bw - 4, 2);
-
-  // Faint horizontal wood grain streaks for natural integration
-  ctx.fillStyle = 'rgba(148, 86, 56, 0.28)';
-  ctx.fillRect(bx + 8, by + 7, 94, 2);
-  ctx.fillRect(bx + 124, by + 11, 92, 2);
-  ctx.fillRect(bx + 18, by + 23, 140, 2);
-  ctx.fillStyle = 'rgba(62, 28, 16, 0.28)';
-  ctx.fillRect(bx + 54, by + 15, 118, 2);
-  ctx.fillRect(bx + 12, by + 28, 198, 1);
-
-  // Crisp, standard Vietnamese serif lettering ("XÓM CỦI")
-  ctx.save();
-  ctx.font = 'bold 20px "Times New Roman", Georgia, "Noto Serif", serif';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-
-  const chars = ['X', 'Ó', 'M', ' ', 'C', 'Ủ', 'I'];
-  const tracking = 2;
-  const widths = chars.map((ch) =>
-    ch === ' ' ? 9 : ctx.measureText(ch).width
-  );
-  const totalW =
-    widths.reduce((acc, w) => acc + w, 0) + tracking * (chars.length - 1);
-
-  let curX = Math.round(bx + bw / 2 - totalW / 2);
-  const cy = Math.round(by + bh / 2 + 2);
-
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    if (ch !== ' ') {
-      // Engraved dark shadow for high legibility
-      ctx.fillStyle = '#38180C';
-      ctx.fillText(ch, curX + 1, cy + 1);
-      // Warm gilded cream ink matching traditional gate plaque
-      ctx.fillStyle = '#FFF2C2';
-      ctx.fillText(ch, curX, cy);
-    }
-    curX += widths[i] + tracking;
+  for (let px = x1; px <= x2 - 6; px += 20) {
+    ctx.fillStyle = '#4D331B';
+    ctx.fillRect(px, y - 24, 6, 26);
+    ctx.fillStyle = '#C7A462';
+    ctx.fillRect(px + 1, y - 23, 4, 24);
+    ctx.fillStyle = '#E0C382';
+    ctx.fillRect(px + 1, y - 23, 1, 24);
   }
-  ctx.restore();
 }
 
-function paintVillageOverlaysOnGround(ctx: CanvasRenderingContext2D) {
+function paintProceduralTerrainSlice(
+  ctx: CanvasRenderingContext2D,
+  offsetX: number,
+  sliceW: number
+) {
   ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.translate(-offsetX, 0);
 
-  // Replace misspelled Cổng Làng plaque text with crisp "XÓM CỦI"
-  drawCongLangSignboard(ctx);
+  // 1. Soft pastel countryside morning sky
+  ctx.fillStyle = '#CBE7F4';
+  ctx.fillRect(0, 0, XOM_CUI_W, 88);
+  ctx.fillStyle = '#D9EEF8';
+  ctx.fillRect(0, 88, XOM_CUI_W, 60);
+  ctx.fillStyle = '#E6F5FB';
+  ctx.fillRect(0, 148, XOM_CUI_W, 44);
 
-  // Soft sun-faded light brick entrance pads in front of the 3 houses
-  drawSoftBrickCourtyard(ctx, 256, 444, 502, 474);
-  drawSoftBrickCourtyard(ctx, 2652, 408, 2920, 444);
-  drawSoftBrickCourtyard(ctx, 4020, 444, 4246, 474);
+  // Fluffy soft pixel clouds spaced calmly across sky
+  for (let cx = 140; cx < XOM_CUI_W; cx += 420) {
+    const cy = 44 + ((cx * 7) % 34);
+    ctx.fillStyle = '#F7FBFE';
+    ctx.fillRect(cx - 48, cy, 96, 16);
+    ctx.fillRect(cx - 32, cy - 12, 64, 14);
+    ctx.fillRect(cx - 14, cy - 20, 28, 10);
+    ctx.fillStyle = '#E5F2F8';
+    ctx.fillRect(cx - 46, cy + 12, 92, 4);
+  }
+
+  // 2. Distant misty mountain & soft bamboo horizon ("Lũy tre làng dịu mắt")
+  for (let mx = 0; mx < XOM_CUI_W; mx += 260) {
+    const mh = 34 + ((mx * 13) % 28);
+    ctx.fillStyle = '#B7D5C4';
+    ctx.fillRect(mx, 174 - mh, 260, mh + 30);
+    ctx.fillStyle = '#9BC2A4';
+    ctx.fillRect(mx + 24, 184 - Math.round(mh * 0.7), 210, mh + 20);
+  }
+
+  // Layered muted sage bamboo groves across top horizon (y = 160..285)
+  for (let bx = 0; bx < XOM_CUI_W; bx += 42) {
+    const bump = ((bx * 17) % 26) - 8;
+    const shade = (bx / 42) % 3;
+    ctx.fillStyle = '#5F9364';
+    ctx.fillRect(bx - 10, 176 + bump, 52, 96);
+    ctx.fillStyle = shade === 0 ? '#74A974' : shade === 1 ? '#7EB37B' : '#6AA06C';
+    ctx.fillRect(bx - 6, 182 + bump, 44, 84);
+    ctx.fillStyle = '#92C389';
+    ctx.fillRect(bx + 2, 186 + bump, 26, 28);
+  }
+
+  // 3. Soft sunlit terraced paddy fields behind the 5 houses (y = 250..380)
+  ctx.fillStyle = '#A7C878';
+  ctx.fillRect(0, 252, XOM_CUI_W, 118);
+
+  // Subtle horizontal rice crop stripes & earthen paddy dikes
+  for (let py = 262; py < 366; py += 16) {
+    ctx.fillStyle = py % 32 === 6 ? '#9ABB6D' : '#B3D182';
+    ctx.fillRect(0, py, XOM_CUI_W, 8);
+  }
+  for (let dx = 180; dx < XOM_CUI_W; dx += 480) {
+    ctx.fillStyle = '#BDA36F';
+    ctx.fillRect(dx, 252, 12, 116);
+    ctx.fillStyle = '#CFBA88';
+    ctx.fillRect(dx + 2, 252, 6, 116);
+  }
+  ctx.fillStyle = '#B59B69';
+  ctx.fillRect(0, 252, XOM_CUI_W, 6);
+  ctx.fillRect(0, 314, XOM_CUI_W, 5);
+
+  // 4. Main village soothing sage-meadow grass (y = 368..1146)
+  ctx.fillStyle = '#85B970';
+  ctx.fillRect(0, 368, XOM_CUI_W, RIVER_SHORE_Y - 368);
+
+  // Gentle organic meadow variations (low-contrast for eye comfort)
+  for (let gy = 382; gy < RIVER_SHORE_Y - 24; gy += 40) {
+    for (let gx = 40; gx < XOM_CUI_W - 40; gx += 64) {
+      const h = ((gx * 19 + gy * 31) >> 4) % 9;
+      if (h === 0 || h === 4) {
+        ctx.fillStyle = '#7DB169';
+        ctx.fillRect(gx, gy, 36, 18);
+      } else if (h === 2 || h === 7) {
+        ctx.fillStyle = '#8FC17A';
+        ctx.fillRect(gx + 8, gy + 6, 30, 14);
+      } else if (h === 5) {
+        // Tiny soft daisy/clover tuft
+        ctx.fillStyle = '#6A9D58';
+        ctx.fillRect(gx + 14, gy + 10, 6, 3);
+        ctx.fillStyle = '#F2F0D8';
+        ctx.fillRect(gx + 15, gy + 8, 3, 2);
+      }
+    }
+  }
+
+  // 5. Shady bamboo grove floor inside Cổng Làng archway (walkable up to y=340)
+  ctx.fillStyle = '#70A35E';
+  ctx.fillRect(CONG_LANG_POS.archLeftX - 18, 228, 212, 224);
+  ctx.fillStyle = '#5D8F4D';
+  ctx.fillRect(CONG_LANG_POS.archLeftX - 14, 240, 24, 198);
+  ctx.fillRect(CONG_LANG_POS.archRightX - 10, 240, 24, 198);
+
+  // 6. Village dirt roads (warm sandy clay, gentle contrast)
+  const drawDirtRect = (rx1: number, ry1: number, rx2: number, ry2: number) => {
+    const rw = rx2 - rx1;
+    const rh = ry2 - ry1;
+    ctx.fillStyle = '#C3A970';
+    ctx.fillRect(rx1, ry1, rw, rh);
+    ctx.fillStyle = '#DFC88E';
+    ctx.fillRect(rx1 + 3, ry1 + 3, rw - 6, rh - 6);
+    // Soft subtle pebble speckles
+    for (let px = rx1 + 16; px < rx2 - 16; px += 44) {
+      for (let py = ry1 + 10; py < ry2 - 10; py += 18) {
+        const h = (px * 7 + py * 11) % 5;
+        if (h === 0) {
+          ctx.fillStyle = '#D1B87D';
+          ctx.fillRect(px, py, 6, 3);
+        } else if (h === 3) {
+          ctx.fillStyle = '#E8D5A1';
+          ctx.fillRect(px + 8, py + 2, 5, 2);
+        }
+      }
+    }
+  };
+
+  // Main East-West village road connecting all 5 houses, Cây Đa, Cái Miễu, Cổng Làng, Tiệm Chậu
+  drawDirtRect(74, 456, XOM_CUI_W - 74, 518);
+
+  // North-South path passing through Cổng Làng archway down to Bến Đò
+  drawDirtRect(
+    CONG_LANG_POS.archLeftX + 18,
+    336,
+    CONG_LANG_POS.archRightX - 18,
+    RIVER_SHORE_Y + 4
+  );
+
+  // Riverside promenade path along south grass edge
+  drawDirtRect(170, 1094, XOM_CUI_W - 170, 1140);
+
+  // Connecting lane from Tiệm Chậu right onto main road
+  drawDirtRect(114, 514, 184, 550);
+
+  // 7. Bamboo fences between homesteads & behind the Sacred Hub
+  drawBambooFenceSpan(ctx, 588, 754, 444);
+  drawBambooFenceSpan(ctx, 1100, 1340, 444);
+  drawBambooFenceSpan(ctx, 2860, 3074, 444);
+  drawBambooFenceSpan(ctx, 3424, 3718, 444);
+
+  // Soft stone flagstone apron in front of Cây Đa & Cái Miễu
+  ctx.fillStyle = '#9EA897';
+  ctx.fillRect(CAY_DA_POS.cx - 88, 442, 176, 18);
+  ctx.fillStyle = '#B8C0AF';
+  ctx.fillRect(MIEU_POS.cx - 64, 442, 128, 18);
+
+  // Soft sun-faded light brick entrance pads in front of ALL 5 village houses
+  for (const h of XOM_CUI_HOUSES) {
+    drawSoftBrickCourtyard(
+      ctx,
+      h.yardRect.x1,
+      h.yardRect.y1,
+      h.yardRect.x2,
+      h.yardRect.y2
+    );
+  }
+
+  // 8. Riverbank sandy earth slope & calm jade-blue countryside river
+  ctx.fillStyle = '#B59E70';
+  ctx.fillRect(0, RIVER_SHORE_Y - 2, XOM_CUI_W, 8);
+  ctx.fillStyle = '#CEB887';
+  ctx.fillRect(0, RIVER_SHORE_Y + 4, XOM_CUI_W, RIVER_TOP_Y - RIVER_SHORE_Y - 4);
+
+  // Calm layered river water
+  ctx.fillStyle = '#68B2C7';
+  ctx.fillRect(0, RIVER_TOP_Y, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y);
+  ctx.fillStyle = '#5CA4BA';
+  ctx.fillRect(0, RIVER_TOP_Y + 64, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y - 64);
+  ctx.fillStyle = '#5297AE';
+  ctx.fillRect(0, RIVER_TOP_Y + 150, XOM_CUI_W, XOM_CUI_H - RIVER_TOP_Y - 150);
+
+  // Soft riverbank shoreline foam edge
+  ctx.fillStyle = 'rgba(225, 246, 252, 0.55)';
+  ctx.fillRect(0, RIVER_TOP_Y, XOM_CUI_W, 4);
 
   // Clean wooden boat dock extending into the river below Cổng Làng
   drawWoodenBoatDock(ctx);
+
+  ctx.restore();
+  void sliceW;
 }
 
-const TILE_W = Math.ceil(XOM_CUI_W / 2); // 2167px (< 4096px GPU max texture limit)
+const TILE_W = Math.ceil(XOM_CUI_W / 2); // 2167px (< 4096px GPU texture limit)
 
-function buildGroundTiles(onImageReady?: () => void): HTMLCanvasElement[] {
+function buildGroundTiles(): HTMLCanvasElement[] {
   const tileLeft = createCanvas(TILE_W, XOM_CUI_H);
   const tileRight = createCanvas(XOM_CUI_W - TILE_W, XOM_CUI_H);
-  const tiles = [tileLeft, tileRight];
 
-  const drawFallback = (ctx: CanvasRenderingContext2D, w: number) => {
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#9ED8F8';
-    ctx.fillRect(0, 0, w, 240);
-    ctx.fillStyle = '#6DC454';
-    ctx.fillRect(0, 240, w, RIVER_SHORE_Y - 240);
-    ctx.fillStyle = '#DFC66C';
-    ctx.fillRect(0, 440, w, 56);
-    ctx.fillStyle = '#C9A86A';
-    ctx.fillRect(0, RIVER_SHORE_Y, w, RIVER_TOP_Y - RIVER_SHORE_Y);
-    ctx.fillStyle = '#4CB3D8';
-    ctx.fillRect(0, RIVER_TOP_Y, w, XOM_CUI_H - RIVER_TOP_Y);
-  };
+  paintProceduralTerrainSlice(tileLeft.getContext('2d')!, 0, tileLeft.width);
+  paintProceduralTerrainSlice(
+    tileRight.getContext('2d')!,
+    TILE_W,
+    tileRight.width
+  );
 
-  drawFallback(tileLeft.getContext('2d')!, tileLeft.width);
-  drawFallback(tileRight.getContext('2d')!, tileRight.width);
-
-  const img = new Image();
-  img.onload = () => {
-    // Compose overlays on a temporary scratch context per tile so every tile stays <= 2167px wide
-    const lCtx = tileLeft.getContext('2d')!;
-    lCtx.imageSmoothingEnabled = false;
-    lCtx.clearRect(0, 0, tileLeft.width, XOM_CUI_H);
-    lCtx.drawImage(
-      img,
-      0,
-      0,
-      img.width / 2,
-      img.height,
-      0,
-      0,
-      tileLeft.width,
-      XOM_CUI_H
-    );
-    paintVillageOverlaysOnGround(lCtx);
-
-    const rCtx = tileRight.getContext('2d')!;
-    rCtx.imageSmoothingEnabled = false;
-    rCtx.clearRect(0, 0, tileRight.width, XOM_CUI_H);
-    rCtx.drawImage(
-      img,
-      img.width / 2,
-      0,
-      img.width - img.width / 2,
-      img.height,
-      0,
-      0,
-      tileRight.width,
-      XOM_CUI_H
-    );
-    rCtx.save();
-    rCtx.translate(-TILE_W, 0);
-    paintVillageOverlaysOnGround(rCtx);
-    rCtx.restore();
-
-    onImageReady?.();
-  };
-  img.src = BG_IMAGE_URL;
-
-  return tiles;
+  return [tileLeft, tileRight];
 }
 
 // =========================================================================
-// LARGE CRISP ROOFTOP TV ANTENNA ("Ăng-ten xương cá") & SATELLITE DISH ("Chảo vệ tinh")
+// ROOFTOP TV ANTENNA ("Ăng-ten xương cá") & SATELLITE DISH ("Chảo vệ tinh")
 // =========================================================================
 
 export function buildRoofAntennaSprite(
@@ -397,7 +476,6 @@ export function buildRoofAntennaSprite(
   const isRight = type === 'yagi_right' || type === 'dish_right';
 
   if (type === 'yagi_left' || type === 'yagi_right') {
-    // Sturdy vertical galvanized mast
     ctx.fillStyle = '#1E293B';
     ctx.fillRect(ax - 2, 10, 5, 56);
     ctx.fillStyle = '#94A3B8';
@@ -405,13 +483,11 @@ export function buildRoofAntennaSprite(
     ctx.fillStyle = '#F1F5F9';
     ctx.fillRect(ax - 1, 11, 1, 54);
 
-    // Roof anchor bracket
     ctx.fillStyle = '#334155';
     ctx.fillRect(ax - 6, 61, 13, 5);
     ctx.fillStyle = '#CBD5E1';
     ctx.fillRect(ax - 5, 62, 11, 3);
 
-    // Wide horizontal Yagi boom
     ctx.fillStyle = '#1E293B';
     ctx.fillRect(ax - 28, 16, 56, 5);
     ctx.fillStyle = '#E2E8F0';
@@ -419,7 +495,6 @@ export function buildRoofAntennaSprite(
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(ax - 27, 17, 54, 1);
 
-    // Prominent fishbone cross-elements
     const elements: Array<[number, number]> = isRight
       ? [
           [ax - 22, 26],
@@ -448,15 +523,12 @@ export function buildRoofAntennaSprite(
       ctx.fillRect(ex, top + 1, 1, eh - 2);
     }
 
-    // Center dipole box
     ctx.fillStyle = '#1E293B';
     ctx.fillRect(ax - 4, 14, 9, 9);
     ctx.fillStyle = '#64748B';
     ctx.fillRect(ax - 3, 15, 7, 7);
   } else {
-    // Large Parabolic Satellite Dish ("Chảo vệ tinh")
     const dir = isRight ? -1 : 1;
-    // Mast & mounting base
     ctx.fillStyle = '#1E293B';
     ctx.fillRect(ax - 2, 34, 6, 32);
     ctx.fillStyle = '#94A3B8';
@@ -468,31 +540,26 @@ export function buildRoofAntennaSprite(
     const cy = 24;
     const tilt = isRight ? 0.35 : -0.35;
 
-    // Outer dark rim oval
     ctx.fillStyle = '#1E293B';
     ctx.beginPath();
     ctx.ellipse(cx, cy, 22, 16, tilt, 0, Math.PI * 2);
     ctx.fill();
 
-    // Bright metallic dish face
     ctx.fillStyle = '#E2E8F0';
     ctx.beginPath();
     ctx.ellipse(cx, cy, 20, 14, tilt, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner concave shading
     ctx.fillStyle = '#CBD5E1';
     ctx.beginPath();
     ctx.ellipse(cx + dir * 2, cy + 2, 15, 10, tilt, 0, Math.PI * 2);
     ctx.fill();
 
-    // Specular rim highlight
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.ellipse(cx - dir * 5, cy - 4, 8, 5, tilt, 0, Math.PI * 2);
     ctx.fill();
 
-    // LNB feedhorn tripod arm & red signal cap
     ctx.fillStyle = '#334155';
     ctx.fillRect(dir > 0 ? cx : cx - 18, cy + 2, 18, 3);
     ctx.fillRect(cx + dir * 5, cy - 4, 3, 9);
@@ -517,7 +584,7 @@ function drawRoofAntenna(
 }
 
 // =========================================================================
-// CLEAN VIETNAMESE HOUSE RENDERER (No bar blocking facade, soft plinth, larger antenna)
+// CLEAN VIETNAMESE VILLAGE HOUSE RENDERER (5 Homes Across Back Row)
 // =========================================================================
 
 function drawTileRoof(
@@ -645,7 +712,7 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
   drawOutlineRect(ctx, stepX, spec.h - 12, stepW, 8, '#DDA086', '#6E4735');
   drawOutlineRect(ctx, stepX - 4, spec.h - 7, stepW + 8, 6, '#E8B29A', '#6E4735');
 
-  // Propped bamboo-stick wooden shutter windows (completely unobstructed)
+  // Propped bamboo-stick wooden shutter windows
   const winSpots = [wallX + 22, wallX + wallW - 54];
   for (const wx of winSpots) {
     const wy = wallY + 22;
@@ -661,8 +728,31 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
     ctx.fillRect(wx + 15, wy + 5, 2, 12);
   }
 
-  // Clean small shop sign & jars for quan_nuoc without any blocking horizontal bar!
-  if (spec.style === 'quan_nuoc') {
+  // Distinct style accents so each of the 5 village homes has personality
+  if (spec.style === 'vuon_trellis') {
+    // Flowering green trellis along right porch pillar & flower pot
+    ctx.fillStyle = '#4B7D3E';
+    ctx.fillRect(wallX + wallW - 22, wallY + 10, 12, wallH - 28);
+    ctx.fillStyle = '#6DB056';
+    ctx.fillRect(wallX + wallW - 20, wallY + 12, 8, wallH - 34);
+    ctx.fillStyle = '#F9A8D4';
+    ctx.fillRect(wallX + wallW - 18, wallY + 18, 4, 4);
+    ctx.fillRect(wallX + wallW - 14, wallY + 34, 4, 4);
+    ctx.fillStyle = '#FDE047';
+    ctx.fillRect(wallX + wallW - 18, wallY + 46, 4, 4);
+    drawOutlineRect(ctx, wallX + wallW - 24, spec.h - 32, 16, 14, '#C65D3B', '#4A2416');
+  } else if (spec.style === 'nam_hien') {
+    // Twin marigold pots flanking steps
+    for (const px of [stepX - 24, stepX + stepW + 8]) {
+      drawOutlineRect(ctx, px, spec.h - 28, 16, 12, '#C8663E', '#4A2416');
+      ctx.fillStyle = '#4A933A';
+      ctx.fillRect(px + 2, spec.h - 36, 12, 8);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(px + 3, spec.h - 38, 4, 4);
+      ctx.fillRect(px + 9, spec.h - 37, 4, 4);
+    }
+  } else if (spec.style === 'quan_nuoc') {
+    // Tea shop signboard, colorful glass drink jars & wooden bench outside
     drawOutlineRect(ctx, doorX + 6, wallY + 4, 42, 11, '#A62B22', '#3A1810');
     ctx.fillStyle = '#FDE047';
     ctx.fillRect(doorX + 11, wallY + 8, 32, 3);
@@ -672,7 +762,7 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
     drawOutlineRect(ctx, wallX + 37, spec.h - 36, 7, 7, '#FACC15', '#4A3808');
   }
 
-  // Large clear rooftop antenna / satellite dish behind ridge
+  // Rooftop antenna / satellite dish
   drawRoofAntenna(ctx, spec.w, spec.antenna);
 
   // Main Terracotta Roof
@@ -682,11 +772,256 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
 }
 
 // =========================================================================
-// TALL, LUSH VIETNAMESE PALMS & BANANA CLUMPS ("Cây dừa, cây cau, bụi chuối cao đẹp")
+// CỔNG LÀNG "XÓM CỦI" (Depth-split: Pillars at groundY=444, Roof & Signboard at 454)
+// =========================================================================
+
+function buildCongLangPillar(side: 'left' | 'right'): HTMLCanvasElement {
+  const w = 114;
+  const h = 236;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Soft shadow on ground
+  ctx.fillStyle = 'rgba(30, 42, 22, 0.25)';
+  ctx.fillRect(6, h - 12, w - 12, 12);
+
+  // Outer low wing wall with stone cap
+  const wingX = side === 'left' ? 4 : 48;
+  drawOutlineRect(ctx, wingX, 148, 62, 78, '#EFE6CE', '#5A4A38');
+  drawOutlineRect(ctx, wingX - 2, 142, 66, 10, '#C7BFAD', '#5A4A38');
+  drawOutlineRect(ctx, wingX, 194, 62, 32, '#B6B0A2', '#5A4A38');
+
+  // Main tall cream plaster gate pillar
+  const pilX = side === 'left' ? 54 : 10;
+  drawOutlineRect(ctx, pilX, 24, 50, 204, '#F5ECD4', '#5A4632');
+  // Base stone plinth
+  drawOutlineRect(ctx, pilX - 4, 184, 58, 44, '#B9B2A3', '#4E4438');
+  ctx.fillStyle = '#D4CEC0';
+  ctx.fillRect(pilX - 2, 186, 54, 6);
+
+  // Red vertical parallel couplet scroll ("Câu đối đỏ")
+  drawOutlineRect(ctx, pilX + 12, 54, 26, 108, '#9F2B23', '#421612');
+  ctx.fillStyle = '#FDE047';
+  for (let cy = 66; cy <= 142; cy += 18) {
+    ctx.fillRect(pilX + 19, cy, 12, 3);
+    ctx.fillRect(pilX + 23, cy - 3, 4, 10);
+    ctx.fillRect(pilX + 20, cy + 7, 10, 2);
+  }
+
+  // Warm paper lantern hanging on inner arch edge
+  const lanX = side === 'left' ? w - 14 : 2;
+  ctx.fillStyle = '#4A2B16';
+  ctx.fillRect(lanX + 5, 42, 2, 12);
+  drawOutlineRect(ctx, lanX, 54, 12, 16, '#EA580C', '#5C2208');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(lanX + 3, 57, 6, 10);
+
+  return c;
+}
+
+function buildCongLangRoofAndSign(): HTMLCanvasElement {
+  const w = 400;
+  const h = 190;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Mahogany beam & crisp "XÓM CỦI" signboard spanning between pillars
+  drawOutlineRect(ctx, 82, 124, 236, 48, '#EFE6CE', '#5A4632');
+  const bx = 94;
+  const by = 130;
+  const bw = 212;
+  const bh = 36;
+  drawOutlineRect(ctx, bx, by, bw, bh, '#6E3824', '#38180C');
+  ctx.fillStyle = 'rgba(148, 86, 56, 0.30)';
+  ctx.fillRect(bx + 10, by + 8, 84, 2);
+  ctx.fillRect(bx + 116, by + 24, 80, 2);
+
+  // Crisp serif "XÓM CỦI" lettering
+  ctx.save();
+  ctx.font = 'bold 21px "Times New Roman", Georgia, "Noto Serif", serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#38180C';
+  ctx.fillText('XÓM CỦI', bx + bw / 2 + 1, by + bh / 2 + 2);
+  ctx.fillStyle = '#FFF2C2';
+  ctx.fillText('XÓM CỦI', bx + bw / 2, by + bh / 2 + 1);
+  ctx.restore();
+
+  // Lower wide curved terracotta roof tier
+  drawTileRoof(ctx, 22, 68, 356, 62, '#C8563E');
+  // Upper smaller pavilion roof tier
+  drawTileRoof(ctx, 74, 20, 252, 54, '#CE5C44');
+
+  // Traditional upturned eaves tips & ridge finials
+  ctx.fillStyle = '#E8DFC8';
+  ctx.fillRect(14, 120, 14, 8);
+  ctx.fillRect(w - 28, 120, 14, 8);
+  ctx.fillRect(66, 64, 12, 7);
+  ctx.fillRect(w - 78, 64, 12, 7);
+
+  return c;
+}
+
+// =========================================================================
+// CÂY ĐA CỔ THỤ ("Cây đa cổ thụ & bệ đá nghỉ chân")
+// =========================================================================
+
+function buildCayDaProp(): HTMLCanvasElement {
+  const g = new PixelGrid(360, 358);
+
+  // Soft wide canopy shadow on meadow & stone bench base
+  g.ellipse(180, 344, 108, 12, [34, 68, 28], 75);
+
+  // Stone resting bench/pedestal circling the base
+  g.rect(104, 326, 152, 18, [88, 92, 82]);
+  g.rect(107, 328, 146, 14, [178, 182, 168]);
+  g.rect(107, 328, 146, 4, [206, 210, 196]);
+
+  // Thick gnarled trunk & buttress roots
+  const trunkDark: RGB = [66, 40, 24];
+  const trunkMid: RGB = [118, 76, 46];
+  const trunkHi: RGB = [148, 100, 64];
+
+  for (let y = 186; y <= 332; y++) {
+    const t = (y - 186) / (332 - 186);
+    const flare = Math.round(t * t * 34);
+    const halfW = 24 + flare;
+    g.rect(180 - halfW - 2, y, halfW * 2 + 4, 1, trunkDark);
+    g.rect(180 - halfW, y, halfW * 2, 1, trunkMid);
+    g.rect(180 - halfW + 4, y, Math.max(6, Math.round(halfW * 0.45)), 1, trunkHi);
+  }
+
+  // Hanging aerial roots ("rễ phụ cây đa")
+  const aerialXs = [92, 114, 134, 224, 246, 268];
+  for (let i = 0; i < aerialXs.length; i++) {
+    const ax = aerialXs[i];
+    const bot = 290 + (i % 3) * 14;
+    g.rect(ax - 1, 174, 4, bot - 174, trunkDark);
+    g.rect(ax, 174, 2, bot - 174, trunkMid);
+  }
+
+  // Lush soothing layered banyan foliage clusters
+  const leafOutline: RGB = [32, 76, 36];
+  const leafDark: RGB = [66, 126, 62];
+  const leafMid: RGB = [96, 160, 82];
+  const leafBright: RGB = [128, 192, 102];
+
+  const lobes: Array<[number, number, number, number]> = [
+    [90, 164, 62, 42],
+    [270, 164, 62, 42],
+    [136, 128, 74, 52],
+    [224, 128, 74, 52],
+    [180, 96, 86, 56],
+    [76, 134, 46, 36],
+    [284, 134, 46, 36],
+    [180, 152, 92, 48],
+  ];
+
+  for (const [cx, cy, rx, ry] of lobes) {
+    g.ellipse(cx, cy + 3, rx + 3, ry + 3, leafOutline);
+  }
+  for (const [cx, cy, rx, ry] of lobes) {
+    g.ellipse(cx, cy + 2, rx, ry, leafDark);
+  }
+  for (const [cx, cy, rx, ry] of lobes) {
+    g.ellipse(cx - 2, cy - 4, Math.round(rx * 0.82), Math.round(ry * 0.78), leafMid);
+  }
+  for (const [cx, cy, rx, ry] of lobes) {
+    g.ellipse(cx - 5, cy - 10, Math.round(rx * 0.52), Math.round(ry * 0.45), leafBright);
+  }
+
+  return g.toCanvas();
+}
+
+// =========================================================================
+// CÁI MIỄU THỜ THÀNH HOÀNG ("Cái miễu nhỏ bên cây đa")
+// =========================================================================
+
+function buildMieuProp(): HTMLCanvasElement {
+  const w = 156;
+  const h = 182;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Stone platform shadow & tiered dais
+  ctx.fillStyle = 'rgba(28, 46, 24, 0.25)';
+  ctx.fillRect(6, h - 10, w - 12, 10);
+  drawOutlineRect(ctx, 12, h - 22, w - 24, 16, '#B8B3A4', '#4F483D');
+  drawOutlineRect(ctx, 20, h - 30, w - 40, 10, '#CCC7B8', '#4F483D');
+
+  // Brick/plaster shrine body
+  drawOutlineRect(ctx, 26, 88, w - 52, 66, '#EFE1C2', '#4E3122');
+
+  // Red shrine pillars & arched altar doorway
+  drawOutlineRect(ctx, 32, 90, 9, 62, '#A62D24', '#421510');
+  drawOutlineRect(ctx, w - 41, 90, 9, 62, '#A62D24', '#421510');
+
+  drawOutlineRect(ctx, 56, 102, 44, 52, '#3D1E14', '#24100A');
+  // Warm golden altar glow inside
+  ctx.fillStyle = '#9E2A22';
+  ctx.fillRect(62, 108, 32, 26);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(72, 114, 12, 14);
+
+  // Bronze incense burner ("lư hương") & tiny glowing joss sticks
+  drawOutlineRect(ctx, 68, h - 38, 20, 11, '#A16207', '#422006');
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(70, h - 36, 16, 4);
+  // Incense sticks + red ember tips
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(74, h - 46, 2, 8);
+  ctx.fillRect(78, h - 47, 2, 9);
+  ctx.fillRect(82, h - 45, 2, 7);
+  ctx.fillStyle = '#EF4444';
+  ctx.fillRect(74, h - 47, 2, 2);
+  ctx.fillRect(78, h - 48, 2, 2);
+  ctx.fillRect(82, h - 46, 2, 2);
+
+  // Double-tiered mossy red curved shrine roof
+  drawTileRoof(ctx, 10, 48, w - 20, 44, '#B94E38');
+  drawTileRoof(ctx, 34, 20, w - 68, 32, '#C85A42');
+
+  // Turned-up eaves corners & moss flecks
+  ctx.fillStyle = '#E8DFC8';
+  ctx.fillRect(6, 84, 8, 6);
+  ctx.fillRect(w - 14, 84, 8, 6);
+  ctx.fillStyle = '#6FA258';
+  ctx.fillRect(24, 62, 8, 4);
+  ctx.fillRect(w - 42, 72, 10, 4);
+
+  return c;
+}
+
+// =========================================================================
+// COZY RIVERSIDE WOODEN BENCH PROP ("Ghế gỗ nghỉ ven sông")
+// =========================================================================
+
+function buildWoodenBenchProp(): HTMLCanvasElement {
+  const w = 96;
+  const h = 44;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.fillStyle = 'rgba(22, 46, 20, 0.25)';
+  ctx.fillRect(4, h - 8, w - 8, 8);
+  drawOutlineRect(ctx, 12, 24, 8, 16, '#5A341B', '#2E180B');
+  drawOutlineRect(ctx, w - 20, 24, 8, 16, '#5A341B', '#2E180B');
+  drawOutlineRect(ctx, 6, 4, w - 12, 12, '#B67B48', '#3B2010');
+  drawOutlineRect(ctx, 4, 18, w - 8, 11, '#C98E59', '#3B2010');
+  ctx.fillStyle = '#DFAA76';
+  ctx.fillRect(6, 19, w - 12, 3);
+  return c;
+}
+
+// =========================================================================
+// TALL, LUSH VIETNAMESE PALMS & BANANA CLUMPS ("Cây dừa, cây cau, bụi chuối")
 // =========================================================================
 
 function buildTallCoconutTree(): HTMLCanvasElement {
-  // Tall graceful coconut palm (180 x 268) towering high above village houses!
   const g = new PixelGrid(180, 268);
   g.ellipse(84, 254, 30, 9, [26, 62, 22], 60);
 
@@ -694,7 +1029,6 @@ function buildTallCoconutTree(): HTMLCanvasElement {
   const trunkBotY = 254;
   let crownX = 96;
 
-  // Curved ringed coconut trunk
   for (let y = trunkTopY; y <= trunkBotY; y++) {
     const t = (y - trunkTopY) / (trunkBotY - trunkTopY);
     const curve = Math.sin(t * Math.PI * 0.92) * 18 - t * 10;
@@ -714,7 +1048,6 @@ function buildTallCoconutTree(): HTMLCanvasElement {
     g.rect(cx + halfW - 1, y, 2, 1, shCol);
   }
 
-  // Sweeping multi-tiered palm fronds with serrated hanging leaflets
   const drawCoconutFrond = (
     dirX: number,
     dirY: number,
@@ -722,23 +1055,21 @@ function buildTallCoconutTree(): HTMLCanvasElement {
     droop: number,
     isBack: boolean
   ) => {
-    const leafOutline: RGB = [22, 68, 22];
-    const leafDark: RGB = isBack ? [38, 126, 40] : [52, 158, 48];
-    const leafMid: RGB = isBack ? [58, 160, 54] : [88, 198, 68];
-    const leafBright: RGB = isBack ? [92, 194, 72] : [142, 232, 96];
+    const leafOutline: RGB = [26, 68, 28];
+    const leafDark: RGB = isBack ? [48, 122, 48] : [62, 148, 58];
+    const leafMid: RGB = isBack ? [68, 152, 62] : [94, 180, 76];
+    const leafBright: RGB = isBack ? [98, 178, 80] : [132, 206, 98];
 
     for (let s = 0; s <= len; s++) {
       const t = s / len;
       const fx = Math.round(crownX + dirX * s);
       const fy = Math.round(trunkTopY + dirY * s * 0.72 + t * t * droop);
 
-      // Leaflet length peaks mid-frond
       const leaflet = Math.max(2, Math.round(Math.sin(t * Math.PI) * 14));
       g.px(fx, fy - 2, leafOutline);
       g.px(fx, fy - 1, leafBright);
       g.px(fx, fy, leafMid);
 
-      // Feathered drooping leaflets every 2px for authentic palm silhouette
       const gap = s % 3 === 0 ? Math.max(1, leaflet - 3) : leaflet;
       for (let d = 1; d <= gap; d++) {
         const lx = fx + Math.round(dirX * (d * 0.22));
@@ -754,19 +1085,16 @@ function buildTallCoconutTree(): HTMLCanvasElement {
     }
   };
 
-  // Back/upper fronds
   drawCoconutFrond(-0.42, -0.95, 48, 22, true);
   drawCoconutFrond(0.42, -0.95, 48, 22, true);
   drawCoconutFrond(-0.88, -0.68, 64, 34, true);
   drawCoconutFrond(0.88, -0.68, 64, 34, true);
 
-  // Lush foreground sweeping fronds
   drawCoconutFrond(-1.0, -0.22, 74, 40, false);
   drawCoconutFrond(1.0, -0.22, 74, 40, false);
   drawCoconutFrond(-0.76, 0.16, 60, 32, false);
   drawCoconutFrond(0.76, 0.16, 60, 32, false);
 
-  // Cluster of coconuts nestled beneath crown
   const coconuts: Array<[number, number, RGB]> = [
     [crownX - 8, trunkTopY + 7, [76, 134, 46]],
     [crownX + 6, trunkTopY + 8, [88, 148, 52]],
@@ -783,7 +1111,6 @@ function buildTallCoconutTree(): HTMLCanvasElement {
 }
 
 function buildTallArecaTree(): HTMLCanvasElement {
-  // Tall slender elegant Areca palm ("Cây cau cao thanh mảnh", 136 x 256)
   const g = new PixelGrid(136, 256);
   g.ellipse(68, 244, 20, 7, [24, 58, 20], 60);
 
@@ -791,7 +1118,6 @@ function buildTallArecaTree(): HTMLCanvasElement {
   const botY = 244;
   const cx = 68;
 
-  // Straight segmented slender trunk
   for (let y = topY + 18; y <= botY; y++) {
     const t = (y - topY) / (botY - topY);
     const halfW = t > 0.75 ? 4 : 3;
@@ -807,12 +1133,10 @@ function buildTallArecaTree(): HTMLCanvasElement {
     g.rect(cx - halfW, y, 2, 1, [196, 186, 162]);
   }
 
-  // Smooth green crownshaft ("bẹ cau") at top of trunk
   g.rect(cx - 4, topY, 9, 20, [32, 82, 34]);
-  g.rect(cx - 3, topY + 1, 7, 18, [84, 174, 68]);
-  g.rect(cx - 2, topY + 1, 2, 18, [132, 216, 98]);
+  g.rect(cx - 3, topY + 1, 7, 18, [84, 164, 72]);
+  g.rect(cx - 2, topY + 1, 2, 18, [128, 198, 98]);
 
-  // Bright areca nut cluster ("buồng cau") hanging under crownshaft
   for (const [ax, ay] of [
     [cx - 8, topY + 18],
     [cx - 5, topY + 23],
@@ -820,23 +1144,22 @@ function buildTallArecaTree(): HTMLCanvasElement {
     [cx + 8, topY + 24],
   ]) {
     g.ellipse(ax, ay, 3, 4, [28, 72, 24]);
-    g.ellipse(ax, ay, 2, 3, [120, 208, 56]);
+    g.ellipse(ax, ay, 2, 3, [120, 192, 68]);
   }
 
-  // Feathery upright & arching areca fronds
   const drawArecaFrond = (dirX: number, dirY: number, len: number, droop: number) => {
     for (let s = 0; s <= len; s++) {
       const t = s / len;
       const fx = Math.round(cx + dirX * s);
       const fy = Math.round(topY + dirY * s * 0.78 + t * t * droop);
       const leaflet = Math.max(1, Math.round(Math.sin(t * Math.PI) * 10));
-      g.px(fx, fy - 1, [24, 72, 24]);
-      g.px(fx, fy, [136, 228, 92]);
+      g.px(fx, fy - 1, [28, 74, 28]);
+      g.px(fx, fy, [126, 204, 92]);
       for (let d = 1; d <= leaflet; d++) {
         g.px(
           fx + Math.round(dirX * d * 0.2),
           fy + d,
-          d === leaflet ? [24, 72, 24] : [68, 178, 58]
+          d === leaflet ? [28, 74, 28] : [74, 164, 64]
         );
       }
     }
@@ -853,17 +1176,15 @@ function buildTallArecaTree(): HTMLCanvasElement {
 }
 
 function buildLushBananaClump(): HTMLCanvasElement {
-  // Lush tall banana clump with broad leaves & hanging banana bunch (144 x 154)
   const g = new PixelGrid(144, 154);
   g.ellipse(72, 140, 44, 11, [22, 54, 18], 62);
 
-  // Two thick overlapping green pseudostems
   g.rect(54, 66, 15, 74, [34, 76, 26]);
-  g.rect(56, 68, 11, 70, [104, 168, 66]);
-  g.rect(57, 68, 4, 70, [136, 204, 88]);
+  g.rect(56, 68, 11, 70, [104, 164, 68]);
+  g.rect(57, 68, 4, 70, [134, 196, 92]);
 
   g.rect(74, 76, 13, 64, [34, 76, 26]);
-  g.rect(76, 78, 9, 60, [88, 152, 56]);
+  g.rect(76, 78, 9, 60, [88, 148, 60]);
 
   const drawBroadBananaLeaf = (
     ox: number,
@@ -877,7 +1198,6 @@ function buildLushBananaClump(): HTMLCanvasElement {
       const lx = Math.round(ox + dir * s);
       const ly = Math.round(oy - Math.sin(t * Math.PI * 0.78) * lift + t * t * 18);
       const halfH = Math.max(1, Math.round(Math.sin(t * Math.PI) * 9));
-      // Natural tropical split notch at 60% length
       const isSplit = s > len * 0.56 && s < len * 0.62;
       for (let dy = -halfH; dy <= halfH; dy++) {
         if (isSplit && dy > 2) continue;
@@ -885,10 +1205,10 @@ function buildLushBananaClump(): HTMLCanvasElement {
         g.px(
           lx,
           ly + dy,
-          edge ? [28, 78, 28] : dy < 0 ? [128, 224, 90] : [76, 186, 58]
+          edge ? [32, 78, 32] : dy < 0 ? [122, 198, 88] : [78, 166, 64]
         );
       }
-      g.px(lx, ly, [172, 242, 124]);
+      g.px(lx, ly, [156, 218, 114]);
     }
   };
 
@@ -899,18 +1219,72 @@ function buildLushBananaClump(): HTMLCanvasElement {
   drawBroadBananaLeaf(66, 54, -1, 30, 44);
   drawBroadBananaLeaf(70, 54, 1, 30, 44);
 
-  // Hanging banana bunch ("buồng chuối") & burgundy banana blossom ("bắp chuối")
   g.rect(65, 68, 5, 18, [46, 98, 34]);
   for (let row = 0; row < 3; row++) {
     const by = 72 + row * 6;
     g.ellipse(66, by, 7, 3, [34, 72, 22]);
-    g.ellipse(66, by, 6, 2, row === 0 ? [220, 214, 74] : [142, 212, 66]);
+    g.ellipse(66, by, 6, 2, row === 0 ? [214, 204, 78] : [142, 198, 74]);
   }
-  // Red-purple banana flower bud
   g.ellipse(67, 94, 5, 8, [68, 18, 28]);
   g.ellipse(67, 94, 4, 6, [172, 46, 68]);
 
   return g.toCanvas();
+}
+
+// =========================================================================
+// TIỆM CHẬU STALL
+// =========================================================================
+
+function buildPotShopStall(): HTMLCanvasElement {
+  const w = POT_SHOP_STALL.w;
+  const h = POT_SHOP_STALL.h;
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.fillStyle = 'rgba(20, 48, 18, 0.28)';
+  ctx.fillRect(4, h - 10, w - 8, 10);
+
+  drawOutlineRect(ctx, 10, 26, 8, h - 32, '#8F5732', '#3B2010');
+  drawOutlineRect(ctx, w - 18, 26, 8, h - 32, '#8F5732', '#3B2010');
+
+  drawOutlineRect(ctx, 14, 2, w - 28, 20, '#6E3824', '#38180C');
+  ctx.font = 'bold 11px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#38180C';
+  ctx.fillText('TIỆM CHẬU', w / 2 + 1, 13);
+  ctx.fillStyle = '#FFF2C2';
+  ctx.fillText('TIỆM CHẬU', w / 2, 12);
+
+  ctx.fillStyle = '#3B2010';
+  ctx.fillRect(2, 22, w - 4, 20);
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#D95B38' : '#FAF3DC';
+    ctx.fillRect(4 + i * 15, 24, 15, 16);
+  }
+  ctx.fillStyle = '#B84224';
+  ctx.fillRect(4, 38, w - 8, 3);
+
+  drawOutlineRect(ctx, 8, 54, w - 16, 36, '#B87B48', '#3B2010');
+  ctx.fillStyle = '#D99E67';
+  ctx.fillRect(10, 56, w - 20, 4);
+  ctx.fillStyle = '#8F5732';
+  ctx.fillRect(10, 72, w - 20, 2);
+
+  drawOutlineRect(ctx, 20, 42, 14, 13, '#D25E32', '#3B2010');
+  ctx.fillStyle = '#4B2A1A';
+  ctx.fillRect(22, 43, 10, 3);
+
+  drawOutlineRect(ctx, 51, 41, 14, 14, '#E8EEF5', '#273549');
+  ctx.fillStyle = '#3B6FD4';
+  ctx.fillRect(54, 48, 8, 4);
+
+  drawOutlineRect(ctx, 82, 42, 14, 13, '#E04338', '#3B2010');
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(83, 43, 12, 3);
+
+  return c;
 }
 
 // =========================================================================
@@ -927,106 +1301,96 @@ export interface BakedXomCuiWorld {
   props: WorldProp[];
 }
 
-function buildPotShopStall(): HTMLCanvasElement {
-  const w = POT_SHOP_STALL.w;
-  const h = POT_SHOP_STALL.h;
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-
-  // Soft ground shadow
-  ctx.fillStyle = 'rgba(20, 48, 18, 0.28)';
-  ctx.fillRect(4, h - 10, w - 8, 10);
-
-  // Wooden back posts
-  drawOutlineRect(ctx, 10, 26, 8, h - 32, '#8F5732', '#3B2010');
-  drawOutlineRect(ctx, w - 18, 26, 8, h - 32, '#8F5732', '#3B2010');
-
-  // Wooden signboard ("TIỆM CHẬU")
-  drawOutlineRect(ctx, 14, 2, w - 28, 20, '#6E3824', '#38180C');
-  ctx.font = 'bold 11px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#38180C';
-  ctx.fillText('TIỆM CHẬU', w / 2 + 1, 13);
-  ctx.fillStyle = '#FFF2C2';
-  ctx.fillText('TIỆM CHẬU', w / 2, 12);
-
-  // Striped bamboo/terracotta awning roof
-  ctx.fillStyle = '#3B2010';
-  ctx.fillRect(2, 22, w - 4, 20);
-  for (let i = 0; i < 7; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#D95B38' : '#FAF3DC';
-    ctx.fillRect(4 + i * 15, 24, 15, 16);
-  }
-  ctx.fillStyle = '#B84224';
-  ctx.fillRect(4, 38, w - 8, 3);
-
-  // Front wooden counter & display shelf
-  drawOutlineRect(ctx, 8, 54, w - 16, 36, '#B87B48', '#3B2010');
-  ctx.fillStyle = '#D99E67';
-  ctx.fillRect(10, 56, w - 20, 4);
-  ctx.fillStyle = '#8F5732';
-  ctx.fillRect(10, 72, w - 20, 2);
-
-  // Display 3 miniature sample pots on the counter
-  // 1) Terracotta pot
-  drawOutlineRect(ctx, 20, 42, 14, 13, '#D25E32', '#3B2010');
-  ctx.fillStyle = '#4B2A1A';
-  ctx.fillRect(22, 43, 10, 3);
-  // 2) Blue-white porcelain pot
-  drawOutlineRect(ctx, 51, 41, 14, 14, '#E8EEF5', '#273549');
-  ctx.fillStyle = '#3B6FD4';
-  ctx.fillRect(54, 48, 8, 4);
-  // 3) Gold pot
-  drawOutlineRect(ctx, 82, 42, 14, 13, '#E04338', '#3B2010');
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(83, 43, 12, 3);
-
-  return c;
-}
-
-export function buildXomCuiWorld(onReady?: () => void): BakedXomCuiWorld {
-  const tiles = buildGroundTiles(onReady);
+export function buildXomCuiWorld(): BakedXomCuiWorld {
+  const tiles = buildGroundTiles();
   const groundTiles: GroundTile[] = [
     { x: 0, canvas: tiles[0] },
     { x: TILE_W, canvas: tiles[1] },
   ];
   const props: WorldProp[] = [];
 
-  // 1. Large, clear Rooftop TV Antennas & Satellite Dishes on the 3 houses in x_m_c_i_975b90d4.png
-  const yagiRight = buildRoofAntennaSprite('yagi_right', 1);
-  const yagiLeft = buildRoofAntennaSprite('yagi_left', 1);
-  const dishRight = buildRoofAntennaSprite('dish_right', 1);
+  // 1. All 5 Vietnamese Village Houses across the back row
+  for (const house of XOM_CUI_HOUSES) {
+    props.push({
+      id: house.id,
+      x: house.x,
+      y: house.y,
+      groundY: house.groundY,
+      canvas: buildVietnameseHouseCanvas(house),
+    });
+  }
+
+  // 2. Cổng Làng "XÓM CỦI" (depth-split so player walks cleanly under the arch roof!)
+  const gateLeft = buildCongLangPillar('left');
+  const gateRight = buildCongLangPillar('right');
+  const gateRoof = buildCongLangRoofAndSign();
 
   props.push(
-    // House 1 (West): Yagi fishbone TV antenna on roof ridge (y=264)
-    { id: 'ant_house1', x: 430, y: 204, groundY: 452, canvas: yagiRight },
-    // House 2 (Center-Right): Satellite dish on roof ridge (y=188)
-    { id: 'dish_house2', x: 2838, y: 128, groundY: 438, canvas: dishRight },
-    // House 3 (Far-Right): Yagi fishbone TV antenna on roof ridge (y=270)
-    { id: 'ant_house3', x: 4022, y: 210, groundY: 454, canvas: yagiLeft }
+    {
+      id: 'cong_lang_left',
+      x: CONG_LANG_POS.archLeftX - gateLeft.width,
+      y: CONG_LANG_POS.groundY - gateLeft.height + 12,
+      groundY: CONG_LANG_POS.groundY,
+      canvas: gateLeft,
+    },
+    {
+      id: 'cong_lang_right',
+      x: CONG_LANG_POS.archRightX,
+      y: CONG_LANG_POS.groundY - gateRight.height + 12,
+      groundY: CONG_LANG_POS.groundY,
+      canvas: gateRight,
+    },
+    {
+      id: 'cong_lang_roof',
+      x: CONG_LANG_POS.cx - gateRoof.width / 2,
+      y: CONG_LANG_POS.topY,
+      groundY: CONG_LANG_POS.groundY + 12,
+      canvas: gateRoof,
+    }
   );
 
-  // 2. Tall, lush Coconut, Areca & Banana trees flanking the houses
+  // 3. Cây Đa Cổ Thụ & Cái Miễu beside Cổng Làng
+  const cayDa = buildCayDaProp();
+  const mieu = buildMieuProp();
+  props.push(
+    {
+      id: 'cay_da',
+      x: Math.round(CAY_DA_POS.cx - cayDa.width / 2),
+      y: CAY_DA_POS.topY,
+      groundY: CAY_DA_POS.trunkGroundY,
+      canvas: cayDa,
+    },
+    {
+      id: 'cai_mieu',
+      x: Math.round(MIEU_POS.cx - mieu.width / 2),
+      y: MIEU_POS.topY,
+      groundY: MIEU_POS.groundY,
+      canvas: mieu,
+    }
+  );
+
+  // 4. Tall Coconut, Areca & Banana trees flanking the 5 homes
   const coconut = buildTallCoconutTree();
   const areca = buildTallArecaTree();
   const banana = buildLushBananaClump();
 
   props.push(
-    // Left & Right of House 1 (West)
-    { id: 'west_banana', x: 84, y: 316, groundY: 458, canvas: banana },
-    { id: 'west_coconut', x: 500, y: 206, groundY: 462, canvas: coconut },
+    { id: 'h1_banana_left', x: 86, y: 312, groundY: 458, canvas: banana },
+    { id: 'h1_h2_coconut', x: 584, y: 204, groundY: 462, canvas: coconut },
+    { id: 'h2_areca_right', x: 1102, y: 208, groundY: 458, canvas: areca },
 
-    // Left & Right of House 2 (Center-Right)
-    { id: 'mid_areca', x: 2476, y: 210, groundY: 456, canvas: areca },
-    { id: 'mid_coconut', x: 2918, y: 206, groundY: 460, canvas: coconut },
+    { id: 'h3_areca_left', x: 2392, y: 208, groundY: 458, canvas: areca },
+    { id: 'h3_h4_coconut', x: 2854, y: 204, groundY: 462, canvas: coconut },
+    { id: 'h4_h5_banana', x: 3438, y: 312, groundY: 460, canvas: banana },
+    { id: 'h5_coconut_left', x: 3574, y: 204, groundY: 462, canvas: coconut },
+    { id: 'h5_banana_right', x: 4048, y: 314, groundY: 460, canvas: banana }
+  );
 
-    // Left of House 3 (Far-Right)
-    { id: 'east_coconut', x: 3846, y: 206, groundY: 462, canvas: coconut },
-    { id: 'east_banana', x: 3768, y: 320, groundY: 464, canvas: banana },
-
-    // Rough "Tiệm chậu" stall on the far left edge of Xóm Củi
+  // 5. Cozy riverside wooden benches + "Tiệm chậu" stall
+  const bench = buildWoodenBenchProp();
+  props.push(
+    { id: 'bench_west', x: 1318, y: 1044, groundY: 1084, canvas: bench },
+    { id: 'bench_east', x: 2878, y: 1044, groundY: 1084, canvas: bench },
     {
       id: 'pot_shop_stall',
       x: POT_SHOP_STALL.x,
@@ -1041,7 +1405,7 @@ export function buildXomCuiWorld(onReady?: () => void): BakedXomCuiWorld {
 }
 
 // =========================================================================
-// SUBTLE RIVER ANIMATION (Gentle ripples & 2x wooden sampans on bottom river)
+// SUBTLE RIVER ANIMATION (Gentle ripples & wooden sampans on bottom river)
 // =========================================================================
 
 function drawPixelSampan(
@@ -1114,11 +1478,9 @@ export function drawRiverOverlay(
     }
   }
 
-  // Moored wooden sampan beside dock
   const boat1Bob = Math.round(Math.sin(tick * 0.0024) * 2);
   drawPixelSampan(ctx, 2248, 1218 + boat1Bob, false);
 
-  // Two boats cruising smoothly across the wide river
   const boat2X = 520 + ((tick * 0.014) % 1400);
   const boat2Bob = Math.round(Math.cos(tick * 0.0022) * 2);
   drawPixelSampan(ctx, boat2X, 1294 + boat2Bob, true);
