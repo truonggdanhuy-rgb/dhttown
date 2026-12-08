@@ -132,7 +132,7 @@ export const ANIMAL_SICK_ON_FEED_CHANCE = 0.12;
 
 export const KITCHEN_TOTAL_SLOTS = 5;
 export const KITCHEN_DEFAULT_UNLOCKED = 3;
-export const KITCHEN_SLOT_UNLOCK_COSTS = [0, 0, 0, 80, 160];
+export const KITCHEN_SLOT_UNLOCK_COSTS = [0, 0, 0, 250, 600];
 
 export function createInitialKitchenState(): FarmKitchenState {
   return {
@@ -249,8 +249,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'banh_mi_lua',
     name: 'Bánh Mì Trứng Cà',
     category: 'food',
-    sellPrice: 24,
-    cookTimeMs: 22_000,
+    sellPrice: 22,
+    cookTimeMs: 24_000,
     accentHex: '#B45309',
     badgeHex: '#FEF3C7',
     ingredients: [
@@ -264,8 +264,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'trung_op_la',
     name: 'Trứng Chiên Bắp Cà',
     category: 'food',
-    sellPrice: 26,
-    cookTimeMs: 20_000,
+    sellPrice: 23,
+    cookTimeMs: 24_000,
     accentHex: '#EAB308',
     badgeHex: '#FEF9C3',
     ingredients: [
@@ -279,8 +279,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'sua_tuoi_duong_den',
     name: 'Sữa Bắp Trứng',
     category: 'drink',
-    sellPrice: 38,
-    cookTimeMs: 26_000,
+    sellPrice: 32,
+    cookTimeMs: 30_000,
     accentHex: '#0284C7',
     badgeHex: '#E0F2FE',
     ingredients: [
@@ -294,8 +294,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'sup_bi_do',
     name: 'Súp Bí Đỏ Kem',
     category: 'food',
-    sellPrice: 50,
-    cookTimeMs: 32_000,
+    sellPrice: 41,
+    cookTimeMs: 36_000,
     accentHex: '#EA580C',
     badgeHex: '#FFEDD5',
     ingredients: [
@@ -309,8 +309,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'thit_kho_tau',
     name: 'Thịt Kho Trứng Bắp',
     category: 'food',
-    sellPrice: 36,
-    cookTimeMs: 28_000,
+    sellPrice: 30,
+    cookTimeMs: 30_000,
     accentHex: '#9F1239',
     badgeHex: '#FFE4E6',
     ingredients: [
@@ -324,8 +324,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'xien_thit_nuong',
     name: 'Xiên Thịt Nướng',
     category: 'food',
-    sellPrice: 30,
-    cookTimeMs: 24_000,
+    sellPrice: 25,
+    cookTimeMs: 26_000,
     accentHex: '#C2410C',
     badgeHex: '#FFEDD5',
     ingredients: [
@@ -341,8 +341,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'mut_dau',
     name: 'Mứt Dâu Tây',
     category: 'drink',
-    sellPrice: 30,
-    cookTimeMs: 22_000,
+    sellPrice: 24,
+    cookTimeMs: 26_000,
     accentHex: '#DC2626',
     badgeHex: '#FEE2E2',
     ingredients: [
@@ -356,8 +356,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'mut_tao',
     name: 'Mứt Táo Quê',
     category: 'drink',
-    sellPrice: 35,
-    cookTimeMs: 25_000,
+    sellPrice: 28,
+    cookTimeMs: 28_000,
     accentHex: '#E11D48',
     badgeHex: '#FFE4E6',
     ingredients: [
@@ -371,8 +371,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'banh_tao_trung',
     name: 'Bánh Táo Cà Rốt',
     category: 'food',
-    sellPrice: 39,
-    cookTimeMs: 30_000,
+    sellPrice: 32,
+    cookTimeMs: 32_000,
     accentHex: '#D97706',
     badgeHex: '#FEF3C7',
     ingredients: [
@@ -387,8 +387,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'tra_huong_duong',
     name: 'Trà Hoa Nắng Táo',
     category: 'drink',
-    sellPrice: 40,
-    cookTimeMs: 26_000,
+    sellPrice: 33,
+    cookTimeMs: 32_000,
     accentHex: '#D97706',
     badgeHex: '#FEF3C7',
     ingredients: [
@@ -402,8 +402,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'nuoc_ep_dua_hau',
     name: 'Sinh Tố Dưa Hấu',
     category: 'drink',
-    sellPrice: 37,
-    cookTimeMs: 24_000,
+    sellPrice: 31,
+    cookTimeMs: 32_000,
     accentHex: '#16A34A',
     badgeHex: '#DCFCE7',
     ingredients: [
@@ -417,8 +417,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'cao_ho_lo',
     name: 'Thảo Dược Hồ Lô',
     category: 'drink',
-    sellPrice: 52,
-    cookTimeMs: 36_000,
+    sellPrice: 44,
+    cookTimeMs: 40_000,
     accentHex: '#0D9488',
     badgeHex: '#CCFBF1',
     ingredients: [
@@ -434,8 +434,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'mu_long_vit',
     name: 'Mũ Lông Vịt',
     category: 'craft',
-    sellPrice: 32,
-    cookTimeMs: 24_000,
+    sellPrice: 26,
+    cookTimeMs: 26_000,
     accentHex: '#0284C7',
     badgeHex: '#E0F2FE',
     ingredients: [
@@ -449,8 +449,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'goi_long_vit',
     name: 'Gối Lông Vịt',
     category: 'craft',
-    sellPrice: 40,
-    cookTimeMs: 30_000,
+    sellPrice: 32,
+    cookTimeMs: 32_000,
     accentHex: '#6366F1',
     badgeHex: '#EDE9FE',
     ingredients: [
@@ -464,7 +464,7 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'ao_khoac_long_vit',
     name: 'Áo Khoác Lông Vịt',
     category: 'craft',
-    sellPrice: 39,
+    sellPrice: 31,
     cookTimeMs: 32_000,
     accentHex: '#0EA5E9',
     badgeHex: '#E0F2FE',
@@ -479,8 +479,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'quat_long_vit',
     name: 'Quạt Lông Vịt',
     category: 'craft',
-    sellPrice: 41,
-    cookTimeMs: 28_000,
+    sellPrice: 35,
+    cookTimeMs: 34_000,
     accentHex: '#15803D',
     badgeHex: '#DCFCE7',
     ingredients: [
@@ -494,7 +494,7 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'ao_len_do',
     name: 'Áo Len Đỏ',
     category: 'craft',
-    sellPrice: 31,
+    sellPrice: 24,
     cookTimeMs: 26_000,
     accentHex: '#DC2626',
     badgeHex: '#FEE2E2',
@@ -509,8 +509,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'ao_len_tim',
     name: 'Áo Len Tím',
     category: 'craft',
-    sellPrice: 54,
-    cookTimeMs: 36_000,
+    sellPrice: 42,
+    cookTimeMs: 40_000,
     accentHex: '#9333EA',
     badgeHex: '#F3E8FF',
     ingredients: [
@@ -526,8 +526,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'tui_thom_oai_huong',
     name: 'Túi Oải Hương',
     category: 'craft',
-    sellPrice: 48,
-    cookTimeMs: 30_000,
+    sellPrice: 39,
+    cookTimeMs: 36_000,
     accentHex: '#7C3AED',
     badgeHex: '#EDE9FE',
     ingredients: [
@@ -541,8 +541,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'bo_hoa_a',
     name: 'Bó Hoa Rực Rỡ',
     category: 'gift',
-    sellPrice: 32,
-    cookTimeMs: 24_000,
+    sellPrice: 25,
+    cookTimeMs: 26_000,
     accentHex: '#EAB308',
     badgeHex: '#FEF9C3',
     ingredients: [
@@ -556,8 +556,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'bo_hoa_b',
     name: 'Bó Hoa Lãng Mạn',
     category: 'gift',
-    sellPrice: 62,
-    cookTimeMs: 40_000,
+    sellPrice: 48,
+    cookTimeMs: 44_000,
     accentHex: '#6366F1',
     badgeHex: '#E0E7FF',
     ingredients: [
@@ -571,8 +571,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'chau_tre_phat_tai',
     name: 'Chậu Tre Phát Tài',
     category: 'gift',
-    sellPrice: 80,
-    cookTimeMs: 48_000,
+    sellPrice: 68,
+    cookTimeMs: 60_000,
     accentHex: '#059669',
     badgeHex: '#D1FAE5',
     ingredients: [
@@ -586,8 +586,8 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'tra_sua_bi_do',
     name: 'Trà Sữa Bí Đỏ Dưa',
     category: 'drink',
-    sellPrice: 60,
-    cookTimeMs: 36_000,
+    sellPrice: 50,
+    cookTimeMs: 40_000,
     accentHex: '#F97316',
     badgeHex: '#FFEDD5',
     ingredients: [
@@ -601,7 +601,7 @@ export const FARM_PRODUCT_CATALOG: FarmProductItem[] = [
     id: 'lau_thit_nam_bo',
     name: 'Lẩu Thịt Bí Đỏ',
     category: 'food',
-    sellPrice: 43,
+    sellPrice: 35,
     cookTimeMs: 34_000,
     accentHex: '#B91C1C',
     badgeHex: '#FEE2E2',
