@@ -114,6 +114,7 @@ const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
 const EMPTY_STATION_STOCK: FarmStationStock = {
   egg_nest_1: 0,
   egg_nest_2: 0,
+  feather_tray: 0,
   meat_freezer: 0,
   milk_fridge: 0,
 };
@@ -1061,7 +1062,9 @@ export default function App() {
         ? 'thit_lon'
         : stationId === 'milk_fridge'
           ? 'binh_sua'
-          : 'trung_ga';
+          : stationId === 'feather_tray'
+            ? 'long_vit'
+            : 'trung_ga';
 
     setFarmStationStock((prev) => ({
       ...prev,

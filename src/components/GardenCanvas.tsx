@@ -342,12 +342,20 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     };
 
     const targetSet = new Set(feedEvent.targetAnimalIds);
+    const animalById = new Map(animalsRef.current.map((a) => [a.id, a]));
     for (const [id, agent] of animalAgentsRef.current.entries()) {
       if (targetSet.has(id)) {
         const idx = Array.from(targetSet).indexOf(id);
         const offsetAng = (idx / Math.max(1, targetSet.size)) * Math.PI * 2;
-        agent.tx = pileX + Math.cos(offsetAng) * 26;
-        agent.ty = pileY + Math.sin(offsetAng) * 16;
+        const animalMeta = animalById.get(id);
+        if (animalMeta?.species === 'duck') {
+          const dz = FARM_PASTURE_ZONES.duck;
+          agent.tx = Math.max(dz.x1, Math.min(dz.x2, 1825 + Math.cos(offsetAng) * 28));
+          agent.ty = Math.max(dz.y1, Math.min(dz.y2, 870 + Math.sin(offsetAng) * 24));
+        } else {
+          agent.tx = pileX + Math.cos(offsetAng) * 26;
+          agent.ty = pileY + Math.sin(offsetAng) * 16;
+        }
         agent.rushFeedUntil = now + 4000;
         agent.waitUntil = 0;
       }
@@ -737,6 +745,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           { kind: 'building', groundY: FARM_BUILDINGS.bus_shop.groundY, buildingId: 'bus_shop' },
           { kind: 'station', groundY: FARM_STATIONS.egg_nest_1.groundY, stationId: 'egg_nest_1' },
           { kind: 'station', groundY: FARM_STATIONS.egg_nest_2.groundY, stationId: 'egg_nest_2' },
+          { kind: 'station', groundY: FARM_STATIONS.feather_tray.groundY, stationId: 'feather_tray' },
           { kind: 'station', groundY: FARM_STATIONS.meat_freezer.groundY, stationId: 'meat_freezer' },
           { kind: 'station', groundY: FARM_STATIONS.milk_fridge.groundY, stationId: 'milk_fridge' },
         ];

@@ -138,7 +138,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                   <Heart className="w-3.5 h-3.5 text-rose-500" />
                   <span>Vật Nuôi Nông Trại (Lớn sau 2 tiếng • Bán lời sau khi trưởng thành)</span>
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {LIVESTOCK_CATALOG.map((spec) => {
                     const count = animals.filter(
                       (a) => a.species === spec.species

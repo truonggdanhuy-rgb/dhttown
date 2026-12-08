@@ -135,11 +135,24 @@ export const FARM_STATIONS: Record<FarmStationId, FarmStationSpec> = {
     collisionRect: { x1: 1340, y1: 532, x2: 1437, y2: 572 },
     interactSpot: { x: 1388, y: 600 },
   },
+  feather_tray: {
+    id: 'feather_tray',
+    name: 'Khay Lông Vịt',
+    x: 1606,
+    y: 744,
+    w: 80,
+    h: 64,
+    groundY: 808,
+    hitRect: { x1: 1604, y1: 742, x2: 1688, y2: 810 },
+    collisionRect: { x1: 1612, y1: 780, x2: 1680, y2: 806 },
+    interactSpot: { x: 1580, y: 818 },
+  },
 };
 
-// Livestock pasture roaming zones (sunny meadow beside stations & pond)
+// Livestock pasture roaming zones (sunny meadow beside stations & pond water for ducks)
 export const FARM_PASTURE_ZONES: Record<LivestockSpecies, WorldRect> = {
   chicken: { x1: 1010, y1: 642, x2: 1330, y2: 920 },
+  duck: { x1: 1815, y1: 780, x2: 2235, y2: 960 },
   pig: { x1: 1350, y1: 650, x2: 1620, y2: 960 },
   cow: { x1: 1500, y1: 528, x2: 2220, y2: 676 },
 };
@@ -148,6 +161,9 @@ export function getFarmPastureSpawn(
   species: LivestockSpecies,
   index: number
 ): Point2D {
+  if (species === 'duck') {
+    return FARM_DUCK_SLOT_ANCHORS[index % FARM_DUCK_SLOT_ANCHORS.length];
+  }
   const z = FARM_PASTURE_ZONES[species];
   const cols = species === 'cow' ? 4 : 3;
   const col = index % cols;
@@ -298,9 +314,10 @@ const GARDEN_STATIC_OBSTACLES: WorldRect[] = [
   FARM_BUILDINGS.warehouse.collisionRect,
   FARM_BUILDINGS.bus_shop.collisionRect,
 
-  // Farm livestock product stations (2 Egg Nests, Meat Freezer, Milk Fridge)
+  // Farm livestock product stations (2 Egg Nests, Duck Feather Tray, Meat Freezer, Milk Fridge)
   FARM_STATIONS.egg_nest_1.collisionRect,
   FARM_STATIONS.egg_nest_2.collisionRect,
+  FARM_STATIONS.feather_tray.collisionRect,
   FARM_STATIONS.meat_freezer.collisionRect,
   FARM_STATIONS.milk_fridge.collisionRect,
 

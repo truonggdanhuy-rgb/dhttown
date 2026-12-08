@@ -156,6 +156,11 @@ export function getLivestockBounds(
       ? { w: 32, h: 30, footY: 28 }
       : { w: 54, h: 48, footY: 45 };
   }
+  if (species === 'duck') {
+    return stage === 'baby'
+      ? { w: 36, h: 32, footY: 28 }
+      : { w: 56, h: 44, footY: 38 };
+  }
   if (species === 'pig') {
     return stage === 'baby'
       ? { w: 54, h: 44, footY: 41 }
@@ -275,6 +280,107 @@ function buildChickenAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElemen
     stampChickenFoot(ctx, 14, 19, 1, true, legColors, 2);
   }
   return addSoftGroundShadow(base, 25, 44, 17, 4);
+}
+
+function addWaterRippleShadow(
+  c: HTMLCanvasElement,
+  cx: number,
+  cy: number,
+  rx: number,
+  walkFrame: LivestockWalkFrame
+): HTMLCanvasElement {
+  const out = createCanvas(c.width, c.height);
+  const ctx = out.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(22, 82, 108, 0.28)';
+  ctx.fillRect(cx - rx, cy, rx * 2, 4);
+  ctx.drawImage(c, 0, 0);
+  // Crisp animated white-aqua pond wake lines on water surface
+  const shift = walkFrame === 1 ? -2 : walkFrame === 2 ? 2 : 0;
+  ctx.fillStyle = 'rgba(236, 253, 255, 0.85)';
+  ctx.fillRect(cx - rx + 2 + shift, cy + 2, rx - 2, 2);
+  ctx.fillRect(cx + 2 - shift, cy + 3, rx - 3, 2);
+  return out;
+}
+
+function buildDuckBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
+  // 18 x 16 * 2 = 36 x 32 — Cute fluffy golden-cream duckling swimming on the pond
+  const grid = [
+    '.......ooooo......',
+    '......oHHYYYo.....',
+    '.....oHYYYYYYo....',
+    '.....oYYYYWEYo....',
+    '.....oYYYYEEYoo...',
+    '.....oYYYRYYYBBBo.',
+    '.oo..oYYYYYYooo...',
+    'oYYooYYYYYYYoo....',
+    'oHYYYYYYDDDYYYo...',
+    '.oYYYYDDDDDDYYo...',
+    '..oYYYDDDDDDYo....',
+    '...oYYYYYYYYo.....',
+    '....oooooooo......',
+    '..................',
+    '..................',
+    '..................',
+  ];
+  const base = paintPixelGrid(
+    grid,
+    {
+      o: '#5C3410',
+      H: '#FEF9C3',
+      Y: '#FDE047',
+      D: '#F59E0B',
+      W: '#FFFFFF',
+      E: '#0F172A',
+      R: '#FDA4AF',
+      B: '#FB923C',
+    },
+    2
+  );
+  return addWaterRippleShadow(base, 17, 25, 11, walkFrame);
+}
+
+function buildDuckAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
+  // 28 x 22 * 2 = 56 x 44 — Plump white pond duck with smooth flat golden bill & tucked wing
+  const grid = [
+    '..............oooooo........',
+    '.............oWWWWWWo.......',
+    '............oWWWWWWWWo......',
+    '............oWWWWWWWEWo.....',
+    '............oWWWWWWWEEo.....',
+    '............oWWWWWPWBBBB....',
+    '............oWWWWWWWBBBB....',
+    '..oo........oWWWWWWoooo.....',
+    '.oWWoo.....oWWWWWWKo........',
+    'oWGGWWooooWWWWWWWWKo........',
+    '.oWWGGWWWWWWSSSSSWWWo.......',
+    '..oWWWWWWWSGGGGGGSWWWo......',
+    '..oWWWWWWWSGGWWGGSWWWo......',
+    '..oWWWWWWWSSGGGGSSWWWo......',
+    '...oWWWWGGGGSSSSSWWWo.......',
+    '...oWWWWGGGGGGGGWWKo........',
+    '....oWWWWWWWWWWWWKo.........',
+    '.....ooooooooooooo..........',
+    '............................',
+    '............................',
+    '............................',
+    '............................',
+  ];
+  const base = paintPixelGrid(
+    grid,
+    {
+      o: '#1E293B',
+      W: '#FFFFFF',
+      K: '#F1F5F9',
+      G: '#BAE6FD',
+      S: '#7DD3FC',
+      E: '#0F172A',
+      P: '#FDA4AF',
+      B: '#F59E0B',
+    },
+    2
+  );
+  return addWaterRippleShadow(base, 26, 35, 17, walkFrame);
 }
 
 function buildPigBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
@@ -581,6 +687,11 @@ export function getLivestockSprite(
       stage === 'baby'
         ? buildChickenBabyFrame(walkFrame)
         : buildChickenAdultFrame(walkFrame);
+  } else if (species === 'duck') {
+    c =
+      stage === 'baby'
+        ? buildDuckBabyFrame(walkFrame)
+        : buildDuckAdultFrame(walkFrame);
   } else if (species === 'pig') {
     c =
       stage === 'baby'
@@ -924,12 +1035,89 @@ function buildPixelMilkFridge(): HTMLCanvasElement {
   return addSoftGroundShadow(base, 52, 113, 48, 5, 3);
 }
 
+function buildPixelFeatherTray(featherCount: number): HTMLCanvasElement {
+  // 26 x 21 * 3 = 78 x 63 — Cozy lakeside wooden tray with soft aqua cushion & fluffy white duck feathers
+  const grid = [
+    '..........................',
+    '..oooooooooooooooooooooo..',
+    '.oRRRRRRRRRRRRRRRRRRRRRRo.',
+    'oRRRRRRRRRRRRRRRRRRRRRRRRo',
+    'oDDDDDDDDDDDDDDDDDDDDDDDDo',
+    '.oWWWWBBBBBBBBBBBBBBWWWWo.',
+    '.oWBBBCCCCCCCCCCCCCCBBBWoo',
+    '.oWBCCLLLLLLLLLLLLLLCCBWoo',
+    '.oWBCLCCCCCCCCCCCCCCLCBWo.',
+    '.oWBCCLLLLLLLLLLLLLLCCBWoo',
+    '.oWBBBBCCCCCCCCCCCCBBBBWo.',
+    '.oWWWWDDDDDDDDDDDDDDWWWWo.',
+    '.oWLLLLLLLLLLLLLLLLLLLLWo.',
+    '.oWDDDDDDDDDDDDDDDDDDDDWo.',
+    '.oWWWWWWWWWWWWWWWWWWWWWWo.',
+    '..oooooooooooooooooooooo..',
+    '..oWWo..............oWWo..',
+    '..oDDo..............oDDo..',
+    '..oooo..............oooo..',
+    '..........................',
+    '..........................',
+  ];
+  const base = paintPixelGrid(
+    grid,
+    {
+      o: '#3F200E',
+      R: '#C27438',
+      D: '#7C451C',
+      W: '#B46930',
+      L: '#E0F2FE',
+      B: '#0284C7',
+      C: '#7DD3FC',
+    },
+    3
+  );
+
+  if (featherCount > 0) {
+    const ctx = base.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    const featherSprite = paintPixelGrid(
+      [
+        '..ooo.',
+        '.oWWWo',
+        'oWWCKo',
+        'oWCo..',
+        'oRo...',
+      ],
+      {
+        o: '#334155',
+        W: '#FFFFFF',
+        C: '#E0F2FE',
+        K: '#BAE6FD',
+        R: '#CBD5E1',
+      },
+      3
+    );
+    const positions = [
+      [18, 17],
+      [31, 15],
+      [44, 18],
+      [25, 22],
+      [38, 22],
+    ];
+    const n = Math.min(positions.length, featherCount);
+    for (let i = 0; i < n; i++) {
+      ctx.drawImage(featherSprite, positions[i][0], positions[i][1]);
+    }
+  }
+
+  return addSoftGroundShadow(base, 39, 58, 32, 4, 3);
+}
+
 function getStationCanvas(
   stationId: FarmStationId,
   stockCount: number
 ): HTMLCanvasElement {
   const visualBucket =
-    stationId === 'egg_nest_1' || stationId === 'egg_nest_2'
+    stationId === 'egg_nest_1' ||
+    stationId === 'egg_nest_2' ||
+    stationId === 'feather_tray'
       ? Math.min(5, Math.max(0, stockCount))
       : 0;
   const key = `${stationId}|${visualBucket}`;
@@ -939,6 +1127,8 @@ function getStationCanvas(
   let c: HTMLCanvasElement;
   if (stationId === 'egg_nest_1' || stationId === 'egg_nest_2') {
     c = buildPixelEggNest(visualBucket);
+  } else if (stationId === 'feather_tray') {
+    c = buildPixelFeatherTray(visualBucket);
   } else if (stationId === 'meat_freezer') {
     c = buildPixelMeatFreezer();
   } else {

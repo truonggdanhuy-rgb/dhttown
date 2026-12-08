@@ -30,6 +30,30 @@ export const FarmProduceIcon: React.FC<{
           />
         </svg>
       );
+    case 'long_vit':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <path
+            d="M24 6C17 6 11 11 9.5 18.5L13.5 22.5C21 21 26 15 26 8C26 6.8 25.2 6 24 6Z"
+            fill="#F8FAFC"
+            stroke="#0369A1"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7 25L22 10"
+            stroke="#38BDF8"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M15 11L13.5 14M19 15L16 16.5"
+            stroke="#7DD3FC"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
     case 'thit_lon':
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
@@ -139,6 +163,16 @@ export const FarmProductIcon: React.FC<{
           <path d="M10 10.5Q13 13 16 10.5Q19 13 22 10.5" fill="#FCA5A5" />
         </svg>
       );
+    case 'mut_tao':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <rect x="8" y="10" width="16" height="17" rx="4" fill="#F43F5E" stroke="#4C0519" strokeWidth="2" />
+          <rect x="10" y="14" width="12" height="7" rx="1.5" fill="#FFFBEB" />
+          <circle cx="16" cy="17.5" r="2.5" fill="#EF4444" />
+          <path d="M16 14.5L17.5 13" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="9" y="6" width="14" height="4.5" rx="1.5" fill="#FED7AA" stroke="#78350F" strokeWidth="1.6" />
+        </svg>
+      );
     case 'banh_tao_trung':
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
@@ -166,15 +200,6 @@ export const FarmProductIcon: React.FC<{
           <path d="M9 11A4 4 0 0 1 17 11Z" fill="#22C55E" stroke="#14532D" strokeWidth="1.4" />
         </svg>
       );
-    case 'tra_tre_mat':
-      return (
-        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-          <rect x="9" y="10" width="14" height="17" rx="2" fill="#86EFAC" stroke="#14532D" strokeWidth="2" />
-          <rect x="9" y="16" width="14" height="2" fill="#15803D" />
-          <path d="M14 10C14 7 18 5 21 5C20 8 18 10 15 10Z" fill="#22C55E" stroke="#14532D" strokeWidth="1.3" />
-          <ellipse cx="16" cy="10" rx="7" ry="2" fill="#DCFCE7" stroke="#14532D" strokeWidth="1.5" />
-        </svg>
-      );
     case 'cao_ho_lo':
       return (
         <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
@@ -182,6 +207,53 @@ export const FarmProductIcon: React.FC<{
           <circle cx="16" cy="12" r="4.8" fill="#FBBF24" stroke="#78350F" strokeWidth="2" />
           <rect x="14.5" y="5" width="3" height="3.5" rx="1" fill="#DC2626" stroke="#78350F" strokeWidth="1.2" />
           <rect x="12" y="15" width="8" height="2.2" rx="1" fill="#EF4444" />
+        </svg>
+      );
+    case 'mu_long_vit':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <circle cx="16" cy="6.5" r="3.2" fill="#FFFFFF" stroke="#0369A1" strokeWidth="1.8" />
+          <path d="M7 20C7 12.5 11 9 16 9C21 9 25 12.5 25 20H7Z" fill="#38BDF8" stroke="#0C4A6E" strokeWidth="2" />
+          <rect x="6" y="19" width="20" height="5.5" rx="2.5" fill="#F8FAFC" stroke="#0C4A6E" strokeWidth="1.8" />
+          <circle cx="16" cy="15" r="2.2" fill="#EF4444" />
+        </svg>
+      );
+    case 'goi_long_vit':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <rect x="5" y="9" width="22" height="15" rx="5" fill="#DDD6FE" stroke="#4C1D95" strokeWidth="2" />
+          <path d="M9 13C12 15 20 15 23 13" stroke="#A78BFA" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+          <circle cx="16" cy="17.5" r="2.8" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="1.3" />
+        </svg>
+      );
+    case 'ao_khoac_long_vit':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <path
+            d="M10 7L4 12L6.5 17L10 14.5V26H22V14.5L25.5 17L28 12L22 7H19L16 10L13 7H10Z"
+            fill="#38BDF8"
+            stroke="#0C4A6E"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M16 10V26" stroke="#0C4A6E" strokeWidth="1.6" />
+          <rect x="11" y="23" width="10" height="3" fill="#F8FAFC" />
+          <path d="M10.5 7H21.5" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'quat_long_vit':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <path
+            d="M6 17C6 9.5 11 5.5 16 5.5C21 5.5 26 9.5 26 17L16 21L6 17Z"
+            fill="#FFFFFF"
+            stroke="#0F766E"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M10 17L12 8M16 18V7M22 17L20 8" stroke="#BAE6FD" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="14.5" y="19" width="3" height="9" rx="1.2" fill="#22C55E" stroke="#14532D" strokeWidth="1.4" />
+          <circle cx="16" cy="16.5" r="2.5" fill="#FACC15" stroke="#854D0E" strokeWidth="1.2" />
         </svg>
       );
     case 'ao_len_do':
@@ -257,6 +329,24 @@ export const FarmProductIcon: React.FC<{
           <rect x="15.5" y="4.5" width="3.2" height="13" fill="#4ADE80" stroke="#14532D" strokeWidth="1.3" />
           <circle cx="21" cy="11" r="2.3" fill="#FACC15" stroke="#854D0E" strokeWidth="1.2" />
           <circle cx="21" cy="15" r="2" fill="#22C55E" stroke="#14532D" strokeWidth="1.1" />
+        </svg>
+      );
+    case 'tra_sua_bi_do':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <rect x="9" y="10" width="14" height="17" rx="3" fill="#FFEDD5" stroke="#9A3412" strokeWidth="2" />
+          <rect x="10.5" y="13" width="11" height="8" fill="#FB923C" />
+          <rect x="10.5" y="21" width="11" height="4.5" fill="#F43F5E" />
+          <path d="M17 10L21 4" stroke="#78350F" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'lau_thit_nam_bo':
+      return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+          <path d="M5 16H27C27 23 22.5 27 16 27C9.5 27 5 23 5 16Z" fill="#334155" stroke="#0F172A" strokeWidth="2" />
+          <ellipse cx="16" cy="16" rx="11" ry="3.5" fill="#EF4444" stroke="#7F1D1D" strokeWidth="1.5" />
+          <rect x="10" y="12.5" width="5" height="4" rx="1" fill="#92400E" stroke="#451A03" strokeWidth="1.2" />
+          <circle cx="18.5" cy="15" r="2.5" fill="#F97316" stroke="#7C2D12" strokeWidth="1.1" />
         </svg>
       );
   }
