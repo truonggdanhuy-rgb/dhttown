@@ -26,6 +26,11 @@ import {
   warmPlantSprites,
 } from '../engine/plantSpriteRenderer';
 import {
+  drawPotBackEffect,
+  drawPotFrontEffect,
+} from '../engine/potEffectRenderer';
+import {
+  getPotDrawRect,
   getPotWorldSprite,
   POT_WORLD_H,
   POT_WORLD_W,
@@ -167,11 +172,11 @@ function buildCozyGardenGround(): HTMLCanvasElement {
   // Neat soil/stone pad beneath each of the 30 pot positions
   for (const slot of GARDEN_SLOTS) {
     ctx.fillStyle = '#4F8F3B';
-    ctx.fillRect(slot.cx - 28, slot.baseY - 12, 56, 16);
+    ctx.fillRect(slot.cx - 30, slot.baseY - 12, 60, 16);
     ctx.fillStyle = '#A07449';
-    ctx.fillRect(slot.cx - 24, slot.baseY - 10, 48, 12);
+    ctx.fillRect(slot.cx - 26, slot.baseY - 10, 52, 12);
     ctx.fillStyle = '#B88A5B';
-    ctx.fillRect(slot.cx - 20, slot.baseY - 8, 40, 8);
+    ctx.fillRect(slot.cx - 22, slot.baseY - 8, 44, 8);
   }
 
   // 5. Stepping stone path along right edge of pot bed + cozy corner wooden bench
@@ -668,6 +673,15 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             const drawX = Math.round(slot.cx - POT_WORLD_W / 2);
             const drawY = Math.round(slot.baseY - POT_WORLD_H);
 
+            drawPotBackEffect(
+              vCtx,
+              potId,
+              drawX,
+              drawY,
+              tick,
+              entry.slotIndex
+            );
+
             if (sprite) {
               vCtx.drawImage(sprite, drawX, drawY);
             } else {
@@ -678,7 +692,16 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               vCtx.fillRect(drawX + 12, drawY + 14, 36, 38);
             }
 
-            // Draw planted sprout / mature detailed crop emerging from pot's top soil
+            drawPotFrontEffect(
+              vCtx,
+              potId,
+              drawX,
+              drawY,
+              tick,
+              entry.slotIndex
+            );
+
+            // Draw planted sprout / mature detailed crop emerging from pot's exact soil mouth
             const planted = plants[entry.slotIndex];
             if (planted) {
               const elapsed = Math.max(0, wallClockNow - planted.plantedAt);
@@ -686,7 +709,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               const plantCanvas = isMature
                 ? getMaturePlantSprite(planted.plantId)
                 : getSproutSprite(elapsed < 5000 ? 'baby' : 'mid');
-              const soilScreenY = drawY + 14;
+              const potRect = getPotDrawRect(potId);
+              const soilScreenY = drawY + potRect.soilY;
               const px = Math.round(slot.cx - PLANT_SPRITE_W / 2);
               const py = Math.round(soilScreenY - PLANT_SOIL_Y);
               vCtx.drawImage(plantCanvas, px, py);
@@ -696,7 +720,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 drawPlantSparkles(
                   vCtx,
                   slot.cx,
-                  drawY + 8,
+                  soilScreenY - 6,
                   plantMeta.sparkleColors,
                   tick,
                   entry.slotIndex

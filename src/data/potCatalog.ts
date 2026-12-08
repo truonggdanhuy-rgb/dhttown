@@ -1,12 +1,24 @@
 export type PotRank = 'B' | 'A' | 'S';
 
 export type PotId =
+  // 6 Rank B pots
   | 'dat_nung'
   | 'lam_ngoc'
   | 'thung_go_leo_day'
+  | 'meo_may_man'
+  | 'hoang_kim'
   | 'da_reu'
-  | 'hoa_anh_dao'
-  | 'hoang_kim';
+  // 6 Rank A pots
+  | 'lien_hoa_tien_canh'
+  | 'nguyet_than'
+  | 'rung_co_thu'
+  | 'truc_thanh_phong'
+  | 'ho_ly_hy_su'
+  | 'thuy_tinh_huyen_bi'
+  // 3 Rank S pots
+  | 'cuu_lien_ngoc_hoang'
+  | 'tinh_van_co_nguyet'
+  | 'xich_long_de_vuong';
 
 export interface PotCropRect {
   sx: number;
@@ -21,56 +33,162 @@ export interface PotCatalogItem {
   rank: PotRank;
   price: number;
   crop: PotCropRect;
+  /** Pixel height from inner soil mouth center to pot base inside raw crop (for uniform sizing) */
+  rimFromBottom: number;
+  /** Pixel Y offset from crop top to inner soil mouth center */
+  rimOffsetFromTop: number;
 }
 
-export const POT_SHEET_URL = './assets/aistudio/6_ch_u_3716c62d.png';
+export const POT_SHEET_URLS: Record<PotRank, string> = {
+  B: './assets/aistudio/6_ch_u_3716c62d.png',
+  A: './assets/aistudio/6_ch_u_b_c_A_cb972953.png',
+  S: './assets/aistudio/3_ch_u_S_8f5d4721.png',
+};
 
 export const GARDEN_ROWS = 5;
 export const GARDEN_COLS = 6;
 export const GARDEN_POT_COUNT = GARDEN_ROWS * GARDEN_COLS; // 30
 
 export const POT_CATALOG: PotCatalogItem[] = [
+  // ======================== RANK B (6) ========================
   {
     id: 'dat_nung',
     name: 'Đất Nung',
     rank: 'B',
     price: 1,
-    crop: { sx: 128, sy: 147, sw: 320, sh: 298 },
+    crop: { sx: 127, sy: 146, sw: 322, sh: 300 },
+    rimFromBottom: 228,
+    rimOffsetFromTop: 68,
   },
   {
     id: 'lam_ngoc',
     name: 'Lam Ngọc',
     rank: 'B',
     price: 1,
-    crop: { sx: 608, sy: 147, sw: 319, sh: 297 },
+    crop: { sx: 607, sy: 145, sw: 322, sh: 301 },
+    rimFromBottom: 253,
+    rimOffsetFromTop: 42,
   },
   {
     id: 'thung_go_leo_day',
     name: 'Thùng Gỗ Leo Dây',
     rank: 'B',
     price: 1,
-    crop: { sx: 1091, sy: 147, sw: 316, sh: 298 },
+    crop: { sx: 1090, sy: 145, sw: 318, sh: 301 },
+    rimFromBottom: 232,
+    rimOffsetFromTop: 64,
   },
   {
-    id: 'da_reu',
-    name: 'Đá Rêu',
+    id: 'meo_may_man',
+    name: 'Mèo May Mắn',
     rank: 'B',
     price: 1,
-    crop: { sx: 1086, sy: 605, sw: 327, sh: 311 },
-  },
-  {
-    id: 'hoa_anh_dao',
-    name: 'Hoa Anh Đào',
-    rank: 'B',
-    price: 1,
-    crop: { sx: 132, sy: 606, sw: 312, sh: 317 },
+    crop: { sx: 130, sy: 605, sw: 316, sh: 320 },
+    rimFromBottom: 249,
+    rimOffsetFromTop: 66,
   },
   {
     id: 'hoang_kim',
     name: 'Hoàng Kim',
     rank: 'B',
     price: 1,
-    crop: { sx: 608, sy: 605, sw: 320, sh: 316 },
+    crop: { sx: 607, sy: 603, sw: 322, sh: 319 },
+    rimFromBottom: 243,
+    rimOffsetFromTop: 72,
+  },
+  {
+    id: 'da_reu',
+    name: 'Đá Rêu',
+    rank: 'B',
+    price: 1,
+    crop: { sx: 1085, sy: 603, sw: 329, sh: 314 },
+    rimFromBottom: 266,
+    rimOffsetFromTop: 44,
+  },
+
+  // ======================== RANK A (6) ========================
+  {
+    id: 'lien_hoa_tien_canh',
+    name: 'Liên Hoa Tiên Cảnh',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 55, sy: 114, sw: 425, sh: 346 },
+    rimFromBottom: 281,
+    rimOffsetFromTop: 62,
+  },
+  {
+    id: 'nguyet_than',
+    name: 'Nguyệt Thần',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 546, sy: 114, sw: 446, sh: 350 },
+    rimFromBottom: 256,
+    rimOffsetFromTop: 91,
+  },
+  {
+    id: 'rung_co_thu',
+    name: 'Rừng Cổ Thụ',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 1078, sy: 91, sw: 417, sh: 377 },
+    rimFromBottom: 277,
+    rimOffsetFromTop: 97,
+  },
+  {
+    id: 'truc_thanh_phong',
+    name: 'Trúc Thanh Phong',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 56, sy: 551, sw: 443, sh: 410 },
+    rimFromBottom: 296,
+    rimOffsetFromTop: 111,
+  },
+  {
+    id: 'ho_ly_hy_su',
+    name: 'Hồ Ly Hỷ Sự',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 543, sy: 597, sw: 444, sh: 349 },
+    rimFromBottom: 287,
+    rimOffsetFromTop: 60,
+  },
+  {
+    id: 'thuy_tinh_huyen_bi',
+    name: 'Thủy Tinh Huyền Bí',
+    rank: 'A',
+    price: 1,
+    crop: { sx: 1069, sy: 585, sw: 425, sh: 370 },
+    rimFromBottom: 305,
+    rimOffsetFromTop: 62,
+  },
+
+  // ======================== RANK S (3) ========================
+  {
+    id: 'cuu_lien_ngoc_hoang',
+    name: 'Cửu Liên Ngọc Hoàng',
+    rank: 'S',
+    price: 1,
+    crop: { sx: 36, sy: 308, sw: 475, sh: 430 },
+    rimFromBottom: 347,
+    rimOffsetFromTop: 76,
+  },
+  {
+    id: 'tinh_van_co_nguyet',
+    name: 'Tinh Vân Cổ Nguyệt',
+    rank: 'S',
+    price: 1,
+    crop: { sx: 540, sy: 310, sw: 460, sh: 418 },
+    rimFromBottom: 307,
+    rimOffsetFromTop: 106,
+  },
+  {
+    id: 'xich_long_de_vuong',
+    name: 'Xích Long Đế Vương',
+    rank: 'S',
+    price: 1,
+    crop: { sx: 1039, sy: 305, sw: 480, sh: 428 },
+    rimFromBottom: 313,
+    rimOffsetFromTop: 107,
   },
 ];
 
@@ -78,14 +196,9 @@ export const POT_BY_ID: Record<PotId, PotCatalogItem> = Object.fromEntries(
   POT_CATALOG.map((p) => [p.id, p])
 ) as Record<PotId, PotCatalogItem>;
 
-export const EMPTY_POT_INVENTORY: Record<PotId, number> = {
-  dat_nung: 0,
-  lam_ngoc: 0,
-  thung_go_leo_day: 0,
-  da_reu: 0,
-  hoa_anh_dao: 0,
-  hoang_kim: 0,
-};
+export const EMPTY_POT_INVENTORY: Record<PotId, number> = Object.fromEntries(
+  POT_CATALOG.map((p) => [p.id, 0])
+) as Record<PotId, number>;
 
 export function createInitialGardenPots(): PotId[] {
   return Array.from({ length: GARDEN_POT_COUNT }, () => 'dat_nung');

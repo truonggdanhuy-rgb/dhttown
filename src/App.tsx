@@ -97,17 +97,25 @@ function loadSavedGardenState(): {
       result.coins = parsed.coins;
     }
     if (parsed.potInventory && typeof parsed.potInventory === 'object') {
-      result.potInventory = {
-        ...EMPTY_POT_INVENTORY,
-        ...parsed.potInventory,
-      };
+      const migratedInv: Record<PotId, number> = { ...EMPTY_POT_INVENTORY };
+      for (const [k, v] of Object.entries(parsed.potInventory)) {
+        const key = (k === 'hoa_anh_dao' ? 'meo_may_man' : k) as PotId;
+        if (key in POT_BY_ID && typeof v === 'number' && v >= 0) {
+          migratedInv[key] = (migratedInv[key] ?? 0) + v;
+        }
+      }
+      result.potInventory = migratedInv;
     }
     if (
       Array.isArray(parsed.gardenPots) &&
-      parsed.gardenPots.length === GARDEN_POT_COUNT &&
-      parsed.gardenPots.every((id: string) => id in POT_BY_ID)
+      parsed.gardenPots.length === GARDEN_POT_COUNT
     ) {
-      result.gardenPots = parsed.gardenPots as PotId[];
+      const normalized = parsed.gardenPots.map((id: string) =>
+        id === 'hoa_anh_dao' ? 'meo_may_man' : id
+      );
+      if (normalized.every((id: string) => id in POT_BY_ID)) {
+        result.gardenPots = normalized as PotId[];
+      }
     }
     if (
       Array.isArray(parsed.gardenPlants) &&

@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, Sprout, Store, X } from 'lucide-react';
-import { POT_BY_ID, POT_CATALOG, PotId } from '../data/potCatalog';
+import { POT_BY_ID, POT_CATALOG, PotId, PotRank } from '../data/potCatalog';
 import { getPotThumbUrl, subscribePotSheetReady } from '../engine/potSpriteLoader';
+
+function getRankBadgeClass(rank: PotRank): string {
+  if (rank === 'S') {
+    return 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white';
+  }
+  if (rank === 'A') {
+    return 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white';
+  }
+  return 'bg-sky-600 text-white';
+}
 
 export interface ActiveGardenSlotAction {
   slotIndex: number;
@@ -75,7 +85,9 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
                   className="max-w-[78%] max-h-[78%] object-contain"
                 />
               )}
-              <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-extrabold">
+              <span
+                className={`absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${getRankBadgeClass(currentPot.rank)}`}
+              >
                 {currentPot.rank}
               </span>
             </div>
@@ -110,7 +122,9 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
       >
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-amber-600 to-orange-500 text-white border-b-2 border-amber-900">
           <div className="flex items-center gap-2">
-            <span className="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-extrabold">
+            <span
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${getRankBadgeClass(currentPot.rank)}`}
+            >
               {currentPot.rank}
             </span>
             <h3 className="text-sm font-extrabold">
@@ -142,7 +156,9 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-extrabold">
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${getRankBadgeClass(currentPot.rank)}`}
+                >
                   {currentPot.rank}
                 </span>
                 <p className="text-base font-extrabold text-slate-900 truncate">
@@ -214,7 +230,9 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
                               className="max-w-[82%] max-h-[82%] object-contain"
                             />
                           )}
-                          <span className="absolute -top-1 -left-1 px-1 rounded bg-sky-600 text-white text-[9px] font-extrabold">
+                          <span
+                            className={`absolute -top-1 -left-1 px-1 rounded text-[9px] font-extrabold ${getRankBadgeClass(pot.rank)}`}
+                          >
                             {pot.rank}
                           </span>
                           <span className="absolute -top-1 -right-1 px-1 rounded bg-slate-900 text-white text-[9px] font-bold">

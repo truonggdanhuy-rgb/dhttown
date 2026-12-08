@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, ShoppingBag, Store, X } from 'lucide-react';
-import { POT_CATALOG, PotId } from '../data/potCatalog';
+import { Coins, ShoppingBag, Sparkles, Store, X } from 'lucide-react';
+import { POT_CATALOG, PotId, PotRank } from '../data/potCatalog';
 import { getPotThumbUrl, subscribePotSheetReady } from '../engine/potSpriteLoader';
 
 interface PotShopModalProps {
@@ -10,6 +10,36 @@ interface PotShopModalProps {
   onClose: () => void;
 }
 
+function getRankBadgeClass(rank: PotRank): string {
+  if (rank === 'S') {
+    return 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-sm';
+  }
+  if (rank === 'A') {
+    return 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm';
+  }
+  return 'bg-sky-600 text-white shadow-sm';
+}
+
+function getCardFrameClass(rank: PotRank): string {
+  if (rank === 'S') {
+    return 'border-amber-400 bg-gradient-to-b from-amber-50/80 to-white shadow-md';
+  }
+  if (rank === 'A') {
+    return 'border-violet-300 bg-gradient-to-b from-violet-50/50 to-white shadow-sm';
+  }
+  return 'border-amber-200 bg-white shadow-sm';
+}
+
+function getPreviewBgClass(rank: PotRank): string {
+  if (rank === 'S') {
+    return 'bg-gradient-to-br from-amber-100 via-rose-50 to-indigo-100 border-amber-300';
+  }
+  if (rank === 'A') {
+    return 'bg-gradient-to-br from-violet-50 via-fuchsia-50 to-sky-50 border-violet-200';
+  }
+  return 'bg-[#FAF3DC] border-amber-100';
+}
+
 export const PotShopModal: React.FC<PotShopModalProps> = ({
   coins,
   potInventory,
@@ -17,10 +47,16 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
   onClose,
 }) => {
   const [, setSheetTick] = useState(0);
+  const [rankFilter, setRankFilter] = useState<'ALL' | PotRank>('ALL');
 
   useEffect(() => {
     return subscribePotSheetReady(() => setSheetTick((t) => t + 1));
   }, []);
+
+  const visiblePots =
+    rankFilter === 'ALL'
+      ? POT_CATALOG
+      : POT_CATALOG.filter((p) => p.rank === rankFilter);
 
   return (
     <div
@@ -28,7 +64,7 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[86dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[88dvh] rounded-3xl border-4 border-amber-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -58,10 +94,32 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
           </div>
         </div>
 
-        {/* 6 Tag-B Pots Grid (Names Only, 1 Xu Each) */}
+        {/* Rank Filter Tabs */}
+        <div className="px-3.5 sm:px-5 pt-3 flex items-center gap-1.5">
+          {(['ALL', 'B', 'A', 'S'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setRankFilter(tab)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+                rankFilter === tab
+                  ? tab === 'S'
+                    ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow'
+                    : tab === 'A'
+                      ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow'
+                      : 'bg-amber-800 text-white shadow'
+                  : 'bg-amber-100/70 text-amber-950 hover:bg-amber-200/70'
+              }`}
+            >
+              {tab === 'ALL' ? 'Tất cả (15)' : `Bậc ${tab}`}
+            </button>
+          ))}
+        </div>
+
+        {/* Pots Grid (Names & Rank Tags Only, 1 Xu Each) */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-            {POT_CATALOG.map((pot) => {
+            {visiblePots.map((pot) => {
               const owned = potInventory[pot.id] ?? 0;
               const thumbUrl = getPotThumbUrl(pot.id);
               const canAfford = coins >= pot.price;
@@ -69,20 +127,25 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
               return (
                 <div
                   key={pot.id}
-                  className="flex flex-col items-center rounded-2xl border-2 border-amber-200 bg-white p-2 sm:p-2.5 shadow-sm"
+                  className={`flex flex-col items-center rounded-2xl border-2 p-2 sm:p-2.5 ${getCardFrameClass(pot.rank)}`}
                 >
-                  <div className="w-full aspect-square max-h-28 rounded-xl bg-[#FAF3DC] border border-amber-100 flex items-center justify-center relative overflow-hidden">
+                  <div
+                    className={`w-full aspect-square max-h-28 rounded-xl border flex items-center justify-center relative overflow-hidden ${getPreviewBgClass(pot.rank)}`}
+                  >
                     {thumbUrl ? (
                       <img
                         src={thumbUrl}
                         alt={pot.name}
-                        className="max-w-[76%] max-h-[76%] object-contain"
+                        className="max-w-[78%] max-h-[78%] object-contain"
                       />
                     ) : (
                       <div className="w-10 h-10 rounded-lg bg-amber-200/60 animate-pulse" />
                     )}
 
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-extrabold shadow-sm">
+                    <span
+                      className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pot.rank)}`}
+                    >
+                      {pot.rank === 'S' && <Sparkles className="w-2.5 h-2.5" />}
                       {pot.rank}
                     </span>
 
