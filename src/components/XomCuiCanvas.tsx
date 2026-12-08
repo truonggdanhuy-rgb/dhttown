@@ -7,6 +7,10 @@ import {
   drawRiverOverlay,
 } from '../engine/xomCuiRenderer';
 import {
+  drawLotusPondRipples,
+  drawShopAnimatedAccent,
+} from '../engine/xomCuiTownProps';
+import {
   createXomCuiNpcs,
   drawVillageNpc,
   updateXomCuiNpcs,
@@ -332,10 +336,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         vCtx.save();
         vCtx.translate(-ixCamX, -ixCamY);
 
-        // 2. Real-time river ripples & bobbing wooden sampans
+        // 2. Real-time river ripples, lotus pond shimmer & bobbing wooden sampans
         if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
           drawRiverOverlay(vCtx, tick, ixCamX, bufW);
         }
+        drawLotusPondRipples(vCtx, tick, ixCamX, bufW);
 
         // 3. Target walk ring
         if (s.clickMarker && now < s.clickMarker.until) {
@@ -433,6 +438,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         for (const entry of renderList) {
           if (entry.kind === 'prop') {
             vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
+            drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
           } else if (entry.kind === 'npc') {
             drawVillageNpc(vCtx, entry.npc, now, tick);
           } else {

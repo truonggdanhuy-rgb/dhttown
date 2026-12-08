@@ -126,6 +126,96 @@ export const XOM_CUI_HOUSES: VillageHouseSpec[] = [
   },
 ];
 
+export type VillageShopId =
+  | 'tram_thu_cung'
+  | 'tiem_do_choi'
+  | 'tiem_toc_chi_hai'
+  | 'sai_gon_tan_thoi'
+  | 'tram_y_te'
+  | 'quay_can_cau';
+
+export interface VillageShopSpec {
+  id: VillageShopId;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  groundY: number;
+  apronRect: WorldRect;
+  collisionRect: WorldRect;
+}
+
+// Upgraded Town Shops filling the West & East Commercial Rows logically with clean spacing
+export const XOM_CUI_SHOPS: VillageShopSpec[] = [
+  {
+    id: 'tram_thu_cung',
+    name: 'Trạm Thú Cưng',
+    x: 536,
+    y: 492,
+    w: 424,
+    h: 192,
+    groundY: 684,
+    apronRect: { x1: 530, y1: 680, x2: 966, y2: 768 },
+    collisionRect: { x1: 544, y1: 562, x2: 954, y2: 682 },
+  },
+  {
+    id: 'tiem_do_choi',
+    name: 'Tiệm Đồ Chơi',
+    x: 1114,
+    y: 488,
+    w: 288,
+    h: 196,
+    groundY: 684,
+    apronRect: { x1: 1108, y1: 680, x2: 1408, y2: 768 },
+    collisionRect: { x1: 1122, y1: 562, x2: 1394, y2: 682 },
+  },
+  {
+    id: 'tiem_toc_chi_hai',
+    name: 'Tiệm Tóc Chị Hai',
+    x: 2368,
+    y: 492,
+    w: 276,
+    h: 192,
+    groundY: 684,
+    apronRect: { x1: 2362, y1: 680, x2: 2650, y2: 768 },
+    collisionRect: { x1: 2376, y1: 562, x2: 2636, y2: 682 },
+  },
+  {
+    id: 'sai_gon_tan_thoi',
+    name: 'Tiệm Quần Áo Sài Gòn Tân Thời',
+    x: 2796,
+    y: 476,
+    w: 336,
+    h: 208,
+    groundY: 684,
+    apronRect: { x1: 2790, y1: 680, x2: 3138, y2: 768 },
+    collisionRect: { x1: 2806, y1: 562, x2: 3122, y2: 682 },
+  },
+  {
+    id: 'tram_y_te',
+    name: 'Trạm Y Tế',
+    x: 3282,
+    y: 486,
+    w: 326,
+    h: 198,
+    groundY: 684,
+    apronRect: { x1: 3276, y1: 680, x2: 3614, y2: 768 },
+    collisionRect: { x1: 3290, y1: 562, x2: 3598, y2: 682 },
+  },
+  {
+    id: 'quay_can_cau',
+    name: 'Quầy Bán Cần Câu',
+    x: 3748,
+    y: 900,
+    w: 264,
+    h: 176,
+    groundY: 1076,
+    apronRect: { x1: 3742, y1: 1070, x2: 4018, y2: 1102 },
+    collisionRect: { x1: 3756, y1: 958, x2: 4004, y2: 1072 },
+  },
+];
+
 // Walkable wooden boat dock ("Bến đò") aligned straight below Cổng Làng center (x = 2168)
 export const PIER_WALK_RECT: WorldRect = {
   x1: 2116,
@@ -155,16 +245,22 @@ export const MIEU_POS = {
   groundY: 448,
 };
 
-// Rough "Tiệm chậu" stall on the far left edge of Xóm Củi along the village road shoulder
+// Scenic Village Lotus Ponds filling the South Meadow gracefully (clear of lanes!)
+export const XOM_CUI_PONDS: WorldRect[] = [
+  { x1: 496, y1: 868, x2: 926, y2: 1040 }, // Ao Sen Tây Xóm
+  { x1: 2770, y1: 868, x2: 3144, y2: 1040 }, // Ao Sen Đông Xóm
+];
+
+// Redesigned rustic countryside "Tiệm Chậu" showcase pavilion (clickable to open PotShopModal)
 export const POT_SHOP_STALL = {
-  x: 84,
-  y: 530,
-  w: 116,
-  h: 98,
-  groundY: 628,
-  hitRect: { x1: 84, y1: 530, x2: 200, y2: 630 } as WorldRect,
-  collisionRect: { x1: 88, y1: 568, x2: 196, y2: 624 } as WorldRect,
-  interactSpot: { x: 144, y: 644 } as Point2D,
+  x: 116,
+  y: 508,
+  w: 248,
+  h: 176,
+  groundY: 684,
+  hitRect: { x1: 116, y1: 508, x2: 364, y2: 684 } as WorldRect,
+  collisionRect: { x1: 124, y1: 562, x2: 356, y2: 682 } as WorldRect,
+  interactSpot: { x: 240, y: 716 } as Point2D,
 };
 
 // Solid collision rectangles (character foot anchor cannot enter)
@@ -189,25 +285,48 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 1698, y1: 392, x2: 1854, y2: 462 },
 
   // Tall Coconut, Areca & Banana trees flanking the 5 village houses
-  { x1: 120, y1: 418, x2: 196, y2: 470 }, // Banana left of House 1
-  { x1: 644, y1: 418, x2: 704, y2: 472 }, // Coconut between House 1 & 2
-  { x1: 1142, y1: 418, x2: 1196, y2: 470 }, // Areca right of House 2
-  { x1: 2434, y1: 418, x2: 2486, y2: 470 }, // Areca left of House 3
-  { x1: 2914, y1: 418, x2: 2974, y2: 472 }, // Coconut between House 3 & 4
-  { x1: 3476, y1: 418, x2: 3544, y2: 472 }, // Banana between House 4 & 5
-  { x1: 3634, y1: 418, x2: 3692, y2: 472 }, // Coconut left of House 5
-  { x1: 4086, y1: 418, x2: 4158, y2: 472 }, // Banana right of House 5
+  { x1: 120, y1: 418, x2: 196, y2: 470 },
+  { x1: 644, y1: 418, x2: 704, y2: 472 },
+  { x1: 1142, y1: 418, x2: 1196, y2: 470 },
+  { x1: 2434, y1: 418, x2: 2486, y2: 470 },
+  { x1: 2914, y1: 418, x2: 2974, y2: 472 },
+  { x1: 3476, y1: 418, x2: 3544, y2: 472 },
+  { x1: 3634, y1: 418, x2: 3692, y2: 472 },
+  { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // "Tiệm chậu" stall on far left edge
-  { x1: 88, y1: 568, x2: 196, y2: 624 },
+  // Upgraded Tiệm Chậu & All 6 New Village Shops
+  POT_SHOP_STALL.collisionRect,
+  ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
-  // Cozy resting benches along riverside lane (wide spacing, leaves road & lawn clear)
-  { x1: 1320, y1: 1054, x2: 1412, y2: 1084 },
-  { x1: 2880, y1: 1054, x2: 2972, y2: 1084 },
+  // Giếng Làng Đá Ong (West Square, cx = 1732) & Bảng Tin Xóm near Cổng Làng
+  { x1: 1672, y1: 604, x2: 1792, y2: 682 },
+  { x1: 1946, y1: 562, x2: 2018, y2: 604 },
 
-  // Foreground corner clumps along far left/right meadow edges
-  { x1: 0, y1: 830, x2: 142, y2: 1146 },
-  { x1: 4180, y1: 830, x2: XOM_CUI_W, y2: 1146 },
+  // Chòi Trà & Vườn Cây Ăn Trái (East-North Square, x = 3810..4046)
+  { x1: 3818, y1: 590, x2: 4040, y2: 682 },
+  { x1: 4110, y1: 612, x2: 4186, y2: 678 }, // Mango tree East-North
+
+  // Twin Lotus Ponds (Ao Sen Tây & Đông)
+  { x1: 492, y1: 866, x2: 930, y2: 1042 },
+  { x1: 2766, y1: 866, x2: 3148, y2: 1042 },
+
+  // West Park Flower Beds & Gazebo ("Chòi Nghỉ Mát Tây")
+  { x1: 158, y1: 904, x2: 382, y2: 1020 },
+  { x1: 1114, y1: 924, x2: 1278, y2: 1036 },
+  { x1: 1594, y1: 912, x2: 1666, y2: 974 }, // Cây Phượng Vĩ Tây
+  { x1: 1852, y1: 904, x2: 1974, y2: 1018 }, // Vườn Hoa Tây
+
+  // East Park Frangipani / Gazebo / Flame Tree / Willow
+  { x1: 2426, y1: 912, x2: 2504, y2: 974 }, // Cây Hoa Sứ Đông
+  { x1: 2566, y1: 992, x2: 2662, y2: 1030 }, // Ghế gỗ Đông
+  { x1: 3288, y1: 924, x2: 3452, y2: 1036 }, // Chòi Nghỉ Mát Đông
+  { x1: 3522, y1: 912, x2: 3594, y2: 974 }, // Cây Phượng Đông
+  { x1: 4092, y1: 960, x2: 4176, y2: 1046 }, // Cây Liễu Ven Sông Đông
+
+  // Cozy resting benches along riverside lane
+  { x1: 1318, y1: 1054, x2: 1412, y2: 1084 },
+  { x1: 2374, y1: 1054, x2: 2468, y2: 1084 },
+  { x1: 2878, y1: 1054, x2: 2972, y2: 1084 },
 ];
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {

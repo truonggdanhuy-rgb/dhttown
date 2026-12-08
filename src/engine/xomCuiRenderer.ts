@@ -1,4 +1,16 @@
 import {
+  buildBloomingTreeProp,
+  buildFlowerGardenBedProp,
+  buildGazeboProp,
+  buildGorgeousPotShopPavilion,
+  buildLotusPondCanvas,
+  buildNoticeBoardProp,
+  buildOrchardTeaHutProp,
+  buildShopSpriteBySpec,
+  buildStreetLampProp,
+  buildVillageWellProp,
+} from './xomCuiTownProps';
+import {
   CAY_DA_POS,
   CONG_LANG_POS,
   MIEU_POS,
@@ -10,6 +22,8 @@ import {
   VillageHouseSpec,
   XOM_CUI_H,
   XOM_CUI_HOUSES,
+  XOM_CUI_PONDS,
+  XOM_CUI_SHOPS,
   XOM_CUI_W,
 } from './xomCuiWorld';
 
@@ -376,8 +390,11 @@ function paintProceduralTerrainSlice(
     }
   };
 
-  // Main East-West village road connecting all 5 houses, Cây Đa, Cái Miễu, Cổng Làng, Tiệm Chậu
+  // Main East-West village road connecting all 5 houses, Cây Đa, Cái Miễu, Cổng Làng
   drawDirtRect(74, 456, XOM_CUI_W - 74, 518);
+
+  // Mid-Town East-West Shopping Boulevard connecting all shops & parks
+  drawDirtRect(74, 768, XOM_CUI_W - 74, 836);
 
   // North-South path passing through Cổng Làng archway down to Bến Đò
   drawDirtRect(
@@ -387,11 +404,20 @@ function paintProceduralTerrainSlice(
     RIVER_SHORE_Y + 4
   );
 
-  // Riverside promenade path along south grass edge
-  drawDirtRect(170, 1094, XOM_CUI_W - 170, 1140);
+  // Logical North-South neighborhood connector lanes (y = 514..1098)
+  for (const [lx1, lx2] of [
+    [396, 466],
+    [1002, 1068],
+    [1440, 1520],
+    [2676, 2746],
+    [3166, 3236],
+    [3642, 3716],
+  ]) {
+    drawDirtRect(lx1, 514, lx2, 1098);
+  }
 
-  // Connecting lane from Tiệm Chậu right onto main road
-  drawDirtRect(114, 514, 184, 550);
+  // Riverside promenade path along south grass edge
+  drawDirtRect(120, 1094, XOM_CUI_W - 120, 1140);
 
   // 7. Bamboo fences between homesteads & behind the Sacred Hub
   drawBambooFenceSpan(ctx, 588, 754, 444);
@@ -399,11 +425,13 @@ function paintProceduralTerrainSlice(
   drawBambooFenceSpan(ctx, 2860, 3074, 444);
   drawBambooFenceSpan(ctx, 3424, 3718, 444);
 
-  // Soft stone flagstone apron in front of Cây Đa & Cái Miễu
+  // Soft stone flagstone apron in front of Cây Đa, Cái Miễu & Giếng Làng
   ctx.fillStyle = '#9EA897';
   ctx.fillRect(CAY_DA_POS.cx - 88, 442, 176, 18);
   ctx.fillStyle = '#B8C0AF';
   ctx.fillRect(MIEU_POS.cx - 64, 442, 128, 18);
+  ctx.fillStyle = '#ACB6A4';
+  ctx.fillRect(1640, 650, 180, 118);
 
   // Soft sun-faded light brick entrance pads in front of ALL 5 village houses
   for (const h of XOM_CUI_HOUSES) {
@@ -414,6 +442,37 @@ function paintProceduralTerrainSlice(
       h.yardRect.x2,
       h.yardRect.y2
     );
+  }
+
+  // Brick market plazas in front of Tiệm Chậu & All 6 New Town Shops
+  drawSoftBrickCourtyard(ctx, 112, 678, 368, 768);
+  for (const shop of XOM_CUI_SHOPS) {
+    drawSoftBrickCourtyard(
+      ctx,
+      shop.apronRect.x1,
+      shop.apronRect.y1,
+      shop.apronRect.x2,
+      shop.apronRect.y2
+    );
+  }
+
+  // Cute chalk hopscotch grid ("Nhảy lò cò") in front of Tiệm Đồ Chơi (soft pastel countryside tones)
+  const hx = 1218;
+  const hy = 708;
+  const hopCols = ['#E9A8A8', '#EBD98A', '#A8C8DC', '#A6D1A2', '#DEB0C6'];
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = '#F7F3E8';
+    ctx.fillRect(hx + i * 16, hy, 15, 16);
+    ctx.fillStyle = hopCols[i];
+    ctx.fillRect(hx + i * 16 + 2, hy + 2, 11, 12);
+  }
+
+  // Twin Organic Curved Countryside Lotus Ponds ("Ao Sen Tây & Đông")
+  for (const pond of XOM_CUI_PONDS) {
+    const pw = pond.x2 - pond.x1;
+    const ph = pond.y2 - pond.y1;
+    const pondSprite = buildLotusPondCanvas(pw, ph);
+    ctx.drawImage(pondSprite, pond.x1, pond.y1);
   }
 
   // 8. Riverbank sandy earth slope & calm jade-blue countryside river
@@ -1232,62 +1291,6 @@ function buildLushBananaClump(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// TIỆM CHẬU STALL
-// =========================================================================
-
-function buildPotShopStall(): HTMLCanvasElement {
-  const w = POT_SHOP_STALL.w;
-  const h = POT_SHOP_STALL.h;
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-
-  ctx.fillStyle = 'rgba(20, 48, 18, 0.28)';
-  ctx.fillRect(4, h - 10, w - 8, 10);
-
-  drawOutlineRect(ctx, 10, 26, 8, h - 32, '#8F5732', '#3B2010');
-  drawOutlineRect(ctx, w - 18, 26, 8, h - 32, '#8F5732', '#3B2010');
-
-  drawOutlineRect(ctx, 14, 2, w - 28, 20, '#6E3824', '#38180C');
-  ctx.font = 'bold 11px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#38180C';
-  ctx.fillText('TIỆM CHẬU', w / 2 + 1, 13);
-  ctx.fillStyle = '#FFF2C2';
-  ctx.fillText('TIỆM CHẬU', w / 2, 12);
-
-  ctx.fillStyle = '#3B2010';
-  ctx.fillRect(2, 22, w - 4, 20);
-  for (let i = 0; i < 7; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#D95B38' : '#FAF3DC';
-    ctx.fillRect(4 + i * 15, 24, 15, 16);
-  }
-  ctx.fillStyle = '#B84224';
-  ctx.fillRect(4, 38, w - 8, 3);
-
-  drawOutlineRect(ctx, 8, 54, w - 16, 36, '#B87B48', '#3B2010');
-  ctx.fillStyle = '#D99E67';
-  ctx.fillRect(10, 56, w - 20, 4);
-  ctx.fillStyle = '#8F5732';
-  ctx.fillRect(10, 72, w - 20, 2);
-
-  drawOutlineRect(ctx, 20, 42, 14, 13, '#D25E32', '#3B2010');
-  ctx.fillStyle = '#4B2A1A';
-  ctx.fillRect(22, 43, 10, 3);
-
-  drawOutlineRect(ctx, 51, 41, 14, 14, '#E8EEF5', '#273549');
-  ctx.fillStyle = '#3B6FD4';
-  ctx.fillRect(54, 48, 8, 4);
-
-  drawOutlineRect(ctx, 82, 42, 14, 13, '#E04338', '#3B2010');
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(83, 43, 12, 3);
-
-  return c;
-}
-
-// =========================================================================
 // BAKED WORLD ASSEMBLY
 // =========================================================================
 
@@ -1386,19 +1389,88 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'h5_banana_right', x: 4048, y: 314, groundY: 460, canvas: banana }
   );
 
-  // 5. Cozy riverside wooden benches + "Tiệm chậu" stall
+  // 5. Redesigned gorgeous "Tiệm Chậu" + All 6 New Town Shops + Landmarks & Park Decor
   const bench = buildWoodenBenchProp();
+  const lamp = buildStreetLampProp();
+  const well = buildVillageWellProp();
+  const gazeboWest = buildGazeboProp('#C65A42');
+  const gazeboEast = buildGazeboProp('#2E7D6F');
+  const teaHut = buildOrchardTeaHutProp();
+  const noticeBoard = buildNoticeBoardProp();
+  const phuongTree = buildBloomingTreeProp('phuong');
+  const hoaSuTree = buildBloomingTreeProp('hoa_su');
+  const mangoTree = buildBloomingTreeProp('mango');
+  const willowTree = buildBloomingTreeProp('willow');
+  const sunflowerBed = buildFlowerGardenBedProp('sunflower');
+  const mixedBed = buildFlowerGardenBedProp('mixed');
+
   props.push(
-    { id: 'bench_west', x: 1318, y: 1044, groundY: 1084, canvas: bench },
-    { id: 'bench_east', x: 2878, y: 1044, groundY: 1084, canvas: bench },
+    // Gorgeous redesigned Tiệm Chậu Pavilion
     {
       id: 'pot_shop_stall',
       x: POT_SHOP_STALL.x,
       y: POT_SHOP_STALL.y,
       groundY: POT_SHOP_STALL.groundY,
-      canvas: buildPotShopStall(),
-    }
+      canvas: buildGorgeousPotShopPavilion(),
+    },
+    // All 6 requested new shops (Trạm Thú Cưng, Tiệm Đồ Chơi, Tiệm Tóc Chị Hai, Sài Gòn Tân Thời, Trạm Y Tế, Quầy Cần Câu)
+    ...XOM_CUI_SHOPS.map((shop) => ({
+      id: shop.id,
+      x: shop.x,
+      y: shop.y,
+      groundY: shop.groundY,
+      canvas: buildShopSpriteBySpec(shop),
+    })),
+
+    // Giếng Làng, Bảng Tin Xóm & Chòi Trà Vườn Đông Bắc
+    { id: 'gieng_lang', x: 1664, y: 564, groundY: 682, canvas: well },
+    { id: 'notice_board', x: 1942, y: 526, groundY: 604, canvas: noticeBoard },
+    { id: 'orchard_tea_hut', x: 3810, y: 528, groundY: 684, canvas: teaHut },
+    { id: 'mango_east_north', x: 4070, y: 512, groundY: 678, canvas: mangoTree },
+
+    // West & East Park Gazebos, Blooming Trees & Flowerbeds (clean spacing between lanes!)
+    { id: 'sunflower_west', x: 156, y: 904, groundY: 1020, canvas: sunflowerBed },
+    { id: 'gazebo_west', x: 1106, y: 880, groundY: 1038, canvas: gazeboWest },
+    { id: 'phuong_west', x: 1554, y: 808, groundY: 974, canvas: phuongTree },
+    { id: 'flowerbed_west', x: 1852, y: 904, groundY: 1018, canvas: mixedBed },
+
+    { id: 'hoasu_east', x: 2386, y: 808, groundY: 974, canvas: hoaSuTree },
+    { id: 'bench_park_east', x: 2566, y: 988, groundY: 1030, canvas: bench },
+    { id: 'gazebo_east', x: 3280, y: 880, groundY: 1038, canvas: gazeboEast },
+    { id: 'phuong_east', x: 3482, y: 808, groundY: 974, canvas: phuongTree },
+    { id: 'willow_east', x: 4050, y: 880, groundY: 1046, canvas: willowTree },
+
+    // Cozy riverside resting benches
+    { id: 'bench_west', x: 1318, y: 1044, groundY: 1084, canvas: bench },
+    { id: 'bench_mid_east', x: 2374, y: 1044, groundY: 1084, canvas: bench },
+    { id: 'bench_east', x: 2878, y: 1044, groundY: 1084, canvas: bench }
   );
+
+  // Streetlamps neatly lining the Mid-Town Boulevard & Central Avenue
+  for (const [lx, ly] of [
+    [484, 766],
+    [1074, 766],
+    [1536, 766],
+    [2044, 560],
+    [2262, 560],
+    [2044, 766],
+    [2262, 766],
+    [2756, 766],
+    [3244, 766],
+    [3724, 766],
+    [1020, 1094],
+    [1980, 1094],
+    [2320, 1094],
+    [3250, 1094],
+  ]) {
+    props.push({
+      id: `lamp_${lx}_${ly}`,
+      x: lx,
+      y: ly - 88,
+      groundY: ly,
+      canvas: lamp,
+    });
+  }
 
   props.sort((a, b) => a.groundY - b.groundY);
   return { groundTiles, props };

@@ -245,11 +245,12 @@ export function createXomCuiNpcs(): VillageNpc[] {
       speed: 68,
       dogColor: 'gold',
       patrolRoutes: [
-        { x: 1840, y: 484 },
-        { x: 960, y: 484 },
-        { x: 380, y: 488 },
-        { x: 360, y: RIVER_LANE_Y },
-        { x: 1680, y: RIVER_LANE_Y + 8 },
+        { x: 1480, y: 484 },
+        { x: 1035, y: 484 },
+        { x: 1035, y: 804 },
+        { x: 740, y: 804 }, // walks past Trạm Thú Cưng!
+        { x: 430, y: 804 },
+        { x: 430, y: 1110 },
         { x: 2170, y: RIVER_LANE_Y - 12 },
         { x: 2170, y: 520 },
       ],
@@ -292,12 +293,16 @@ export function createXomCuiNpcs(): VillageNpc[] {
       speed: 58,
       patrolRoutes: [
         { x: 2168, y: 492 },
-        { x: 2740, y: 486 },
-        { x: 3640, y: 490 },
-        { x: 3640, y: RIVER_LANE_Y },
-        { x: 2350, y: RIVER_LANE_Y + 6 },
-        { x: 1380, y: RIVER_LANE_Y },
-        { x: 1960, y: 488 },
+        { x: 2710, y: 490 },
+        { x: 2710, y: 804 }, // passes Tiệm Tóc Chị Hai & Sài Gòn Tân Thời
+        { x: 3440, y: 804 }, // passes Trạm Y Tế
+        { x: 3680, y: 804 },
+        { x: 3680, y: RIVER_LANE_Y },
+        { x: 3880, y: RIVER_LANE_Y }, // passes Quầy Cần Câu
+        { x: 2210, y: RIVER_LANE_Y + 6 },
+        { x: 1480, y: RIVER_LANE_Y },
+        { x: 1480, y: 804 },
+        { x: 240, y: 804 }, // passes Tiệm Chậu
       ],
       config: makeBaseNpcConfig({
         skinTone: 'peach',
@@ -315,11 +320,12 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: 486,
       speed: 86,
       patrolRoutes: [
-        { x: 1520, y: 486 },
-        { x: 2170, y: 392 },
-        { x: 2340, y: 492 },
-        { x: 1980, y: RIVER_LANE_Y - 10 },
-        { x: 960, y: RIVER_LANE_Y - 6 },
+        { x: 1480, y: 486 },
+        { x: 1480, y: 802 },
+        { x: 1240, y: 740 }, // plays hopscotch in front of Tiệm Đồ Chơi!
+        { x: 2170, y: 802 },
+        { x: 2980, y: 802 },
+        { x: 2170, y: 492 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'fair',
@@ -341,11 +347,12 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: 484,
       speed: 88,
       patrolRoutes: [
-        { x: 520, y: 486 },
-        { x: 1280, y: 488 },
-        { x: 2170, y: 500 },
-        { x: 2780, y: 486 },
-        { x: 3320, y: RIVER_LANE_Y - 12 },
+        { x: 430, y: 486 },
+        { x: 430, y: 802 },
+        { x: 1260, y: 802 },
+        { x: 1035, y: 802 },
+        { x: 1035, y: 1108 },
+        { x: 2170, y: 1108 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'peach',
@@ -366,11 +373,11 @@ export function createXomCuiNpcs(): VillageNpc[] {
       startY: RIVER_LANE_Y,
       speed: 84,
       patrolRoutes: [
-        { x: 3420, y: RIVER_LANE_Y },
+        { x: 3680, y: RIVER_LANE_Y },
+        { x: 3680, y: 802 },
+        { x: 2710, y: 802 },
+        { x: 2710, y: 1108 },
         { x: 2210, y: RIVER_LANE_Y + 6 },
-        { x: 1380, y: RIVER_LANE_Y },
-        { x: 3680, y: 488 },
-        { x: 2980, y: 486 },
       ],
       config: makeBaseNpcConfig({
         skinTone: 'warm_tan',
@@ -496,12 +503,12 @@ function buildSmartWaypoints(
   tx: number,
   ty: number
 ): Point2D[] {
-  // Use A* pathfinding when crossing zones or long routes, keeping center meadow clear
+  // Use clear North-South neighborhood lanes when crossing zones
   const isUpper = (y: number) => y < 560;
   const isLower = (y: number) => y > 960;
   if ((isUpper(sy) && isLower(ty)) || (isLower(sy) && isUpper(ty))) {
-    const corridors = [320, 2170, 3780];
-    let bestX = corridors[1];
+    const corridors = [430, 1035, 1480, 2170, 2710, 3200, 3680];
+    let bestX = corridors[3];
     let bestCost = 1e9;
     for (const cx of corridors) {
       const cost = Math.abs(sx - cx) + Math.abs(tx - cx);
