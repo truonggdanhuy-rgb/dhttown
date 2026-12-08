@@ -11,6 +11,9 @@ import {
 } from 'lucide-react';
 import { ActionMenu } from './components/ActionMenu';
 import { BagModal, EditModeDock } from './components/BagModal';
+import { FarmBusShopModal } from './components/FarmBusShopModal';
+import { FarmKitchenModal } from './components/FarmKitchenModal';
+import { FarmWarehouseModal } from './components/FarmWarehouseModal';
 import { GardenCanvas } from './components/GardenCanvas';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { PhoneOverlay } from './components/PhoneOverlay';
@@ -28,6 +31,15 @@ import {
   FURNITURE_CATALOG,
 } from './data/catalog';
 import {
+  CROP_SELL_PRICES,
+  createInitialFarmInventory,
+  FARM_PRODUCT_CATALOG,
+  FARM_SUPPLY_CATALOG,
+  FarmInventoryState,
+  FarmProductId,
+  FarmSupplyId,
+} from './data/farmCatalog';
+import {
   PLANT_BY_ID,
   PLANT_GROW_MS,
   PlantedCropState,
@@ -40,6 +52,7 @@ import {
   POT_BY_ID,
   PotId,
 } from './data/potCatalog';
+import { FarmBuildingId } from './engine/gardenWorld';
 import { HOUSE_ROOMS_META, RoomDef, RoomId } from './engine/houseWorld';
 import {
   AvatarConfig,
@@ -72,6 +85,40 @@ const WALL_PAINT_PATTERN_MAP: Partial<Record<FurnitureItemId, WallPatternId>> = 
 };
 
 const STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
+const STORAGE_KEY_FARM = 'dhttown_farm_inventory_v1';
+
+function loadSavedFarmInventory(): FarmInventoryState {
+  const fallback = createInitialFarmInventory();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_FARM);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (parsed?.crops && typeof parsed.crops === 'object') {
+      for (const k of Object.keys(fallback.crops) as PlantId[]) {
+        if (typeof parsed.crops[k] === 'number' && parsed.crops[k] >= 0) {
+          fallback.crops[k] = parsed.crops[k];
+        }
+      }
+    }
+    if (parsed?.products && typeof parsed.products === 'object') {
+      for (const k of Object.keys(fallback.products) as FarmProductId[]) {
+        if (typeof parsed.products[k] === 'number' && parsed.products[k] >= 0) {
+          fallback.products[k] = parsed.products[k];
+        }
+      }
+    }
+    if (parsed?.supplies && typeof parsed.supplies === 'object') {
+      for (const k of Object.keys(fallback.supplies) as FarmSupplyId[]) {
+        if (typeof parsed.supplies[k] === 'number' && parsed.supplies[k] >= 0) {
+          fallback.supplies[k] = parsed.supplies[k];
+        }
+      }
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function createEmptyGardenPlants(): (PlantedCropState | null)[] {
   return Array.from({ length: GARDEN_POT_COUNT }, () => null);
@@ -186,6 +233,11 @@ export default function App() {
   }, [gardenPlants]);
 
   const [potShopOpen, setPotShopOpen] = useState(false);
+  const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
+    loadSavedFarmInventory()
+  );
+  const [activeFarmBuilding, setActiveFarmBuilding] =
+    useState<FarmBuildingId | null>(null);
   const [activeGardenSlot, setActiveGardenSlot] = useState<
     (ActiveGardenSlotAction & { anchorX: number; anchorY: number }) | null
   >(null);
@@ -209,12 +261,21 @@ export default function App() {
     }
   }, [coins, potInventory, gardenPots, gardenPlants]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_FARM, JSON.stringify(farmInventory));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [farmInventory]);
+
   const handleSwitchMap = (nextMap: 'xom_cui' | 'garden' | 'house') => {
     if (nextMap === activeMap) return;
     setActiveMap(nextMap);
     setBagOpen(false);
     setShopOpen(false);
     setPotShopOpen(false);
+    setActiveFarmBuilding(null);
     setActiveGardenSlot(null);
     dragToolRef.current = null;
     setDragTool(null);
@@ -340,13 +401,21 @@ export default function App() {
 
   const handleHarvestOrClearPlant = (slotIndex: number, isMature: boolean) => {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
+    const harvestedCrop = gardenPlantsRef.current[slotIndex];
     const next = gardenPlantsRef.current.map((item, idx) =>
       idx === slotIndex ? null : item
     );
     gardenPlantsRef.current = next;
     setGardenPlants(next);
-    if (isMature) {
+    if (isMature && harvestedCrop) {
       setCoins((c) => c + 2);
+      setFarmInventory((prev) => ({
+        ...prev,
+        crops: {
+          ...prev.crops,
+          [harvestedCrop.plantId]: (prev.crops[harvestedCrop.plantId] ?? 0) + 1,
+        },
+      }));
     }
     setActiveGardenSlot(null);
   };
@@ -371,7 +440,77 @@ export default function App() {
       gardenPlantsRef.current = next;
       setGardenPlants(next);
       setCoins((c) => c + 2);
+      setFarmInventory((prev) => ({
+        ...prev,
+        crops: {
+          ...prev.crops,
+          [crop.plantId]: (prev.crops[crop.plantId] ?? 0) + 1,
+        },
+      }));
     }
+  };
+
+  const handleCookFarmProduct = (productId: FarmProductId) => {
+    const recipe = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
+    if (!recipe) return;
+    setFarmInventory((prev) => {
+      const canCraft = recipe.ingredients.every(
+        (ing) => (prev.crops[ing.plantId] ?? 0) >= ing.qty
+      );
+      if (!canCraft) return prev;
+      const nextCrops = { ...prev.crops };
+      for (const ing of recipe.ingredients) {
+        nextCrops[ing.plantId] = Math.max(0, (nextCrops[ing.plantId] ?? 0) - ing.qty);
+      }
+      return {
+        ...prev,
+        crops: nextCrops,
+        products: {
+          ...prev.products,
+          [productId]: (prev.products[productId] ?? 0) + 1,
+        },
+      };
+    });
+  };
+
+  const handleBuyFarmSupply = (supplyId: FarmSupplyId) => {
+    const supply = FARM_SUPPLY_CATALOG.find((s) => s.id === supplyId);
+    if (!supply || coins < supply.buyPrice) return;
+    setCoins((c) => c - supply.buyPrice);
+    setFarmInventory((prev) => ({
+      ...prev,
+      supplies: {
+        ...prev.supplies,
+        [supplyId]: (prev.supplies[supplyId] ?? 0) + 1,
+      },
+    }));
+  };
+
+  const handleSellFarmCrop = (plantId: PlantId) => {
+    if ((farmInventory.crops[plantId] ?? 0) <= 0) return;
+    const price = CROP_SELL_PRICES[plantId] ?? 4;
+    setCoins((c) => c + price);
+    setFarmInventory((prev) => ({
+      ...prev,
+      crops: {
+        ...prev.crops,
+        [plantId]: Math.max(0, (prev.crops[plantId] ?? 0) - 1),
+      },
+    }));
+  };
+
+  const handleSellFarmProduct = (productId: FarmProductId) => {
+    if ((farmInventory.products[productId] ?? 0) <= 0) return;
+    const meta = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
+    if (!meta) return;
+    setCoins((c) => c + meta.sellPrice);
+    setFarmInventory((prev) => ({
+      ...prev,
+      products: {
+        ...prev.products,
+        [productId]: Math.max(0, (prev.products[productId] ?? 0) - 1),
+      },
+    }));
   };
 
   const handleStartDragTool = (tool: GardenDragTool) => {
@@ -553,7 +692,7 @@ export default function App() {
         activeMap === 'xom_cui'
           ? 'bg-[#85B970]'
           : activeMap === 'garden'
-            ? 'bg-[#4E9D3B]'
+            ? 'bg-[#85B970]'
             : 'bg-[#4A3423]'
       }`}
     >
@@ -586,12 +725,19 @@ export default function App() {
           onInteractSlot={(slotIndex, mode, anchor) => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
+            setActiveFarmBuilding(null);
             setActiveGardenSlot({
               slotIndex,
               mode,
               anchorX: anchor.x,
               anchorY: anchor.y,
             });
+          }}
+          onInteractBuilding={(buildingId) => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setActiveGardenSlot(null);
+            setActiveFarmBuilding(buildingId);
           }}
           onClearSlotSelection={() => setActiveGardenSlot(null)}
         />
@@ -816,6 +962,38 @@ export default function App() {
             onClose={() => setActiveGardenSlot(null)}
           />
         )}
+
+      {/* Farm Buildings Modals: Nhà Kho, Nhà Bếp, Xe Bus Lưu Động */}
+      {activeMap === 'garden' && activeFarmBuilding === 'warehouse' && (
+        <FarmWarehouseModal
+          coins={coins}
+          farmInventory={farmInventory}
+          potInventory={potInventory}
+          onSellCrop={handleSellFarmCrop}
+          onSellProduct={handleSellFarmProduct}
+          onClose={() => setActiveFarmBuilding(null)}
+        />
+      )}
+
+      {activeMap === 'garden' && activeFarmBuilding === 'kitchen' && (
+        <FarmKitchenModal
+          coins={coins}
+          farmInventory={farmInventory}
+          onCookProduct={handleCookFarmProduct}
+          onClose={() => setActiveFarmBuilding(null)}
+        />
+      )}
+
+      {activeMap === 'garden' && activeFarmBuilding === 'bus_shop' && (
+        <FarmBusShopModal
+          coins={coins}
+          farmInventory={farmInventory}
+          onBuySupply={handleBuyFarmSupply}
+          onSellCrop={handleSellFarmCrop}
+          onSellProduct={handleSellFarmProduct}
+          onClose={() => setActiveFarmBuilding(null)}
+        />
+      )}
 
       {/* Furniture Shop Modal */}
       {activeMap === 'house' && shopOpen && (

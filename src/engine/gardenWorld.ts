@@ -1,21 +1,103 @@
-import { GARDEN_COLS, GARDEN_POT_COUNT, GARDEN_ROWS } from '../data/potCatalog';
+import { GARDEN_COLS, GARDEN_POT_COUNT } from '../data/potCatalog';
 import { POT_WORLD_H, POT_WORLD_W } from './potSpriteLoader';
 import { Point2D, WorldRect } from './xomCuiWorld';
 
-// Cozy compact Map Vườn with taller row spacing for tall plants + open space for future updates
-export const GARDEN_W = 1560;
-export const GARDEN_H = 1040;
+// Upgraded Expanded Farm Map (wider to the right for Kitchen, Warehouse, Bus Shop & Duck Pond!)
+export const GARDEN_W = 2460;
+export const GARDEN_H = 1120;
 export const GARDEN_BASE_VIEW_H = 720;
 
 export const GARDEN_PLOT_START_X = 216;
-export const GARDEN_PLOT_START_Y = 278;
+export const GARDEN_PLOT_START_Y = 296;
 export const GARDEN_PLOT_COL_GAP = 112;
 export const GARDEN_PLOT_ROW_GAP = 136;
 
 export const GARDEN_SPAWN: Point2D = {
-  x: 920,
-  y: 520,
+  x: 940,
+  y: 512,
 };
+
+export type FarmBuildingId = 'kitchen' | 'warehouse' | 'bus_shop';
+
+export interface FarmBuildingSpec {
+  id: FarmBuildingId;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  groundY: number;
+  hitRect: WorldRect;
+  collisionRect: WorldRect;
+  interactSpot: Point2D;
+}
+
+export const FARM_BUILDINGS: Record<FarmBuildingId, FarmBuildingSpec> = {
+  kitchen: {
+    id: 'kitchen',
+    name: 'Nhà Bếp',
+    x: 984,
+    y: 158,
+    w: 304,
+    h: 262,
+    groundY: 420,
+    hitRect: { x1: 988, y1: 162, x2: 1284, y2: 420 },
+    collisionRect: { x1: 1002, y1: 256, x2: 1272, y2: 416 },
+    interactSpot: { x: 1136, y: 454 },
+  },
+  warehouse: {
+    id: 'warehouse',
+    name: 'Nhà Kho',
+    x: 1324,
+    y: 158,
+    w: 312,
+    h: 262,
+    groundY: 420,
+    hitRect: { x1: 1328, y1: 162, x2: 1632, y2: 420 },
+    collisionRect: { x1: 1342, y1: 256, x2: 1618, y2: 416 },
+    interactSpot: { x: 1480, y: 454 },
+  },
+  bus_shop: {
+    id: 'bus_shop',
+    name: 'Xe Bus Quầy Hàng',
+    x: 1736,
+    y: 196,
+    w: 386,
+    h: 224,
+    groundY: 420,
+    hitRect: { x1: 1742, y1: 204, x2: 2118, y2: 420 },
+    collisionRect: { x1: 1752, y1: 274, x2: 2106, y2: 416 },
+    interactSpot: { x: 1928, y: 454 },
+  },
+};
+
+// Large scenic farm Duck Pond ("Ao vịt") with space reserved for future duck slots
+export const FARM_DUCK_POND: WorldRect = {
+  x1: 1230,
+  y1: 548,
+  x2: 2230,
+  y2: 996,
+};
+
+// Wooden feeding pier jutting onto the left edge of the pond (walkable!)
+export const FARM_POND_PIER: WorldRect = {
+  x1: 1188,
+  y1: 724,
+  x2: 1326,
+  y2: 816,
+};
+
+// Pre-planned anchor points on the pond water ready for duck slots later
+export const FARM_DUCK_SLOT_ANCHORS: Point2D[] = [
+  { x: 1470, y: 690 },
+  { x: 1640, y: 660 },
+  { x: 1830, y: 675 },
+  { x: 2020, y: 710 },
+  { x: 1520, y: 840 },
+  { x: 1710, y: 865 },
+  { x: 1910, y: 850 },
+  { x: 2060, y: 825 },
+];
 
 export interface GardenSlotGeometry {
   slotIndex: number;
@@ -51,21 +133,18 @@ export const GARDEN_SLOTS: GardenSlotGeometry[] = Array.from(
         x2: cx + halfW,
         y2: baseY,
       },
-      // Wider & higher upper rim + plant canopy touch zone (still leaves 31px dead-zone before row above!)
       plantZone: {
         x1: cx - 34,
         y1: topY - 46,
         x2: cx + 34,
         y2: topY + 20,
       },
-      // Strict lower/front body of this pot
       potBodyZone: {
         x1: cx - 28,
         y1: topY + 21,
         x2: cx + 28,
         y2: baseY + 2,
       },
-      // Narrow base collision so character walks smoothly between rows & columns
       footCollision: {
         x1: cx - 20,
         y1: baseY - 16,
@@ -85,12 +164,6 @@ function pointInRect(x: number, y: number, r: WorldRect): boolean {
   return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2;
 }
 
-/**
- * Exact hit-testing:
- * - Touching the pot's lower body returns { slotIndex, zone: 'pot' }
- * - Touching the pot's upper surface or plant canopy space directly above returns { slotIndex, zone: 'plant' }
- * - Touching empty gaps between pots returns null (never mis-triggers another pot)
- */
 export function hitTestGardenPot(wx: number, wy: number): GardenHitResult | null {
   for (const slot of GARDEN_SLOTS) {
     if (pointInRect(wx, wy, slot.potBodyZone)) {
@@ -103,30 +176,60 @@ export function hitTestGardenPot(wx: number, wy: number): GardenHitResult | null
   return null;
 }
 
-// Cozy decorative border obstacles (warm fence + corner bench)
+export function hitTestFarmBuilding(wx: number, wy: number): FarmBuildingSpec | null {
+  for (const b of Object.values(FARM_BUILDINGS)) {
+    if (pointInRect(wx, wy, b.hitRect)) {
+      return b;
+    }
+  }
+  return null;
+}
+
+// Perimeter tree belt + buildings + organic pond collision
 const GARDEN_STATIC_OBSTACLES: WorldRect[] = [
-  { x1: 0, y1: 0, x2: GARDEN_W, y2: 142 },
+  // Outer tree border belt
+  { x1: 0, y1: 0, x2: GARDEN_W, y2: 158 },
   { x1: 0, y1: GARDEN_H - 54, x2: GARDEN_W, y2: GARDEN_H },
-  { x1: 0, y1: 0, x2: 64, y2: GARDEN_H },
-  { x1: GARDEN_W - 64, y1: 0, x2: GARDEN_W, y2: GARDEN_H },
-  // Cozy corner wooden bench at top-right edge (leaves huge open yard below)
-  { x1: 1270, y1: 142, x2: 1420, y2: 196 },
+  { x1: 0, y1: 0, x2: 74, y2: GARDEN_H },
+  { x1: GARDEN_W - 84, y1: 0, x2: GARDEN_W, y2: GARDEN_H },
+
+  // Farm buildings (Nhà bếp, Nhà kho, Xe Bus quầy hàng)
+  FARM_BUILDINGS.kitchen.collisionRect,
+  FARM_BUILDINGS.warehouse.collisionRect,
+  FARM_BUILDINGS.bus_shop.collisionRect,
+
+  // Cozy wooden garden bench near pond promenade
+  { x1: 1030, y1: 936, x2: 1146, y2: 982 },
 ];
 
+export function isInsideFarmPondWater(x: number, y: number): boolean {
+  if (pointInRect(x, y, FARM_POND_PIER)) return false;
+  const cx = (FARM_DUCK_POND.x1 + FARM_DUCK_POND.x2) / 2;
+  const cy = (FARM_DUCK_POND.y1 + FARM_DUCK_POND.y2) / 2;
+  const rx = (FARM_DUCK_POND.x2 - FARM_DUCK_POND.x1) * 0.47;
+  const ry = (FARM_DUCK_POND.y2 - FARM_DUCK_POND.y1) * 0.44;
+  const dx = (x - cx) / rx;
+  const dy = (y - cy) / ry;
+  const ang = Math.atan2(dy, dx);
+  const wobble = 1 + 0.05 * Math.sin(ang * 3 + 0.5) + 0.03 * Math.cos(ang * 5);
+  return Math.hypot(dx, dy) / wobble <= 1.03;
+}
+
 export function isGardenWalkable(x: number, y: number): boolean {
-  if (x < 68 || x > GARDEN_W - 68 || y < 146 || y > GARDEN_H - 58) {
+  if (x < 78 || x > GARDEN_W - 88 || y < 162 || y > GARDEN_H - 58) {
     return false;
   }
   for (const obs of GARDEN_STATIC_OBSTACLES) {
     if (pointInRect(x, y, obs)) return false;
   }
+  if (isInsideFarmPondWater(x, y)) return false;
   for (const slot of GARDEN_SLOTS) {
     if (pointInRect(x, y, slot.footCollision)) return false;
   }
   return true;
 }
 
-const GRID_STEP = 16;
+const GRID_STEP = 18;
 const GRID_COLS = Math.ceil(GARDEN_W / GRID_STEP);
 const GRID_ROWS = Math.ceil(GARDEN_H / GRID_STEP);
 let cachedWalkGrid: Uint8Array | null = null;
@@ -146,11 +249,11 @@ function getWalkGrid(): Uint8Array {
 }
 
 export function clampGardenTarget(tx: number, ty: number): Point2D {
-  const cx = Math.max(70, Math.min(GARDEN_W - 70, tx));
-  const cy = Math.max(148, Math.min(GARDEN_H - 60, ty));
+  const cx = Math.max(80, Math.min(GARDEN_W - 90, tx));
+  const cy = Math.max(164, Math.min(GARDEN_H - 60, ty));
   if (isGardenWalkable(cx, cy)) return { x: cx, y: cy };
 
-  for (let rad = 8; rad <= 160; rad += 10) {
+  for (let rad = 10; rad <= 260; rad += 12) {
     for (let i = 0; i < 16; i++) {
       const ang = (i / 16) * Math.PI * 2;
       const nx = cx + Math.cos(ang) * rad;
@@ -165,7 +268,7 @@ export function clampGardenTarget(tx: number, ty: number): Point2D {
 
 function hasLineOfSight(a: Point2D, b: Point2D): boolean {
   const dist = Math.hypot(b.x - a.x, b.y - a.y);
-  const steps = Math.max(1, Math.ceil(dist / 8));
+  const steps = Math.max(1, Math.ceil(dist / 9));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     if (!isGardenWalkable(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) {
@@ -222,7 +325,7 @@ export function findGardenPath(
 
   let found = false;
   let iterations = 0;
-  while (open.length > 0 && iterations < 5000) {
+  while (open.length > 0 && iterations < 7000) {
     iterations++;
     let bestPos = 0;
     for (let i = 1; i < open.length; i++) {

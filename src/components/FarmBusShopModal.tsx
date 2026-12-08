@@ -1,0 +1,241 @@
+import React, { useEffect, useState } from 'react';
+import { Bus, Coins, ShoppingBag, Sparkles, X } from 'lucide-react';
+import {
+  CROP_SELL_PRICES,
+  FARM_PRODUCT_CATALOG,
+  FARM_SUPPLY_CATALOG,
+  FarmInventoryState,
+  FarmProductId,
+  FarmSupplyId,
+} from '../data/farmCatalog';
+import { PLANT_CATALOG, PlantId } from '../data/plantCatalog';
+import { getPlantThumbUrl, warmPlantSprites } from '../engine/plantSpriteRenderer';
+import { FarmProductIcon, FarmSupplyIcon } from './FarmItemIcon';
+
+interface FarmBusShopModalProps {
+  coins: number;
+  farmInventory: FarmInventoryState;
+  onBuySupply: (supplyId: FarmSupplyId) => void;
+  onSellCrop: (plantId: PlantId) => void;
+  onSellProduct: (productId: FarmProductId) => void;
+  onClose: () => void;
+}
+
+export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
+  coins,
+  farmInventory,
+  onBuySupply,
+  onSellCrop,
+  onSellProduct,
+  onClose,
+}) => {
+  const [tab, setTab] = useState<'buy' | 'sell'>('buy');
+
+  useEffect(() => {
+    warmPlantSprites();
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-2.5 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl max-h-[88dvh] rounded-3xl border-4 border-teal-900 bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-teal-700 to-emerald-600 text-white border-b-2 border-teal-950">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
+              <Bus className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-extrabold leading-tight">
+                Quầy Xe Bus Lưu Động
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-950/40 border border-teal-200/40 text-amber-100 font-bold text-xs sm:text-sm">
+              <Coins className="w-4 h-4 text-yellow-300" />
+              <span>{coins} Xu</span>
+            </div>
+            <button
+              type="button"
+              aria-label="Đóng quầy xe bus"
+              onClick={onClose}
+              className="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Mode Switch */}
+        <div className="px-4 pt-2.5 pb-2 border-b border-teal-100 bg-teal-50/50 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('buy')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+              tab === 'buy'
+                ? 'bg-teal-700 text-white shadow-sm'
+                : 'bg-white text-teal-950 border border-teal-200 hover:bg-teal-100/60'
+            }`}
+          >
+            Mua Vật Tư Nông Trại
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('sell')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+              tab === 'sell'
+                ? 'bg-amber-600 text-white shadow-sm'
+                : 'bg-white text-amber-950 border border-amber-200 hover:bg-amber-50'
+            }`}
+          >
+            Thu Mua Nông Sản & Thành Phẩm
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
+          {tab === 'buy' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+              {FARM_SUPPLY_CATALOG.map((item) => {
+                const owned = farmInventory.supplies[item.id] ?? 0;
+                const canAfford = coins >= item.buyPrice;
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl border-2 border-teal-200 bg-white p-2.5 shadow-sm flex flex-col items-center text-center"
+                  >
+                    <div className="w-16 h-16 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center relative">
+                      <FarmSupplyIcon supplyId={item.id} className="w-11 h-11" />
+                      <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-lg bg-slate-900 text-white text-[10px] font-extrabold">
+                        Kho: {owned}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-xs sm:text-sm font-extrabold text-slate-800">
+                      {item.name}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-slate-500 leading-snug line-clamp-2">
+                      {item.description}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => onBuySupply(item.id)}
+                      className={`mt-2 w-full py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-transform active:scale-95 ${
+                        canAfford
+                          ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+                          : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      }`}
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Mua {item.buyPrice} Xu</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-extrabold text-rose-900 mb-2 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Thành phẩm nhà bếp</span>
+                </h3>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {FARM_PRODUCT_CATALOG.map((product) => {
+                    const qty = farmInventory.products[product.id] ?? 0;
+                    return (
+                      <div
+                        key={product.id}
+                        className={`rounded-xl border-2 p-2 flex flex-col items-center ${
+                          qty > 0
+                            ? 'border-rose-300 bg-white'
+                            : 'border-slate-200 bg-slate-50 opacity-60'
+                        }`}
+                      >
+                        <div className="relative">
+                          <FarmProductIcon productId={product.id} className="w-10 h-10" />
+                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold">
+                            x{qty}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[10px] font-extrabold text-slate-800 truncate w-full text-center">
+                          {product.name}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={qty <= 0}
+                          onClick={() => onSellProduct(product.id)}
+                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${
+                            qty > 0
+                              ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
+                              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          +{product.sellPrice} Xu
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-extrabold text-emerald-900 mb-2">
+                  Nông sản thu hoạch
+                </h3>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {PLANT_CATALOG.map((plant) => {
+                    const qty = farmInventory.crops[plant.id] ?? 0;
+                    const price = CROP_SELL_PRICES[plant.id];
+                    return (
+                      <div
+                        key={plant.id}
+                        className={`rounded-xl border-2 p-2 flex flex-col items-center ${
+                          qty > 0
+                            ? 'border-emerald-300 bg-white'
+                            : 'border-slate-200 bg-slate-50 opacity-60'
+                        }`}
+                      >
+                        <div className="relative">
+                          <img
+                            src={getPlantThumbUrl(plant.id)}
+                            alt={plant.name}
+                            className="w-10 h-10 object-contain [image-rendering:pixelated]"
+                          />
+                          <span className="absolute -top-1 -right-2 px-1 rounded bg-slate-900 text-white text-[10px] font-bold">
+                            x{qty}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[10px] font-extrabold text-slate-800 truncate w-full text-center">
+                          {plant.name}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={qty <= 0}
+                          onClick={() => onSellCrop(plant.id)}
+                          className={`mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${
+                            qty > 0
+                              ? 'bg-amber-400 hover:bg-amber-500 text-amber-950'
+                              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          +{price} Xu
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

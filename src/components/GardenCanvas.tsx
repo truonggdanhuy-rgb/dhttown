@@ -7,6 +7,15 @@ import {
 import { PotId } from '../data/potCatalog';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import {
+  drawDuckPondRipples,
+  drawLightweightKitchenSmoke,
+  FarmBakedAssets,
+  getFarmBakedAssets,
+  subscribeFarmAssetsReady,
+} from '../engine/farmAssets';
+import {
+  FARM_BUILDINGS,
+  FarmBuildingId,
   findGardenPath,
   GARDEN_BASE_VIEW_H,
   GARDEN_H,
@@ -14,6 +23,7 @@ import {
   GARDEN_SPAWN,
   GARDEN_W,
   GardenHitResult,
+  hitTestFarmBuilding,
   hitTestGardenPot,
   isGardenWalkable,
 } from '../engine/gardenWorld';
@@ -60,170 +70,14 @@ interface GardenCanvasProps {
     mode: 'pot' | 'plant',
     anchor: { x: number; y: number }
   ) => void;
+  onInteractBuilding: (buildingId: FarmBuildingId) => void;
   onClearSlotSelection: () => void;
 }
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 
-function buildCozyGardenGround(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = GARDEN_W;
-  c.height = GARDEN_H;
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-
-  // 1. Warm sunlit grass base
-  ctx.fillStyle = '#73C95B';
-  ctx.fillRect(0, 0, GARDEN_W, GARDEN_H);
-
-  // Subtle dappled lawn patches
-  for (let y = 132; y < GARDEN_H - 44; y += 32) {
-    for (let x = 52; x < GARDEN_W - 52; x += 48) {
-      const hash = ((x * 13 + y * 29) >> 3) % 7;
-      if (hash === 0 || hash === 3) {
-        ctx.fillStyle = '#68BD50';
-        ctx.fillRect(x, y, 28, 16);
-      } else if (hash === 2) {
-        ctx.fillStyle = '#82D668';
-        ctx.fillRect(x + 6, y + 4, 22, 12);
-      }
-    }
-  }
-
-  // 2. Cozy top garden hedge & warm sunlit border trees
-  ctx.fillStyle = '#4A993A';
-  ctx.fillRect(0, 0, GARDEN_W, 118);
-  for (let bx = 24; bx < GARDEN_W; bx += 54) {
-    const shade = (bx / 54) % 2 === 0;
-    ctx.fillStyle = '#2A6124';
-    ctx.fillRect(bx - 18, 22, 56, 76);
-    ctx.fillStyle = shade ? '#52AE3F' : '#5DBB48';
-    ctx.fillRect(bx - 14, 26, 48, 66);
-    ctx.fillStyle = '#7CE063';
-    ctx.fillRect(bx - 8, 30, 32, 26);
-  }
-
-  // Side hedges (left & right cozy enclosure)
-  ctx.fillStyle = '#2A6124';
-  ctx.fillRect(0, 96, 56, GARDEN_H - 96);
-  ctx.fillRect(GARDEN_W - 56, 96, 56, GARDEN_H - 96);
-  ctx.fillStyle = '#50A93E';
-  ctx.fillRect(4, 102, 46, GARDEN_H - 110);
-  ctx.fillRect(GARDEN_W - 50, 102, 46, GARDEN_H - 110);
-
-  // 3. Cozy wooden perimeter fence (top, bottom, sides) with warm lantern posts
-  const drawFencePost = (px: number, py: number, withLantern = false) => {
-    ctx.fillStyle = '#3B2010';
-    ctx.fillRect(px - 6, py - 24, 12, 30);
-    ctx.fillStyle = '#9E6637';
-    ctx.fillRect(px - 4, py - 22, 8, 26);
-    ctx.fillStyle = '#C98A55';
-    ctx.fillRect(px - 4, py - 22, 8, 4);
-    if (withLantern) {
-      ctx.fillStyle = '#3B2010';
-      ctx.fillRect(px - 5, py - 34, 10, 10);
-      ctx.fillStyle = '#FDE047';
-      ctx.fillRect(px - 3, py - 32, 6, 6);
-    }
-  };
-
-  // Top fence rails
-  ctx.fillStyle = '#3B2010';
-  ctx.fillRect(58, 120, GARDEN_W - 116, 6);
-  ctx.fillRect(58, 132, GARDEN_W - 116, 6);
-  ctx.fillStyle = '#B87B48';
-  ctx.fillRect(60, 121, GARDEN_W - 120, 4);
-  ctx.fillRect(60, 133, GARDEN_W - 120, 4);
-
-  for (let px = 76; px <= GARDEN_W - 76; px += 76) {
-    drawFencePost(px, 138, ((px - 76) / 76) % 3 === 0);
-  }
-
-  // Bottom fence
-  ctx.fillStyle = '#3B2010';
-  ctx.fillRect(58, GARDEN_H - 46, GARDEN_W - 116, 6);
-  ctx.fillRect(58, GARDEN_H - 34, GARDEN_W - 116, 6);
-  ctx.fillStyle = '#B87B48';
-  ctx.fillRect(60, GARDEN_H - 45, GARDEN_W - 120, 4);
-  ctx.fillRect(60, GARDEN_H - 33, GARDEN_W - 120, 4);
-  for (let px = 76; px <= GARDEN_W - 76; px += 92) {
-    drawFencePost(px, GARDEN_H - 28, false);
-  }
-
-  // 4. Warm garden plot frame for the 30 pots (5 rows x 6 cols) with wide vertical row gaps
-  const bedX = 136;
-  const bedY = 180;
-  const bedW = 720;
-  const bedH = 674;
-
-  // Timber curb frame
-  ctx.fillStyle = '#4B2A15';
-  ctx.fillRect(bedX - 8, bedY - 8, bedW + 16, bedH + 16);
-  ctx.fillStyle = '#A86E3E';
-  ctx.fillRect(bedX - 5, bedY - 5, bedW + 10, bedH + 10);
-  ctx.fillStyle = '#C98C56';
-  ctx.fillRect(bedX - 5, bedY - 5, bedW + 10, 3);
-
-  // Soft warm meadow/clover ground inside the 30-pot bed
-  ctx.fillStyle = '#67B84F';
-  ctx.fillRect(bedX, bedY, bedW, bedH);
-
-  // Neat soil/stone pad beneath each of the 30 pot positions
-  for (const slot of GARDEN_SLOTS) {
-    ctx.fillStyle = '#4F8F3B';
-    ctx.fillRect(slot.cx - 30, slot.baseY - 12, 60, 16);
-    ctx.fillStyle = '#A07449';
-    ctx.fillRect(slot.cx - 26, slot.baseY - 10, 52, 12);
-    ctx.fillStyle = '#B88A5B';
-    ctx.fillRect(slot.cx - 22, slot.baseY - 8, 44, 8);
-  }
-
-  // 5. Stepping stone path along right edge of pot bed + cozy corner wooden bench
-  for (let sy = 230; sy <= 800; sy += 52) {
-    ctx.fillStyle = '#94A3B8';
-    ctx.fillRect(906 + ((sy % 104) === 0 ? 4 : -4), sy, 32, 22);
-    ctx.fillStyle = '#CBD5E1';
-    ctx.fillRect(908 + ((sy % 104) === 0 ? 4 : -4), sy + 2, 28, 16);
-  }
-
-  // Cozy wooden garden bench at top-right (open meadow below stays completely free!)
-  const bx = 1278;
-  const by = 150;
-  ctx.fillStyle = 'rgba(20, 45, 16, 0.25)';
-  ctx.fillRect(bx + 4, by + 34, 128, 10);
-  ctx.fillStyle = '#3B2010';
-  ctx.fillRect(bx, by, 136, 40);
-  ctx.fillStyle = '#B87B48';
-  ctx.fillRect(bx + 3, by + 3, 130, 12);
-  ctx.fillRect(bx + 3, by + 18, 130, 14);
-  ctx.fillStyle = '#D99E67';
-  ctx.fillRect(bx + 5, by + 4, 126, 3);
-  ctx.fillRect(bx + 5, by + 19, 126, 3);
-
-  // Cozy wildflowers scattered lightly across open right & bottom yard
-  const flowerSpots: Array<[number, number, string]> = [
-    [1010, 270, '#FDE047'],
-    [1130, 380, '#FFFFFF'],
-    [1360, 310, '#F9A8D4'],
-    [1210, 560, '#FDE047'],
-    [1410, 670, '#FFFFFF'],
-    [1040, 810, '#F9A8D4'],
-    [520, 910, '#FDE047'],
-    [280, 920, '#FFFFFF'],
-    [1290, 880, '#FDE047'],
-  ];
-  for (const [fx, fy, col] of flowerSpots) {
-    ctx.fillStyle = '#3B7A2C';
-    ctx.fillRect(fx - 4, fy + 2, 10, 4);
-    ctx.fillStyle = col;
-    ctx.fillRect(fx - 2, fy - 2, 6, 5);
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(fx, fy, 2, 2);
-  }
-
-  return c;
-}
+// Farm background & building sprites are loaded and baked via ../engine/farmAssets
 
 function drawPlantSparkles(
   ctx: CanvasRenderingContext2D,
@@ -273,13 +127,15 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onDragToolMove,
   onDragToolEnd,
   onInteractSlot,
+  onInteractBuilding,
   onClearSlotSelection,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
-  const groundRef = useRef<HTMLCanvasElement | null>(null);
+  const farmAssetsRef = useRef<FarmBakedAssets | null>(null);
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const hoverHitRef = useRef<GardenHitResult | null>(null);
+  const hoverBuildingRef = useRef<FarmBuildingId | null>(null);
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -303,6 +159,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onDragToolEndRef.current = onDragToolEnd;
   const onInteractSlotRef = useRef(onInteractSlot);
   onInteractSlotRef.current = onInteractSlot;
+  const onInteractBuildingRef = useRef(onInteractBuilding);
+  onInteractBuildingRef.current = onInteractBuilding;
   const onClearSlotSelectionRef = useRef(onClearSlotSelection);
   onClearSlotSelectionRef.current = onClearSlotSelection;
 
@@ -353,9 +211,17 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
   useEffect(() => {
     warmPlantSprites();
-    return subscribePotSheetReady(() => {
+    const unsubPot = subscribePotSheetReady(() => {
       // Pot sprites load into potSpriteLoader cache automatically
     });
+    farmAssetsRef.current = getFarmBakedAssets();
+    const unsubFarm = subscribeFarmAssetsReady(() => {
+      farmAssetsRef.current = getFarmBakedAssets();
+    });
+    return () => {
+      unsubPot();
+      unsubFarm();
+    };
   }, []);
 
   const isDraggingTool = Boolean(dragTool);
@@ -457,8 +323,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     if (!viewBufRef.current) {
       viewBufRef.current = document.createElement('canvas');
     }
-    if (!groundRef.current) {
-      groundRef.current = buildCozyGardenGround();
+    if (!farmAssetsRef.current) {
+      farmAssetsRef.current = getFarmBakedAssets();
     }
 
     let rafId = 0;
@@ -540,7 +406,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
 
       const moving = stepPhysics(dt);
       const s = stateRef.current;
-      const ground = groundRef.current!;
+      const farmAssets = farmAssetsRef.current ?? getFarmBakedAssets();
+      const ground = farmAssets.groundCanvas;
 
       const activeAction: CharacterAction = moving
         ? 'walk'
@@ -595,6 +462,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         vCtx.save();
         vCtx.translate(-ixCamX, -ixCamY);
 
+        drawDuckPondRipples(vCtx, tick, ixCamX, bufW);
+
         if (s.clickMarker && now < s.clickMarker.until) {
           drawPixelTargetRing(
             vCtx,
@@ -640,16 +509,23 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
-        // Y-sort 30 pots (+ growing/mature plants & sparkles) and player cleanly
+        // Y-sort farm buildings, 30 pots (+ plants & sparkles), and player cleanly
         const pots = gardenPotsRef.current;
         const plants = gardenPlantsRef.current;
         const wallClockNow = Date.now();
         const hovered = hoverHitRef.current;
+        const hoveredBuilding = hoverBuildingRef.current;
         type Entry =
           | { kind: 'pot'; groundY: number; slotIndex: number }
+          | { kind: 'building'; groundY: number; buildingId: FarmBuildingId }
           | { kind: 'player'; groundY: number };
 
-        const entries: Entry[] = [{ kind: 'player', groundY: s.y }];
+        const entries: Entry[] = [
+          { kind: 'player', groundY: s.y },
+          { kind: 'building', groundY: FARM_BUILDINGS.kitchen.groundY, buildingId: 'kitchen' },
+          { kind: 'building', groundY: FARM_BUILDINGS.warehouse.groundY, buildingId: 'warehouse' },
+          { kind: 'building', groundY: FARM_BUILDINGS.bus_shop.groundY, buildingId: 'bus_shop' },
+        ];
         for (const slot of GARDEN_SLOTS) {
           entries.push({
             kind: 'pot',
@@ -666,6 +542,46 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               Math.round(s.x - 48),
               Math.round(s.y - (98 + BASE2_TOP_PAD))
             );
+          } else if (entry.kind === 'building') {
+            const bSpec = FARM_BUILDINGS[entry.buildingId];
+            const bImg =
+              entry.buildingId === 'kitchen'
+                ? farmAssets.kitchenCanvas
+                : entry.buildingId === 'warehouse'
+                  ? farmAssets.warehouseCanvas
+                  : farmAssets.busCanvas;
+
+            vCtx.drawImage(bImg, bSpec.x, bSpec.y);
+            if (entry.buildingId === 'kitchen') {
+              drawLightweightKitchenSmoke(vCtx, tick);
+            }
+
+            if (hoveredBuilding === entry.buildingId) {
+              vCtx.save();
+              vCtx.strokeStyle = 'rgba(250, 204, 21, 0.92)';
+              vCtx.lineWidth = 2.5;
+              vCtx.strokeRect(
+                bSpec.hitRect.x1,
+                bSpec.hitRect.y1,
+                bSpec.hitRect.x2 - bSpec.hitRect.x1,
+                bSpec.hitRect.y2 - bSpec.hitRect.y1
+              );
+              const badgeW = 124;
+              const badgeH = 22;
+              const bx = Math.round(bSpec.x + bSpec.w / 2 - badgeW / 2);
+              const by = Math.max(8, bSpec.y - 26);
+              vCtx.fillStyle = 'rgba(28, 25, 23, 0.85)';
+              vCtx.fillRect(bx, by, badgeW, badgeH);
+              vCtx.strokeStyle = '#FCD34D';
+              vCtx.lineWidth = 1.5;
+              vCtx.strokeRect(bx, by, badgeW, badgeH);
+              vCtx.font = 'bold 11px "Plus Jakarta Sans", Arial, sans-serif';
+              vCtx.fillStyle = '#FEF3C7';
+              vCtx.textAlign = 'center';
+              vCtx.textBaseline = 'middle';
+              vCtx.fillText(bSpec.name, bx + badgeW / 2, by + badgeH / 2);
+              vCtx.restore();
+            }
           } else {
             const slot = GARDEN_SLOTS[entry.slotIndex];
             const potId = pots[entry.slotIndex] ?? 'dat_nung';
@@ -897,6 +813,25 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       return;
     }
 
+    const buildingHit = hitTestFarmBuilding(wx, wy);
+    if (buildingHit) {
+      onClearSlotSelectionRef.current();
+      const s = stateRef.current;
+      const { target, waypoints } = findGardenPath(
+        s.x,
+        s.y,
+        buildingHit.interactSpot.x,
+        buildingHit.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 800 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onInteractBuildingRef.current(buildingHit.id);
+      return;
+    }
+
     // Clicked empty ground/gap: clear active pot modal and walk there
     onClearSlotSelectionRef.current();
     const s = stateRef.current;
@@ -945,8 +880,10 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
     const hit = hitTestGardenPot(wx, wy);
     hoverHitRef.current = hit;
+    const buildingHit = hit ? null : hitTestFarmBuilding(wx, wy);
+    hoverBuildingRef.current = buildingHit ? buildingHit.id : null;
     if (canvasRef.current) {
-      canvasRef.current.style.cursor = hit ? 'pointer' : 'default';
+      canvasRef.current.style.cursor = hit || buildingHit ? 'pointer' : 'default';
     }
   };
 
