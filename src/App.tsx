@@ -36,6 +36,7 @@ import {
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { PetStationModal } from './components/PetStationModal';
 import { ShopModal } from './components/ShopModal';
+import { ShowroomModal } from './components/ShowroomModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
@@ -60,6 +61,8 @@ import {
 import {
   ANIMAL_PRODUCE_BY_ID,
   ANIMAL_SICK_ON_FEED_CHANCE,
+  ANIMAL_SICK_ON_STARVE_MS,
+  ANIMAL_STARVE_DEATH_MS,
   AnimalProduceId,
   CROP_SELL_PRICES,
   createInitialFarmInventory,
@@ -82,6 +85,7 @@ import {
   LIVESTOCK_BY_SPECIES,
   LivestockGroup,
   LivestockSpecies,
+  MAX_FARM_STATION_STOCK,
 } from './data/farmCatalog';
 import {
   BAMBOO_ROD_ITEM,
@@ -163,6 +167,7 @@ import {
   getEffectiveGrowMs,
   POT_BY_ID,
   PotId,
+  rollPotHarvestBonusCoins,
   rollPotHarvestBonusExp,
 } from './data/potCatalog';
 import {
@@ -212,6 +217,61 @@ const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
 const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
 const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
 const STORAGE_KEY_PETS = 'dhttown_pets_v1';
+const STORAGE_KEY_HOUSE = 'dhttown_house_state_v1';
+
+const VALID_FURNITURE_ID_SET = new Set<string>(
+  FURNITURE_CATALOG.map((item) => item.id)
+);
+const VALID_ROOM_ID_SET = new Set<string>(HOUSE_ROOMS_META.map((r) => r.id));
+
+function loadSavedHouseState(): {
+  inventoryCounts: Record<FurnitureItemId, number>;
+  placedItems: PlacedFurnitureItem[];
+} {
+  const inventoryCounts: Record<FurnitureItemId, number> = {
+    ...EMPTY_INVENTORY,
+  };
+  let placedItems: PlacedFurnitureItem[] = [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_HOUSE);
+    if (!raw) return { inventoryCounts, placedItems };
+    const parsed = JSON.parse(raw);
+
+    if (parsed?.inventoryCounts && typeof parsed.inventoryCounts === 'object') {
+      for (const [k, v] of Object.entries(parsed.inventoryCounts)) {
+        if (
+          VALID_FURNITURE_ID_SET.has(k) &&
+          typeof v === 'number' &&
+          Number.isFinite(v) &&
+          v > 0
+        ) {
+          inventoryCounts[k as FurnitureItemId] = Math.floor(v);
+        }
+      }
+    }
+
+    if (Array.isArray(parsed?.placedItems)) {
+      placedItems = parsed.placedItems.filter((it: unknown): it is PlacedFurnitureItem => {
+        if (!it || typeof it !== 'object') return false;
+        const c = it as PlacedFurnitureItem;
+        return (
+          typeof c.instanceId === 'string' &&
+          typeof c.itemId === 'string' &&
+          VALID_FURNITURE_ID_SET.has(c.itemId) &&
+          typeof c.roomId === 'string' &&
+          VALID_ROOM_ID_SET.has(c.roomId) &&
+          typeof c.rx === 'number' &&
+          Number.isFinite(c.rx) &&
+          typeof c.ry === 'number' &&
+          Number.isFinite(c.ry)
+        );
+      });
+    }
+  } catch {
+    return { inventoryCounts, placedItems: [] };
+  }
+  return { inventoryCounts, placedItems };
+}
 
 function loadSavedPetsState(): PlayerPetsState {
   try {
@@ -643,17 +703,28 @@ function advanceLivestockSimulation(
   animals: FarmAnimalState[];
   stationStock: FarmStationStock;
   changed: boolean;
+  deadNotices: string[];
 } {
   if (prevAnimals.length === 0) {
-    return { animals: prevAnimals, stationStock: prevStock, changed: false };
+    return {
+      animals: prevAnimals,
+      stationStock: prevStock,
+      changed: false,
+      deadNotices: [],
+    };
   }
   const nextStock: FarmStationStock = { ...prevStock };
   let stockChanged = false;
   let anyAnimalChanged = false;
+  const deadNotices: string[] = [];
+  const nextAnimals: FarmAnimalState[] = [];
 
-  const nextAnimals = prevAnimals.map((animal) => {
+  for (const animal of prevAnimals) {
     const dt = Math.max(0, now - animal.lastTickAt);
-    if (dt < 500) return animal;
+    if (dt < 500) {
+      nextAnimals.push(animal);
+      continue;
+    }
 
     anyAnimalChanged = true;
     const spec = LIVESTOCK_BY_SPECIES[animal.species];
@@ -661,71 +732,103 @@ function advanceLivestockSimulation(
     let maturedAt = animal.maturedAt;
     let growthProgressMs = animal.growthProgressMs;
     let hungerRemainingMs = animal.hungerRemainingMs;
+    let starvingElapsedMs = Math.max(0, animal.starvingElapsedMs ?? 0);
+    let isSick = animal.isSick;
     let productionProgressMs = animal.productionProgressMs;
 
+    const fedPart = Math.min(dt, Math.max(0, hungerRemainingMs));
+    const hungryPart = dt - fedPart;
+    hungerRemainingMs = Math.max(0, hungerRemainingMs - dt);
+
+    if (fedPart > 0) {
+      starvingElapsedMs = 0;
+    }
+    if (hungryPart > 0) {
+      starvingElapsedMs += hungryPart;
+      if (starvingElapsedMs >= ANIMAL_SICK_ON_STARVE_MS) {
+        isSick = true;
+      }
+      if (starvingElapsedMs >= ANIMAL_STARVE_DEATH_MS) {
+        const label = stage === 'baby' ? spec.babyName : spec.adultName;
+        deadNotices.push(`${label} đã bỏ đi vì bị bỏ đói quá lâu!`);
+        continue;
+      }
+    }
+
     if (stage === 'baby') {
-      // Baby only grows while fed (hungerRemainingMs > 0); each feeding adds 1h fullness
-      const fedTime = Math.min(dt, Math.max(0, hungerRemainingMs));
-      const growRate = animal.isSick ? 0.35 : 1;
-      growthProgressMs += fedTime * growRate;
-      hungerRemainingMs = Math.max(0, hungerRemainingMs - dt);
+      // Baby ONLY grows while fed AND healthy
+      if (!isSick && fedPart > 0) {
+        growthProgressMs += fedPart;
+      }
 
       if (growthProgressMs >= spec.babyGrowMs) {
         stage = 'adult';
         maturedAt = now;
         growthProgressMs = spec.babyGrowMs;
-        // Become adult with fresh 3h fullness
         hungerRemainingMs = spec.adultHungerIntervalMs;
+        starvingElapsedMs = 0;
         productionProgressMs = 0;
       }
     } else {
-      // Adult: gets hungry every 3 hours; hungry slows output, sick slows output heavily
-      const fedPart = Math.min(dt, Math.max(0, hungerRemainingMs));
-      const hungryPart = dt - fedPart;
-      hungerRemainingMs = Math.max(0, hungerRemainingMs - dt);
+      const adultStartAt = maturedAt ?? animal.purchasedAt;
+      if (now - adultStartAt >= spec.lifespanDays * DAY_MS) {
+        deadNotices.push(
+          `${spec.adultName} đã qua đời vì hết tuổi thọ (không bán kịp hạn)!`
+        );
+        continue;
+      }
 
-      const effectiveMs = animal.isSick
-        ? dt * 0.15
-        : fedPart * 1 + hungryPart * 0.5;
-      productionProgressMs += effectiveMs;
+      // Adult ONLY produces while fed AND healthy (0% free output when starving/sick)
+      if (!isSick && fedPart > 0) {
+        productionProgressMs += fedPart;
+      }
 
       while (productionProgressMs >= spec.productIntervalMs) {
         productionProgressMs -= spec.productIntervalMs;
-        // Deposit into station (balance across 2 egg nests for chickens)
         let targetStation = spec.stationIds[0];
         if (spec.stationIds.length > 1) {
           targetStation = spec.stationIds.reduce((best, sid) =>
             nextStock[sid] < nextStock[best] ? sid : best
           );
         }
-        nextStock[targetStation] = (nextStock[targetStation] ?? 0) + 1;
-        stockChanged = true;
+        if ((nextStock[targetStation] ?? 0) < MAX_FARM_STATION_STOCK) {
+          nextStock[targetStation] = (nextStock[targetStation] ?? 0) + 1;
+          stockChanged = true;
+        }
       }
     }
 
-    return {
+    nextAnimals.push({
       ...animal,
       stage,
       maturedAt,
       growthProgressMs,
       hungerRemainingMs,
+      starvingElapsedMs,
+      isSick,
       productionProgressMs,
       lastTickAt: now,
-    };
-  });
+    });
+  }
 
   return {
     animals: anyAnimalChanged ? nextAnimals : prevAnimals,
     stationStock: stockChanged ? nextStock : prevStock,
     changed: anyAnimalChanged || stockChanged,
+    deadNotices,
   };
 }
 
 function loadSavedLivestock(): {
   animals: FarmAnimalState[];
   stationStock: FarmStationStock;
+  initialDeadNotices: string[];
 } {
-  const empty = { animals: [], stationStock: { ...EMPTY_STATION_STOCK } };
+  const empty = {
+    animals: [],
+    stationStock: { ...EMPTY_STATION_STOCK },
+    initialDeadNotices: [] as string[],
+  };
   try {
     const raw = localStorage.getItem(STORAGE_KEY_LIVESTOCK);
     if (!raw) return empty;
@@ -746,12 +849,16 @@ function loadSavedLivestock(): {
     if (parsed?.stationStock && typeof parsed.stationStock === 'object') {
       for (const k of Object.keys(EMPTY_STATION_STOCK) as FarmStationId[]) {
         if (typeof parsed.stationStock[k] === 'number' && parsed.stationStock[k] >= 0) {
-          loadedStock[k] = parsed.stationStock[k];
+          loadedStock[k] = Math.min(MAX_FARM_STATION_STOCK, parsed.stationStock[k]);
         }
       }
     }
     const sim = advanceLivestockSimulation(loadedAnimals, loadedStock, Date.now());
-    return { animals: sim.animals, stationStock: sim.stationStock };
+    return {
+      animals: sim.animals,
+      stationStock: sim.stationStock,
+      initialDeadNotices: sim.deadNotices,
+    };
   } catch {
     return empty;
   }
@@ -849,23 +956,27 @@ export default function App() {
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
-  const [coins, setCoins] = useState<number>(() => {
-    const base = initialSaved.coins ?? 20000;
-    try {
-      const grantKey = 'dhttown_test_grant_20k_v1';
-      if (!localStorage.getItem(grantKey)) {
-        localStorage.setItem(grantKey, '1');
-        return Math.max(base, 20000);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return base;
-  });
+  const [coins, setCoins] = useState<number>(() => initialSaved.coins ?? 150);
   const coinsRef = useRef<number>(coins);
   useEffect(() => {
     coinsRef.current = coins;
   }, [coins]);
+
+  const addCoins = (amount: number) => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const next = coinsRef.current + Math.round(amount);
+    coinsRef.current = next;
+    setCoins(next);
+  };
+
+  const spendCoins = (amount: number): boolean => {
+    if (!Number.isFinite(amount) || amount < 0) return false;
+    if (coinsRef.current < amount) return false;
+    const next = Math.max(0, coinsRef.current - amount);
+    coinsRef.current = next;
+    setCoins(next);
+    return true;
+  };
 
   const [playerProgress, setPlayerProgress] = useState<PlayerProgressState>(
     () => loadSavedPlayerProgress()
@@ -889,14 +1000,14 @@ export default function App() {
 
   const [expBonusNotice, setExpBonusNotice] = useState<string | null>(null);
   const expBonusTimerRef = useRef<number | null>(null);
-  const showExpBonusNotice = (amount: number) => {
-    setExpBonusNotice(`Chậu S tỏa sáng: +${amount} EXP!`);
+  const showPotBonusNotice = (message: string) => {
+    setExpBonusNotice(message);
     if (expBonusTimerRef.current) {
       window.clearTimeout(expBonusTimerRef.current);
     }
     expBonusTimerRef.current = window.setTimeout(() => {
       setExpBonusNotice(null);
-    }, 2200);
+    }, 2400);
   };
 
   const gainExp = (amount: number) => {
@@ -927,9 +1038,7 @@ export default function App() {
 
     const parts: string[] = [];
     if (entry.coins && entry.coins > 0) {
-      const nextCoins = coinsRef.current + entry.coins;
-      coinsRef.current = nextCoins;
-      setCoins(nextCoins);
+      addCoins(entry.coins);
       parts.push(`+${entry.coins.toLocaleString()} Xu`);
     }
 
@@ -979,9 +1088,17 @@ export default function App() {
     }, 3200);
   };
 
-  const [inventoryCounts, setInventoryCounts] =
-    useState<Record<FurnitureItemId, number>>(EMPTY_INVENTORY);
-  const [placedItems, setPlacedItems] = useState<PlacedFurnitureItem[]>([]);
+  const initialHouse = useMemo(() => loadSavedHouseState(), []);
+  const [inventoryCounts, setInventoryCounts] = useState<
+    Record<FurnitureItemId, number>
+  >(() => initialHouse.inventoryCounts);
+  const inventoryCountsRef = useRef<Record<FurnitureItemId, number>>(inventoryCounts);
+  useEffect(() => {
+    inventoryCountsRef.current = inventoryCounts;
+  }, [inventoryCounts]);
+  const [placedItems, setPlacedItems] = useState<PlacedFurnitureItem[]>(
+    () => initialHouse.placedItems
+  );
   const [shopOpen, setShopOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -1021,6 +1138,7 @@ export default function App() {
   const [hairSalonOpen, setHairSalonOpen] = useState(false);
   const [boutiqueShopOpen, setBoutiqueShopOpen] = useState(false);
   const [petStationOpen, setPetStationOpen] = useState(false);
+  const [showroomOpen, setShowroomOpen] = useState(false);
   const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
     loadSavedPetsState()
   );
@@ -1043,6 +1161,10 @@ export default function App() {
   const [fishInventory, setFishInventory] = useState<FishInventoryMap>(
     () => initialFishing.fishInventory
   );
+  const fishInventoryRef = useRef<FishInventoryMap>(fishInventory);
+  useEffect(() => {
+    fishInventoryRef.current = fishInventory;
+  }, [fishInventory]);
   const [fishingStaminaState, setFishingStaminaState] = useState<{
     stamina: number;
     updatedAt: number;
@@ -1073,10 +1195,18 @@ export default function App() {
   const [jewelryInventory, setJewelryInventory] = useState<JewelryInventoryMap>(
     () => initialMining.jewelryInventory
   );
+  const jewelryInventoryRef = useRef<JewelryInventoryMap>(jewelryInventory);
+  useEffect(() => {
+    jewelryInventoryRef.current = jewelryInventory;
+  }, [jewelryInventory]);
 
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
   );
+  const farmInventoryRef = useRef<FarmInventoryState>(farmInventory);
+  useEffect(() => {
+    farmInventoryRef.current = farmInventory;
+  }, [farmInventory]);
   const initialOrders = useMemo(
     () => loadSavedXomCuiOrders(farmInventory),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1091,11 +1221,19 @@ export default function App() {
   const [kitchenState, setKitchenState] = useState<FarmKitchenState>(() =>
     loadSavedKitchenState()
   );
+  const kitchenStateRef = useRef<FarmKitchenState>(kitchenState);
+  useEffect(() => {
+    kitchenStateRef.current = kitchenState;
+  }, [kitchenState]);
   const [kitchenTickNow, setKitchenTickNow] = useState(() => Date.now());
   const initialLivestock = useMemo(() => loadSavedLivestock(), []);
   const [farmAnimals, setFarmAnimals] = useState<FarmAnimalState[]>(
     () => initialLivestock.animals
   );
+  const farmAnimalsRef = useRef<FarmAnimalState[]>(farmAnimals);
+  useEffect(() => {
+    farmAnimalsRef.current = farmAnimals;
+  }, [farmAnimals]);
   const [farmStationStock, setFarmStationStock] = useState<FarmStationStock>(
     () => initialLivestock.stationStock
   );
@@ -1103,6 +1241,13 @@ export default function App() {
   useEffect(() => {
     farmStationStockRef.current = farmStationStock;
   }, [farmStationStock]);
+
+  useEffect(() => {
+    if (initialLivestock.initialDeadNotices.length > 0) {
+      showCoinWarning(initialLivestock.initialDeadNotices[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [activeAnimalId, setActiveAnimalId] = useState<string | null>(null);
   const [feedEvent, setFeedEvent] = useState<FarmFeedEvent | null>(null);
@@ -1130,6 +1275,17 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [coins, potInventory, gardenPots, gardenPlants]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_HOUSE,
+        JSON.stringify({ inventoryCounts, placedItems })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [inventoryCounts, placedItems]);
 
   useEffect(() => {
     try {
@@ -1246,7 +1402,7 @@ export default function App() {
     }
   }, [petsState]);
 
-  // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
+  // Automatic daily reset at 00:00 local midnight for "Đơn hàng Thị Trấn"
   useEffect(() => {
     const checkMidnightReset = () => {
       const today = getLocalDateKey();
@@ -1315,23 +1471,27 @@ export default function App() {
     return count;
   }, [kitchenState, kitchenTickNow]);
 
-  // Real-time livestock growth, hunger, sickness & station production loop
+  // Real-time livestock growth, hunger, sickness, death & station production loop
   useEffect(() => {
     if (farmAnimals.length === 0) return;
     const timer = window.setInterval(() => {
       const now = Date.now();
-      setFarmAnimals((prevAnimals) => {
-        const res = advanceLivestockSimulation(
-          prevAnimals,
-          farmStationStockRef.current,
-          now
-        );
-        if (res.stationStock !== farmStationStockRef.current) {
-          farmStationStockRef.current = res.stationStock;
-          setFarmStationStock(res.stationStock);
-        }
-        return res.animals;
-      });
+      const res = advanceLivestockSimulation(
+        farmAnimalsRef.current,
+        farmStationStockRef.current,
+        now
+      );
+      if (res.changed) {
+        farmAnimalsRef.current = res.animals;
+        setFarmAnimals(res.animals);
+      }
+      if (res.stationStock !== farmStationStockRef.current) {
+        farmStationStockRef.current = res.stationStock;
+        setFarmStationStock(res.stationStock);
+      }
+      if (res.deadNotices.length > 0) {
+        showCoinWarning(res.deadNotices[0]);
+      }
     }, 1000);
     return () => window.clearInterval(timer);
   }, [farmAnimals.length]);
@@ -1516,15 +1676,12 @@ export default function App() {
     if (petsState.ownedPets.includes(petId)) return;
     const pet = PET_BY_ID[petId];
     if (!pet) return;
-    if (coinsRef.current < pet.priceCoins) {
+    if (!spendCoins(pet.priceCoins)) {
       showCoinWarning(
         `Hết xu! Cần ${pet.priceCoins.toLocaleString()} Xu để nhận nuôi ${pet.name}.`
       );
       return;
     }
-    const nextCoins = coinsRef.current - pet.priceCoins;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     setPetsState((prev) => ({
       ownedPets: prev.ownedPets.includes(petId)
         ? prev.ownedPets
@@ -1532,7 +1689,6 @@ export default function App() {
       equippedPetId: petId,
     }));
     playUpgradeSuccessSound();
-    gainExp(20);
   };
 
   const handleToggleEquipPet = (petId: PetId) => {
@@ -1557,9 +1713,7 @@ export default function App() {
     ) {
       return;
     }
-    const nextCoins = coinsRef.current - tier1.coins;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    if (!spendCoins(tier1.coins)) return;
 
     const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
     for (const req of tier1.ingredients) {
@@ -1573,7 +1727,6 @@ export default function App() {
       equippedUpgradeId: 'hoa_than_scepter',
     });
     playUpgradeSuccessSound();
-    gainExp(25);
   };
 
   const handleUpgradeHoaThanLevel2 = () => {
@@ -1588,9 +1741,7 @@ export default function App() {
     ) {
       return;
     }
-    const nextCoins = coinsRef.current - tier2.coins;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    if (!spendCoins(tier2.coins)) return;
 
     const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
     for (const req of tier2.ingredients) {
@@ -1604,7 +1755,6 @@ export default function App() {
       equippedUpgradeId: 'hoa_than_scepter',
     });
     playUpgradeSuccessSound();
-    gainExp(50);
   };
 
   const handleUpgradeHoaThanLevel3 = () => {
@@ -1619,9 +1769,7 @@ export default function App() {
     ) {
       return;
     }
-    const nextCoins = coinsRef.current - tier3.coins;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    if (!spendCoins(tier3.coins)) return;
 
     const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
     for (const req of tier3.ingredients) {
@@ -1635,27 +1783,28 @@ export default function App() {
       equippedUpgradeId: 'hoa_than_scepter',
     });
     playUpgradeSuccessSound();
-    gainExp(100);
   };
 
   const handleBuyItem = (itemId: FurnitureItemId) => {
     const meta = FURNITURE_CATALOG.find((c) => c.id === itemId);
-    if (!meta || coins < meta.price) return;
+    if (!meta) return;
     const isPaint =
       meta.category === 'floor_paint' || meta.category === 'wall_paint';
-    if (isPaint && (inventoryCounts[itemId] ?? 0) >= 5) return;
+    if (isPaint && (inventoryCountsRef.current[itemId] ?? 0) >= 5) return;
+    if (!spendCoins(meta.price)) return;
 
-    setCoins((c) => c - meta.price);
-    setInventoryCounts((prev) => ({
-      ...prev,
-      [itemId]: (prev[itemId] ?? 0) + 1,
-    }));
+    const nextInv = {
+      ...inventoryCountsRef.current,
+      [itemId]: (inventoryCountsRef.current[itemId] ?? 0) + 1,
+    };
+    inventoryCountsRef.current = nextInv;
+    setInventoryCounts(nextInv);
   };
 
   const handleBuyPot = (potId: PotId) => {
     const potMeta = POT_BY_ID[potId];
-    if (!potMeta || coins < potMeta.price) return;
-    setCoins((c) => c - potMeta.price);
+    if (!potMeta) return;
+    if (!spendCoins(potMeta.price)) return;
     setPotInventory((prev) => ({
       ...prev,
       [potId]: (prev[potId] ?? 0) + 1,
@@ -1664,15 +1813,12 @@ export default function App() {
 
   const handleBuySetBundle = (bundle: FashionSetBundle) => {
     if (ownedPresets.includes(bundle.presetId)) return;
-    if (coinsRef.current < bundle.price) {
+    if (!spendCoins(bundle.price)) {
       showCoinWarning(
         `Hết xu! Cần ${bundle.price} Xu để may ${bundle.label}.`
       );
       return;
     }
-    const nextCoins = coinsRef.current - bundle.price;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     setOwnedPresets((prev) =>
       prev.includes(bundle.presetId) ? prev : [...prev, bundle.presetId]
     );
@@ -1692,15 +1838,12 @@ export default function App() {
 
   const handleBuyHair = (item: HairSalonItem) => {
     if (ownedHairs.includes(item.id)) return;
-    if (coinsRef.current < item.price) {
+    if (!spendCoins(item.price)) {
       showCoinWarning(
         `Hết xu! Cần ${item.price} Xu để cắt tóc ${item.label}.`
       );
       return;
     }
-    const nextCoins = coinsRef.current - item.price;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     setOwnedHairs((prev) =>
       prev.includes(item.id) ? prev : [...prev, item.id]
     );
@@ -1739,15 +1882,12 @@ export default function App() {
 
   const handleBuyBambooRod = () => {
     if (ownsBambooRod) return;
-    if (coinsRef.current < BAMBOO_ROD_ITEM.price) {
+    if (!spendCoins(BAMBOO_ROD_ITEM.price)) {
       showCoinWarning(
         `Hết xu! Cần ${BAMBOO_ROD_ITEM.price} Xu để mua ${BAMBOO_ROD_ITEM.name}.`
       );
       return;
     }
-    const nextCoins = coinsRef.current - BAMBOO_ROD_ITEM.price;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     setOwnsBambooRod(true);
     setUpgradeState((u) =>
       u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
@@ -1800,15 +1940,12 @@ export default function App() {
 
   const handleBuyPickaxe = () => {
     if (ownsPickaxe) return;
-    if (coinsRef.current < WOODEN_PICKAXE_ITEM.price) {
+    if (!spendCoins(WOODEN_PICKAXE_ITEM.price)) {
       showCoinWarning(
         `Hết xu! Cần ${WOODEN_PICKAXE_ITEM.price} Xu để mua ${WOODEN_PICKAXE_ITEM.name}.`
       );
       return;
     }
-    const nextCoins = coinsRef.current - WOODEN_PICKAXE_ITEM.price;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     setOwnsPickaxe(true);
     pickaxeDurabilityRef.current = PICKAXE_MAX_DURABILITY;
     setPickaxeDurability(PICKAXE_MAX_DURABILITY);
@@ -1828,13 +1965,10 @@ export default function App() {
     if (!ownsPickaxe) return false;
     const cost = getPickaxeRepairCost(pickaxeDurabilityRef.current);
     if (cost <= 0) return true;
-    if (coinsRef.current < cost) {
+    if (!spendCoins(cost)) {
       showCoinWarning(`Hết xu! Cần ${cost} Xu để sửa Cuốc Gỗ.`);
       return false;
     }
-    const nextCoins = coinsRef.current - cost;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
     pickaxeDurabilityRef.current = PICKAXE_MAX_DURABILITY;
     setPickaxeDurability(PICKAXE_MAX_DURABILITY);
     playForgeHammerSound();
@@ -1873,10 +2007,12 @@ export default function App() {
     }
     oreInventoryRef.current = nextOres;
     setOreInventory(nextOres);
-    setJewelryInventory((prev) => ({
-      ...prev,
-      [jewelry.id]: (prev[jewelry.id] ?? 0) + 1,
-    }));
+    const nextJewelry: JewelryInventoryMap = {
+      ...jewelryInventoryRef.current,
+      [jewelry.id]: (jewelryInventoryRef.current[jewelry.id] ?? 0) + 1,
+    };
+    jewelryInventoryRef.current = nextJewelry;
+    setJewelryInventory(nextJewelry);
     playForgeHammerSound();
     gainExp(jewelry.expReward);
   };
@@ -1885,7 +2021,7 @@ export default function App() {
     selection: Partial<Record<JewelryId, number>>
   ) => {
     let earned = 0;
-    const next = { ...jewelryInventory };
+    const next = { ...jewelryInventoryRef.current };
     for (const [idStr, reqQty] of Object.entries(selection)) {
       const id = idStr as JewelryId;
       const meta = JEWELRY_BY_ID[id];
@@ -1898,10 +2034,9 @@ export default function App() {
       }
     }
     if (earned <= 0) return;
+    jewelryInventoryRef.current = next;
     setJewelryInventory(next);
-    const nextCoins = coinsRef.current + earned;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    addCoins(earned);
   };
 
   const handleSpendFishingStamina = () => {
@@ -1922,34 +2057,20 @@ export default function App() {
     });
   };
 
-  const restoreFishingStamina = (amount = 1) => {
-    const now = Date.now();
-    setFishingStaminaState((prev) => {
-      const regen = resolveRegeneratedFishingStamina(
-        prev.stamina,
-        prev.updatedAt,
-        now
-      );
-      const nextStamina = Math.min(FISH_STAMINA_MAX, regen.energy + amount);
-      return {
-        stamina: nextStamina,
-        updatedAt: nextStamina >= FISH_STAMINA_MAX ? now : regen.updatedAt,
-      };
-    });
-  };
-
   const handleCatchFish = (fish: FishSpeciesMeta) => {
-    setFishInventory((prev) => ({
-      ...prev,
-      [fish.id]: (prev[fish.id] ?? 0) + 1,
-    }));
+    const next: FishInventoryMap = {
+      ...fishInventoryRef.current,
+      [fish.id]: (fishInventoryRef.current[fish.id] ?? 0) + 1,
+    };
+    fishInventoryRef.current = next;
+    setFishInventory(next);
   };
 
   const handleSellFishSelection = (
     selection: Partial<Record<FishId, number>>
   ) => {
     let earned = 0;
-    const next = { ...fishInventory };
+    const next = { ...fishInventoryRef.current };
     for (const [idStr, reqQty] of Object.entries(selection)) {
       const id = idStr as FishId;
       const meta = FISH_BY_ID[id];
@@ -1963,26 +2084,25 @@ export default function App() {
     }
     if (earned <= 0) return;
 
+    fishInventoryRef.current = next;
     setFishInventory(next);
-    const nextCoins = coinsRef.current + earned;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    addCoins(earned);
   };
 
   const handleDeliverWholeVillageOrder = () => {
-    if (
-      !canDeliverWholeVillageOrder(villageOrders, farmInventory, fishInventory)
-    ) {
+    const curFarm = farmInventoryRef.current;
+    const curFish = fishInventoryRef.current;
+    if (!canDeliverWholeVillageOrder(villageOrders, curFarm, curFish)) {
       return;
     }
 
     const workingFarm: FarmInventoryState = {
-      ...farmInventory,
-      crops: { ...farmInventory.crops },
-      produce: { ...farmInventory.produce },
-      products: { ...farmInventory.products },
+      ...curFarm,
+      crops: { ...curFarm.crops },
+      produce: { ...curFarm.produce },
+      products: { ...curFarm.products },
     };
-    let workingFish: FishInventoryMap = { ...fishInventory };
+    let workingFish: FishInventoryMap = { ...curFish };
 
     for (const item of villageOrders.items) {
       if (item.kind === 'fish_tier') {
@@ -2008,11 +2128,11 @@ export default function App() {
     }
 
     const totalEarned = getTotalVillageOrderReward(villageOrders);
+    farmInventoryRef.current = workingFarm;
+    fishInventoryRef.current = workingFish;
     setFarmInventory(workingFarm);
     setFishInventory(workingFish);
-    const nextCoins = coinsRef.current + totalEarned;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    addCoins(totalEarned);
 
     setVillageOrders((prev) => ({
       ...prev,
@@ -2026,13 +2146,14 @@ export default function App() {
     if (slotIdx === -1) return;
     const slip = oxcartOrders.slips[slotIdx];
     if (slip.kind !== 'active') return;
-    if (!canFulfillOxcartSlip(slip, farmInventory)) return;
+    const curFarm = farmInventoryRef.current;
+    if (!canFulfillOxcartSlip(slip, curFarm)) return;
 
     const nextFarm: FarmInventoryState = {
-      ...farmInventory,
-      crops: { ...farmInventory.crops },
-      produce: { ...farmInventory.produce },
-      products: { ...farmInventory.products },
+      ...curFarm,
+      crops: { ...curFarm.crops },
+      produce: { ...curFarm.produce },
+      products: { ...curFarm.products },
     };
 
     for (const req of slip.items) {
@@ -2055,10 +2176,9 @@ export default function App() {
     }
 
     const reward = getOxcartSlipReward(slip);
+    farmInventoryRef.current = nextFarm;
     setFarmInventory(nextFarm);
-    const nextCoins = coinsRef.current + reward;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
+    addCoins(reward);
 
     setOxcartOrders((prev) => ({
       slips: prev.slips.map((s, idx) =>
@@ -2107,16 +2227,13 @@ export default function App() {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
     if (gardenPlantsRef.current[slotIndex] !== null) return;
     const plantMeta = PLANT_BY_ID[plantId];
-    if (coinsRef.current < plantMeta.seedPrice) {
+    if (!spendCoins(plantMeta.seedPrice)) {
       showCoinWarning(
         `Hết xu! Cần ${plantMeta.seedPrice} Xu để gieo ${plantMeta.name}.`
       );
       setActiveGardenSlot(null);
       return;
     }
-    const nextCoins = coinsRef.current - plantMeta.seedPrice;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
 
     const next = gardenPlantsRef.current.map((item, idx) =>
       idx === slotIndex ? { plantId, plantedAt: Date.now() } : item
@@ -2124,6 +2241,25 @@ export default function App() {
     gardenPlantsRef.current = next;
     setGardenPlants(next);
     setActiveGardenSlot(null);
+  };
+
+  const grantPotHarvestBonuses = (potId: PotId) => {
+    const potMeta = POT_BY_ID[potId];
+    const bonusExp = rollPotHarvestBonusExp(potId);
+    const bonusCoins = rollPotHarvestBonusCoins(potId);
+    if (bonusExp > 0) {
+      gainExp(bonusExp);
+    }
+    if (bonusCoins > 0) {
+      addCoins(bonusCoins);
+    }
+    if (bonusExp > 0 || bonusCoins > 0) {
+      const rankLabel = potMeta ? `Chậu ${potMeta.rank}` : 'Chậu quý';
+      const parts: string[] = [];
+      if (bonusCoins > 0) parts.push(`+${bonusCoins} Xu`);
+      if (bonusExp > 0) parts.push(`+${bonusExp} EXP`);
+      showPotBonusNotice(`${rankLabel} tỏa sáng: ${parts.join(' · ')}!`);
+    }
   };
 
   const handleHarvestOrClearPlant = (slotIndex: number, isMature: boolean) => {
@@ -2135,20 +2271,18 @@ export default function App() {
     gardenPlantsRef.current = next;
     setGardenPlants(next);
     if (isMature && harvestedCrop) {
-      setFarmInventory((prev) => ({
-        ...prev,
+      const nextInv: FarmInventoryState = {
+        ...farmInventoryRef.current,
         crops: {
-          ...prev.crops,
-          [harvestedCrop.plantId]: (prev.crops[harvestedCrop.plantId] ?? 0) + 1,
+          ...farmInventoryRef.current.crops,
+          [harvestedCrop.plantId]:
+            (farmInventoryRef.current.crops[harvestedCrop.plantId] ?? 0) + 1,
         },
-      }));
-      restoreFishingStamina(1);
+      };
+      farmInventoryRef.current = nextInv;
+      setFarmInventory(nextInv);
       const potId = gardenPotsRef.current[slotIndex] ?? 'dat_nung';
-      const bonusExp = rollPotHarvestBonusExp(potId);
-      if (bonusExp > 0) {
-        gainExp(bonusExp);
-        showExpBonusNotice(bonusExp);
-      }
+      grantPotHarvestBonuses(potId);
     }
     setActiveGardenSlot(null);
   };
@@ -2161,7 +2295,7 @@ export default function App() {
     if (tool.kind === 'seed') {
       if (gardenPlantsRef.current[slotIndex] !== null) return;
       const plantMeta = PLANT_BY_ID[tool.plantId];
-      if (coinsRef.current < plantMeta.seedPrice) {
+      if (!spendCoins(plantMeta.seedPrice)) {
         dragToolRef.current = null;
         setDragTool(null);
         setActiveGardenSlot(null);
@@ -2170,9 +2304,6 @@ export default function App() {
         );
         return;
       }
-      const nextCoins = coinsRef.current - plantMeta.seedPrice;
-      coinsRef.current = nextCoins;
-      setCoins(nextCoins);
 
       const next = gardenPlantsRef.current.slice();
       next[slotIndex] = { plantId: tool.plantId, plantedAt: Date.now() };
@@ -2189,174 +2320,184 @@ export default function App() {
       next[slotIndex] = null;
       gardenPlantsRef.current = next;
       setGardenPlants(next);
-      setFarmInventory((prev) => ({
-        ...prev,
+      const nextInv: FarmInventoryState = {
+        ...farmInventoryRef.current,
         crops: {
-          ...prev.crops,
-          [crop.plantId]: (prev.crops[crop.plantId] ?? 0) + 1,
+          ...farmInventoryRef.current.crops,
+          [crop.plantId]: (farmInventoryRef.current.crops[crop.plantId] ?? 0) + 1,
         },
-      }));
-      restoreFishingStamina(1);
-      const bonusExp = rollPotHarvestBonusExp(potId);
-      if (bonusExp > 0) {
-        gainExp(bonusExp);
-        showExpBonusNotice(bonusExp);
-      }
+      };
+      farmInventoryRef.current = nextInv;
+      setFarmInventory(nextInv);
+      grantPotHarvestBonuses(potId);
     }
   };
 
   const handleUnlockKitchenSlot = (slotIndex: number) => {
+    const curKitchen = kitchenStateRef.current;
     if (
-      slotIndex !== kitchenState.unlockedCount ||
+      slotIndex !== curKitchen.unlockedCount ||
       slotIndex >= KITCHEN_TOTAL_SLOTS
     ) {
       return;
     }
     const cost = KITCHEN_SLOT_UNLOCK_COSTS[slotIndex] ?? 100;
-    if (coinsRef.current < cost) {
+    if (!spendCoins(cost)) {
       showCoinWarning(`Hết xu! Cần ${cost} Xu để mở thêm ô bếp.`);
       return;
     }
-    const nextCoins = coinsRef.current - cost;
-    coinsRef.current = nextCoins;
-    setCoins(nextCoins);
-    setKitchenState((prev) => ({
-      ...prev,
-      unlockedCount: Math.min(KITCHEN_TOTAL_SLOTS, prev.unlockedCount + 1),
-    }));
+    const nextKitchen: FarmKitchenState = {
+      ...curKitchen,
+      unlockedCount: Math.min(KITCHEN_TOTAL_SLOTS, curKitchen.unlockedCount + 1),
+    };
+    kitchenStateRef.current = nextKitchen;
+    setKitchenState(nextKitchen);
   };
 
   const handleStartKitchenCook = (productId: FarmProductId) => {
     const recipe = FARM_PRODUCT_BY_ID[productId];
     if (!recipe) return;
 
-    const freeSlotIdx = kitchenState.slots.findIndex(
-      (s, i) => i < kitchenState.unlockedCount && s === null
+    const curKitchen = kitchenStateRef.current;
+    const freeSlotIdx = curKitchen.slots.findIndex(
+      (s, i) => i < curKitchen.unlockedCount && s === null
     );
     if (freeSlotIdx === -1) return;
 
+    const curInv = farmInventoryRef.current;
     const canCraft = recipe.ingredients.every((ing) =>
       ing.kind === 'crop'
-        ? (farmInventory.crops[ing.id] ?? 0) >= ing.qty
-        : (farmInventory.produce[ing.id] ?? 0) >= ing.qty
+        ? (curInv.crops[ing.id] ?? 0) >= ing.qty
+        : (curInv.produce[ing.id] ?? 0) >= ing.qty
     );
     if (!canCraft) return;
 
-    setFarmInventory((prev) => {
-      const nextCrops = { ...prev.crops };
-      const nextProduce = { ...prev.produce };
-      for (const ing of recipe.ingredients) {
-        if (ing.kind === 'crop') {
-          nextCrops[ing.id] = Math.max(0, (nextCrops[ing.id] ?? 0) - ing.qty);
-        } else {
-          nextProduce[ing.id] = Math.max(
-            0,
-            (nextProduce[ing.id] ?? 0) - ing.qty
-          );
-        }
+    const nextCrops = { ...curInv.crops };
+    const nextProduce = { ...curInv.produce };
+    for (const ing of recipe.ingredients) {
+      if (ing.kind === 'crop') {
+        nextCrops[ing.id] = Math.max(0, (nextCrops[ing.id] ?? 0) - ing.qty);
+      } else {
+        nextProduce[ing.id] = Math.max(
+          0,
+          (nextProduce[ing.id] ?? 0) - ing.qty
+        );
       }
-      return {
-        ...prev,
-        crops: nextCrops,
-        produce: nextProduce,
-      };
-    });
+    }
+    const nextInv: FarmInventoryState = {
+      ...curInv,
+      crops: nextCrops,
+      produce: nextProduce,
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
 
     const now = Date.now();
-    setKitchenState((prev) => {
-      if (prev.slots[freeSlotIdx] !== null) return prev;
-      const nextSlots = prev.slots.slice();
-      nextSlots[freeSlotIdx] = {
-        productId,
-        startedAt: now,
-        durationMs: recipe.cookTimeMs,
-      };
-      return { ...prev, slots: nextSlots };
-    });
+    const nextSlots = curKitchen.slots.slice();
+    nextSlots[freeSlotIdx] = {
+      productId,
+      startedAt: now,
+      durationMs: recipe.cookTimeMs,
+    };
+    const nextKitchen: FarmKitchenState = { ...curKitchen, slots: nextSlots };
+    kitchenStateRef.current = nextKitchen;
+    setKitchenState(nextKitchen);
     setKitchenTickNow(now);
   };
 
   const handleCollectKitchenSlot = (slotIndex: number) => {
-    const job = kitchenState.slots[slotIndex];
+    const curKitchen = kitchenStateRef.current;
+    const job = curKitchen.slots[slotIndex];
     if (!job || Date.now() < job.startedAt + job.durationMs) return;
 
-    setKitchenState((prev) => {
-      if (!prev.slots[slotIndex]) return prev;
-      const nextSlots = prev.slots.slice();
-      nextSlots[slotIndex] = null;
-      return { ...prev, slots: nextSlots };
-    });
+    const nextSlots = curKitchen.slots.slice();
+    nextSlots[slotIndex] = null;
+    const nextKitchen: FarmKitchenState = { ...curKitchen, slots: nextSlots };
+    kitchenStateRef.current = nextKitchen;
+    setKitchenState(nextKitchen);
 
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       products: {
-        ...prev.products,
-        [job.productId]: (prev.products[job.productId] ?? 0) + 1,
+        ...farmInventoryRef.current.products,
+        [job.productId]: (farmInventoryRef.current.products[job.productId] ?? 0) + 1,
       },
-    }));
-    restoreFishingStamina(1);
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
     gainExp(1);
   };
 
   const handleBuyFarmSupply = (supplyId: FarmSupplyId) => {
     const supply = FARM_SUPPLY_CATALOG.find((s) => s.id === supplyId);
-    if (!supply || coins < supply.buyPrice) return;
-    setCoins((c) => c - supply.buyPrice);
-    setFarmInventory((prev) => ({
-      ...prev,
+    if (!supply || !spendCoins(supply.buyPrice)) return;
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       supplies: {
-        ...prev.supplies,
-        [supplyId]: (prev.supplies[supplyId] ?? 0) + 1,
+        ...farmInventoryRef.current.supplies,
+        [supplyId]: (farmInventoryRef.current.supplies[supplyId] ?? 0) + 1,
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
   };
 
   const handleSellFarmCrop = (plantId: PlantId) => {
-    if ((farmInventory.crops[plantId] ?? 0) <= 0) return;
-    const price = CROP_SELL_PRICES[plantId] ?? 4;
-    setCoins((c) => c + price);
-    setFarmInventory((prev) => ({
-      ...prev,
+    const avail = farmInventoryRef.current.crops[plantId] ?? 0;
+    if (avail <= 0) return;
+    const price = CROP_SELL_PRICES[plantId] ?? 5;
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       crops: {
-        ...prev.crops,
-        [plantId]: Math.max(0, (prev.crops[plantId] ?? 0) - 1),
+        ...farmInventoryRef.current.crops,
+        [plantId]: Math.max(0, avail - 1),
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
+    addCoins(price);
   };
 
   const handleSellFarmProduce = (produceId: AnimalProduceId) => {
-    if ((farmInventory.produce[produceId] ?? 0) <= 0) return;
+    const avail = farmInventoryRef.current.produce[produceId] ?? 0;
+    if (avail <= 0) return;
     const meta = ANIMAL_PRODUCE_BY_ID[produceId];
     if (!meta) return;
-    setCoins((c) => c + meta.sellPrice);
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       produce: {
-        ...prev.produce,
-        [produceId]: Math.max(0, (prev.produce[produceId] ?? 0) - 1),
+        ...farmInventoryRef.current.produce,
+        [produceId]: Math.max(0, avail - 1),
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
+    addCoins(meta.sellPrice);
   };
 
   const handleSellFarmProduct = (productId: FarmProductId) => {
-    if ((farmInventory.products[productId] ?? 0) <= 0) return;
+    const avail = farmInventoryRef.current.products[productId] ?? 0;
+    if (avail <= 0) return;
     const meta = FARM_PRODUCT_CATALOG.find((p) => p.id === productId);
     if (!meta) return;
-    setCoins((c) => c + meta.sellPrice);
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       products: {
-        ...prev.products,
-        [productId]: Math.max(0, (prev.products[productId] ?? 0) - 1),
+        ...farmInventoryRef.current.products,
+        [productId]: Math.max(0, avail - 1),
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
+    addCoins(meta.sellPrice);
   };
 
   const handleBuyLivestock = (species: LivestockSpecies) => {
     const spec = LIVESTOCK_BY_SPECIES[species];
-    if (!spec || coins < spec.buyPrice) return;
-    const sameSpecies = farmAnimals.filter((a) => a.species === species);
+    if (!spec) return;
+    const sameSpecies = farmAnimalsRef.current.filter((a) => a.species === species);
     if (sameSpecies.length >= spec.maxCount) return;
+    if (!spendCoins(spec.buyPrice)) return;
 
     const now = Date.now();
     const spawn = getFarmPastureSpawn(species, sameSpecies.length);
@@ -2367,6 +2508,7 @@ export default function App() {
       purchasedAt: now,
       growthProgressMs: 0,
       hungerRemainingMs: 0, // Must feed to start 2h growth timer
+      starvingElapsedMs: 0,
       isSick: false,
       productionProgressMs: 0,
       lastTickAt: now,
@@ -2374,68 +2516,78 @@ export default function App() {
       y: spawn.y,
     };
 
-    setCoins((c) => c - spec.buyPrice);
-    setFarmAnimals((prev) => [...prev, newAnimal]);
+    const nextAnimals = [...farmAnimalsRef.current, newAnimal];
+    farmAnimalsRef.current = nextAnimals;
+    setFarmAnimals(nextAnimals);
   };
 
   const handleConfirmCureAll = () => {
-    const sickCount = farmAnimals.filter((a) => a.isSick).length;
+    const sickCount = farmAnimalsRef.current.filter((a) => a.isSick).length;
     if (sickCount <= 0) return;
-    if ((farmInventory.supplies.thuoc_chua_benh ?? 0) < sickCount) return;
+    const medOwned = farmInventoryRef.current.supplies.thuoc_chua_benh ?? 0;
+    if (medOwned < sickCount) return;
 
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       supplies: {
-        ...prev.supplies,
-        thuoc_chua_benh: Math.max(0, prev.supplies.thuoc_chua_benh - sickCount),
+        ...farmInventoryRef.current.supplies,
+        thuoc_chua_benh: Math.max(0, medOwned - sickCount),
       },
-    }));
-    setFarmAnimals((prev) =>
-      prev.map((a) => (a.isSick ? { ...a, isSick: false } : a))
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
+
+    const nextAnimals = farmAnimalsRef.current.map((a) =>
+      a.isSick ? { ...a, isSick: false } : a
     );
+    farmAnimalsRef.current = nextAnimals;
+    setFarmAnimals(nextAnimals);
   };
 
   const handleConfirmFeedGroup = (group: LivestockGroup) => {
     const supplyId: FarmSupplyId =
       group === 'poultry' ? 'thuc_an_gia_cam' : 'thuc_an_gia_suc';
-    const hungryTargets = farmAnimals.filter(
+    const hungryTargets = farmAnimalsRef.current.filter(
       (a) =>
         LIVESTOCK_BY_SPECIES[a.species].group === group &&
         a.hungerRemainingMs <= 0
     );
     const needed = hungryTargets.length;
     if (needed <= 0) return;
-    if ((farmInventory.supplies[supplyId] ?? 0) < needed) return;
+    const feedOwned = farmInventoryRef.current.supplies[supplyId] ?? 0;
+    if (feedOwned < needed) return;
 
     const now = Date.now();
     const targetIds = new Set(hungryTargets.map((a) => a.id));
 
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       supplies: {
-        ...prev.supplies,
-        [supplyId]: Math.max(0, prev.supplies[supplyId] - needed),
+        ...farmInventoryRef.current.supplies,
+        [supplyId]: Math.max(0, feedOwned - needed),
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
 
-    setFarmAnimals((prev) =>
-      prev.map((a) => {
-        if (!targetIds.has(a.id)) return a;
-        const spec = LIVESTOCK_BY_SPECIES[a.species];
-        const fullnessMs =
-          a.stage === 'baby'
-            ? spec.babyFeedDurationMs
-            : spec.adultHungerIntervalMs;
-        // Small chance of getting sick ONLY upon eating food
-        const gotSick = a.isSick || Math.random() < ANIMAL_SICK_ON_FEED_CHANCE;
-        return {
-          ...a,
-          hungerRemainingMs: fullnessMs,
-          isSick: gotSick,
-          lastTickAt: now,
-        };
-      })
-    );
+    const nextAnimals = farmAnimalsRef.current.map((a) => {
+      if (!targetIds.has(a.id)) return a;
+      const spec = LIVESTOCK_BY_SPECIES[a.species];
+      const fullnessMs =
+        a.stage === 'baby'
+          ? spec.babyFeedDurationMs
+          : spec.adultHungerIntervalMs;
+      const gotSick = a.isSick || Math.random() < ANIMAL_SICK_ON_FEED_CHANCE;
+      return {
+        ...a,
+        hungerRemainingMs: fullnessMs,
+        starvingElapsedMs: 0,
+        isSick: gotSick,
+        lastTickAt: now,
+      };
+    });
+    farmAnimalsRef.current = nextAnimals;
+    setFarmAnimals(nextAnimals);
 
     setFeedEvent({
       id: now,
@@ -2447,51 +2599,58 @@ export default function App() {
   };
 
   const handleUseTestMedicine = (animalId: string) => {
-    if ((farmInventory.supplies.thuoc_test_thu ?? 0) <= 0) return;
-    const target = farmAnimals.find((a) => a.id === animalId);
+    const medOwned = farmInventoryRef.current.supplies.thuoc_test_thu ?? 0;
+    if (medOwned <= 0) return;
+    const target = farmAnimalsRef.current.find((a) => a.id === animalId);
     if (!target || target.stage !== 'baby') return;
     const spec = LIVESTOCK_BY_SPECIES[target.species];
     const now = Date.now();
 
-    setFarmInventory((prev) => ({
-      ...prev,
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       supplies: {
-        ...prev.supplies,
-        thuoc_test_thu: Math.max(0, prev.supplies.thuoc_test_thu - 1),
+        ...farmInventoryRef.current.supplies,
+        thuoc_test_thu: Math.max(0, medOwned - 1),
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
 
-    setFarmAnimals((prev) =>
-      prev.map((a) =>
-        a.id === animalId
-          ? {
-              ...a,
-              stage: 'adult',
-              maturedAt: now,
-              growthProgressMs: spec.babyGrowMs,
-              hungerRemainingMs: spec.adultHungerIntervalMs,
-              productionProgressMs: 0,
-              lastTickAt: now,
-            }
-          : a
-      )
+    const nextAnimals = farmAnimalsRef.current.map((a) =>
+      a.id === animalId
+        ? {
+            ...a,
+            stage: 'adult' as const,
+            maturedAt: now,
+            growthProgressMs: spec.babyGrowMs,
+            hungerRemainingMs: spec.adultHungerIntervalMs,
+            starvingElapsedMs: 0,
+            productionProgressMs: 0,
+            lastTickAt: now,
+          }
+        : a
     );
+    farmAnimalsRef.current = nextAnimals;
+    setFarmAnimals(nextAnimals);
   };
 
   const handleSellAnimal = (animalId: string) => {
-    const target = farmAnimals.find((a) => a.id === animalId);
+    const target = farmAnimalsRef.current.find((a) => a.id === animalId);
     if (!target || target.stage !== 'adult') return;
     const spec = LIVESTOCK_BY_SPECIES[target.species];
+    const now = Date.now();
     const adultStartAt = target.maturedAt ?? target.purchasedAt;
-    if (Date.now() - adultStartAt < spec.sellDays * DAY_MS) return;
+    if (now - adultStartAt < spec.sellDays * DAY_MS) return;
 
-    setCoins((c) => c + spec.sellPrice);
-    setFarmAnimals((prev) => prev.filter((a) => a.id !== animalId));
+    const nextAnimals = farmAnimalsRef.current.filter((a) => a.id !== animalId);
+    farmAnimalsRef.current = nextAnimals;
+    setFarmAnimals(nextAnimals);
+    addCoins(spec.sellPrice);
     setActiveAnimalId(null);
   };
 
   const handleInteractStation = (stationId: FarmStationId) => {
-    const count = farmStationStock[stationId] ?? 0;
+    const count = farmStationStockRef.current[stationId] ?? 0;
     if (count <= 0) return;
     const produceId: AnimalProduceId =
       stationId === 'meat_freezer'
@@ -2502,17 +2661,22 @@ export default function App() {
             ? 'long_vit'
             : 'trung_ga';
 
-    setFarmStationStock((prev) => ({
-      ...prev,
+    const nextStock: FarmStationStock = {
+      ...farmStationStockRef.current,
       [stationId]: 0,
-    }));
-    setFarmInventory((prev) => ({
-      ...prev,
+    };
+    farmStationStockRef.current = nextStock;
+    setFarmStationStock(nextStock);
+
+    const nextInv: FarmInventoryState = {
+      ...farmInventoryRef.current,
       produce: {
-        ...prev.produce,
-        [produceId]: (prev.produce[produceId] ?? 0) + count,
+        ...farmInventoryRef.current.produce,
+        [produceId]: (farmInventoryRef.current.produce[produceId] ?? 0) + count,
       },
-    }));
+    };
+    farmInventoryRef.current = nextInv;
+    setFarmInventory(nextInv);
   };
 
   const handleStartDragTool = (tool: GardenDragTool) => {
@@ -2722,6 +2886,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setPotShopOpen(true);
           }}
           onOpenForge={() => {
@@ -2735,6 +2900,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setForgeOpen(true);
           }}
           onOpenUpgradeStall={() => {
@@ -2748,6 +2914,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setUpgradeStallOpen(true);
           }}
           onOpenFishingStall={() => {
@@ -2761,6 +2928,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setFishingStallOpen(true);
           }}
           onOpenOrderBoard={() => {
@@ -2774,6 +2942,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             const today = getLocalDateKey();
             setVillageOrders((prev) =>
               prev.dateKey === today ? prev : generateDailyVillageOrder(today)
@@ -2791,6 +2960,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setOxcartOrderOpen(true);
           }}
           onOpenHairSalon={() => {
@@ -2804,6 +2974,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setHairSalonOpen(true);
           }}
           onOpenBoutiqueShop={() => {
@@ -2817,6 +2988,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setPetStationOpen(false);
+            setShowroomOpen(false);
             setBoutiqueShopOpen(true);
           }}
           onOpenPetStation={() => {
@@ -2830,7 +3002,22 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setShowroomOpen(false);
             setPetStationOpen(true);
+          }}
+          onOpenShowroom={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setForgeOpen(false);
+            setUpgradeStallOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
+            setShowroomOpen(true);
           }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
@@ -2958,7 +3145,7 @@ export default function App() {
                 }`}
               >
                 <Trees className="w-3.5 h-3.5 shrink-0" />
-                <span>Xóm Củi</span>
+                <span>Thị Trấn</span>
               </button>
               <button
                 type="button"
@@ -3129,7 +3316,7 @@ export default function App() {
         />
       )}
 
-      {/* Pot Shop Modal (Tiệm Chậu at Xóm Củi left edge) */}
+      {/* Pot Shop Modal (Tiệm Chậu at Thị Trấn left edge) */}
       {activeMap === 'xom_cui' && potShopOpen && (
         <PotShopModal
           coins={coins}
@@ -3172,7 +3359,7 @@ export default function App() {
         />
       )}
 
-      {/* Fishing Tackle Shop Modal (Quầy Cần Câu beside Xóm Củi river) */}
+      {/* Fishing Tackle Shop Modal (Quầy Cần Câu beside Thị Trấn river) */}
       {activeMap === 'xom_cui' && fishingStallOpen && (
         <FishingStallModal
           coins={coins}
@@ -3186,7 +3373,7 @@ export default function App() {
         />
       )}
 
-      {/* Bảng Cáo Thị Đơn Hàng Xóm Củi Modal */}
+      {/* Bảng Cáo Thị Đơn Hàng Thị Trấn Modal */}
       {activeMap === 'xom_cui' && villageOrderOpen && (
         <VillageOrderModal
           coins={coins}
@@ -3239,7 +3426,7 @@ export default function App() {
         />
       )}
 
-      {/* Trạm Thú Cưng Xóm Củi Modal */}
+      {/* Trạm Thú Cưng Thị Trấn Modal */}
       {activeMap === 'xom_cui' && petStationOpen && (
         <PetStationModal
           coins={coins}
@@ -3248,6 +3435,14 @@ export default function App() {
           onBuyPet={handleBuyPet}
           onToggleEquipPet={handleToggleEquipPet}
           onClose={() => setPetStationOpen(false)}
+        />
+      )}
+
+      {/* Showroom · Thú Cưỡi (Coming soon) Modal on Lot 2 */}
+      {activeMap === 'xom_cui' && showroomOpen && (
+        <ShowroomModal
+          coins={coins}
+          onClose={() => setShowroomOpen(false)}
         />
       )}
 

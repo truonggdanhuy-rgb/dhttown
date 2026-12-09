@@ -136,7 +136,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
               <div>
                 <h3 className="text-xs font-extrabold text-amber-900 mb-2 flex items-center gap-1.5">
                   <Heart className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Vật Nuôi Nông Trại (Lớn sau 2 tiếng • Bán lời sau khi trưởng thành)</span>
+                  <span>Vật Nuôi Nông Trại (Lớn sau 2h • Cần cho ăn đủ & bán đúng hạn trước khi già chết)</span>
                 </h3>
                 <div className="grid grid-cols-6 gap-2">
                   {LIVESTOCK_CATALOG.map((spec) => {
@@ -165,7 +165,7 @@ export const FarmBusShopModal: React.FC<FarmBusShopModalProps> = ({
                           {spec.babyName}
                         </h4>
                         <p className="mt-0.5 text-[9px] text-slate-500 leading-tight line-clamp-2">
-                          Mỗi {Math.round(spec.productIntervalMs / 3_600_000)}h • +{spec.sellPrice} Xu
+                          {Math.round(spec.productIntervalMs / 3_600_000)}h/món · Bán {spec.sellDays}–{spec.lifespanDays}d (+{spec.sellPrice} Xu)
                         </p>
                         <button
                           type="button"

@@ -44,7 +44,7 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
   seasonNumber: 1,
   seasonTitle: 'Season 1 · Ngọn Lửa Khởi Nguyên',
   name: 'Quyền trượng Hỏa Thần',
-  subtitle: 'Thánh khí rực cháy mùa đầu tiên tại Xóm Củi',
+  subtitle: 'Thánh khí rực cháy mùa đầu tiên tại Thị Trấn',
   actionName: 'Hỏa Thần',
   tiers: [
     {

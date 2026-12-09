@@ -15,7 +15,7 @@ export const GIFT_CODES: GiftCodeReward[] = [
   },
   {
     code: 'XOMCUI',
-    label: 'Quà Xóm Củi',
+    label: 'Quà Thị Trấn',
     coins: 300,
     exp: 5,
   },

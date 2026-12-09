@@ -1,6 +1,7 @@
 import {
   FORGE_STALL,
   POT_SHOP_STALL,
+  SHOWROOM_STALL,
   UPGRADE_STALL,
   VillageShopSpec,
   XOM_CUI_SHOPS,
@@ -762,7 +763,7 @@ export function buildGorgeousPotShopPavilion(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// 1B. LÒ RÈN XÓM CỦI — Expanded Pixel HD Village Blacksmith Forge (296 x 176)
+// 1B. LÒ RÈN THỊ TRẤN — Expanded Pixel HD Village Blacksmith Forge (296 x 176)
 // =========================================================================
 
 export function buildForgeStallProp(): HTMLCanvasElement {
@@ -1295,6 +1296,526 @@ export function buildUpgradeBrazierPillarProp(): HTMLCanvasElement {
   g.rect(11, 9, 5, 2, [254, 240, 138]);
 
   return g.toScaledCanvas(2);
+}
+
+// =========================================================================
+// 1D. SHOWROOM THỊ TRẤN (LÔ SỐ 2) — 2000s Saigon 2-Story Modern Showroom (356 x 236)
+// =========================================================================
+
+const SHOWROOM_PIXEL_FONT: Record<string, string[]> = {
+  S: [
+    '011110',
+    '110011',
+    '110000',
+    '011110',
+    '000011',
+    '110011',
+    '011110',
+  ],
+  H: [
+    '110011',
+    '110011',
+    '110011',
+    '111111',
+    '110011',
+    '110011',
+    '110011',
+  ],
+  O: [
+    '011110',
+    '110011',
+    '110011',
+    '110011',
+    '110011',
+    '110011',
+    '011110',
+  ],
+  W: [
+    '11000011',
+    '11000011',
+    '11011011',
+    '11011011',
+    '11111111',
+    '01100110',
+    '01100110',
+  ],
+  R: [
+    '111110',
+    '110011',
+    '110011',
+    '111110',
+    '110110',
+    '110011',
+    '110011',
+  ],
+  M: [
+    '11000011',
+    '11100111',
+    '11111111',
+    '11011011',
+    '11000011',
+    '11000011',
+    '11000011',
+  ],
+};
+
+function drawShowroomRooftopFreestandingLetters(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  topY: number,
+  roofBaseY: number
+) {
+  const letters = ['S', 'H', 'O', 'W', 'R', 'O', 'O', 'M'] as const;
+  const pxScale = 2;
+  const gap = 5;
+  const totalW = letters.reduce((sum, ch, idx) => {
+    const cols = SHOWROOM_PIXEL_FONT[ch][0].length * pxScale;
+    return sum + cols + (idx > 0 ? gap : 0);
+  }, 0);
+
+  let curX = Math.round(centerX - totalW / 2);
+  for (const ch of letters) {
+    const glyph = SHOWROOM_PIXEL_FONT[ch];
+    const rows = glyph.length;
+    const cols = glyph[0].length;
+    const gw = cols * pxScale;
+    const gh = rows * pxScale;
+
+    // Slim dark-steel mounting struts straight down onto flat roof slab (NO backing board!)
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(curX + 2, topY + gh - 1, 2, Math.max(2, roofBaseY - (topY + gh) + 2));
+    ctx.fillRect(curX + gw - 4, topY + gh - 1, 2, Math.max(2, roofBaseY - (topY + gh) + 2));
+    ctx.fillStyle = '#64748B';
+    ctx.fillRect(curX + 2, topY + gh, 1, Math.max(1, roofBaseY - (topY + gh) + 1));
+    ctx.fillRect(curX + gw - 4, topY + gh, 1, Math.max(1, roofBaseY - (topY + gh) + 1));
+
+    // Crisp 1px-scaled outline & 3D deep charcoal extrusion shadow
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (glyph[r][c] !== '1') continue;
+        const px = curX + c * pxScale;
+        const py = topY + r * pxScale;
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(px - 1, py - 1, pxScale + 4, pxScale + 4);
+      }
+    }
+    // 3D depth extrusion (+2, +2)
+    ctx.fillStyle = '#334155';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (glyph[r][c] !== '1') continue;
+        ctx.fillRect(curX + c * pxScale + 2, topY + r * pxScale + 2, pxScale, pxScale);
+      }
+    }
+    // Vibrant 2000s Saigon gold-amber & neon coral-orange 3D letter face
+    for (let r = 0; r < rows; r++) {
+      const faceCol =
+        r <= 1
+          ? '#FEF08A'
+          : r <= 3
+            ? '#FBBF24'
+            : r <= 5
+              ? '#F97316'
+              : '#EA580C';
+      for (let c = 0; c < cols; c++) {
+        if (glyph[r][c] !== '1') continue;
+        ctx.fillStyle = faceCol;
+        ctx.fillRect(curX + c * pxScale, topY + r * pxScale, pxScale, pxScale);
+        if (r === 0) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(curX + c * pxScale, topY + r * pxScale, pxScale, 1);
+        }
+      }
+    }
+
+    curX += gw + gap;
+  }
+}
+
+export function buildShowroomProp(): HTMLCanvasElement {
+  const w = SHOWROOM_STALL.w; // 356
+  const h = SHOWROOM_STALL.h; // 236
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  const bx1 = 16;
+  const bx2 = 314;
+  const bw = bx2 - bx1; // 298 main architectural shell
+  const buildingCenterX = Math.round((bx1 + bx2) / 2); // 165
+
+  // 1. Soft architectural ground shadow
+  ctx.fillStyle = 'rgba(20, 42, 22, 0.24)';
+  ctx.fillRect(10, h - 10, bw + 12, 10);
+
+  // 2. Freestanding raised 3D letters "SHOWROOM" standing atop the flat roof (NO background board!)
+  drawShowroomRooftopFreestandingLetters(ctx, buildingCenterX, 6, 30);
+
+  // 3. Modern 2000s Saigon Flat Roof Terrace & Stainless Safety Railing (NO clay tiles!)
+  // Stainless steel roof guardrail posts & top rail (y = 26..33)
+  ctx.fillStyle = '#64748B';
+  for (let rx = bx1 + 8; rx <= bx2 - 10; rx += 22) {
+    ctx.fillRect(rx, 26, 2, 7);
+  }
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(bx1 + 6, 25, bw - 12, 2);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(bx1 + 6, 27, bw - 12, 1);
+
+  // Clean architectural flat reinforced-concrete parapet slab & teal-alu fascia band (y = 32..47)
+  drawOutlineRect(ctx, bx1 - 4, 32, bw + 8, 8, '#F8FAFC', '#334155');
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(bx1 - 3, 37, bw + 6, 2);
+  drawOutlineRect(ctx, bx1 - 2, 39, bw + 4, 8, '#0F766E', '#134E4A');
+  ctx.fillStyle = '#2DD4BF';
+  ctx.fillRect(bx1, 41, bw, 2);
+
+  // 4. 2nd Floor: 2000s Saigon Modern Commercial Facade (y = 47..118)
+  drawOutlineRect(ctx, bx1, 47, bw, 71, '#F5F2EB', '#334155');
+  // Sleek 2000s Saigon silver-teal Aluminum Composite ("tấm Alu") flanking architectural piers
+  drawOutlineRect(ctx, bx1 + 2, 48, 22, 68, '#94A3B8', '#334155');
+  drawOutlineRect(ctx, bx2 - 24, 48, 22, 68, '#94A3B8', '#334155');
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(bx1 + 4, 49, 6, 66);
+  ctx.fillRect(bx2 - 22, 49, 6, 66);
+  // Crisp horizontal Alu panel seams
+  ctx.fillStyle = '#475569';
+  for (let py = 58; py <= 108; py += 12) {
+    ctx.fillRect(bx1 + 3, py, 20, 1);
+    ctx.fillRect(bx2 - 23, py, 20, 1);
+  }
+  // Vertical decorative architectural sun-louver fins ("lam chắn nắng 2000s") on left pier
+  for (let lx = bx1 + 7; lx <= bx1 + 19; lx += 4) {
+    ctx.fillStyle = '#0F766E';
+    ctx.fillRect(lx, 54, 2, 54);
+  }
+  // Authentic 2000s Saigon split-AC outdoor condenser mounted cleanly on right 2nd-floor wall
+  drawOutlineRect(ctx, bx2 - 21, 56, 16, 12, '#F1F5F9', '#334155');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(bx2 - 19, 58, 8, 8);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(bx2 - 17, 60, 4, 4);
+  ctx.fillStyle = '#14B8A6';
+  ctx.fillRect(bx2 - 9, 59, 2, 2);
+
+  // Wide 3-Bay 2nd Floor Reflective Aluminum-Framed Curtain Windows (x = 44..286, y = 51..102)
+  drawOutlineRect(ctx, 44, 51, 242, 53, '#475569', '#1E293B');
+  for (const wx of [47, 127, 207]) {
+    const ww = 76;
+    // Deep upper showroom interior + soft sky-cyan glass tint
+    ctx.fillStyle = '#1E3A5F';
+    ctx.fillRect(wx, 54, ww, 47);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(wx + 1, 55, ww - 2, 45);
+    ctx.fillStyle = '#7DD3FC';
+    ctx.fillRect(wx + 1, 55, ww - 2, 24);
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(wx + 2, 56, ww - 4, 12);
+    // Warm ceiling track lights & interior showroom posters/helmets visible behind 2nd floor glass
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(wx + 14, 56, 8, 3);
+    ctx.fillRect(wx + 48, 56, 8, 3);
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.22)';
+    ctx.fillRect(wx + 8, 59, 20, 32);
+    ctx.fillRect(wx + 42, 59, 20, 32);
+    // Upper floor miniature framed bicycle silhouette & helmet shelf
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(wx + 11, 78, 54, 3);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(wx + 16, 70, 8, 8);
+    ctx.fillStyle = '#E11D48';
+    ctx.fillRect(wx + 34, 71, 7, 7);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(wx + 50, 70, 8, 8);
+    // Aluminum cross-mullion & glossy glass diagonal sheen
+    ctx.fillStyle = '#64748B';
+    ctx.fillRect(wx, 80, ww, 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.fillRect(wx + 5, 58, 12, 2);
+    ctx.fillRect(wx + 8, 61, 6, 2);
+  }
+
+  // Sleek 2nd Floor Stainless-Steel & Frosted Tempered Glass Balcony Railing (y = 94..115)
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.62)';
+  ctx.fillRect(42, 97, 246, 15);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(40, 95, 250, 4);
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(40, 96, 250, 2);
+  ctx.fillStyle = '#64748B';
+  for (let px = 42; px <= 286; px += 24) {
+    ctx.fillRect(px, 95, 3, 19);
+  }
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(40, 112, 250, 3);
+
+  // Twin Lush 2nd-Floor Balcony Flower Planters with vibrant pink-crimson blooms
+  for (const px of [52, 232]) {
+    drawOutlineRect(ctx, px, 102, 42, 10, '#E2E8F0', '#475569');
+    ctx.fillStyle = '#2E7D32';
+    ctx.fillRect(px + 2, 96, 38, 7);
+    ctx.fillStyle = '#4CAF50';
+    ctx.fillRect(px + 4, 94, 34, 4);
+    for (const [fx, fcol] of [
+      [px + 6, '#F43F5E'],
+      [px + 15, '#FACC15'],
+      [px + 24, '#EC4899'],
+      [px + 33, '#FB7185'],
+    ] as const) {
+      ctx.fillStyle = fcol;
+      ctx.fillRect(fx, 95, 4, 4);
+    }
+  }
+
+  // 5. Modern Cantilevered Flat Aluminum-Concrete Marquee / Canopy ("Sê-nô phẳng 2000s") (y = 116..132)
+  drawOutlineRect(ctx, bx1 - 6, 116, bw + 12, 16, '#1E3A5F', '#0F172A');
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(bx1 - 5, 117, bw + 10, 4);
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(bx1 - 5, 121, bw + 10, 8);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(bx1 - 5, 129, bw + 10, 2);
+  // Recessed ceiling halogen downlight bulbs under marquee soffit
+  for (let lx = bx1 + 14; lx <= bx2 - 18; lx += 24) {
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(lx, 131, 6, 2);
+  }
+
+  // 6. Ground Floor: Giant Tempered Glass Storefront Displaying Bicycles & Motorbikes (y = 132..220)
+  // Smooth cream-pearl & dark-granite facade pillars
+  drawOutlineRect(ctx, bx1, 132, bw, 88, '#EFECE4', '#334155');
+  drawOutlineRect(ctx, bx1 + 1, 132, 11, 86, '#CBD5E1', '#334155');
+  drawOutlineRect(ctx, bx2 - 12, 132, 11, 86, '#CBD5E1', '#334155');
+  drawOutlineRect(ctx, 131, 132, 8, 86, '#94A3B8', '#334155');
+  drawOutlineRect(ctx, 191, 132, 8, 86, '#94A3B8', '#334155');
+
+  // --- LEFT GIANT SHOWCASE GLASS BAY (x = 28..131, y = 136..214): BICYCLES ON DISPLAY! ---
+  drawOutlineRect(ctx, 28, 136, 103, 78, '#1E293B', '#0F172A');
+  // Bright showroom interior backdrop & ceramic floor
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(31, 139, 97, 54);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(31, 193, 97, 18);
+  // Subtle teal interior accent panel & warm halogen spotlight beams
+  ctx.fillStyle = '#CCFBF1';
+  ctx.fillRect(34, 142, 91, 30);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+  ctx.fillRect(46, 139, 28, 52);
+  ctx.fillRect(88, 139, 28, 52);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(56, 139, 8, 3);
+  ctx.fillRect(98, 139, 8, 3);
+
+  // Elevated Showroom Display Podium 1 (Left-front: Racing/Sport Bicycle)
+  drawOutlineRect(ctx, 36, 199, 50, 9, '#F1F5F9', '#475569');
+  ctx.fillStyle = '#14B8A6';
+  ctx.fillRect(37, 201, 48, 3);
+
+  // Crisp Pixel HD Red & Chrome Sport Road Bicycle on Podium 1
+  const drawShowroomWheel = (cx: number, cy: number, r: number, tireCol = '#1E293B') => {
+    ctx.strokeStyle = tireCol;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2, r - 2), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(cx - 1, cy - r + 2, 2, (r - 2) * 2);
+    ctx.fillRect(cx - r + 2, cy - 1, (r - 2) * 2, 2);
+  };
+  drawShowroomWheel(46, 189, 8);
+  drawShowroomWheel(76, 189, 8);
+  // Red tubular bike frame, saddle, drop handlebars
+  ctx.fillStyle = '#E11D48';
+  ctx.fillRect(46, 187, 15, 3);
+  ctx.fillRect(59, 174, 3, 15);
+  ctx.fillRect(54, 175, 17, 3);
+  ctx.fillRect(61, 177, 14, 12);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(69, 170, 3, 19);
+  ctx.fillRect(69, 169, 7, 2); // stem
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(74, 169, 3, 5); // drop bar
+  ctx.fillRect(53, 171, 8, 3); // black saddle
+
+  // Elevated Showroom Display Podium 2 (Rear-right inside left glass: Mint-Teal City Cruiser Bike)
+  drawOutlineRect(ctx, 84, 194, 41, 8, '#E2E8F0', '#475569');
+  ctx.fillStyle = '#0D9488';
+  ctx.fillRect(85, 196, 39, 2);
+  drawShowroomWheel(92, 184, 6);
+  drawShowroomWheel(116, 184, 6);
+  ctx.fillStyle = '#0D9488';
+  ctx.fillRect(92, 182, 14, 2);
+  ctx.fillRect(102, 172, 2, 12);
+  ctx.fillRect(98, 174, 15, 2);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(114, 170, 6, 5); // front wicker basket
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(96, 169, 6, 3); // leather saddle
+
+  // Crisp Diagonal Glass Glare across Left Showcase Glass
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.fillRect(34, 142, 16, 62);
+  ctx.fillRect(54, 142, 6, 62);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.fillRect(34, 142, 24, 2);
+
+  // --- CENTER DOUBLE FRAMELESS TEMPERED GLASS ENTRANCE DOORS (x = 139..191, y = 138..218) ---
+  drawOutlineRect(ctx, 139, 138, 52, 80, '#1E293B', '#0F172A');
+  // Warm bright showroom reception seen through entrance glass
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(142, 141, 46, 52);
+  ctx.fillStyle = '#D1FAE5';
+  ctx.fillRect(142, 193, 46, 22);
+  // Reception counter & illuminated wall crest inside
+  drawOutlineRect(ctx, 148, 182, 34, 12, '#0F766E', '#134E4A');
+  drawOutlineRect(ctx, 156, 152, 18, 12, '#F59E0B', '#78350F');
+  // Double glass door tinted overlay + center mullion + stainless steel H-handles
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.36)';
+  ctx.fillRect(142, 141, 46, 74);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(164, 140, 2, 76);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(159, 168, 2, 20); // left stainless handle
+  ctx.fillRect(169, 168, 2, 20); // right stainless handle
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(141, 140, 48, 3); // top aluminum door rail
+
+  // --- RIGHT GIANT SHOWCASE GLASS BAY (x = 199..302, y = 136..214): MOTORBIKES / SCOOTERS ON DISPLAY! ---
+  drawOutlineRect(ctx, 199, 136, 103, 78, '#1E293B', '#0F172A');
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(202, 139, 97, 54);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(202, 193, 97, 18);
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(205, 142, 91, 30);
+  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+  ctx.fillRect(214, 139, 32, 52);
+  ctx.fillRect(260, 139, 30, 52);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(226, 139, 8, 3);
+  ctx.fillRect(271, 139, 8, 3);
+
+  // Turntable Podium 1 (Left inside right glass: Classic 2000s Saigon Teal-Ivory Retro Scooter)
+  drawOutlineRect(ctx, 206, 199, 50, 9, '#F1F5F9', '#475569');
+  ctx.fillStyle = '#0284C7';
+  ctx.fillRect(207, 201, 48, 3);
+  // Scooter chunky wheels
+  drawShowroomWheel(216, 191, 7, '#0F172A');
+  drawShowroomWheel(245, 191, 7, '#0F172A');
+  // Chrome engine & exhaust muffler
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(218, 186, 18, 4);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(213, 188, 14, 3);
+  // Curved scooter body + step-through + front leg shield
+  ctx.fillStyle = '#0EA5E9';
+  ctx.fillRect(212, 177, 21, 9);
+  ctx.fillRect(237, 169, 9, 18);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(214, 179, 15, 5);
+  ctx.fillRect(241, 171, 5, 13);
+  // Tan retro scooter seat & handlebar + round chrome headlamp
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(214, 173, 17, 4);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(238, 163, 6, 6);
+  ctx.fillRect(235, 161, 4, 3); // mirror
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(245, 164, 4, 4); // scooter headlight beam
+
+  // Turntable Podium 2 (Right inside right glass: Crimson-Red 2000s Saigon Underbone Motorbike)
+  drawOutlineRect(ctx, 258, 194, 40, 8, '#E2E8F0', '#475569');
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(259, 196, 38, 2);
+  drawShowroomWheel(266, 185, 6, '#0F172A');
+  drawShowroomWheel(290, 185, 6, '#0F172A');
+  // Red underbone fairing & tank + black seat + chrome exhaust
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(263, 174, 18, 6);
+  ctx.fillRect(281, 168, 8, 14);
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(265, 171, 13, 3);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(272, 179, 11, 5);
+  ctx.fillRect(262, 183, 12, 2);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(288, 167, 3, 3);
+
+  // Crisp Diagonal Glass Glare across Right Showcase Glass
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.fillRect(206, 142, 16, 62);
+  ctx.fillRect(226, 142, 6, 62);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.fillRect(206, 142, 24, 2);
+
+  // 7. Granite Storefront Plinth, Entrance Steps & Modern Concrete Flower Planters (y = 216..232)
+  drawOutlineRect(ctx, bx1 - 2, 217, bw + 4, 10, '#E2E8F0', '#334155');
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(bx1, 218, bw, 3);
+  drawOutlineRect(ctx, 130, 222, 70, 9, '#CBD5E1', '#334155');
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(132, 223, 66, 3);
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(145, 218, 40, 3); // teal welcome mat
+
+  // Flanking Modern White Square Planters right beside columns (x = 22..40 & 290..308)
+  for (const px of [21, 291]) {
+    drawOutlineRect(ctx, px, 204, 18, 15, '#F8FAFC', '#334155');
+    ctx.fillStyle = '#0F766E';
+    ctx.fillRect(px + 2, 206, 14, 3);
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(px + 3, 195, 12, 9);
+    ctx.fillStyle = '#15803D';
+    ctx.fillRect(px + 5, 192, 8, 6);
+    ctx.fillStyle = '#F43F5E';
+    ctx.fillRect(px + 4, 196, 3, 3);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(px + 11, 194, 3, 3);
+  }
+
+  // 8. HANGING WHEEL SIGN ("Biển hiệu hình bánh xe treo bên cạnh giống tiệm thú cưng") (x = 314..352, y = 118..164)
+  // Wrought-iron bracket anchored cleanly to right wall at x = 314, y = 122
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(313, 120, 32, 3);
+  ctx.fillRect(313, 120, 4, 18);
+  ctx.fillRect(315, 129, 10, 3);
+  ctx.fillRect(322, 123, 3, 6);
+  // Hanging chain link
+  ctx.fillStyle = '#64748B';
+  ctx.fillRect(331, 123, 2, 6);
+  // Crisp Pixel HD Wheel Sign (cx = 332, cy = 144)
+  drawPillCircle(ctx, 332, 144, 14, '#1E293B', '#0F172A');
+  // Subtle rubber tire tread notches around outer perimeter
+  ctx.fillStyle = '#475569';
+  for (let a = 0; a < 12; a++) {
+    const ang = (a / 12) * Math.PI * 2;
+    const tx = Math.round(332 + Math.cos(ang) * 13);
+    const ty = Math.round(144 + Math.sin(ang) * 13);
+    ctx.fillRect(tx - 1, ty - 1, 2, 2);
+  }
+  // Brushed silver alloy wheel rim
+  drawPillCircle(ctx, 332, 144, 10, '#334155', '#CBD5E1');
+  drawPillCircle(ctx, 332, 144, 8, '#1E293B', '#E2E8F0');
+  // 8 crisp silver wheel spokes
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(331, 136, 2, 16);
+  ctx.fillRect(324, 143, 16, 2);
+  for (let d = -5; d <= 5; d++) {
+    if (d === 0) continue;
+    ctx.fillRect(332 + d, 144 + d, 1, 1);
+    ctx.fillRect(332 + d, 144 - d, 1, 1);
+  }
+  // Golden brass center wheel hub
+  drawPillCircle(ctx, 332, 144, 3, '#FACC15', '#78350F');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(331, 143, 1, 1);
+
+  return c;
 }
 
 // =========================================================================
@@ -1865,7 +2386,7 @@ function buildSaigonBoutiqueProp(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// 6. TRẠM Y TẾ & VƯỜN THẢO DƯỢC XÓM CỦI (360 x 206, KHÔNG CÒN XE CỨU THƯƠNG)
+// 6. TRẠM Y TẾ & VƯỜN THẢO DƯỢC THỊ TRẤN (360 x 206, KHÔNG CÒN XE CỨU THƯƠNG)
 // =========================================================================
 
 function buildMedicalClinicProp(): HTMLCanvasElement {
@@ -2544,9 +3065,9 @@ export function buildXomCuiOrderBoardProp(): HTMLCanvasElement {
     ctx,
     w / 2,
     36,
-    166,
+    174,
     22,
-    'ĐƠN HÀNG XÓM CỦI',
+    'ĐƠN HÀNG THỊ TRẤN',
     '#8E261F',
     '#3E130E',
     '#FCEB9F',
@@ -3344,5 +3865,16 @@ export function drawShopAnimatedAccent(
     ctx.fillRect(bx + 20, by + 23 - fh, 14, Math.max(4, fh - 2));
     ctx.fillStyle = '#FEF08A';
     ctx.fillRect(bx + 23, by + 16, 8, 5);
+  } else if (propId === 'showroom_stall') {
+    // Subtle showroom spotlight gleam on glass showcases & rooftop letter sparkle
+    const pulse = 0.55 + 0.45 * Math.sin(tick * 0.004);
+    ctx.save();
+    ctx.globalAlpha = pulse * 0.35;
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(SHOWROOM_STALL.x + 56, SHOWROOM_STALL.y + 139, 8, 3);
+    ctx.fillRect(SHOWROOM_STALL.x + 98, SHOWROOM_STALL.y + 139, 8, 3);
+    ctx.fillRect(SHOWROOM_STALL.x + 226, SHOWROOM_STALL.y + 139, 8, 3);
+    ctx.fillRect(SHOWROOM_STALL.x + 271, SHOWROOM_STALL.y + 139, 8, 3);
+    ctx.restore();
   }
 }

@@ -77,7 +77,7 @@ export const OxcartOrderModal: React.FC<OxcartOrderModalProps> = ({
                 Đơn Hàng Xe Bò
               </h2>
               <p className="text-[11px] text-sky-900 font-semibold truncate">
-                2 hàng × 4 đơn · Xóa đơn chờ 30 phút có đơn mới
+                2 hàng × 4 đơn · Thưởng +15% Xu so với kho · Xóa đơn chờ 30p
               </p>
             </div>
           </div>

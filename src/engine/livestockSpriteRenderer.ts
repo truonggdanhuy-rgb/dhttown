@@ -153,7 +153,7 @@ export function getLivestockBounds(
 ): LivestockSpriteBounds {
   if (species === 'chicken') {
     return stage === 'baby'
-      ? { w: 32, h: 30, footY: 28 }
+      ? { w: 40, h: 38, footY: 36 }
       : { w: 54, h: 48, footY: 45 };
   }
   if (species === 'duck') {
@@ -176,51 +176,57 @@ export function getLivestockBounds(
 // =========================================================================
 
 function buildChickenBabyFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
-  // 16 x 15 * 2 = 32 x 30 — Petite, round, fluffy baby chick with soft outline
+  // 20 x 19 * 2 = 40 x 38 — Fluffy, round-headed & plump-bodied Pixel HD baby chick (not an egg!)
   const grid = [
-    '.....ooo........',
-    '....oHHYo.......',
-    '...oYYYYYo......',
-    '..oHYYYYYYo.....',
-    '.oHYYYYYWEYo....',
-    '.oYYYYYYEEYo....',
-    '.oYYYYYRYYBB....',
-    '.oYYDDDYYYYo....',
-    '.oYDDDDDYYYo....',
-    '..oYDDDDDYo.....',
-    '..oYYYYYYYo.....',
-    '...ooooooo......',
-    '................',
-    '................',
-    '................',
+    '.......oooo.........',
+    '......oHYYHo........',
+    '.....oHYYYYYo.......',
+    '....oHYYYYYYYo......',
+    '....oYYYYYWEYo......',
+    '....oYYYYYEEYo......',
+    '....oYYYYRYYYBB.....',
+    '.....oYYYYYYYbo.....',
+    '..oo..oYYYYYoo......',
+    '.oHHooHYYYYYYo......',
+    '.oYYYYYHHYYYYYo.....',
+    '..oYYYHAAAYYYYo.....',
+    '..oYYYAAAAADYYo.....',
+    '...oYYDDDDDYYo......',
+    '....ooYYYYYoo.......',
+    '.....ooooooo........',
+    '....................',
+    '....................',
+    '....................',
   ];
   const base = paintPixelGrid(
     grid,
     {
-      o: '#6B3410',
+      o: '#5C2E0E',
       H: '#FEF9C3',
       Y: '#FDE047',
-      D: '#F59E0B',
+      A: '#FBBF24',
+      D: '#D97706',
       W: '#FFFFFF',
       E: '#1E293B',
       R: '#FDA4AF',
       B: '#F97316',
+      b: '#EA580C',
     },
     2
   );
   const ctx = base.getContext('2d')!;
-  const legColors = { outline: '#6B3410', leg: '#EA580C', foot: '#F97316' };
+  const legColors = { outline: '#5C2E0E', leg: '#EA580C', foot: '#F97316' };
   if (walkFrame === 0) {
-    stampChickenFoot(ctx, 5, 11, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 8, 11, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 6, 15, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 10, 15, 0, false, legColors, 2);
   } else if (walkFrame === 1) {
-    stampChickenFoot(ctx, 5, 11, -1, true, legColors, 2);
-    stampChickenFoot(ctx, 8, 11, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 6, 15, -1, true, legColors, 2);
+    stampChickenFoot(ctx, 10, 15, 0, false, legColors, 2);
   } else {
-    stampChickenFoot(ctx, 5, 11, 0, false, legColors, 2);
-    stampChickenFoot(ctx, 8, 11, 1, true, legColors, 2);
+    stampChickenFoot(ctx, 6, 15, 0, false, legColors, 2);
+    stampChickenFoot(ctx, 10, 15, 1, true, legColors, 2);
   }
-  return addSoftGroundShadow(base, 15, 27, 9, 2);
+  return addSoftGroundShadow(base, 19, 35, 11, 3);
 }
 
 function buildChickenAdultFrame(walkFrame: LivestockWalkFrame): HTMLCanvasElement {
@@ -822,71 +828,129 @@ export function drawLivestockStatusIcon(
 }
 
 // =========================================================================
-// 3. DETAILED PIXEL-ART STATIONS (Egg Nests, Big Meat Freezer, Big Milk Fridge)
+// 3. PIXEL HD FARM STATIONS (Shingled Egg Nests, Oak-Trim Butcher Chest,
+//    Creamery Milk Cooler, Woven Lakeside Feather Basket)
 // =========================================================================
 
 const stationCache = new Map<string, HTMLCanvasElement>();
 
-function buildPixelEggNest(eggCount: number): HTMLCanvasElement {
-  const grid = [
-    '..oooooooooooooooooooooooo..',
-    '.oRRRRRRRRRRRRRRRRRRRRRRRRo.',
-    'oRRRRRRRRRRRRRRRRRRRRRRRRRRo',
-    'oDDDDDDDDDDDDDDDDDDDDDDDDDDo',
-    '.oWWWWWWWWWWWWWWWWWWWWWWWWo.',
-    '.oWLLLLLLLLLLLLLLLLLLLLLLWo.',
-    '.oWLLGGGGGGGGGGGGGGGGGGLLWo.',
-    '.oWLGSSSSYYYYYYYYYYSSSSGLWo.',
-    '.oWLGSSYYYYHYYYYHYYYYSSGLWo.',
-    '.oWLSYYYHYYYYHYYYYHYYYYSLWo.',
-    '.oWLSYYHYYYYYYYYYYYYHYYSLWo.',
-    '.oWLSSYYYYSSYYYYSSYYYYSSLWo.',
-    '.oWLDDSSSYYYYYYYYYYSSSDDLWo.',
-    '.oWWWWDDDDDDDDDDDDDDDDWWWWo.',
-    '.oWLLLLLLLLLLLLLLLLLLLLLLWo.',
-    '.oWDDDDDDDDDDDDDDDDDDDDDDWo.',
-    '.oWWWWWWWWWWWWWWWWWWWWWWWWo.',
-    '..oooooooooooooooooooooooo..',
-    '..oWWo................oWWo..',
-    '..oDDo................oDDo..',
-    '..oooo................oooo..',
-    '............................',
-  ];
-  const base = paintPixelGrid(
-    grid,
-    {
-      o: '#3F200E',
-      R: '#C27438',
-      D: '#7C451C',
-      W: '#B46930',
-      L: '#D99B58',
-      G: '#5E3415',
-      S: '#CA8A04',
-      Y: '#FACC15',
-      H: '#FEF08A',
-    },
-    3
-  );
+function pxBox(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  outline = '#3A1E0F'
+) {
+  ctx.fillStyle = outline;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = fill;
+  ctx.fillRect(x + 2, y + 2, Math.max(0, w - 4), Math.max(0, h - 4));
+}
 
+function buildPixelEggNest(eggCount: number): HTMLCanvasElement {
+  // Exact footprint 84 x 66 — Warm terracotta-shingled timber nesting coop hutch
+  const c = createCanvas(84, 66);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // 1. Sturdy oak legs
+  pxBox(ctx, 8, 52, 10, 12, '#8D5524', '#3A1E0F');
+  pxBox(ctx, 66, 52, 10, 12, '#8D5524', '#3A1E0F');
+  ctx.fillStyle = '#B87A42';
+  ctx.fillRect(10, 54, 4, 8);
+  ctx.fillRect(68, 54, 4, 8);
+
+  // 2. Main honey-oak nesting trough body
+  pxBox(ctx, 6, 18, 72, 38, '#A66A36', '#3A1E0F');
+  // Recessed dark warm coop cavity
+  pxBox(ctx, 12, 20, 60, 22, '#4A2613', '#3A1E0F');
+  ctx.fillStyle = '#5D321B';
+  ctx.fillRect(14, 22, 56, 8);
+
+  // Front oak wooden planks & grain seams
+  ctx.fillStyle = '#C4864D';
+  ctx.fillRect(10, 40, 64, 5);
+  ctx.fillStyle = '#D99E64';
+  ctx.fillRect(10, 40, 64, 2);
+  ctx.fillStyle = '#7C4920';
+  ctx.fillRect(8, 45, 68, 2);
+  ctx.fillStyle = '#B4763E';
+  ctx.fillRect(10, 47, 64, 7);
+  // Corner timber posts with brass nails
+  pxBox(ctx, 6, 18, 8, 38, '#915726', '#3A1E0F');
+  pxBox(ctx, 70, 18, 8, 38, '#915726', '#3A1E0F');
+  ctx.fillStyle = '#F3C76B';
+  ctx.fillRect(9, 42, 2, 2);
+  ctx.fillRect(9, 50, 2, 2);
+  ctx.fillRect(73, 42, 2, 2);
+  ctx.fillRect(73, 50, 2, 2);
+
+  // Small decorative wooden egg crest plaque on front plank
+  pxBox(ctx, 35, 42, 14, 11, '#E6C288', '#3A1E0F');
+  ctx.fillStyle = '#FFFDF5';
+  ctx.fillRect(40, 44, 4, 7);
+  ctx.fillRect(39, 46, 6, 4);
+
+  // 3. Shingled terracotta roof eaves (matching Nhà Bếp roof tiles!)
+  ctx.fillStyle = '#3A1E0F';
+  ctx.fillRect(6, 4, 72, 16);
+  ctx.fillRect(2, 10, 80, 10);
+  // Sloped tile rows
+  for (let tx = 4; tx < 76; tx += 9) {
+    ctx.fillStyle = '#C9543B';
+    ctx.fillRect(tx, 6, 7, 11);
+    ctx.fillStyle = '#E67A5C';
+    ctx.fillRect(tx, 6, 7, 3);
+    ctx.fillStyle = '#923422';
+    ctx.fillRect(tx, 15, 7, 3);
+    // Scalloped tile ridge notch
+    ctx.fillStyle = '#3A1E0F';
+    ctx.fillRect(tx + 7, 6, 2, 13);
+  }
+  // Timber ridge beam along roof top
+  pxBox(ctx, 10, 2, 64, 5, '#D49556', '#3A1E0F');
+
+  // 4. Lush woven golden straw nest bed inside cavity
+  const strawCols = ['#CA8A04', '#EAB308', '#FACC15', '#FEF08A'];
+  for (let sx = 14; sx < 68; sx += 2) {
+    const hVar = ((sx * 7) % 5) + 8;
+    ctx.fillStyle = strawCols[(sx >> 1) % strawCols.length];
+    ctx.fillRect(sx, 40 - hVar, 2, hVar);
+  }
+  ctx.fillStyle = '#EAB308';
+  ctx.fillRect(14, 34, 56, 6);
+  ctx.fillStyle = '#FEF08A';
+  for (const wx of [18, 26, 36, 48, 58, 63]) {
+    ctx.fillRect(wx, 33, 4, 2);
+  }
+
+  // 5. Crisp Pixel HD speckled eggs nestled in straw
   if (eggCount > 0) {
-    const ctx = base.getContext('2d')!;
-    ctx.imageSmoothingEnabled = false;
     const eggSprite = paintPixelGrid(
-      ['.ooo.', 'oWWCo', 'oWWYo', 'oCYYo', '.ooo.'],
+      [
+        '..ooo..',
+        '.oWWCo.',
+        'oWWWCYo',
+        'oWCYYYo',
+        '.oYYYo.',
+        '..ooo..',
+      ],
       {
         o: '#5C3A16',
         W: '#FFFFFF',
         C: '#FEF3C7',
         Y: '#FDE68A',
       },
-      3
+      2
     );
     const positions = [
-      [21, 24],
-      [35, 22],
-      [48, 25],
-      [28, 29],
-      [42, 29],
+      [16, 25],
+      [35, 24],
+      [53, 25],
+      [25, 28],
+      [44, 28],
     ];
     const n = Math.min(positions.length, eggCount);
     for (let i = 0; i < n; i++) {
@@ -894,212 +958,286 @@ function buildPixelEggNest(eggCount: number): HTMLCanvasElement {
     }
   }
 
-  return addSoftGroundShadow(base, 42, 62, 34, 4, 3);
+  return addSoftGroundShadow(c, 42, 62, 35, 4, 2);
 }
 
 function buildPixelMeatFreezer(): HTMLCanvasElement {
-  const grid = [
-    '........................................',
-    '..oooooooooooooooooooooooooooooooooooo..',
-    '.oCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCo.',
-    '.oCBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBCo.',
-    'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBo',
-    'oBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBo',
-    'oBIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIBo',
-    'oooooooooooooooooooooooooooooooooooooooo',
-    '.oSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo.',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo.',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWo.',
-    '.oSWWWWWWWWWWWWWWooooooWWWWWWWWWWWWWWSo.',
-    '.oSWWWWWWWWWWWWWoLLLLLLoWWWWWWWWWWWWWSo.',
-    '.oSWWWWWWWWWWWWWoDDDDDDoWWWWWWWWWWWWWSo.',
-    '.oSWWWWWWWWWWWWWWooooooWWWWWWWWWWWWWWSo.',
-    '.oSWWCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWCWWCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCWWSo.',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCWWCWSo.',
-    '.oSWWWooooooooooWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWoDDDDDDDDoWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWoLLLLLLLLoWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWoDDDDDDDDoWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSWWWooooooooooWWWWWWWWWWWWWWWWWWWWWSo.',
-    '.oSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo.',
-    '.oDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDo.',
-    '..oooooooooooooooooooooooooooooooooooo..',
-    '...oKKKo........................oKKKo...',
-    '...oKKKo........................oKKKo...',
-    '...ooooo........................ooooo...',
-    '........................................',
-  ];
-  const raw = paintPixelGrid(
-    grid,
-    {
-      o: '#1E293B',
-      C: '#E0F2FE',
-      B: '#7DD3FC',
-      I: '#38BDF8',
-      S: '#CBD5E1',
-      W: '#F8FAFC',
-      L: '#94A3B8',
-      D: '#475569',
-      K: '#78350F',
-    },
-    3
-  );
-  return addSoftGroundShadow(raw, 60, 91, 52, 5, 3);
+  // Exact footprint 120 x 96 — Rustic oak-framed butcher's frosted cold chest
+  const c = createCanvas(120, 96);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // 1. Sturdy dark iron & oak feet
+  pxBox(ctx, 12, 82, 12, 10, '#6B4222', '#261710');
+  pxBox(ctx, 96, 82, 12, 10, '#6B4222', '#261710');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(14, 88, 8, 2);
+  ctx.fillRect(98, 88, 8, 2);
+
+  // 2. Main insulated cream-enamel chest body
+  pxBox(ctx, 8, 24, 104, 60, '#E6EEF4', '#261710');
+  // Soft cool enamel bevel shading
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(12, 27, 96, 6);
+  ctx.fillStyle = '#CBD9E6';
+  ctx.fillRect(12, 74, 96, 8);
+  ctx.fillRect(100, 27, 8, 54);
+
+  // Warm honey-oak side pillars & lower plinth (ties into Warehouse & Kitchen wood!)
+  pxBox(ctx, 6, 24, 10, 60, '#9E6434', '#261710');
+  pxBox(ctx, 104, 24, 10, 60, '#9E6434', '#261710');
+  pxBox(ctx, 6, 76, 108, 8, '#8B5428', '#261710');
+  ctx.fillStyle = '#C4864E';
+  ctx.fillRect(8, 27, 4, 48);
+  ctx.fillRect(106, 27, 4, 48);
+  ctx.fillRect(8, 78, 104, 2);
+
+  // 3. Thick insulated hinged cold lid
+  pxBox(ctx, 4, 6, 112, 22, '#BFDDEC', '#261710');
+  ctx.fillStyle = '#EDF7FC';
+  ctx.fillRect(8, 8, 104, 7);
+  ctx.fillStyle = '#7EB6D4';
+  ctx.fillRect(8, 21, 104, 5);
+  // Subtle frost glints on top edge
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(14, 9, 26, 2);
+  ctx.fillRect(72, 9, 18, 2);
+
+  // Dark iron strap hinges across lid seam
+  for (const hx of [24, 88]) {
+    pxBox(ctx, hx, 16, 8, 14, '#475569', '#1E293B');
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(hx + 2, 18, 4, 2);
+    ctx.fillRect(hx + 2, 26, 4, 2);
+  }
+
+  // Polished brass center handle clasp
+  pxBox(ctx, 46, 24, 28, 11, '#D99B38', '#3A1E0F');
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillRect(49, 26, 22, 3);
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(56, 30, 8, 3);
+
+  // 4. Frosty ice-mist droplets & wood-carved butcher emblem plaque
+  pxBox(ctx, 46, 44, 28, 22, '#BA7D45', '#3A1E0F');
+  ctx.fillStyle = '#E5B278';
+  ctx.fillRect(48, 46, 24, 2);
+  // Little roast meat icon inside plaque
+  ctx.fillStyle = '#3A1E0F';
+  ctx.fillRect(52, 50, 14, 10);
+  ctx.fillStyle = '#D95B50';
+  ctx.fillRect(53, 51, 10, 8);
+  ctx.fillStyle = '#FFFBEB';
+  ctx.fillRect(63, 53, 4, 4);
+  ctx.fillRect(56, 53, 3, 2);
+
+  // 5. Analog round temperature dial gauge on right side
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(82, 42, 16, 16);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(84, 44, 12, 12);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(85, 45, 5, 4);
+  ctx.fillStyle = '#EF4444';
+  ctx.fillRect(90, 45, 5, 4);
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(89, 49, 2, 5);
+  ctx.fillRect(87, 47, 2, 2);
+
+  // 6. Cooling vent louver grille on bottom-left
+  pxBox(ctx, 20, 52, 20, 18, '#64748B', '#1E293B');
+  for (let vy = 55; vy <= 65; vy += 4) {
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(22, vy, 16, 2);
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(23, vy - 1, 12, 1);
+  }
+
+  return addSoftGroundShadow(c, 60, 91, 52, 5, 2);
 }
 
 function buildPixelMilkFridge(): HTMLCanvasElement {
-  const grid = [
-    '...........ooooooooooo.............',
-    '..........oWWWWWWWWWWWo............',
-    '.........oWBBBBBBBBBBBWoo..........',
-    '.........oWBWWooWBWWoBWWo..........',
-    '..ooooooooooBBBBBBBBBBBBoooooooo...',
-    '.oDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDo..',
-    '.oDLLLLLLLLLLLLLLLLLLLLLLLLLLLLDo..',
-    '.oDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDo..',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo..',
-    '.oSWWWoooooooooooooooooooooooWWSo..',
-    '.oSWWoGGGGGGGGGGGGGGGGGGGGGGGoWSo..',
-    '.oSWWoGGooGGGGooGGGGooGGGGooGoWSo..',
-    '.oSWWoGGBBGGGGBBGGGGBBGGGGBBGoWSo..',
-    '.oSWWoGoWWoGGoWWoGGoWWoGGoWWooWSo..',
-    '.oSWWoGoWCoGGoWCoGGoWCoGGoWCooWSo..',
-    '.oSWWoGDDDDDDDDDDDDDDDDDDDDDDoWSo..',
-    '.oSWWoGGGGGGGGGGGGGGGGGGGGGGGoWSo..',
-    '.oSWWoGGooGGGGooGGGGooGGGGooGoWSo..',
-    '.oSWWoGGBBGGGGBBGGGGBBGGGGBBGoWSo..',
-    '.oSWWoGoWWoGGoWWoGGoWWoGGoWWooWSo..',
-    '.oSWWoGoWCoGGoWCoGGoWCoGGoWCooWSo..',
-    '.oSWWoGDDDDDDDDDDDDDDDDDDDDDDoWSo..',
-    '.oSWWoGGGGGGCCGGGGGGGGCCGGGGGoWSo..',
-    '.oSWWoGGooGGGGooGGGGooGGGGooGoWSo..',
-    '.oSWWoGGBBGGGGBBGGGGBBGGGGBBGoWSo..',
-    '.oSWWoGoWWoGGoWWoGGoWWoGGoWWooWSo..',
-    '.oSWWoGoWCoGGoWCoGGoWCoGGoWCooWSo..',
-    '.oSWWoGDDDDDDDDDDDDDDDDDDDDDDoWSo..',
-    '.oSWWWoooooooooooooooooooooooWWSo..',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo..',
-    '.oSWWWWWWWWWWWWWWWWWWWWWWWWWWWWSo..',
-    '.oSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSo..',
-    '..oooooooooooooooooooooooooooooo...',
-    '...oKKo..................oKKo......',
-    '...oKKo..................oKKo......',
-    '...oooo..................oooo......',
-    '...................................',
-    '...................................',
-    '...................................',
-  ];
-  const base = paintPixelGrid(
-    grid,
-    {
-      o: '#1E293B',
-      W: '#FFFFFF',
-      B: '#38BDF8',
-      D: '#0284C7',
-      L: '#7DD3FC',
-      S: '#CBD5E1',
-      G: '#BAE6FD',
-      C: '#E0F2FE',
-      K: '#475569',
-    },
-    3
-  );
-
-  const crate = paintPixelGrid(
-    [
-      '..oo..oo..',
-      '.oBBoBBo..',
-      '.oWWoWWo..',
-      'oooooooooo',
-      'oMMMMMMMMo',
-      'oKKKKKKKKo',
-      'oMMMMMMMMo',
-      'oooooooooo',
-    ],
-    {
-      o: '#3F200E',
-      B: '#38BDF8',
-      W: '#FFFFFF',
-      M: '#C68642',
-      K: '#8D5524',
-    },
-    3
-  );
-  const ctx = base.getContext('2d')!;
+  // Exact footprint 105 x 120 — Cozy timber-framed creamery dairy glass cooler + side crate
+  const c = createCanvas(105, 120);
+  const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(crate, 75, 90);
 
-  return addSoftGroundShadow(base, 52, 113, 48, 5, 3);
+  // 1. Sturdy dark oak feet
+  pxBox(ctx, 12, 105, 10, 10, '#6B4222', '#2B170C');
+  pxBox(ctx, 76, 105, 10, 10, '#6B4222', '#2B170C');
+
+  // 2. Decorative creamery topper header with sky-blue scalloped trim & milk sign
+  ctx.fillStyle = '#2B170C';
+  ctx.fillRect(24, 2, 50, 18);
+  ctx.fillStyle = '#FFFDF5';
+  ctx.fillRect(26, 4, 46, 14);
+  // Tiny sky-blue milk bottle badge on topper
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(36, 7, 26, 8);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(46, 6, 6, 9);
+  ctx.fillStyle = '#0284C7';
+  ctx.fillRect(47, 5, 4, 2);
+
+  // Cream-and-azure scalloped awning bar above cooler door
+  pxBox(ctx, 6, 18, 86, 12, '#4BA6D4', '#2B170C');
+  for (let sx = 8; sx < 88; sx += 10) {
+    ctx.fillStyle = ((sx >> 1) % 2 === 0) ? '#7DD3FC' : '#F8FAFC';
+    ctx.fillRect(sx, 20, 8, 8);
+  }
+
+  // 3. Warm honey-oak outer cabinet housing (ties harmoniously to Warehouse & Kitchen!)
+  pxBox(ctx, 8, 28, 82, 78, '#A96D3B', '#2B170C');
+  ctx.fillStyle = '#CC8E56';
+  ctx.fillRect(10, 30, 78, 4);
+  ctx.fillStyle = '#7C4B23';
+  ctx.fillRect(10, 99, 78, 5);
+
+  // Recessed frosted-glass showcase door frame
+  pxBox(ctx, 16, 36, 66, 62, '#2B170C', '#1E293B');
+  ctx.fillStyle = '#BEE3F4';
+  ctx.fillRect(18, 38, 62, 58);
+  // Cooler interior top sky glow & vertical glass shading
+  ctx.fillStyle = '#DDF3FC';
+  ctx.fillRect(20, 40, 58, 12);
+  ctx.fillStyle = '#97CDE4';
+  ctx.fillRect(20, 84, 58, 10);
+
+  // 3 oak interior shelves stocked with 4 detailed glass milk bottles each
+  for (const sy of [53, 71, 89]) {
+    ctx.fillStyle = '#5E3417';
+    ctx.fillRect(19, sy, 60, 4);
+    ctx.fillStyle = '#A86E3B';
+    ctx.fillRect(19, sy, 60, 2);
+
+    for (let bi = 0; bi < 4; bi++) {
+      const bx = 23 + bi * 14;
+      const by = sy - 13;
+      // Glass bottle outline
+      ctx.fillStyle = '#1E3A5F';
+      ctx.fillRect(bx + 2, by, 6, 3);
+      ctx.fillRect(bx + 1, by + 3, 8, 10);
+      // Creamy milk fill
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(bx + 2, by + 4, 6, 8);
+      // Sky-blue foil cap & label band
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(bx + 3, by + 1, 4, 2);
+      ctx.fillStyle = '#7DD3FC';
+      ctx.fillRect(bx + 2, by + 7, 6, 2);
+      // Bottle highlight
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(bx + 6, by + 4, 1, 7);
+    }
+  }
+
+  // Crisp diagonal glass glare streak across showcase door
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  for (let d = 0; d < 24; d += 2) {
+    ctx.fillRect(22 + d, 62 - d, 4, 3);
+    ctx.fillRect(46 + d, 86 - d, 3, 2);
+  }
+
+  // Polished steel door handle on right stile
+  pxBox(ctx, 77, 56, 6, 20, '#E2E8F0', '#1E293B');
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(79, 59, 2, 14);
+
+  // 4. Side wooden milk crate with 2 milk bottles (right bottom corner)
+  pxBox(ctx, 78, 92, 24, 21, '#BA7D45', '#2B170C');
+  // 2 bottles peeking out top of crate
+  for (const mx of [82, 92]) {
+    ctx.fillStyle = '#1E3A5F';
+    ctx.fillRect(mx, 83, 6, 10);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(mx + 1, 86, 4, 6);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(mx + 1, 84, 4, 2);
+  }
+  ctx.fillStyle = '#D99E64';
+  ctx.fillRect(80, 94, 20, 4);
+  ctx.fillStyle = '#8B5428';
+  ctx.fillRect(80, 99, 20, 3);
+  ctx.fillStyle = '#D99E64';
+  ctx.fillRect(80, 103, 20, 6);
+
+  return addSoftGroundShadow(c, 52, 113, 47, 5, 2);
 }
 
 function buildPixelFeatherTray(featherCount: number): HTMLCanvasElement {
-  // 26 x 21 * 3 = 78 x 63 — Cozy lakeside wooden tray with soft aqua cushion & fluffy white duck feathers
-  const grid = [
-    '..........................',
-    '..oooooooooooooooooooooo..',
-    '.oRRRRRRRRRRRRRRRRRRRRRRo.',
-    'oRRRRRRRRRRRRRRRRRRRRRRRRo',
-    'oDDDDDDDDDDDDDDDDDDDDDDDDo',
-    '.oWWWWBBBBBBBBBBBBBBWWWWo.',
-    '.oWBBBCCCCCCCCCCCCCCBBBWoo',
-    '.oWBCCLLLLLLLLLLLLLLCCBWoo',
-    '.oWBCLCCCCCCCCCCCCCCLCBWo.',
-    '.oWBCCLLLLLLLLLLLLLLCCBWoo',
-    '.oWBBBBCCCCCCCCCCCCBBBBWo.',
-    '.oWWWWDDDDDDDDDDDDDDWWWWo.',
-    '.oWLLLLLLLLLLLLLLLLLLLLWo.',
-    '.oWDDDDDDDDDDDDDDDDDDDDWo.',
-    '.oWWWWWWWWWWWWWWWWWWWWWWo.',
-    '..oooooooooooooooooooooo..',
-    '..oWWo..............oWWo..',
-    '..oDDo..............oDDo..',
-    '..oooo..............oooo..',
-    '..........................',
-    '..........................',
-  ];
-  const base = paintPixelGrid(
-    grid,
-    {
-      o: '#3F200E',
-      R: '#C27438',
-      D: '#7C451C',
-      W: '#B46930',
-      L: '#E0F2FE',
-      B: '#0284C7',
-      C: '#7DD3FC',
-    },
-    3
-  );
+  // Exact footprint 80 x 64 — Cozy woven cedar & willow lakeside feather basket
+  const c = createCanvas(80, 64);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
 
+  // 1. Sturdy turned wooden legs
+  pxBox(ctx, 10, 48, 9, 11, '#8D5524', '#3A1E0F');
+  pxBox(ctx, 61, 48, 9, 11, '#8D5524', '#3A1E0F');
+
+  // 2. Woven willow-oak basket box
+  pxBox(ctx, 6, 16, 68, 35, '#B6773E', '#3A1E0F');
+  // Basket weave texture on front wall
+  for (let wy = 34; wy < 47; wy += 4) {
+    for (let wx = 10; wx < 68; wx += 8) {
+      const shift = (wy % 8 === 0) ? 0 : 4;
+      ctx.fillStyle = '#D4985E';
+      ctx.fillRect(wx + (shift % 4), wy, 5, 2);
+      ctx.fillStyle = '#7C4920';
+      ctx.fillRect(wx + 5, wy, 2, 3);
+    }
+  }
+  // Curved oak handles on left & right ends
+  pxBox(ctx, 2, 22, 6, 14, '#965B29', '#3A1E0F');
+  pxBox(ctx, 72, 22, 6, 14, '#965B29', '#3A1E0F');
+
+  // Top rim molding
+  pxBox(ctx, 4, 10, 72, 9, '#C98A4E', '#3A1E0F');
+  ctx.fillStyle = '#E6B278';
+  ctx.fillRect(6, 12, 68, 3);
+
+  // 3. Soft quilted lakeside sky-linen bed inside the basket
+  pxBox(ctx, 11, 15, 58, 19, '#88C4DE', '#2E4C5E');
+  ctx.fillStyle = '#DDF2FA';
+  ctx.fillRect(14, 17, 52, 13);
+  ctx.fillStyle = '#B5DFEE';
+  for (let qx = 16; qx < 64; qx += 8) {
+    ctx.fillRect(qx, 19, 2, 2);
+    ctx.fillRect(qx + 4, 24, 2, 2);
+  }
+
+  // Cute duck-feather emblem badge on front weave
+  pxBox(ctx, 33, 37, 14, 10, '#E6C288', '#3A1E0F');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(37, 39, 6, 5);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(38, 41, 4, 2);
+
+  // 4. Curved Pixel HD duck feathers tucked inside when stockCount > 0
   if (featherCount > 0) {
-    const ctx = base.getContext('2d')!;
-    ctx.imageSmoothingEnabled = false;
     const featherSprite = paintPixelGrid(
       [
-        '..ooo.',
-        '.oWWWo',
-        'oWWCKo',
-        'oWCo..',
-        'oRo...',
+        '...ooo.',
+        '..oWWWo',
+        '.oWWCKo',
+        'oWWCo..',
+        'oCKo...',
+        'oRo....',
       ],
       {
-        o: '#334155',
+        o: '#2E4C5E',
         W: '#FFFFFF',
         C: '#E0F2FE',
-        K: '#BAE6FD',
+        K: '#93D5EE',
         R: '#CBD5E1',
       },
-      3
+      2
     );
     const positions = [
-      [18, 17],
-      [31, 15],
-      [44, 18],
-      [25, 22],
-      [38, 22],
+      [15, 17],
+      [30, 15],
+      [46, 17],
+      [23, 21],
+      [39, 21],
     ];
     const n = Math.min(positions.length, featherCount);
     for (let i = 0; i < n; i++) {
@@ -1107,7 +1245,7 @@ function buildPixelFeatherTray(featherCount: number): HTMLCanvasElement {
     }
   }
 
-  return addSoftGroundShadow(base, 39, 58, 32, 4, 3);
+  return addSoftGroundShadow(c, 40, 59, 33, 4, 2);
 }
 
 function getStationCanvas(

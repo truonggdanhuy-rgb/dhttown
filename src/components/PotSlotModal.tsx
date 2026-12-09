@@ -270,9 +270,9 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
                           }`}
                         >
                           {POT_RANK_STATS[pot.rank].rank === 'S'
-                            ? '-30% · +1~3 EXP'
+                            ? '-30% · +EXP/+Xu'
                             : POT_RANK_STATS[pot.rank].rank === 'A'
-                              ? '-15% chín'
+                              ? '-15% · +4~10 Xu'
                               : 'Thường'}
                         </span>
                       </button>

@@ -300,8 +300,11 @@ export function getVillageOrderItemName(req: VillageOrderRequirement): string {
   }
 }
 
+export const VILLAGE_ORDER_BONUS_RATE = 0.22;
+export const OXCART_ORDER_BONUS_RATE = 0.15;
+
 /**
- * Exact corresponding Xu payout — ZERO bonus added.
+ * Exact raw warehouse Xu payout before order bonus.
  */
 export function getVillageOrderItemReward(req: VillageOrderRequirement): number {
   switch (req.kind) {
@@ -316,13 +319,22 @@ export function getVillageOrderItemReward(req: VillageOrderRequirement): number 
   }
 }
 
-export function getTotalVillageOrderReward(
+export function getBaseVillageOrderReward(
   orderState: DailyVillageOrderState
 ): number {
   return orderState.items.reduce(
     (sum, item) => sum + getVillageOrderItemReward(item),
     0
   );
+}
+
+export function getTotalVillageOrderReward(
+  orderState: DailyVillageOrderState
+): number {
+  const base = getBaseVillageOrderReward(orderState);
+  if (base <= 0) return 0;
+  const bonus = Math.max(15, Math.round(base * VILLAGE_ORDER_BONUS_RATE));
+  return base + bonus;
 }
 
 export function canDeliverWholeVillageOrder(
@@ -362,8 +374,15 @@ export function getOxcartReqReward(req: OxcartRequirement): number {
   return FARM_PRODUCT_BY_ID[req.productId].sellPrice * req.qty;
 }
 
-export function getOxcartSlipReward(slip: OxcartActiveSlip): number {
+export function getOxcartSlipBaseReward(slip: OxcartActiveSlip): number {
   return slip.items.reduce((sum, req) => sum + getOxcartReqReward(req), 0);
+}
+
+export function getOxcartSlipReward(slip: OxcartActiveSlip): number {
+  const base = getOxcartSlipBaseReward(slip);
+  if (base <= 0) return 0;
+  const bonus = Math.max(2, Math.round(base * OXCART_ORDER_BONUS_RATE));
+  return base + bonus;
 }
 
 export function canFulfillOxcartSlip(
@@ -526,7 +545,7 @@ export function generateOxcartSlip(
   const recipient =
     OXCART_RECIPIENT_NAMES[
       Math.floor(rng() * OXCART_RECIPIENT_NAMES.length)
-    ] ?? 'Khách Xóm Củi';
+    ] ?? 'Khách Thị Trấn';
 
   return {
     kind: 'active',

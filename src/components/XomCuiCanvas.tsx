@@ -42,6 +42,7 @@ import {
   Point2D,
   POT_SHOP_STALL,
   RIVER_TOP_Y,
+  SHOWROOM_STALL,
   UPGRADE_STALL,
   XOM_CUI_BASE_VIEW_H,
   XOM_CUI_H,
@@ -104,6 +105,7 @@ interface XomCuiCanvasProps {
   onOpenHairSalon?: () => void;
   onOpenBoutiqueShop?: () => void;
   onOpenPetStation?: () => void;
+  onOpenShowroom?: () => void;
   equippedPetId?: PetId | null;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
   fishingStamina: number;
@@ -136,6 +138,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenHairSalon,
   onOpenBoutiqueShop,
   onOpenPetStation,
+  onOpenShowroom,
   equippedPetId = null,
   onCatchFish,
   fishingStamina,
@@ -261,6 +264,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenBoutiqueShopRef.current = onOpenBoutiqueShop;
   const onOpenPetStationRef = useRef(onOpenPetStation);
   onOpenPetStationRef.current = onOpenPetStation;
+  const onOpenShowroomRef = useRef(onOpenShowroom);
+  onOpenShowroomRef.current = onOpenShowroom;
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
   equippedPetIdRef.current = equippedPetId;
@@ -1195,6 +1200,24 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Showroom" on Lot 2 opens the Rideables (Thú cưỡi) Showroom modal
+    const sr = SHOWROOM_STALL.hitRect;
+    if (wx >= sr.x1 && wx <= sr.x2 && wy >= sr.y1 && wy <= sr.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        SHOWROOM_STALL.interactSpot.x,
+        SHOWROOM_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenShowroomRef.current?.();
+      return;
+    }
+
     // Clicking/tapping "Quầy Nâng Cấp" on Lot 5 opens the Seasonal Upgrade Stall modal
     const ug = UPGRADE_STALL.hitRect;
     if (wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2) {
@@ -1239,7 +1262,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Đơn hàng Xóm Củi" Cáo Thị board in front of Cái Miễu
+    // Clicking/tapping "Đơn hàng Thị Trấn" Cáo Thị board in front of Cái Miễu
     const ob = XOM_CUI_ORDER_BOARD.hitRect;
     if (wx >= ob.x1 && wx <= ob.x2 && wy >= ob.y1 && wy <= ob.y2) {
       const { target, waypoints } = findXomCuiPath(
@@ -1418,12 +1441,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const r = POT_SHOP_STALL.hitRect;
       const fg = FORGE_STALL.hitRect;
+      const sr = SHOWROOM_STALL.hitRect;
       const ug = UPGRADE_STALL.hitRect;
       const ob = XOM_CUI_ORDER_BOARD.hitRect;
       const oc = XOM_CUI_OXCART.hitRect;
       const hs = HAIR_SALON_SEAT.hitRect;
       const overPotStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
       const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
+      const overShowroom = wx >= sr.x1 && wx <= sr.x2 && wy >= sr.y1 && wy <= sr.y2;
       const overUpgradeStall = wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2;
       const overFishStall =
         wx >= FISHING_STALL_SPEC.x &&
@@ -1454,6 +1479,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       canvas.style.cursor =
         overPotStall ||
         overForgeStall ||
+        overShowroom ||
         overUpgradeStall ||
         overFishStall ||
         overOrderBoard ||

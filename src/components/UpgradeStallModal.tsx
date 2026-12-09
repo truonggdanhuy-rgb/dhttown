@@ -118,7 +118,7 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                 Quầy Nâng Cấp
               </h2>
               <p className="text-[11px] text-amber-100/85 truncate">
-                Season {HOA_THAN_SCEPTER_META.seasonNumber} · Lô số 5 Xóm Củi
+                Season {HOA_THAN_SCEPTER_META.seasonNumber} · Lô số 5 Thị Trấn
               </p>
             </div>
           </div>

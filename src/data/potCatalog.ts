@@ -47,6 +47,10 @@ export interface PotRankStats {
   expBonusChance: number;
   expMin: number;
   expMax: number;
+  /** Probability [0..1] on each mature harvest to grant bonus Xu */
+  coinBonusChance: number;
+  coinMin: number;
+  coinMax: number;
   shortPerk: string;
 }
 
@@ -57,6 +61,9 @@ export const POT_RANK_STATS: Record<PotRank, PotRankStats> = {
     expBonusChance: 0,
     expMin: 0,
     expMax: 0,
+    coinBonusChance: 0,
+    coinMin: 0,
+    coinMax: 0,
     shortPerk: 'Chậu thường • Không chỉ số',
   },
   A: {
@@ -65,7 +72,10 @@ export const POT_RANK_STATS: Record<PotRank, PotRankStats> = {
     expBonusChance: 0,
     expMin: 0,
     expMax: 0,
-    shortPerk: 'Giảm 15% thời gian chín',
+    coinBonusChance: 0.12,
+    coinMin: 4,
+    coinMax: 10,
+    shortPerk: 'Giảm 15% chín • 12% +4~10 Xu/cây',
   },
   S: {
     rank: 'S',
@@ -73,14 +83,17 @@ export const POT_RANK_STATS: Record<PotRank, PotRankStats> = {
     expBonusChance: 0.45,
     expMin: 1,
     expMax: 3,
-    shortPerk: 'Giảm 30% thời gian • Tỉ lệ +1~3 EXP/cây',
+    coinBonusChance: 0.22,
+    coinMin: 8,
+    coinMax: 16,
+    shortPerk: 'Giảm 30% chín • Tỉ lệ +1~3 EXP & +8~16 Xu',
   },
 };
 
 export const POT_SHEET_URLS: Record<PotRank, string> = {
-  B: './assets/aistudio/6_ch_u_3716c62d.png',
-  A: './assets/aistudio/6_ch_u_b_c_A_cb972953.png',
-  S: './assets/aistudio/3_ch_u_S_8f5d4721.png',
+  B: './assets/aistudio/6_ch_u_3716c62d.webp',
+  A: './assets/aistudio/6_ch_u_b_c_A_cb972953.webp',
+  S: './assets/aistudio/3_ch_u_S_8f5d4721.webp',
 };
 
 export const GARDEN_ROWS = 5;
@@ -258,4 +271,11 @@ export function rollPotHarvestBonusExp(potId: PotId): number {
   if (stats.expBonusChance <= 0 || stats.expMax <= 0) return 0;
   if (Math.random() >= stats.expBonusChance) return 0;
   return stats.expMin + Math.floor(Math.random() * (stats.expMax - stats.expMin + 1));
+}
+
+export function rollPotHarvestBonusCoins(potId: PotId): number {
+  const stats = getPotStats(potId);
+  if (stats.coinBonusChance <= 0 || stats.coinMax <= 0) return 0;
+  if (Math.random() >= stats.coinBonusChance) return 0;
+  return stats.coinMin + Math.floor(Math.random() * (stats.coinMax - stats.coinMin + 1));
 }

@@ -188,7 +188,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
       { oreId: 'manh_vang', qty: 5 },
       { oreId: 'manh_dong', qty: 3 },
     ],
-    description: 'Kim bài rồng vàng chạm khắc tinh xảo tại Lò Rèn Xóm Củi.',
+    description: 'Kim bài rồng vàng chạm khắc tinh xảo tại Lò Rèn Thị Trấn.',
   },
   {
     id: 'hoa_tai_thach_anh',

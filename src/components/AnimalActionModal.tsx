@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   ANIMAL_PRODUCE_BY_ID,
+  ANIMAL_STARVE_DEATH_MS,
   DAY_MS,
   FARM_SUPPLY_CATALOG,
   FarmAnimalState,
@@ -69,11 +70,15 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
   const adultBaseAt = animal.maturedAt ?? animal.purchasedAt;
   const adultOwnedMs = isBaby ? 0 : Math.max(0, now - adultBaseAt);
   const sellThresholdMs = spec.sellDays * DAY_MS;
+  const lifespanMs = spec.lifespanDays * DAY_MS;
   const canSell = !isBaby && adultOwnedMs >= sellThresholdMs;
   const remainSellMs = Math.max(0, sellThresholdMs - adultOwnedMs);
   const remainDaysCeil = Math.max(1, Math.ceil(remainSellMs / DAY_MS));
+  const remainLifeMs = Math.max(0, lifespanMs - adultOwnedMs);
+  const starvingElapsedMs = isHungry ? Math.max(0, animal.starvingElapsedMs ?? 0) : 0;
+  const remainStarveMs = Math.max(0, ANIMAL_STARVE_DEATH_MS - starvingElapsedMs);
   const testMedicinePrice =
-    FARM_SUPPLY_CATALOG.find((s) => s.id === 'thuoc_test_thu')?.buyPrice ?? 10;
+    FARM_SUPPLY_CATALOG.find((s) => s.id === 'thuoc_test_thu')?.buyPrice ?? 15;
 
   const growthPct = isBaby
     ? Math.min(100, Math.round((animal.growthProgressMs / spec.babyGrowMs) * 100))
@@ -168,6 +173,13 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
             </div>
           )}
 
+          {/* Hunger Starvation Death Warning */}
+          {isHungry && !animal.isSick && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+              Đang đói — ngưng lớn/tạo sản phẩm! Nếu bỏ đói quá {formatDurationShort(remainStarveMs)} nữa thú sẽ chết (bỏ đi).
+            </div>
+          )}
+
           {/* Growth OR Production Progress */}
           {isBaby ? (
             <div className="rounded-2xl border-2 border-amber-200 bg-amber-50/70 p-3 space-y-1.5">
@@ -184,9 +196,11 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
                 />
               </div>
               <p className="text-[11px] font-semibold text-amber-900/80">
-                {isHungry
-                  ? 'Thanh lớn đang tạm dừng vì bé đang đói. Mỗi túi thức ăn làm bé no 1 tiếng (cần cho ăn 2 lần).'
-                  : 'Đang tiêu hóa no bụng và lớn lên từng phút!'}
+                {animal.isSick
+                  ? 'Thanh lớn đang tạm dừng vì bé đang bệnh — hãy chữa bệnh trước!'
+                  : isHungry
+                    ? 'Thanh lớn đang tạm dừng vì bé đang đói. Mỗi túi thức ăn làm bé no 1 tiếng (cần cho ăn 2 lần).'
+                    : 'Đang tiêu hóa no bụng và lớn lên từng phút!'}
               </p>
             </div>
           ) : (
@@ -203,9 +217,9 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
               </div>
               <p className="text-[11px] font-semibold text-sky-900/80">
                 {animal.isSick
-                  ? 'Đang bệnh nên cho sản phẩm cực chậm!'
+                  ? 'Đang bệnh nên tạm ngưng tạo sản phẩm — hãy chữa bệnh ngay!'
                   : isHungry
-                    ? 'Đang đói nên cho sản phẩm chậm hơn bình thường.'
+                    ? 'Đang đói nên tạm ngưng tạo sản phẩm — hãy cho ăn để tiếp tục!'
                     : `Chu kỳ chuẩn: ${Math.round(spec.productIntervalMs / 3_600_000)} tiếng / 1 ${produceMeta.name}.`}
               </p>
             </div>
@@ -359,15 +373,15 @@ export const AnimalActionModal: React.FC<AnimalActionModalProps> = ({
               <Clock className="w-3.5 h-3.5 text-amber-600" />
               {isBaby ? (
                 <span>
-                  Lớn thành trưởng thành rồi chờ {spec.sellDays} ngày để bán
+                  Lớn rồi nuôi {spec.sellDays}–{spec.lifespanDays} ngày để bán (quá {spec.lifespanDays} ngày sẽ già chết)
                 </span>
               ) : canSell ? (
                 <span className="text-emerald-700 font-extrabold">
-                  Đã đủ {spec.sellDays} ngày trưởng thành — Bán lời!
+                  Đủ {spec.sellDays} ngày — Bán ngay! Còn {formatDurationShort(remainLifeMs)} trước tuổi già
                 </span>
               ) : (
                 <span>
-                  Thời gian bán: còn {remainDaysCeil}/{spec.sellDays} ngày
+                  Bán sau {remainDaysCeil}/{spec.sellDays} ngày (già chết ở ngày {spec.lifespanDays})
                 </span>
               )}
             </div>

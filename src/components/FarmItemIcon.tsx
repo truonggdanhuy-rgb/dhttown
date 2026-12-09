@@ -392,22 +392,5 @@ export const FarmSupplyIcon: React.FC<{
           <path d="M16 12L17 15L20 15.5L17.5 17.5L18 20L16 18.5L14 20L14.5 17.5L12 15.5L15 15Z" fill="#FDE047" />
         </svg>
       );
-    case 'phan_bon_huu_co':
-      return (
-        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-          <path d="M8 10H24L26 26C26 27.5 24.5 28 16 28C7.5 28 6 27.5 6 26L8 10Z" fill="#D97706" stroke="#451A03" strokeWidth="2" />
-          <path d="M10 6H22L21 10H11L10 6Z" fill="#FDE68A" stroke="#451A03" strokeWidth="1.6" />
-          <circle cx="16" cy="19" r="4" fill="#16A34A" />
-          <path d="M16 15V23M13 19H19" stroke="#DCFCE7" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'nuoc_gieng_mat':
-      return (
-        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-          <path d="M8 12H24L22 27H10L8 12Z" fill="#94A3B8" stroke="#1E293B" strokeWidth="2" />
-          <ellipse cx="16" cy="12" rx="8" ry="2.8" fill="#38BDF8" stroke="#1E293B" strokeWidth="1.6" />
-          <path d="M9 12C9 6 23 6 23 12" fill="none" stroke="#475569" strokeWidth="2" />
-        </svg>
-      );
   }
 };

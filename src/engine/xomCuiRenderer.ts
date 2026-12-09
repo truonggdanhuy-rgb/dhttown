@@ -5,6 +5,7 @@ import {
   buildGorgeousPotShopPavilion,
   buildOxCartProp,
   buildShopSpriteBySpec,
+  buildShowroomProp,
   buildUpgradeBrazierPillarProp,
   buildUpgradeOreDisplayProp,
   buildUpgradeStallProp,
@@ -51,6 +52,7 @@ import {
   RIVER_SHORE_Y,
   RIVER_TOP_Y,
   RoofAntennaType,
+  SHOWROOM_STALL,
   UPGRADE_STALL,
   VillageHouseSpec,
   XOM_CUI_EMPTY_LOTS,
@@ -232,6 +234,48 @@ function drawSoftBrickCourtyard(
       ctx.fillRect(bx, py, bw, 2);
     }
   }
+}
+
+function drawShowroomModernPlaza(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
+  const ix2 = Math.round(x2);
+  const iy2 = Math.round(y2);
+  const w = ix2 - ix1;
+  const h = iy2 - iy1;
+  if (w < 16 || h < 12) return;
+
+  // Crisp slate architectural curb frame (2000s Saigon granite showroom plaza)
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(ix1 - 2, iy1 - 2, w + 4, h + 4);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(ix1, iy1, w, h);
+
+  // Subtle checkerboard pearl-granite & cool-silver floor tiles
+  const tileW = 24;
+  const tileH = 14;
+  for (let row = 0, py = iy1 + 2; py < iy2 - 2; row++, py += tileH) {
+    const th = Math.min(tileH - 1, iy2 - 2 - py);
+    if (th <= 1) break;
+    for (let col = 0, px = ix1 + 2; px < ix2 - 2; col++, px += tileW) {
+      const tw = Math.min(tileW - 1, ix2 - 2 - px);
+      if (tw <= 1) continue;
+      ctx.fillStyle = (row + col) % 2 === 0 ? '#F8FAFC' : '#CBD5E1';
+      ctx.fillRect(px, py, tw, th);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(px, py, tw, 1);
+    }
+  }
+
+  // Teal architectural entrance trim carpet / curb strip along upper plaza
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(ix1 + 14, iy1 + 4, w - 28, 3);
 }
 
 // =========================================================================
@@ -754,6 +798,17 @@ function paintProceduralTerrainSlice(
   // Brick market plazas in front of Tiệm Chậu, expanded Lò Rèn, Lot 5 Quầy Nâng Cấp & All 6 Town Shops
   drawSoftBrickCourtyard(ctx, 112, 678, 368, 768);
   drawSoftBrickCourtyard(ctx, 98, 1008, 404, 1086);
+
+  // Lot 2 Modern 2000s Saigon Granite Plaza under Showroom & outdoor bike display
+  drawShowroomModernPlaza(ctx, 512, 1004, 978, 1084);
+  drawShowroomModernPlaza(ctx, 912, 978, 982, 1016);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(646, 1076, 162, 12);
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(648, 1078, 158, 10);
+  ctx.fillStyle = '#0D9488';
+  ctx.fillRect(664, 1080, 126, 4);
+
   // Lot 5 full-plot plaza: main brick apron + symmetrical wing stone-brick alcoves
   drawSoftBrickCourtyard(ctx, 2290, 1006, 2592, 1084);
   drawSoftBrickCourtyard(ctx, 2202, 876, 2292, 924);
@@ -1191,7 +1246,7 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
 }
 
 // =========================================================================
-// CỔNG LÀNG "XÓM CỦI" (Depth-split: Pillars at groundY=444, Roof & Signboard at 454)
+// CỔNG LÀNG "THỊ TRẤN" (Depth-split: Pillars at groundY=444, Roof & Signboard at 454)
 // =========================================================================
 
 function buildCongLangPillar(side: 'left' | 'right'): HTMLCanvasElement {
@@ -1246,7 +1301,7 @@ function buildCongLangRoofAndSign(): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // Mahogany beam & crisp "XÓM CỦI" signboard spanning between pillars
+  // Mahogany beam & crisp "THỊ TRẤN" signboard spanning between pillars
   drawOutlineRect(ctx, 82, 124, 236, 48, '#EFE6CE', '#5A4632');
   const bx = 94;
   const by = 130;
@@ -1257,15 +1312,15 @@ function buildCongLangRoofAndSign(): HTMLCanvasElement {
   ctx.fillRect(bx + 10, by + 8, 84, 2);
   ctx.fillRect(bx + 116, by + 24, 80, 2);
 
-  // Crisp serif "XÓM CỦI" lettering
+  // Crisp serif "THỊ TRẤN" lettering
   ctx.save();
   ctx.font = 'bold 21px "Times New Roman", Georgia, "Noto Serif", serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#38180C';
-  ctx.fillText('XÓM CỦI', bx + bw / 2 + 1, by + bh / 2 + 2);
+  ctx.fillText('THỊ TRẤN', bx + bw / 2 + 1, by + bh / 2 + 2);
   ctx.fillStyle = '#FFF2C2';
-  ctx.fillText('XÓM CỦI', bx + bw / 2, by + bh / 2 + 1);
+  ctx.fillText('THỊ TRẤN', bx + bw / 2, by + bh / 2 + 1);
   ctx.restore();
 
   // Lower wide curved terracotta roof tier
@@ -1661,7 +1716,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     });
   }
 
-  // 2. Cổng Làng "XÓM CỦI" (depth-split so player walks cleanly under the arch roof!)
+  // 2. Cổng Làng "THỊ TRẤN" (depth-split so player walks cleanly under the arch roof!)
   const gateLeft = buildCongLangPillar('left');
   const gateRight = buildCongLangPillar('right');
   const gateRoof = buildCongLangRoofAndSign();
@@ -1777,6 +1832,14 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       groundY: FORGE_STALL.groundY,
       canvas: buildForgeStallProp(),
     },
+    // Lot 2: 2000s Saigon 2-story Modern Showroom ("Showroom · Thú Cưỡi")
+    {
+      id: 'showroom_stall',
+      x: SHOWROOM_STALL.x,
+      y: SHOWROOM_STALL.y,
+      groundY: SHOWROOM_STALL.groundY,
+      canvas: buildShowroomProp(),
+    },
     // Lot 5 Seasonal Upgrade Booth ("Quầy Nâng Cấp") + full-plot Pixel HD plaza props
     {
       id: 'upgrade_stall',
@@ -1798,7 +1861,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       canvas: buildShopSpriteBySpec(shop),
     })),
 
-    // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
+    // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Thị Trấn & Xe Bò Chở Hàng
     {
       id: 'xom_cui_order_board',
       x: XOM_CUI_ORDER_BOARD.x,
@@ -1895,6 +1958,17 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'forge_hibiscus_sw', x: 74, y: 1022, groundY: 1076, canvas: hibiscusRed },
     { id: 'hibiscus_forge_ne', x: 356, y: 956, groundY: 1010, canvas: hibiscusPeach },
     { id: 'forge_jars_se', x: 366, y: 1034, groundY: 1076, canvas: waterJars },
+
+    // Lot 2 Showroom left Sakura tree (giống Tiệm Tóc Chị Hai), bamboo, outdoor display bike & landscaped plaza
+    { id: 'cherry_blossom_showroom_l', x: 472, y: 852, groundY: 1012, canvas: cherryBlossom },
+    { id: 'showroom_bamboo_r', x: 914, y: 866, groundY: 950, canvas: bambooClump },
+    { id: 'showroom_bicycle_r', x: 916, y: 966, groundY: 1010, canvas: bicycle },
+    { id: 'lantern_showroom_l', x: 462, y: 986, groundY: 1078, canvas: countrysideLantern },
+    { id: 'showroom_flower_l', x: 506, y: 1016, groundY: 1076, canvas: flowerRoseGarden },
+    { id: 'showroom_daisy_l', x: 598, y: 1032, groundY: 1078, canvas: daisyMini },
+    { id: 'showroom_daisy_r', x: 796, y: 1032, groundY: 1078, canvas: daisyMini },
+    { id: 'showroom_flower_r', x: 856, y: 1016, groundY: 1076, canvas: flowerHydrangea },
+    { id: 'lantern_showroom_r', x: 954, y: 986, groundY: 1078, canvas: countrysideLantern },
 
     // Lot 5 Quầy Nâng Cấp flanking hibiscus blooms & front daisies
     { id: 'upgrade_flower_l', x: 2206, y: 928, groundY: 988, canvas: hibiscusRed },

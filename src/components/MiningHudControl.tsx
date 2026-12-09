@@ -204,7 +204,7 @@ export const MiningHudControl: React.FC<MiningHudControlProps> = ({
                     Cuốc hỏng, sửa với giá {repairCost} Xu
                   </p>
                   <p className="text-xs text-stone-600">
-                    Độ bền cuốc hiện tại là 0/{PICKAXE_MAX_DURABILITY}. Bạn có thể sửa ngay tại đây hoặc về Lò Rèn ở Xóm Củi.
+                    Độ bền cuốc hiện tại là 0/{PICKAXE_MAX_DURABILITY}. Bạn có thể sửa ngay tại đây hoặc về Lò Rèn ở Thị Trấn.
                   </p>
                   <div className="w-full flex items-center gap-2 pt-1">
                     <button
@@ -241,7 +241,7 @@ export const MiningHudControl: React.FC<MiningHudControlProps> = ({
                     Bạn cần mua Cuốc Gỗ ({WOODEN_PICKAXE_ITEM.price} Xu) để đào khoáng sản!
                   </p>
                   <p className="text-xs text-stone-600">
-                    Cuốc Gỗ được bán tại Lò Rèn (mảnh đất ngay trước Tiệm Chậu ở Xóm Củi).
+                    Cuốc Gỗ được bán tại Lò Rèn (mảnh đất ngay trước Tiệm Chậu ở Thị Trấn).
                   </p>
                   <div className="w-full flex items-center gap-2 pt-1">
                     <button
@@ -257,7 +257,7 @@ export const MiningHudControl: React.FC<MiningHudControlProps> = ({
                       className="flex-[1.4] min-h-[42px] px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Về Xóm Củi</span>
+                      <span>Về Thị Trấn</span>
                     </button>
                   </div>
                 </>

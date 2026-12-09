@@ -119,7 +119,7 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
 
           <span className="text-[11px] font-bold text-amber-900/80">
             {rankFilter === 'ALL'
-              ? 'B: Thường · A: -15% chín · S: -30% chín & tỉ lệ +1~3 EXP'
+              ? 'B: Thường · A: -15% & tỉ lệ +Xu · S: -30%, tỉ lệ +EXP & +Xu'
               : POT_RANK_STATS[rankFilter].shortPerk}
           </span>
         </div>
@@ -191,9 +191,9 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
                     }`}
                   >
                     {pot.rank === 'S'
-                      ? '-30% chín · +1~3 EXP'
+                      ? '-30% · +EXP & +8~16 Xu'
                       : pot.rank === 'A'
-                        ? '-15% thời gian chín'
+                        ? '-15% · Tỉ lệ +4~10 Xu'
                         : 'Chậu thường'}
                   </p>
 

@@ -144,7 +144,7 @@ export const FishingHudControl: React.FC<FishingHudControlProps> = ({
           disabled
           className="min-w-[148px] min-h-[44px] px-4 py-2.5 rounded-2xl border border-slate-500 bg-slate-900/80 text-slate-300 font-bold text-xs shadow-lg cursor-not-allowed text-center"
         >
-          Hết lượt · Làm vườn hoặc chờ hồi
+          Hết lượt · Chờ hồi thể lực
         </button>
       </div>
     );

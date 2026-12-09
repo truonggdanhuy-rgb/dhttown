@@ -106,7 +106,7 @@ export const VillageOrderModal: React.FC<VillageOrderModalProps> = ({
               <ScrollText className="w-4 h-4 text-[#FDE68A]" />
             </div>
             <h2 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
-              Đơn Hàng Xóm Củi
+              Đơn Hàng Thị Trấn
             </h2>
           </div>
 
@@ -117,7 +117,7 @@ export const VillageOrderModal: React.FC<VillageOrderModalProps> = ({
             </div>
             <button
               type="button"
-              aria-label="Đóng bảng đơn hàng Xóm Củi"
+              aria-label="Đóng bảng đơn hàng Thị Trấn"
               onClick={onClose}
               className="w-8 h-8 rounded-lg bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-amber-300"
             >
@@ -144,7 +144,7 @@ export const VillageOrderModal: React.FC<VillageOrderModalProps> = ({
               />
             </div>
             <span className="text-amber-800 tabular-nums whitespace-nowrap">
-              +{totalReward} Xu
+              +{totalReward} Xu (gồm thưởng +22%)
             </span>
           </div>
 
@@ -217,7 +217,7 @@ export const VillageOrderModal: React.FC<VillageOrderModalProps> = ({
           <div className="pt-2 border-t border-[#DFC99B] flex flex-wrap items-center justify-between gap-2.5">
             <p className="text-xs font-semibold text-[#4E2F15]">
               {orderState.completed
-                ? 'Đã hoàn thành đơn hàng Xóm Củi hôm nay.'
+                ? 'Đã hoàn thành đơn hàng Thị Trấn hôm nay.'
                 : canDeliverAll
                   ? 'Đã đủ toàn bộ nguyên liệu, sẵn sàng giao trọn đơn.'
                   : 'Cần chuẩn bị đủ toàn bộ các món trên bảng mới giao được.'}

@@ -610,7 +610,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             })}
           </div>
           <p className="text-[11px] font-medium text-[#7D5D40]">
-            Ghé <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span> ở Xóm Củi để mua thêm Set đồ (kèm tóc)!
+            Ghé <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span> ở Thị Trấn để mua thêm Set đồ (kèm tóc)!
           </p>
         </div>
       );
@@ -752,7 +752,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           </div>
 
           <p className="text-[11px] font-medium text-[#7D5D40]">
-            Ghé <span className="font-bold text-rose-700">Tiệm Tóc Chị Hai</span> ở Xóm Củi để mua thêm các kiểu tóc lẻ!
+            Ghé <span className="font-bold text-rose-700">Tiệm Tóc Chị Hai</span> ở Thị Trấn để mua thêm các kiểu tóc lẻ!
           </p>
         </div>
       );
@@ -1551,7 +1551,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                           </button>
                         ) : (
                           <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
-                            Ghé Quầy Cần Câu bên sông Xóm Củi để mua ({BAMBOO_ROD_ITEM.price} Xu)
+                            Ghé Quầy Cần Câu bên sông Thị Trấn để mua ({BAMBOO_ROD_ITEM.price} Xu)
                           </span>
                         )}
                       </div>
@@ -1666,7 +1666,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                           </>
                         ) : (
                           <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
-                            Ghé Lò Rèn trước Tiệm Chậu ở Xóm Củi để mua ({WOODEN_PICKAXE_ITEM.price} Xu)
+                            Ghé Lò Rèn trước Tiệm Chậu ở Thị Trấn để mua ({WOODEN_PICKAXE_ITEM.price} Xu)
                           </span>
                         )}
                       </div>
@@ -2016,7 +2016,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               </p>
                               <div className="pt-1">
                                 <span className="inline-block text-xs font-bold text-amber-900 bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl">
-                                  Ghé Quầy Nâng Cấp tại Lô số 5 (Xóm Củi) để sở hữu bản Cấp 1!
+                                  Ghé Quầy Nâng Cấp tại Lô số 5 (Thị Trấn) để sở hữu bản Cấp 1!
                                 </span>
                               </div>
                             </div>
@@ -2137,7 +2137,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       <PawPrint className="w-5 h-5" />
                     </div>
                     <p className="text-xs font-bold text-[#5A3D26]">
-                      Chưa có thú cưng — Ghé Trạm Thú Cưng tại Xóm Củi
+                      Chưa có thú cưng — Ghé Trạm Thú Cưng tại Thị Trấn
                     </p>
                   </div>
                 ) : (
@@ -2155,14 +2155,17 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               : 'border-[#E6D6BC] bg-[#FFFBF4]'
                           }`}
                         >
-                          <div className="w-full aspect-square rounded-xl bg-[#EAF4F0] border border-[#B3D5C9] flex items-center justify-center p-1.5">
+                          <div className="w-full aspect-square rounded-xl bg-[#EAF4F0] border border-[#B3D5C9] flex items-center justify-center p-1.5 relative">
                             <img
                               src={getPetThumbUrl(pet.id)}
                               alt={pet.name}
                               className="w-full h-full object-contain [image-rendering:pixelated]"
                             />
+                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-[8px] font-extrabold">
+                              {pet.rank}
+                            </span>
                           </div>
-                          <h3 className="text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-2 min-h-[26px] flex items-center">
+                          <h3 className="text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-1 w-full">
                             {pet.name}
                           </h3>
                           <button

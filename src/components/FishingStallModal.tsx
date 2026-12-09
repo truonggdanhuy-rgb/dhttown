@@ -261,7 +261,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
                 </p>
 
                 <p className="text-xs text-cyan-800 font-semibold">
-                  Đứng gần bờ ao Vườn hoặc sông Xóm Củi, hướng mặt ra nước và cầm cần để hiện nút Quăng câu.
+                  Đứng gần bờ ao Vườn hoặc sông Thị Trấn, hướng mặt ra nước và cầm cần để hiện nút Quăng câu.
                 </p>
 
                 <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
@@ -335,7 +335,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
                     Túi cá đang trống
                   </p>
                   <p className="mt-1 text-xs text-slate-500 max-w-xs">
-                    Hãy mua Cần Câu Tre, trang bị lên tay và ra bờ sông Xóm Củi hoặc ao Vườn để câu cá nhé!
+                    Hãy mua Cần Câu Tre, trang bị lên tay và ra bờ sông Thị Trấn hoặc ao Vườn để câu cá nhé!
                   </p>
                 </div>
               ) : (

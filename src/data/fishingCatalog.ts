@@ -16,7 +16,7 @@ export const BAMBOO_ROD_ITEM: FishingRodItem = {
   name: 'Cần Câu Tre',
   price: 50,
   description:
-    'Cần câu tre dẻo dai thủ công, dùng câu cá tại ao Vườn và sông Xóm Củi.',
+    'Cần câu tre dẻo dai thủ công, dùng câu cá tại ao Vườn và sông Thị Trấn.',
 };
 
 export type FishId =
@@ -46,16 +46,16 @@ export interface FishSpeciesMeta {
   habitat: string;
 }
 
-// Balanced sell prices per rarity tier (complements farming without eclipsing crop/kitchen loops)
+// Balanced sell prices per rarity tier (~175-190 Xu/min active burst, capped by stamina regen)
 export const FISH_TIER_SELL_PRICES: Record<FishRarity, number> = {
-  common: 4,
-  medium: 6,
-  rare: 9,
+  common: 22,
+  medium: 36,
+  rare: 65,
 };
 
-// Anti-spam stamina & natural cast rhythm (gardening also restores fishing stamina!)
-export const FISH_STAMINA_MAX = 10;
-export const FISH_STAMINA_REGEN_MS = 35_000;
+// Anti-spam & anti-macro stamina cap (regenerates 1 stamina every 20s, max 15)
+export const FISH_STAMINA_MAX = 15;
+export const FISH_STAMINA_REGEN_MS = 20_000;
 export const FISHING_CAST_COOLDOWN_MS = 2_800;
 
 export function resolveRegeneratedFishingStamina(
@@ -94,7 +94,7 @@ export const FISH_PULL_WINDOW_MS: Record<FishRarity, number> = {
 };
 
 export const FISH_CATALOG: FishSpeciesMeta[] = [
-  // Thường (Common - Bóng bé - 8 Xu)
+  // Thường (Common - Bóng bé - 22 Xu)
   {
     id: 'ca_ro_dong',
     name: 'Cá Rô Đồng',
@@ -141,7 +141,7 @@ export const FISH_CATALOG: FishSpeciesMeta[] = [
     habitat: 'Đáy ao bùn êm',
   },
 
-  // Trung (Medium - Bóng vừa - 11 Xu)
+  // Trung (Medium - Bóng vừa - 36 Xu)
   {
     id: 'ca_loc_bong',
     name: 'Cá Lóc Bông',
@@ -188,7 +188,7 @@ export const FISH_CATALOG: FishSpeciesMeta[] = [
     habitat: 'Khúc sông sâu',
   },
 
-  // Hiếm (Rare - Bóng to - 15 Xu)
+  // Hiếm (Rare - Bóng to - 65 Xu)
   {
     id: 'ca_koi_hoang_kim',
     name: 'Cá Koi Hoàng Kim',

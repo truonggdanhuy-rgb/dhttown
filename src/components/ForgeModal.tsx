@@ -191,7 +191,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-extrabold leading-tight">
-                Lò Rèn Xóm Củi
+                Lò Rèn Thị Trấn
               </h2>
             </div>
           </div>

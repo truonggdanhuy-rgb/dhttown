@@ -10,7 +10,7 @@ export interface WorldRect {
   y2: number;
 }
 
-// Crisp procedural pixel-art Xóm Củi world (4334 x 1450)
+// Crisp procedural pixel-art Thị Trấn world (4334 x 1450)
 export const BG_NATIVE_W = 2167;
 export const BG_NATIVE_H = 725;
 export const BG_SCALE = 2;
@@ -263,13 +263,6 @@ export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
     collisionRect: { x1: 3944, y1: 642, x2: 3992, y2: 672 },
   },
   {
-    id: 'lot_2',
-    lotNumber: 2,
-    cx: 734,
-    groundY: 968,
-    collisionRect: { x1: 710, y1: 942, x2: 758, y2: 972 },
-  },
-  {
     id: 'lot_3',
     lotNumber: 3,
     cx: 1259,
@@ -338,7 +331,19 @@ export const UPGRADE_STALL = {
   interactSpot: { x: 2441, y: 1048 } as Point2D,
 };
 
-// Large Cáo Thị Notice Board ("Đơn hàng Xóm Củi") in the cleared plaza in front of Cái Miễu
+// Lot 2: 2000s Saigon 2-story Modern Showroom ("Showroom · Thú Cưỡi")
+export const SHOWROOM_STALL = {
+  x: 562,
+  y: 776,
+  w: 356,
+  h: 236,
+  groundY: 1012,
+  hitRect: { x1: 568, y1: 776, x2: 916, y2: 1012 } as WorldRect,
+  collisionRect: { x1: 576, y1: 874, x2: 878, y2: 1010 } as WorldRect,
+  interactSpot: { x: 727, y: 1048 } as Point2D,
+};
+
+// Large Cáo Thị Notice Board ("Đơn hàng Thị Trấn") in the cleared plaza in front of Cái Miễu
 export const XOM_CUI_ORDER_BOARD = {
   x: 1546,
   y: 532,
@@ -405,21 +410,33 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3634, y1: 418, x2: 3692, y2: 472 },
   { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // Upgraded Tiệm Chậu, Lò Rèn, Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
+  // Upgraded Tiệm Chậu, Lò Rèn, Showroom (Lot 2), Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
   POT_SHOP_STALL.collisionRect,
   FORGE_STALL.collisionRect,
+  SHOWROOM_STALL.collisionRect,
   UPGRADE_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
-  // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
+  // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Thị Trấn & Xe Bò Chở Hàng
   XOM_CUI_ORDER_BOARD.collisionRect,
   XOM_CUI_OXCART.collisionRect,
   HAIR_SALON_SEAT.collisionRect,
 
-  // Numbered empty lot wooden signposts (Lô số 1, 2, 3, 4, 6, 7)
+  // Numbered empty lot wooden signposts (Lô số 1, 3, 4, 6, 7)
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
-  // Built-lot & riverside greenery / props (NEVER inside Lots 1, 2, 3, 4, 6, 7!)
+  // Built-lot & riverside greenery / props (NEVER inside Lots 1, 3, 4, 6, 7!)
+  // Lot 2 (Showroom) left Sakura tree, right display bike & landscaped plaza decor
+  { x1: 500, y1: 936, x2: 576, y2: 1010 }, // cherry_blossom_showroom_l
+  { x1: 924, y1: 914, x2: 994, y2: 952 }, // showroom_bamboo_r
+  { x1: 918, y1: 984, x2: 974, y2: 1012 }, // showroom_bicycle_r
+  { x1: 472, y1: 1054, x2: 498, y2: 1080 }, // lantern_showroom_l
+  { x1: 514, y1: 1044, x2: 594, y2: 1076 }, // showroom_flower_l
+  { x1: 604, y1: 1052, x2: 650, y2: 1078 }, // showroom_daisy_l
+  { x1: 804, y1: 1052, x2: 850, y2: 1078 }, // showroom_daisy_r
+  { x1: 864, y1: 1044, x2: 944, y2: 1076 }, // showroom_flower_r
+  { x1: 964, y1: 1054, x2: 990, y2: 1080 }, // lantern_showroom_r
+
   // Lot 5 (Quầy Nâng Cấp) flanking Pixel HD ore displays, hibiscus shrubs & bronze fire braziers
   { x1: 2210, y1: 874, x2: 2284, y2: 916 }, // upgrade_ore_rack_l
   { x1: 2212, y1: 954, x2: 2274, y2: 988 }, // upgrade_flower_l
