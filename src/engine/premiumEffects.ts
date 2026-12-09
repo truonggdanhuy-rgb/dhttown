@@ -1,4 +1,9 @@
 import { AvatarConfig, CharacterAction } from '../types/avatar';
+import {
+  getHoaThanCastPoseMetrics,
+  getHoaThanTipSpriteCoords,
+  HOA_THAN_CAST_DURATION_MS,
+} from './upgradeVfx';
 
 const TOP_PAD = 32;
 
@@ -93,6 +98,10 @@ function getBodyAndHeadOffset(action: CharacterAction, tick: number): { bodyY: n
   if (action === 'fish_bite') {
     const tug = Math.floor(tick / 120) % 2;
     return { bodyY: -1, headY: -1 + tug };
+  }
+  if (action === 'hoa_than_cast') {
+    const m = getHoaThanCastPoseMetrics(tick % HOA_THAN_CAST_DURATION_MS);
+    return { bodyY: m.bodyY, headY: m.headY };
   }
   return { bodyY: 0, headY: 0 };
 }
@@ -212,12 +221,14 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.topId === 'ngay_hanh_phuc_male_top' ||
     config.topId === 'ngay_hanh_phuc_female_top' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
-    config.hairStyle === 'ngay_hanh_phuc_hair_female'
+    config.hairStyle === 'ngay_hanh_phuc_hair_female' ||
+    config.handId === 'hoa_than_lv1' ||
+    config.handId === 'hoa_than_lv2'
   );
 }
 
 /**
- * Lightweight 60fps pixel-art effect overlay for Premium outfits.
+ * Lightweight 60fps pixel-art effect overlay for Premium outfits & Mythic Weapons.
  * Draws directly with crisp integer fillRects (zero allocations, zero shadowBlur).
  */
 export function drawPremiumAvatarEffects(
@@ -353,6 +364,66 @@ export function drawPremiumAvatarEffects(
         ctx.globalAlpha = alpha;
         ctx.fillStyle = i % 2 === 0 ? '#FDA4AF' : '#FEF08A';
         ctx.fillRect(m.x, Math.round(m.y - p * m.riseY + bodyY + TOP_PAD), 1, 1);
+      }
+    }
+  }
+
+  // 5. Quyền trượng Hỏa Thần (Staff of Homa) live 60fps Pixel HD flame & Lv2 orbiting wisps
+  const scepterTip =
+    action !== 'cry' && action !== 'feed' && action !== 'fish_wait' && action !== 'fish_bite'
+      ? getHoaThanTipSpriteCoords(config, action, tick)
+      : null;
+  if (scepterTip) {
+    const tx = Math.round(scepterTip.tipX);
+    const ty = Math.round(scepterTip.tipY) + TOP_PAD;
+    const cx = Math.round(scepterTip.crownX);
+    const cy = Math.round(scepterTip.crownY) + TOP_PAD;
+    const eyeX = Math.round(scepterTip.crownX + (scepterTip.tipX - scepterTip.crownX) * 0.34);
+    const eyeY = Math.round(scepterTip.crownY + (scepterTip.tipY - scepterTip.crownY) * 0.34) + TOP_PAD;
+
+    if (config.handId === 'hoa_than_lv1') {
+      // Lv1: Subtle crimson-white twinkle on inner hollow eye + tiny tip ember
+      const pulse = 0.45 + 0.55 * Math.sin(tick * 0.009);
+      ctx.globalAlpha = 0.72 * pulse;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(eyeX, eyeY, 1, 1);
+      ctx.fillStyle = '#FCA5A5';
+      ctx.fillRect(tx, ty - 1, 1, 2);
+    } else if (config.handId === 'hoa_than_lv2') {
+      // Lv2: Vivid roaring crimson-salmon spearhead flame + pulsing star eye + 4 orbiting fire wisps
+      const flick = Math.floor(tick / 90) % 3;
+      const eyePulse = 0.65 + 0.35 * Math.sin(tick * 0.012);
+
+      // Pulsing 4-point star sparkle at Staff of Homa eye
+      ctx.globalAlpha = eyePulse;
+      ctx.fillStyle = '#F87171';
+      ctx.fillRect(eyeX - 2, eyeY, 5, 1);
+      ctx.fillRect(eyeX, eyeY - 2, 1, 5);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(eyeX - 1, eyeY, 3, 1);
+      ctx.fillRect(eyeX, eyeY - 1, 1, 3);
+
+      // Live flickering flame plume leaping from crimson spear tip
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(tx - 1, ty - 4 - (flick === 1 ? 1 : 0), 3, 4);
+      ctx.fillStyle = '#F87171';
+      ctx.fillRect(tx - 1, ty - 3 - (flick === 2 ? 1 : 0), 2, 3);
+      ctx.fillStyle = '#FECACA';
+      ctx.fillRect(tx, ty - 3 - (flick === 0 ? 1 : 0), 1, 3);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(tx, ty - 1, 1, 1);
+
+      // Orbiting crimson & golden-pink ember wisps circling Homa crown
+      for (let i = 0; i < 4; i++) {
+        const ang = tick * 0.0048 + (i * Math.PI) / 2;
+        const ox = Math.round(cx + Math.cos(ang) * 7.8);
+        const oy = Math.round(cy + Math.sin(ang) * 4.8 - 4);
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#FCA5A5';
+        ctx.fillRect(ox, oy, 2, 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(ox, oy, 1, 1);
       }
     }
   }

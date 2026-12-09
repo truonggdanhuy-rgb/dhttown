@@ -19,6 +19,8 @@ import {
   OreNodeSpec,
 } from '../engine/desertWorld';
 import {
+  playHoaThanBurstSound,
+  playHoaThanSwingSound,
   playOreDropSound,
   playPickaxeBreakSound,
   playPickaxeStrikeSound,
@@ -26,6 +28,18 @@ import {
 } from '../engine/miningAudio';
 import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
+import {
+  computeHoaThanCastFrame,
+  computeHoaThanFrontSpot,
+  drawHoaThanGroundFire,
+  HOA_THAN_CAST_DURATION_MS,
+  HOA_THAN_IMPACT_MS,
+  HoaThanCastState,
+  HoaThanGroundFire,
+  HoaThanTrailEmber,
+  spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanTrail,
+} from '../engine/upgradeVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import {
@@ -50,6 +64,7 @@ interface DesertCanvasProps {
     durabilityAfter: number;
   } | null;
   onGoToXomCui: () => void;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
 }
 
 interface MineSpark {
@@ -80,6 +95,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   onRepairPickaxe,
   onMineOreSuccess,
   onGoToXomCui,
+  hoaThanCastTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -109,6 +125,30 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   durabilityRef.current = pickaxeDurability;
   const onMineOreSuccessRef = useRef(onMineOreSuccess);
   onMineOreSuccessRef.current = onMineOreSuccess;
+
+  const hoaThanCastRef = useRef<HoaThanCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+    impactSpawned: false,
+  });
+  const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
+  const lastTrailAtRef = useRef<number>(0);
+  const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
+    lastCastSeqRef.current = hoaThanCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: hoaThanCastTrigger.tier,
+      impactSpawned: false,
+    };
+    playHoaThanSwingSound();
+  }, [hoaThanCastTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -492,11 +532,43 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         setNearbyOreNode(closest);
       }
 
-      const activeAction: CharacterAction = moving
-        ? 'walk'
-        : miningRef.current.active
-          ? 'mine'
-          : manualActionRef.current ?? 'idle';
+      const hoaCast = hoaThanCastRef.current;
+      if (hoaCast.active) {
+        const castElapsed = now - hoaCast.startedAt;
+        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+          hoaCast.impactSpawned = true;
+          playHoaThanBurstSound(hoaCast.tier);
+          const spot = computeHoaThanFrontSpot(s.x, s.y, s.dirX, s.dirY, s.view);
+          hoaThanFiresRef.current.push({
+            id: now + Math.random(),
+            x: spot.x,
+            y: spot.y,
+            level: hoaCast.tier,
+            createdAt: now,
+            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
+          });
+        }
+        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
+          hoaCast.active = false;
+        }
+      }
+      if (hoaThanFiresRef.current.length > 0) {
+        hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
+      }
+      if (moving && configRef.current.handId === 'hoa_than_lv2') {
+        if (now - lastTrailAtRef.current >= 90) {
+          lastTrailAtRef.current = now;
+          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+        }
+      }
+
+      const activeAction: CharacterAction = hoaCast.active
+        ? 'hoa_than_cast'
+        : moving
+          ? 'walk'
+          : miningRef.current.active
+            ? 'mine'
+            : manualActionRef.current ?? 'idle';
 
       // Camera view sizing scaled cleanly with zoom and clamped to Desert bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -578,31 +650,39 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           ? now - miningRef.current.startedAt
           : tick;
 
+        const castFrameInfo = hoaCast.active
+          ? computeHoaThanCastFrame(now - hoaCast.startedAt)
+          : null;
+
         const pFrame =
-          activeAction === 'walk'
-            ? Math.floor(((tick % 640) / 640) * 6)
-            : activeAction === 'mine'
-              ? Math.floor(((mineAnimTick % 440) / 440) * 4)
-              : activeAction === 'wave'
-                ? Math.floor(((tick % 942) / 942) * 4)
-                : activeAction === 'jump'
-                  ? Math.floor(((tick % 680) / 680) * 5)
-                  : activeAction === 'cry'
-                    ? Math.floor(((tick % 840) / 840) * 4)
-                    : Math.floor(tick / 350) % 2;
+          activeAction === 'hoa_than_cast' && castFrameInfo
+            ? castFrameInfo.pFrame
+            : activeAction === 'walk'
+              ? Math.floor(((tick % 640) / 640) * 6)
+              : activeAction === 'mine'
+                ? Math.floor(((mineAnimTick % 440) / 440) * 4)
+                : activeAction === 'wave'
+                  ? Math.floor(((tick % 942) / 942) * 4)
+                  : activeAction === 'jump'
+                    ? Math.floor(((tick % 680) / 680) * 5)
+                    : activeAction === 'cry'
+                      ? Math.floor(((tick % 840) / 840) * 4)
+                      : Math.floor(tick / 350) % 2;
 
         const pSampleTick =
-          activeAction === 'walk'
-            ? pFrame * 107 + 30
-            : activeAction === 'mine'
-              ? pFrame * 110 + 40
-              : activeAction === 'wave'
-                ? pFrame * 235 + 40
-                : activeAction === 'jump'
-                  ? pFrame * 136 + 20
-                  : activeAction === 'cry'
-                    ? pFrame * 210 + 20
-                    : pFrame * 650 + 20;
+          activeAction === 'hoa_than_cast' && castFrameInfo
+            ? castFrameInfo.pSampleTick
+            : activeAction === 'walk'
+              ? pFrame * 107 + 30
+              : activeAction === 'mine'
+                ? pFrame * 110 + 40
+                : activeAction === 'wave'
+                  ? pFrame * 235 + 40
+                  : activeAction === 'jump'
+                    ? pFrame * 136 + 20
+                    : activeAction === 'cry'
+                      ? pFrame * 210 + 20
+                      : pFrame * 650 + 20;
 
         const pKey = `${s.view}|${activeAction}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
@@ -634,12 +714,23 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         const minY = ixCamY - 260;
         const maxY = ixCamY + bufH + 260;
 
+        hoaThanTrailRef.current = updateAndDrawHoaThanTrail(
+          vCtx,
+          hoaThanTrailRef.current,
+          dt
+        );
+
         type RenderEntry =
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
           | { kind: 'ore'; groundY: number; node: OreNodeSpec }
+          | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+
+        for (const f of hoaThanFiresRef.current) {
+          renderList.push({ kind: 'fire', groundY: f.y, fire: f });
+        }
 
         for (const prop of baked.props) {
           if (
@@ -685,6 +776,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               isMiningTarget,
               isHovered
             );
+          } else if (entry.kind === 'fire') {
+            drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else {
             drawCharacter();
           }

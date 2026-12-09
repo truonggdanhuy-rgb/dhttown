@@ -36,6 +36,7 @@ import {
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { ShopModal } from './components/ShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
+import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
   DEFAULT_AVATAR_CONFIG,
@@ -110,7 +111,17 @@ import {
   pickRandomOreShard,
   WOODEN_PICKAXE_ITEM,
 } from './data/miningCatalog';
-import { playForgeHammerSound } from './engine/miningAudio';
+import {
+  canAffordUpgradeTier,
+  DEFAULT_UPGRADES_STATE,
+  getScepterTierSpec,
+  PlayerUpgradesState,
+  ScepterLevel,
+} from './data/upgradeCatalog';
+import {
+  playForgeHammerSound,
+  playUpgradeSuccessSound,
+} from './engine/miningAudio';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -188,6 +199,25 @@ const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
 const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
 const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
 const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
+const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
+
+function loadSavedUpgradesState(): PlayerUpgradesState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_UPGRADES);
+    if (!raw) return { ...DEFAULT_UPGRADES_STATE };
+    const parsed = JSON.parse(raw);
+    const lvRaw = parsed?.hoaThanLevel;
+    const hoaThanLevel: ScepterLevel =
+      lvRaw === 2 ? 2 : lvRaw === 1 ? 1 : 0;
+    const equippedUpgradeId =
+      hoaThanLevel > 0 && parsed?.equippedUpgradeId === 'hoa_than_scepter'
+        ? 'hoa_than_scepter'
+        : null;
+    return { hoaThanLevel, equippedUpgradeId };
+  } catch {
+    return { ...DEFAULT_UPGRADES_STATE };
+  }
+}
 
 interface SavedMiningState {
   ownsPickaxe: boolean;
@@ -935,12 +965,21 @@ export default function App() {
 
   const [potShopOpen, setPotShopOpen] = useState(false);
   const [forgeOpen, setForgeOpen] = useState(false);
+  const [upgradeStallOpen, setUpgradeStallOpen] = useState(false);
   const [mapMenuOpen, setMapMenuOpen] = useState(false);
   const [fishingStallOpen, setFishingStallOpen] = useState(false);
   const [villageOrderOpen, setVillageOrderOpen] = useState(false);
   const [oxcartOrderOpen, setOxcartOrderOpen] = useState(false);
   const [hairSalonOpen, setHairSalonOpen] = useState(false);
   const [boutiqueShopOpen, setBoutiqueShopOpen] = useState(false);
+  const [upgradeState, setUpgradeState] = useState<PlayerUpgradesState>(
+    () => loadSavedUpgradesState()
+  );
+  const [hoaThanCastTrigger, setHoaThanCastTrigger] = useState<{
+    seq: number;
+    tier: 1 | 2;
+  } | null>(null);
+  const hoaThanCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1135,6 +1174,14 @@ export default function App() {
     }
   }, [ownsPickaxe, pickaxeDurability, oreInventory, jewelryInventory]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_UPGRADES, JSON.stringify(upgradeState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [upgradeState]);
+
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
   useEffect(() => {
     const checkMidnightReset = () => {
@@ -1235,6 +1282,7 @@ export default function App() {
     setShopOpen(false);
     setPotShopOpen(false);
     setForgeOpen(false);
+    setUpgradeStallOpen(false);
     setFishingStallOpen(false);
     setVillageOrderOpen(false);
     setOxcartOrderOpen(false);
@@ -1249,6 +1297,7 @@ export default function App() {
     setSelectedInstanceId(null);
     setSittingInstanceId(null);
     setManualAction(null);
+    setHoaThanCastTrigger(null);
     setZoom((z) => Math.max(1, Math.min(2.5, z)));
   };
 
@@ -1311,9 +1360,117 @@ export default function App() {
     return next;
   }, [houseThemes, placedItems]);
 
+  const isHoaThanEquipped =
+    upgradeState.equippedUpgradeId === 'hoa_than_scepter' &&
+    upgradeState.hoaThanLevel > 0;
+
+  const effectiveConfig = useMemo<AvatarConfig>(() => {
+    if (!isHoaThanEquipped) return config;
+    return {
+      ...config,
+      handId: upgradeState.hoaThanLevel >= 2 ? 'hoa_than_lv2' : 'hoa_than_lv1',
+    };
+  }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel]);
+
+  const handlePhoneUpdateConfig = (
+    updater: (prev: AvatarConfig) => AvatarConfig
+  ) => {
+    const probed = updater(effectiveConfig);
+    if (isHoaThanEquipped && probed.handId !== effectiveConfig.handId) {
+      setUpgradeState((u) =>
+        u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+      );
+    }
+    setConfig((prev) => updater(prev));
+  };
+
   const handleSelectAction = (act: CharacterAction) => {
     setSittingInstanceId(null);
     setManualAction((prev) => (prev === act ? null : act));
+  };
+
+  const handleCastHoaThan = () => {
+    if (!isHoaThanEquipped) return;
+    setSittingInstanceId(null);
+    setManualAction(null);
+    hoaThanCastSeqRef.current += 1;
+    setHoaThanCastTrigger({
+      seq: hoaThanCastSeqRef.current,
+      tier: upgradeState.hoaThanLevel >= 2 ? 2 : 1,
+    });
+  };
+
+  const handleToggleHoaThanEquip = () => {
+    if (upgradeState.hoaThanLevel <= 0) return;
+    setUpgradeState((prev) => ({
+      ...prev,
+      equippedUpgradeId:
+        prev.equippedUpgradeId === 'hoa_than_scepter'
+          ? null
+          : 'hoa_than_scepter',
+    }));
+  };
+
+  const handleBuyHoaThanLevel1 = () => {
+    if (upgradeState.hoaThanLevel >= 1) return;
+    const tier1 = getScepterTierSpec(1);
+    if (
+      !canAffordUpgradeTier(
+        tier1,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    const nextCoins = coinsRef.current - tier1.coins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier1.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState({
+      hoaThanLevel: 1,
+      equippedUpgradeId: 'hoa_than_scepter',
+    });
+    playUpgradeSuccessSound();
+    gainExp(25);
+  };
+
+  const handleUpgradeHoaThanLevel2 = () => {
+    if (upgradeState.hoaThanLevel !== 1) return;
+    const tier2 = getScepterTierSpec(2);
+    if (
+      !canAffordUpgradeTier(
+        tier2,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    const nextCoins = coinsRef.current - tier2.coins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier2.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState({
+      hoaThanLevel: 2,
+      equippedUpgradeId: 'hoa_than_scepter',
+    });
+    playUpgradeSuccessSound();
+    gainExp(50);
   };
 
   const handleBuyItem = (itemId: FurnitureItemId) => {
@@ -1393,6 +1550,11 @@ export default function App() {
 
   const handleToggleBambooRod = () => {
     if (!ownsBambooRod) return;
+    if (isHoaThanEquipped) {
+      setUpgradeState((u) => ({ ...u, equippedUpgradeId: null }));
+      setConfig((prev) => ({ ...prev, handId: 'bamboo_rod' }));
+      return;
+    }
     setConfig((prev) => {
       if (prev.handId === 'bamboo_rod') {
         const restore =
@@ -1422,6 +1584,9 @@ export default function App() {
     coinsRef.current = nextCoins;
     setCoins(nextCoins);
     setOwnsBambooRod(true);
+    setUpgradeState((u) =>
+      u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+    );
     setConfig((prev) => {
       if (prev.handId !== 'bamboo_rod' && prev.handId !== 'wooden_pickaxe') {
         savedHandBeforeRodRef.current = prev.handId;
@@ -1432,6 +1597,11 @@ export default function App() {
 
   const handleTogglePickaxe = () => {
     if (!ownsPickaxe) return;
+    if (isHoaThanEquipped) {
+      setUpgradeState((u) => ({ ...u, equippedUpgradeId: null }));
+      setConfig((prev) => ({ ...prev, handId: 'wooden_pickaxe' }));
+      return;
+    }
     setConfig((prev) => {
       if (prev.handId === 'wooden_pickaxe') {
         const restore =
@@ -1451,6 +1621,9 @@ export default function App() {
 
   const handleEquipPickaxe = () => {
     if (!ownsPickaxe) return;
+    setUpgradeState((u) =>
+      u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+    );
     setConfig((prev) => {
       if (prev.handId === 'wooden_pickaxe') return prev;
       if (prev.handId !== 'bamboo_rod') {
@@ -1475,6 +1648,9 @@ export default function App() {
     pickaxeDurabilityRef.current = PICKAXE_MAX_DURABILITY;
     setPickaxeDurability(PICKAXE_MAX_DURABILITY);
     playForgeHammerSound();
+    setUpgradeState((u) =>
+      u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+    );
     setConfig((prev) => {
       if (prev.handId !== 'bamboo_rod' && prev.handId !== 'wooden_pickaxe') {
         savedHandBeforeRodRef.current = prev.handId;
@@ -2362,15 +2538,17 @@ export default function App() {
       {/* Fullscreen Gameplay Map */}
       {activeMap === 'xom_cui' ? (
         <XomCuiCanvas
-          config={config}
+          config={effectiveConfig}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
           onZoomChange={setZoom}
+          hoaThanCastTrigger={hoaThanCastTrigger}
           onOpenPotShop={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2382,6 +2560,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2389,11 +2568,24 @@ export default function App() {
             setBoutiqueShopOpen(false);
             setForgeOpen(true);
           }}
+          onOpenUpgradeStall={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setForgeOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setUpgradeStallOpen(true);
+          }}
           onOpenFishingStall={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
@@ -2405,6 +2597,7 @@ export default function App() {
             setActionMenuOpen(false);
             setPotShopOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
@@ -2420,6 +2613,7 @@ export default function App() {
             setActionMenuOpen(false);
             setPotShopOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setHairSalonOpen(false);
@@ -2431,6 +2625,7 @@ export default function App() {
             setActionMenuOpen(false);
             setPotShopOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2442,6 +2637,7 @@ export default function App() {
             setActionMenuOpen(false);
             setPotShopOpen(false);
             setForgeOpen(false);
+            setUpgradeStallOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2455,9 +2651,10 @@ export default function App() {
         />
       ) : activeMap === 'garden' ? (
         <GardenCanvas
-          config={config}
+          config={effectiveConfig}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
+          hoaThanCastTrigger={hoaThanCastTrigger}
           gardenPots={gardenPots}
           gardenPlants={gardenPlants}
           animals={farmAnimals}
@@ -2504,9 +2701,10 @@ export default function App() {
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
-          config={config}
+          config={effectiveConfig}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
+          hoaThanCastTrigger={hoaThanCastTrigger}
           zoom={zoom}
           onZoomChange={setZoom}
           coins={coins}
@@ -2519,9 +2717,10 @@ export default function App() {
         />
       ) : (
         <HouseGameplayCanvas
-          config={config}
+          config={effectiveConfig}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
+          hoaThanCastTrigger={hoaThanCastTrigger}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
           placedItems={placedItems}
@@ -2718,6 +2917,9 @@ export default function App() {
         <ActionMenu
           activeAction={manualAction}
           onSelectAction={handleSelectAction}
+          hasHoaThanEquipped={isHoaThanEquipped}
+          hoaThanLevel={upgradeState.hoaThanLevel >= 2 ? 2 : 1}
+          onCastHoaThan={handleCastHoaThan}
           onClose={() => setActionMenuOpen(false)}
         />
       )}
@@ -2737,7 +2939,7 @@ export default function App() {
         <ForgeModal
           coins={coins}
           ownsPickaxe={ownsPickaxe}
-          isHoldingPickaxe={config.handId === 'wooden_pickaxe'}
+          isHoldingPickaxe={effectiveConfig.handId === 'wooden_pickaxe'}
           pickaxeDurability={pickaxeDurability}
           oreInventory={oreInventory}
           jewelryInventory={jewelryInventory}
@@ -2750,12 +2952,26 @@ export default function App() {
         />
       )}
 
+      {/* Seasonal Upgrade Stall Modal (Quầy Nâng Cấp on Lot 5) */}
+      {activeMap === 'xom_cui' && upgradeStallOpen && (
+        <UpgradeStallModal
+          coins={coins}
+          oreInventory={oreInventory}
+          hoaThanLevel={upgradeState.hoaThanLevel}
+          isHoaThanEquipped={isHoaThanEquipped}
+          onBuyLevel1={handleBuyHoaThanLevel1}
+          onUpgradeLevel2={handleUpgradeHoaThanLevel2}
+          onToggleEquip={handleToggleHoaThanEquip}
+          onClose={() => setUpgradeStallOpen(false)}
+        />
+      )}
+
       {/* Fishing Tackle Shop Modal (Quầy Cần Câu beside Xóm Củi river) */}
       {activeMap === 'xom_cui' && fishingStallOpen && (
         <FishingStallModal
           coins={coins}
           ownsBambooRod={ownsBambooRod}
-          isHoldingRod={config.handId === 'bamboo_rod'}
+          isHoldingRod={effectiveConfig.handId === 'bamboo_rod'}
           fishInventory={fishInventory}
           onBuyBambooRod={handleBuyBambooRod}
           onToggleHoldRod={handleToggleBambooRod}
@@ -2966,8 +3182,8 @@ export default function App() {
       {/* Landscape Smartphone Overlay */}
       {phoneOpen && (
         <PhoneOverlay
-          config={config}
-          onUpdateConfig={setConfig}
+          config={effectiveConfig}
+          onUpdateConfig={handlePhoneUpdateConfig}
           coins={coins}
           level={playerProgress.level}
           exp={playerProgress.exp}
@@ -2981,6 +3197,9 @@ export default function App() {
           onRepairPickaxe={handleRepairPickaxe}
           oreInventory={oreInventory}
           jewelryInventory={jewelryInventory}
+          hoaThanLevel={upgradeState.hoaThanLevel}
+          isHoaThanEquipped={isHoaThanEquipped}
+          onToggleHoaThanEquip={handleToggleHoaThanEquip}
           ownedPresets={ownedPresets}
           ownedHairs={ownedHairs}
           onClose={() => setPhoneOpen(false)}

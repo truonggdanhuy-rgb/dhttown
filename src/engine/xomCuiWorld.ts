@@ -284,13 +284,6 @@ export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
     collisionRect: { x1: 1800, y1: 942, x2: 1848, y2: 972 },
   },
   {
-    id: 'lot_5',
-    lotNumber: 5,
-    cx: 2441,
-    groundY: 968,
-    collisionRect: { x1: 2417, y1: 942, x2: 2465, y2: 972 },
-  },
-  {
     id: 'lot_6',
     lotNumber: 6,
     cx: 2957,
@@ -331,6 +324,18 @@ export const FORGE_STALL = {
   hitRect: { x1: 102, y1: 838, x2: 398, y2: 1014 } as WorldRect,
   collisionRect: { x1: 112, y1: 912, x2: 388, y2: 1012 } as WorldRect,
   interactSpot: { x: 250, y: 1048 } as Point2D,
+};
+
+// Lot 5 Seasonal Upgrade Stall ("Quầy Nâng Cấp") — grand covered outdoor relic booth
+export const UPGRADE_STALL = {
+  x: 2301,
+  y: 832,
+  w: 280,
+  h: 180,
+  groundY: 1012,
+  hitRect: { x1: 2301, y1: 832, x2: 2581, y2: 1012 } as WorldRect,
+  collisionRect: { x1: 2311, y1: 912, x2: 2571, y2: 1010 } as WorldRect,
+  interactSpot: { x: 2441, y: 1048 } as Point2D,
 };
 
 // Large Cáo Thị Notice Board ("Đơn hàng Xóm Củi") in the cleared plaza in front of Cái Miễu
@@ -400,9 +405,10 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3634, y1: 418, x2: 3692, y2: 472 },
   { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // Upgraded Tiệm Chậu, Lò Rèn & All 6 Village Shops
+  // Upgraded Tiệm Chậu, Lò Rèn, Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
   POT_SHOP_STALL.collisionRect,
   FORGE_STALL.collisionRect,
+  UPGRADE_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
   // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
@@ -410,10 +416,20 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   XOM_CUI_OXCART.collisionRect,
   HAIR_SALON_SEAT.collisionRect,
 
-  // Numbered empty lot wooden signposts (Lô số 1..7)
+  // Numbered empty lot wooden signposts (Lô số 1, 2, 3, 4, 6, 7)
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
-  // Built-lot & riverside greenery / props (NEVER inside Lots 1..7!)
+  // Built-lot & riverside greenery / props (NEVER inside Lots 1, 2, 3, 4, 6, 7!)
+  // Lot 5 (Quầy Nâng Cấp) flanking Pixel HD ore displays, hibiscus shrubs & bronze fire braziers
+  { x1: 2210, y1: 874, x2: 2284, y2: 916 }, // upgrade_ore_rack_l
+  { x1: 2212, y1: 954, x2: 2274, y2: 988 }, // upgrade_flower_l
+  { x1: 2212, y1: 1036, x2: 2254, y2: 1078 }, // upgrade_brazier_l
+  { x1: 2258, y1: 1054, x2: 2286, y2: 1076 }, // upgrade_daisy_l
+  { x1: 2596, y1: 874, x2: 2670, y2: 916 }, // upgrade_ore_rack_r
+  { x1: 2600, y1: 954, x2: 2662, y2: 988 }, // upgrade_flower_r
+  { x1: 2628, y1: 1036, x2: 2670, y2: 1078 }, // upgrade_brazier_r
+  { x1: 2594, y1: 1054, x2: 2622, y2: 1076 }, // upgrade_daisy_r
+
   // Tiệm Chậu fruiting banana tree (left) & side hibiscus/water jars (right)
   { x1: 76, y1: 636, x2: 118, y2: 688 },
   { x1: 356, y1: 654, x2: 408, y2: 684 },

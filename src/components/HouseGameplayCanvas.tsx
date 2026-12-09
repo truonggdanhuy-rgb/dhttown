@@ -25,6 +25,21 @@ import {
   drawPixelTargetRing,
 } from '../engine/pixelHouseRenderer';
 import {
+  playHoaThanBurstSound,
+  playHoaThanSwingSound,
+} from '../engine/miningAudio';
+import {
+  computeHoaThanFrontSpot,
+  drawHoaThanGroundFire,
+  HOA_THAN_CAST_DURATION_MS,
+  HOA_THAN_IMPACT_MS,
+  HoaThanCastState,
+  HoaThanGroundFire,
+  HoaThanTrailEmber,
+  spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanTrail,
+} from '../engine/upgradeVfx';
+import {
   AvatarConfig,
   CharacterAction,
   FurnitureCatalogItem,
@@ -53,6 +68,7 @@ interface HouseGameplayCanvasProps {
   onSitOnChair: (instanceId: string | null) => void;
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
 }
 
 const WORLD_HD_SCALE = 2;
@@ -112,6 +128,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   onSitOnChair,
   zoom,
   onZoomChange,
+  hoaThanCastTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -147,6 +164,35 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
+
+  const hoaThanCastRef = useRef<HoaThanCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+    impactSpawned: false,
+  });
+  const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
+  const lastTrailAtRef = useRef<number>(0);
+  const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
+    if (isEditModeRef.current) return;
+    lastCastSeqRef.current = hoaThanCastTrigger.seq;
+    if (sittingIdRef.current) {
+      onSitRef.current(null);
+    }
+    pendingSitChairRef.current = null;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: hoaThanCastTrigger.tier,
+      impactSpawned: false,
+    };
+    playHoaThanSwingSound();
+  }, [hoaThanCastTrigger]);
 
   const dragRef = useRef<{
     instanceId: string;
@@ -504,11 +550,49 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
 
-      const activeAction: CharacterAction = moving
-        ? 'walk'
-        : sittingChairPos
-          ? 'sit'
-          : manualActionRef.current ?? 'idle';
+      const hoaCast = hoaThanCastRef.current;
+      if (hoaCast.active) {
+        const castElapsed = now - hoaCast.startedAt;
+        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+          hoaCast.impactSpawned = true;
+          playHoaThanBurstSound(hoaCast.tier);
+          const spot = computeHoaThanFrontSpot(
+            s.x,
+            s.y,
+            0,
+            s.view === 'back' ? -1 : 1,
+            s.view
+          );
+          hoaThanFiresRef.current.push({
+            id: now + Math.random(),
+            x: spot.x,
+            y: spot.y,
+            level: hoaCast.tier,
+            createdAt: now,
+            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
+          });
+        }
+        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
+          hoaCast.active = false;
+        }
+      }
+      if (hoaThanFiresRef.current.length > 0) {
+        hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
+      }
+      if (!isEditModeRef.current && moving && configRef.current.handId === 'hoa_than_lv2') {
+        if (now - lastTrailAtRef.current >= 90) {
+          lastTrailAtRef.current = now;
+          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+        }
+      }
+
+      const activeAction: CharacterAction = hoaCast.active
+        ? 'hoa_than_cast'
+        : moving
+          ? 'walk'
+          : sittingChairPos
+            ? 'sit'
+            : manualActionRef.current ?? 'idle';
 
       const worldBuf = worldBufRef.current!;
       const wCtx = worldBuf.getContext('2d');
@@ -581,11 +665,14 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
 
         // 4. Prepare Base 2 sprite at 1:1 native pixel ratio (96 x 144 with +32 headroom)
+        const spriteTick = hoaCast.active
+          ? Math.max(0, Math.min(HOA_THAN_CAST_DURATION_MS - 1, Math.floor(now - hoaCast.startedAt)))
+          : tick;
         renderBase2ToCanvas(
           spriteCanvas,
           { ...configRef.current, view: s.view },
           1,
-          { action: activeAction, tick }
+          { action: activeAction, tick: spriteTick }
         );
 
         const drawCharacter = () => {
@@ -642,20 +729,40 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
         };
 
+        const topFires = hoaThanFiresRef.current
+          .filter((f) => f.y < s.layout.midCapY2)
+          .sort((a, b) => a.y - b.y);
+        const botFires = hoaThanFiresRef.current
+          .filter((f) => f.y >= s.layout.midCapY2)
+          .sort((a, b) => a.y - b.y);
+
         const drawFloorGroup = (
           items: DrawableEntry[],
+          fires: HoaThanGroundFire[],
           withPlayer: boolean
         ) => {
           let playerDrawn = !withPlayer;
+          let fireIdx = 0;
+
+          const flushFiresUpTo = (maxY: number) => {
+            while (fireIdx < fires.length && fires[fireIdx].y <= maxY) {
+              drawHoaThanGroundFire(wCtx, fires[fireIdx], now, tick);
+              fireIdx++;
+            }
+          };
+
           for (const entry of items) {
             const isSitChair =
               sittingChairPos &&
               entry.item.instanceId === sittingIdRef.current;
 
             if (!playerDrawn && !isSitChair && charAnchorY <= entry.pos.groundY) {
+              flushFiresUpTo(charAnchorY);
               drawCharacter();
               playerDrawn = true;
             }
+
+            flushFiresUpTo(entry.pos.groundY);
 
             const spr = getFurnitureSprite(entry.item.itemId);
             wCtx.drawImage(
@@ -707,16 +814,23 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             }
           }
           if (!playerDrawn) {
+            flushFiresUpTo(charAnchorY);
             drawCharacter();
           }
+          flushFiresUpTo(Infinity);
         };
 
         // 5. Y-Sorted Top Row + Middle Divider Caps + Bottom Row (rugs always beneath)
+        hoaThanTrailRef.current = updateAndDrawHoaThanTrail(
+          wCtx,
+          hoaThanTrailRef.current,
+          dt
+        );
         drawRugs(topRugs);
-        drawFloorGroup(topSolids, playerInTop);
+        drawFloorGroup(topSolids, topFires, playerInTop);
         wCtx.drawImage(bakedRef.current.baked.layerMidCaps, 0, 0);
         drawRugs(botRugs);
-        drawFloorGroup(botSolids, !playerInTop);
+        drawFloorGroup(botSolids, botFires, !playerInTop);
 
         // 6. Bottom foreground brown border cap
         wCtx.drawImage(bakedRef.current.baked.layerBottomCaps, 0, 0);

@@ -7,12 +7,15 @@ import {
   ChevronRight,
   Coins,
   Crown,
+  Flame,
   Gem,
   Gift,
+  Lock,
   Pickaxe,
   Signal,
   Sparkles,
   Star,
+  Wand2,
   Wifi,
   Wrench,
   X,
@@ -42,7 +45,13 @@ import {
   getJewelryThumbUrl,
   getOreThumbUrl,
   getPickaxeThumbUrl,
+  getScepterThumbUrl,
 } from '../engine/mineralSpriteRenderer';
+import {
+  getScepterTierSpec,
+  HOA_THAN_SCEPTER_META,
+  ScepterLevel,
+} from '../data/upgradeCatalog';
 import {
   BACK_OPTIONS,
   BOTTOM_OPTIONS,
@@ -77,7 +86,8 @@ type PhoneScreen =
   | 'wardrobe'
   | 'equip'
   | 'fishbook'
-  | 'minerals';
+  | 'minerals'
+  | 'upgrades';
 
 export interface CodeRedeemResult {
   ok: boolean;
@@ -100,6 +110,9 @@ interface PhoneOverlayProps {
   onRepairPickaxe: () => boolean;
   oreInventory: OreInventoryMap;
   jewelryInventory: JewelryInventoryMap;
+  hoaThanLevel: ScepterLevel;
+  isHoaThanEquipped: boolean;
+  onToggleHoaThanEquip: () => void;
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
   onClose: () => void;
@@ -307,14 +320,88 @@ const MineralsAppIcon: React.FC = () => (
   </svg>
 );
 
+const UpgradesAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(127,29,29,0.24)]"
+    aria-hidden="true"
+  >
+    {/* Obsidian shaft */}
+    <path
+      d="M17 52L36 28"
+      stroke="#141016"
+      strokeWidth="3.8"
+      strokeLinecap="round"
+    />
+    {/* Pointed champagne-gold bottom pommel */}
+    <path
+      d="M14 55l5-4-2-2-3 6z"
+      fill="#E7D6A8"
+      stroke="#7A674A"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    {/* Gold lattice neck */}
+    <path
+      d="M31 34l3-4"
+      stroke="#E7D6A8"
+      strokeWidth="2.4"
+      strokeDasharray="2 2"
+      strokeLinecap="round"
+    />
+    {/* Winged champagne-gold crossguard */}
+    <path
+      d="M27 28c2.8-2.4 7-1.6 9.5.4 2.5 2 4.5 5 2.5 8.2"
+      fill="none"
+      stroke="#7A674A"
+      strokeWidth="3.6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M27 28c2.8-2.4 7-1.6 9.5.4 2.5 2 4.5 5 2.5 8.2"
+      fill="none"
+      stroke="#E7D6A8"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+    {/* Crimson jagged flame-spear blades */}
+    <path
+      d="M35 28c-3-4.5-1.8-10.5 3.2-14.5C43 9.5 48 8 52 7c-1 4-2.5 9-6.5 13.8C41.5 25.8 38 28 35 28z"
+      fill="#DC2626"
+      stroke="#7F1D1D"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M40 16.5c2.5-3 6-5.5 10-7.5-1.5 3.8-4 7.5-7 10.5"
+      fill="none"
+      stroke="#FCA5A5"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+    />
+    {/* Dark teardrop inner eye + white 4-point star */}
+    <path
+      d="M37.5 23.5c-1.4-1.4-.4-4.2 2.4-5.4-.8 2.8-1.2 4.6-2.4 5.4z"
+      fill="#0F0D10"
+    />
+    <path
+      d="M39 18.2l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"
+      fill="#FFFFFF"
+    />
+    {/* Side sparkle */}
+    <path d="M21 20l1.4 2.8 2.8 1.4-2.8 1.4L21 28.4l-1.4-2.8-2.8-1.4 2.8-1.4z" fill="#FCA5A5" />
+  </svg>
+);
+
 const WIDE_APP_TABS: {
-  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals';
+  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals' | 'upgrades';
   label: string;
 }[] = [
   { id: 'wardrobe', label: 'Trang phục' },
   { id: 'equip', label: 'Trang bị' },
   { id: 'fishbook', label: 'Sổ cá' },
   { id: 'minerals', label: 'Khoáng sản' },
+  { id: 'upgrades', label: 'V.Phẩm Nâng cấp' },
 ];
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
@@ -333,6 +420,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   onRepairPickaxe,
   oreInventory,
   jewelryInventory,
+  hoaThanLevel,
+  isHoaThanEquipped,
+  onToggleHoaThanEquip,
   ownedPresets,
   ownedHairs,
   onClose,
@@ -376,7 +466,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     screen === 'wardrobe' ||
     screen === 'equip' ||
     screen === 'fishbook' ||
-    screen === 'minerals';
+    screen === 'minerals' ||
+    screen === 'upgrades';
 
   const handleSubmitCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1218,6 +1309,24 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       Khoáng sản
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('upgrades')}
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FEE2E2] via-[#FED7AA] to-[#FDE68A] border border-[#F97316]/60 shadow-[0_6px_14px_rgba(185,28,28,0.16)] group-hover:shadow-[0_8px_18px_rgba(185,28,28,0.24)] flex items-center justify-center transition-shadow relative">
+                      <UpgradesAppIcon />
+                      {hoaThanLevel > 0 && (
+                        <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-black shadow">
+                          Lv.{hoaThanLevel}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-extrabold text-[#4A3423] text-center leading-tight">
+                      V.Phẩm Nâng cấp
+                    </span>
+                  </button>
                 </div>
               </div>
             )}
@@ -1794,6 +1903,133 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       })}
                     </div>
                   </div>
+                </div>
+              );
+            })()}
+
+            {screen === 'upgrades' && (() => {
+              const tierSpec = getScepterTierSpec(hoaThanLevel >= 2 ? 2 : 1);
+              const scepterThumb = getScepterThumbUrl(hoaThanLevel >= 2 ? 2 : 1);
+
+              return (
+                <div className="space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
+                    <div className="flex items-center gap-2">
+                      <Flame className="w-4 h-4 text-red-600" />
+                      <span className="text-xs font-extrabold text-[#3D2818]">
+                        Vật Phẩm Nâng Cấp Theo Mùa
+                      </span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase tracking-wide">
+                      Season {HOA_THAN_SCEPTER_META.seasonNumber}
+                    </span>
+                  </div>
+
+                  {hoaThanLevel === 0 ? (
+                    <div className="rounded-2xl border border-[#E6D6BC] bg-[#FFFBF4] p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                      <div className="w-20 h-20 rounded-2xl bg-[#F3E4CC] border border-[#D7BD97] flex items-center justify-center p-2 shrink-0 relative">
+                        <img
+                          src={scepterThumb}
+                          alt={HOA_THAN_SCEPTER_META.name}
+                          className="w-full h-full object-contain [image-rendering:pixelated] opacity-55"
+                        />
+                        <span className="absolute bottom-1 right-1 w-6 h-6 rounded-lg bg-stone-800/85 text-white flex items-center justify-center">
+                          <Lock className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+
+                      <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
+                            {HOA_THAN_SCEPTER_META.name}
+                          </h3>
+                          <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
+                            Chưa sở hữu
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#7D5D40]">
+                          {HOA_THAN_SCEPTER_META.subtitle}
+                        </p>
+                        <div className="pt-1">
+                          <span className="inline-block text-xs font-bold text-amber-900 bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl">
+                            Ghé Quầy Nâng Cấp tại Lô số 5 (Xóm Củi) để sở hữu bản Cấp 1!
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400 flex items-center justify-center p-2 shrink-0 relative">
+                        <img
+                          src={scepterThumb}
+                          alt={HOA_THAN_SCEPTER_META.name}
+                          className="w-full h-full object-contain [image-rendering:pixelated]"
+                        />
+                        <span className="absolute -bottom-2 px-2 py-0.5 rounded-lg bg-amber-400 border border-stone-900 text-stone-950 text-[10px] font-black shadow">
+                          Lv.{hoaThanLevel}
+                        </span>
+                      </div>
+
+                      <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <h3 className="text-sm sm:text-base font-black text-[#3D2818]">
+                            {HOA_THAN_SCEPTER_META.name}
+                          </h3>
+                          <span
+                            className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
+                              hoaThanLevel >= 2
+                                ? 'bg-red-600 text-white'
+                                : 'bg-orange-100 text-orange-800 border border-orange-300'
+                            }`}
+                          >
+                            {hoaThanLevel >= 2 ? 'Cấp 2 · Vĩnh viễn' : 'Cấp 1 (Base)'}
+                          </span>
+                          {isHoaThanEquipped && (
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
+                              <Check className="w-3 h-3" />
+                              Đang trang bị
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-[#5A3D26]">
+                          {tierSpec.summary}
+                        </p>
+
+                        <ul className="space-y-1 text-[11px] text-[#4A3423] text-left">
+                          {tierSpec.highlights.map((eff) => (
+                            <li key={eff} className="flex items-start gap-1.5">
+                              <span className="text-red-600 font-black">•</span>
+                              <span>{eff}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                          <button
+                            type="button"
+                            onClick={onToggleHoaThanEquip}
+                            className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                              isHoaThanEquipped
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
+                            }`}
+                          >
+                            <Wand2 className="w-3.5 h-3.5" />
+                            <span>
+                              {isHoaThanEquipped ? 'Cất quyền trượng' : 'Trang bị'}
+                            </span>
+                          </button>
+
+                          <span className="text-[11px] font-bold text-[#7D5D40]">
+                            {hoaThanLevel === 1
+                              ? 'Nâng cấp Cấp 2 vĩnh viễn tại Quầy Nâng Cấp (Lô số 5).'
+                              : 'Cấp 3: Coming Soon'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}

@@ -1,4 +1,10 @@
-import { FORGE_STALL, POT_SHOP_STALL, VillageShopSpec, XOM_CUI_SHOPS } from './xomCuiWorld';
+import {
+  FORGE_STALL,
+  POT_SHOP_STALL,
+  UPGRADE_STALL,
+  VillageShopSpec,
+  XOM_CUI_SHOPS,
+} from './xomCuiWorld';
 
 type RGB = readonly [number, number, number];
 
@@ -942,6 +948,353 @@ export function buildForgeStallProp(): HTMLCanvasElement {
   drawSoftPaperLantern(ctx, 260, 76, '#EA580C', '#FEF08A');
 
   return c;
+}
+
+// =========================================================================
+// 1C. QUẦY NÂNG CẤP (LÔ SỐ 5) — Pixel HD Open-Air Seasonal Upgrade Pavilion
+// =========================================================================
+
+export function buildUpgradeStallProp(): HTMLCanvasElement {
+  // Crafted at 140x90 half-res PixelGrid -> 2x upscaled (280x180) for ultra-crisp Pixel HD detail!
+  const gw = 140;
+  const gh = 90;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [42, 20, 14];
+  const stoneOut: RGB = [62, 56, 48];
+  const stoneDark: RGB = [152, 142, 128];
+  const stoneMid: RGB = [196, 186, 170];
+  const stoneHi: RGB = [232, 224, 210];
+
+  const woodDark: RGB = [88, 44, 22];
+  const woodMid: RGB = [132, 68, 34];
+  const woodHi: RGB = [174, 102, 52];
+
+  const goldOut: RGB = [98, 56, 10];
+  const goldDark: RGB = [192, 134, 22];
+  const goldMid: RGB = [244, 186, 38];
+  const goldHi: RGB = [254, 236, 138];
+
+  const roofOut: RGB = [66, 14, 14];
+  const roofDeep: RGB = [132, 26, 28];
+  const roofMid: RGB = [178, 42, 40];
+  const roofHi: RGB = [218, 72, 62];
+
+  const clothCream: RGB = [252, 244, 224];
+  const glassCol: RGB = [186, 230, 253];
+  const glassHi: RGB = [240, 249, 255];
+
+  // 1. Soft ground shadow & grand carved stone-and-gold stepped dais
+  g.ellipse(70, 86, 65, 4, [24, 48, 18], 75);
+  g.rect(4, 79, 132, 8, stoneOut);
+  g.rect(5, 80, 130, 6, stoneDark);
+  g.rect(5, 80, 130, 3, stoneMid);
+  g.rect(6, 80, 128, 1, stoneHi);
+  for (let sx = 18; sx < 126; sx += 16) {
+    g.rect(sx, 80, 1, 6, stoneOut);
+  }
+  // Welcoming central golden-trimmed entrance stair
+  g.rect(52, 83, 36, 5, stoneOut);
+  g.rect(53, 84, 34, 3, stoneHi);
+  g.rect(54, 84, 32, 1, goldMid);
+
+  // 2. Open-air back lattice screen & royal crimson-gold seasonal tapestry
+  g.rect(14, 36, 112, 44, out);
+  g.rect(15, 37, 110, 42, [238, 224, 194]);
+  // Woven wooden lattice along back eaves
+  for (let lx = 18; lx < 122; lx += 8) {
+    g.rect(lx, 38, 2, 40, [212, 190, 152]);
+  }
+  // Dark-wood lower wainscot panel
+  g.rect(15, 62, 110, 17, woodDark);
+  g.rect(15, 61, 110, 2, out);
+  // Central Season 1 Crimson Guild Tapestry Banner behind counter
+  g.rect(56, 37, 28, 26, roofOut);
+  g.rect(57, 38, 26, 24, roofDeep);
+  g.rect(59, 39, 22, 20, roofMid);
+  g.rect(69, 43, 2, 11, goldHi);
+  g.rect(66, 46, 8, 2, goldMid);
+
+  // 3. Left Alcove: Glowing Arcane Mineral Shelf & Mini Brazier (x = 18..48)
+  g.rect(20, 45, 24, 3, out);
+  g.rect(21, 46, 22, 1, woodHi);
+  // Copper, Gold, and Amethyst Quartz display shards on shelf
+  g.rect(23, 41, 4, 4, out);
+  g.rect(24, 42, 2, 2, [234, 88, 12]); // Copper
+  g.rect(30, 40, 4, 5, out);
+  g.rect(31, 41, 2, 3, goldHi); // Gold
+  g.rect(37, 40, 4, 5, out);
+  g.rect(38, 41, 2, 3, [192, 132, 252]); // Quartz
+  // Left miniature stone brazier stand
+  g.rect(22, 60, 18, 19, out);
+  g.rect(23, 61, 16, 17, woodMid);
+  g.rect(24, 62, 14, 2, woodHi);
+  g.rect(26, 54, 10, 6, stoneOut);
+  g.rect(27, 55, 8, 4, stoneMid);
+  g.rect(28, 52, 6, 3, [249, 115, 22]);
+  g.rect(29, 51, 4, 2, goldHi);
+
+  // 4. Right Alcove: Enhancement Scroll Rack & Relic Anvil (x = 92..120)
+  g.rect(94, 45, 24, 3, out);
+  g.rect(95, 46, 22, 1, woodHi);
+  // Rolled glowing enhancement scrolls & potion flasks
+  g.rect(97, 40, 6, 5, out);
+  g.rect(98, 41, 4, 3, clothCream);
+  g.rect(100, 41, 1, 3, roofMid);
+  g.rect(107, 40, 4, 5, out);
+  g.rect(108, 41, 2, 3, [56, 189, 248]);
+  g.rect(113, 41, 4, 4, out);
+  g.rect(114, 42, 2, 2, [251, 146, 60]);
+  // Right guild anvil block
+  g.rect(98, 60, 18, 19, out);
+  g.rect(99, 61, 16, 17, woodMid);
+  g.rect(100, 62, 14, 2, woodHi);
+  g.rect(101, 55, 12, 5, [30, 41, 59]);
+  g.rect(102, 56, 10, 2, [148, 163, 184]);
+  g.px(106, 54, goldHi);
+
+  // 5. Grand Center Showcase Counter & Glass Vitrine Displaying Quyền trượng Hỏa Thần (x = 46..94)
+  g.rect(46, 59, 48, 21, out);
+  g.rect(47, 60, 46, 19, woodMid);
+  g.rect(47, 60, 46, 3, goldMid); // Gold inlaid counter top edge
+  g.rect(48, 60, 44, 1, goldHi);
+  // Carved front panels with gold emblem
+  g.rect(50, 65, 16, 11, woodDark);
+  g.rect(74, 65, 16, 11, woodDark);
+  g.rect(67, 65, 6, 11, goldDark);
+  g.rect(68, 67, 4, 7, roofMid);
+  g.px(69, 69, goldHi);
+
+  // Glass Showcase Vitrine perched on center counter (x = 53..87, y = 45..60)
+  g.rect(53, 45, 34, 15, goldOut);
+  g.rect(54, 46, 32, 13, glassCol);
+  g.rect(55, 47, 10, 10, glassHi);
+  g.rect(54, 56, 32, 3, roofDeep); // Crimson velvet cushion base
+  // Miniature Pixel HD Staff of Homa (Quyền trượng Hỏa Thần) displayed horizontally inside vitrine
+  // Pointed champagne-gold pommel on left
+  g.rect(56, 52, 4, 3, out);
+  g.rect(57, 53, 3, 1, [231, 214, 168]);
+  // Obsidian black shaft + lattice grip
+  g.rect(60, 52, 13, 3, out);
+  g.rect(60, 53, 13, 1, [24, 20, 26]);
+  g.px(70, 53, [231, 214, 168]);
+  g.px(72, 53, [200, 176, 124]);
+  // Winged champagne-gold crossguard
+  g.rect(72, 49, 3, 8, out);
+  g.rect(73, 50, 1, 6, [231, 214, 168]);
+  // Crimson flame-spear head pointing right + dark teardrop eye with white core
+  g.rect(75, 49, 6, 8, [69, 10, 10]);
+  g.rect(75, 50, 5, 6, [220, 38, 38]);
+  g.rect(79, 51, 4, 4, [239, 68, 68]);
+  g.rect(82, 52, 3, 2, [252, 165, 165]);
+  g.rect(76, 52, 3, 2, [15, 13, 16]);
+  g.px(77, 53, [255, 255, 255]);
+
+  // 6. Sculpted Timber Pillars with Golden Collar Caps & Stone Plinths
+  for (const px of [12, 43, 93, 124]) {
+    g.rect(px, 34, 5, 46, out);
+    g.rect(px + 1, 35, 3, 44, woodMid);
+    g.rect(px + 1, 35, 1, 44, woodHi);
+    // Gold ring cap & stone plinth
+    g.rect(px, 36, 5, 2, goldMid);
+    g.rect(px - 1, 76, 7, 4, stoneOut);
+    g.rect(px, 77, 5, 2, stoneHi);
+  }
+
+  // 7. Grand Two-Tier Imperial Crimson-Gold Covered Roof Canopy (y = 8..34)
+  // Lower main canopy
+  for (let row = 0; row < 14; row++) {
+    const ry = 18 + row;
+    const inset = Math.max(0, Math.floor((13 - row) * 0.75));
+    const rx = 3 + inset;
+    const rw = gw - 6 - inset * 2;
+    g.rect(rx, ry, rw, 1, roofOut);
+    if (row > 0 && row < 13) {
+      const col = row % 3 === 1 ? roofHi : row % 3 === 2 ? roofMid : roofDeep;
+      g.rect(rx + 2, ry, rw - 4, 1, col);
+      // Curved golden rib seams across canopy tiles
+      for (let tx = rx + 6; tx < rx + rw - 6; tx += 8) {
+        g.px(tx, ry, row % 2 === 0 ? roofOut : goldDark);
+      }
+    }
+  }
+  // Upturned gilded corner eaves ("Đầu đao vàng cong")
+  for (const [ex, dir] of [[3, -1], [gw - 8, 1]] as const) {
+    g.rect(ex, 29, 5, 4, goldOut);
+    g.rect(ex + 1, 30, 3, 2, goldMid);
+    g.px(ex + (dir < 0 ? 1 : 3), 29, goldHi);
+  }
+
+  // Upper royal pavilion tier (y = 9..19)
+  for (let row = 0; row < 10; row++) {
+    const ry = 9 + row;
+    const inset = Math.max(0, Math.floor((9 - row) * 0.9));
+    const rx = 30 + inset;
+    const rw = gw - 60 - inset * 2;
+    g.rect(rx, ry, rw, 1, roofOut);
+    if (row > 0 && row < 9) {
+      g.rect(rx + 2, ry, rw - 4, 1, row < 4 ? roofHi : roofMid);
+    }
+  }
+  // Golden ridge beam & Phoenix Flame Relic Finial at apex (y = 1..10)
+  g.rect(36, 9, gw - 72, 3, goldOut);
+  g.rect(37, 10, gw - 74, 1, goldHi);
+  // Central Golden Flame Emblem Crest
+  g.ellipse(70, 6, 7, 5, goldOut);
+  g.ellipse(70, 6, 5.5, 3.8, goldMid);
+  g.ellipse(70, 5, 3, 3, [239, 68, 68]);
+  g.rect(69, 2, 2, 4, goldHi);
+  g.px(70, 1, [255, 255, 255]);
+
+  // 8. Scalloped Crimson & Ivory-Gold Striped Awning Valance (y = 32..37)
+  g.rect(7, 32, gw - 14, 5, roofOut);
+  for (let ax = 8; ax < gw - 12; ax += 6) {
+    const isRed = Math.floor((ax - 8) / 6) % 2 === 0;
+    g.rect(ax, 33, 5, 3, isRed ? roofMid : clothCream);
+    g.px(ax + 2, 36, isRed ? goldMid : roofDeep);
+  }
+
+  // Upscale 2x nearest-neighbor to 280 x 180
+  const outCanvas = g.toScaledCanvas(2);
+  const oCtx = outCanvas.getContext('2d')!;
+  oCtx.imageSmoothingEnabled = false;
+
+  // Stamp crisp high-contrast fascia signboard cleanly beneath awning (y = 54..74)
+  drawWoodenFasciaSign(
+    oCtx,
+    140,
+    54,
+    158,
+    20,
+    'QUẦY NÂNG CẤP',
+    '#7F1D1D',
+    '#3B0D0C',
+    '#FEF08A',
+    11
+  );
+
+  // Warm glowing corner paper lanterns hanging under eaves
+  drawSoftPaperLantern(oCtx, 32, 72, '#DC2626', '#FEF08A');
+  drawSoftPaperLantern(oCtx, 248, 72, '#DC2626', '#FEF08A');
+
+  return outCanvas;
+}
+
+export function buildUpgradeOreDisplayProp(side: 'left' | 'right'): HTMLCanvasElement {
+  // 42x39 native PixelGrid -> 2x upscaled (84x78) for crisp Pixel HD Lot 5 wing showcase
+  const gw = 42;
+  const gh = 39;
+  const g = new PixelGrid(gw, gh);
+  const out: RGB = [44, 24, 14];
+  const woodDark: RGB = [98, 54, 26];
+  const woodMid: RGB = [148, 86, 44];
+  const woodHi: RGB = [188, 122, 68];
+  const goldCol: RGB = [250, 204, 21];
+
+  g.ellipse(21, 36, 18, 3, [22, 48, 18], 68);
+
+  // Two-tier carved timber merchant display stand with small canvas canopy
+  g.rect(5, 16, 32, 20, out);
+  g.rect(6, 17, 30, 18, woodDark);
+  g.rect(6, 17, 30, 3, woodHi);
+  g.rect(6, 26, 30, 3, woodMid);
+  // Slatted front skirt
+  for (let px = 9; px <= 31; px += 5) {
+    g.rect(px, 29, 3, 6, woodMid);
+  }
+
+  // Timber posts & mini crimson awning roof
+  g.rect(6, 6, 3, 12, out);
+  g.rect(7, 7, 1, 10, woodHi);
+  g.rect(33, 6, 3, 12, out);
+  g.rect(34, 7, 1, 10, woodHi);
+  g.rect(3, 2, 36, 6, [66, 14, 14]);
+  for (let ax = 4; ax < 36; ax += 4) {
+    g.rect(ax, 3, 3, 4, (ax / 4) % 2 === 0 ? [185, 42, 40] : [252, 242, 218]);
+  }
+
+  if (side === 'left') {
+    // Rich mineral crates: Copper, Gold & Quartz shards
+    g.rect(9, 12, 8, 5, out);
+    g.rect(10, 13, 6, 3, [234, 88, 12]); // Copper
+    g.px(11, 13, [253, 186, 116]);
+
+    g.rect(18, 11, 7, 6, out);
+    g.rect(19, 12, 5, 4, goldCol); // Gold
+    g.px(20, 12, [254, 249, 195]);
+
+    g.rect(26, 11, 7, 6, out);
+    g.rect(27, 12, 5, 4, [168, 85, 247]); // Amethyst Quartz
+    g.px(28, 12, [243, 232, 255]);
+
+    // Lower crate with diamond & scroll
+    g.rect(10, 22, 10, 4, out);
+    g.rect(11, 23, 8, 2, [56, 189, 248]);
+    g.rect(23, 22, 9, 4, out);
+    g.rect(24, 23, 7, 2, [254, 243, 199]);
+  } else {
+    // Enhancement Blueprint Stand, Golden Hammer & Relic Chest
+    g.rect(9, 12, 11, 5, out);
+    g.rect(10, 13, 9, 3, [254, 243, 199]); // Open blueprint scroll
+    g.rect(12, 14, 5, 1, [185, 28, 28]);
+
+    g.rect(23, 11, 10, 6, out);
+    g.rect(24, 12, 8, 4, [180, 83, 9]); // Treasure chest
+    g.rect(27, 12, 2, 4, goldCol);
+
+    // Lower glowing fire crystals & ingot pile
+    g.rect(10, 22, 9, 4, out);
+    g.rect(11, 23, 7, 2, [249, 115, 22]);
+    g.rect(22, 22, 9, 4, out);
+    g.rect(23, 23, 7, 2, goldCol);
+  }
+
+  return g.toScaledCanvas(2);
+}
+
+export function buildUpgradeBrazierPillarProp(): HTMLCanvasElement {
+  // 27x45 native PixelGrid -> 2x upscaled (54x90) carved stone & bronze fire brazier pillar
+  const gw = 27;
+  const gh = 45;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [42, 34, 30];
+  const stoneDark: RGB = [118, 114, 106];
+  const stoneMid: RGB = [164, 158, 148];
+  const stoneHi: RGB = [208, 202, 192];
+  const bronzeDark: RGB = [120, 64, 20];
+  const bronzeMid: RGB = [180, 112, 36];
+  const goldHi: RGB = [250, 204, 21];
+
+  g.ellipse(13, 42, 11, 3, [22, 48, 18], 70);
+
+  // Carved stone base plinth
+  g.rect(4, 35, 19, 7, out);
+  g.rect(5, 36, 17, 5, stoneDark);
+  g.rect(6, 36, 15, 3, stoneMid);
+  g.rect(6, 36, 15, 1, stoneHi);
+
+  // Fluted stone column with golden ring collar
+  g.rect(8, 20, 11, 16, out);
+  g.rect(9, 21, 9, 14, stoneMid);
+  g.rect(10, 21, 3, 14, stoneHi);
+  g.rect(15, 21, 3, 14, stoneDark);
+  g.rect(7, 20, 13, 3, out);
+  g.rect(8, 21, 11, 1, goldHi);
+
+  // Wide bronze brazier bowl
+  g.rect(4, 13, 19, 7, out);
+  g.rect(5, 14, 17, 5, bronzeDark);
+  g.rect(6, 14, 15, 3, bronzeMid);
+  g.rect(3, 12, 21, 3, out);
+  g.rect(4, 13, 19, 1, goldHi);
+
+  // Glowing ember bed at bowl rim (live flames animated in drawShopAnimatedAccent)
+  g.rect(7, 10, 13, 3, [185, 28, 28]);
+  g.rect(9, 9, 9, 3, [249, 115, 22]);
+  g.rect(11, 9, 5, 2, [254, 240, 138]);
+
+  return g.toScaledCanvas(2);
 }
 
 // =========================================================================
@@ -2956,5 +3309,40 @@ export function drawShopAnimatedAccent(
       ctx.fillRect(puffX - Math.floor(sz / 2), puffY - Math.floor(sz / 2), sz, sz);
       ctx.restore();
     }
+  } else if (propId === 'upgrade_stall') {
+    // Glowing animated flame crest above glass showcase & golden rooftop embers
+    const pulse = 0.55 + 0.45 * Math.sin(tick * 0.007);
+    const sx = UPGRADE_STALL.x + 152;
+    const sy = UPGRADE_STALL.y + 98;
+    ctx.save();
+    ctx.globalAlpha = 0.72 + pulse * 0.25;
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(sx - 3, sy - (pulse > 0.7 ? 3 : 1), 7, 6);
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(sx - 1, sy - 1, 3, 4);
+    ctx.restore();
+
+    // Gentle rising arcane golden sparks around the Quầy Nâng Cấp canopy
+    for (let i = 0; i < 3; i++) {
+      const p = ((tick * 0.0008 + i * 0.34) % 1);
+      const px = Math.round(UPGRADE_STALL.x + 140 + Math.sin(p * 7 + i * 2.1) * 46);
+      const py = Math.round(UPGRADE_STALL.y + 44 - p * 34);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - p) * 0.85);
+      ctx.fillStyle = i % 2 === 0 ? '#FACC15' : '#FB923C';
+      ctx.fillRect(px, py, 3, 3);
+      ctx.restore();
+    }
+  } else if (propId === 'upgrade_brazier_l' || propId === 'upgrade_brazier_r') {
+    const bx = propId === 'upgrade_brazier_l' ? 2206 : 2622;
+    const by = 990;
+    const flicker = Math.sin(tick * 0.013 + (propId === 'upgrade_brazier_l' ? 0 : 1.7));
+    const fh = flicker > 0.2 ? 12 : flicker < -0.2 ? 7 : 10;
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(bx + 18, by + 22 - fh, 18, fh);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(bx + 20, by + 23 - fh, 14, Math.max(4, fh - 2));
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(bx + 23, by + 16, 8, 5);
   }
 }

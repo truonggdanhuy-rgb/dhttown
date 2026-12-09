@@ -35,6 +35,7 @@ import {
   Point2D,
   POT_SHOP_STALL,
   RIVER_TOP_Y,
+  UPGRADE_STALL,
   XOM_CUI_BASE_VIEW_H,
   XOM_CUI_H,
   XOM_CUI_ORDER_BOARD,
@@ -43,6 +44,22 @@ import {
   XOM_CUI_SPAWN,
   XOM_CUI_W,
 } from '../engine/xomCuiWorld';
+import {
+  playHoaThanBurstSound,
+  playHoaThanSwingSound,
+} from '../engine/miningAudio';
+import {
+  computeHoaThanCastFrame,
+  computeHoaThanFrontSpot,
+  drawHoaThanGroundFire,
+  HOA_THAN_CAST_DURATION_MS,
+  HOA_THAN_IMPACT_MS,
+  HoaThanCastState,
+  HoaThanGroundFire,
+  HoaThanTrailEmber,
+  spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanTrail,
+} from '../engine/upgradeVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { FishingHudControl } from './FishingHudControl';
 
@@ -54,6 +71,7 @@ interface XomCuiCanvasProps {
   onZoomChange: (nextZoom: number) => void;
   onOpenPotShop?: () => void;
   onOpenForge?: () => void;
+  onOpenUpgradeStall?: () => void;
   onOpenFishingStall?: () => void;
   onOpenOrderBoard?: () => void;
   onOpenOxcart?: () => void;
@@ -63,6 +81,7 @@ interface XomCuiCanvasProps {
   fishingStamina: number;
   fishingStaminaUpdatedAt: number;
   onSpendFishingStamina: () => void;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
 }
 
 const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
@@ -80,6 +99,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onZoomChange,
   onOpenPotShop,
   onOpenForge,
+  onOpenUpgradeStall,
   onOpenFishingStall,
   onOpenOrderBoard,
   onOpenOxcart,
@@ -89,6 +109,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   fishingStamina,
   fishingStaminaUpdatedAt,
   onSpendFishingStamina,
+  hoaThanCastTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -128,8 +149,35 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenPotShopRef.current = onOpenPotShop;
   const onOpenForgeRef = useRef(onOpenForge);
   onOpenForgeRef.current = onOpenForge;
+  const onOpenUpgradeStallRef = useRef(onOpenUpgradeStall);
+  onOpenUpgradeStallRef.current = onOpenUpgradeStall;
   const onOpenFishingStallRef = useRef(onOpenFishingStall);
   onOpenFishingStallRef.current = onOpenFishingStall;
+
+  const hoaThanCastRef = useRef<HoaThanCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+    impactSpawned: false,
+  });
+  const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
+  const lastTrailAtRef = useRef<number>(0);
+  const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
+    lastCastSeqRef.current = hoaThanCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    sittingTargetRef.current = { pending: false, active: false };
+    hoaThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: hoaThanCastTrigger.tier,
+      impactSpawned: false,
+    };
+    playHoaThanSwingSound();
+  }, [hoaThanCastTrigger]);
   const onOpenOrderBoardRef = useRef(onOpenOrderBoard);
   onOpenOrderBoardRef.current = onOpenOrderBoard;
   const onOpenOxcartRef = useRef(onOpenOxcart);
@@ -445,15 +493,47 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         fishSess.phase === 'nibbling';
       const isFishingBitePose = fishSess.phase === 'biting';
 
-      const activeAction: CharacterAction = moving
-        ? 'walk'
-        : isFishingBitePose
-          ? 'fish_bite'
-          : isFishingWaitPose
-            ? 'fish_wait'
-            : sittingTargetRef.current.active
-              ? 'sit'
-              : manualActionRef.current ?? 'idle';
+      const hoaCast = hoaThanCastRef.current;
+      if (hoaCast.active) {
+        const castElapsed = now - hoaCast.startedAt;
+        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+          hoaCast.impactSpawned = true;
+          playHoaThanBurstSound(hoaCast.tier);
+          const spot = computeHoaThanFrontSpot(s.x, s.y, s.dirX, s.dirY, s.view);
+          hoaThanFiresRef.current.push({
+            id: now + Math.random(),
+            x: spot.x,
+            y: spot.y,
+            level: hoaCast.tier,
+            createdAt: now,
+            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
+          });
+        }
+        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
+          hoaCast.active = false;
+        }
+      }
+      if (hoaThanFiresRef.current.length > 0) {
+        hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
+      }
+      if (moving && configRef.current.handId === 'hoa_than_lv2') {
+        if (now - lastTrailAtRef.current >= 90) {
+          lastTrailAtRef.current = now;
+          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+        }
+      }
+
+      const activeAction: CharacterAction = hoaCast.active
+        ? 'hoa_than_cast'
+        : moving
+          ? 'walk'
+          : isFishingBitePose
+            ? 'fish_bite'
+            : isFishingWaitPose
+              ? 'fish_wait'
+              : sittingTargetRef.current.active
+                ? 'sit'
+                : manualActionRef.current ?? 'idle';
 
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -569,30 +649,38 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           fishSess.phase === 'biting' ||
           fishSess.phase === 'caught';
 
+        const castFrameInfo = hoaCast.active
+          ? computeHoaThanCastFrame(now - hoaCast.startedAt)
+          : null;
+
         const pFrame =
-          activeAction === 'walk'
-            ? Math.floor(((tick % 640) / 640) * 6)
-            : activeAction === 'fish_bite'
-              ? Math.floor(tick / 120) % 2
-              : activeAction === 'wave'
-                ? Math.floor(((tick % 942) / 942) * 4)
-                : activeAction === 'jump'
-                  ? Math.floor(((tick % 680) / 680) * 5)
-                  : activeAction === 'cry'
-                    ? Math.floor(((tick % 840) / 840) * 4)
-                    : Math.floor(tick / 350) % 2;
+          activeAction === 'hoa_than_cast' && castFrameInfo
+            ? castFrameInfo.pFrame
+            : activeAction === 'walk'
+              ? Math.floor(((tick % 640) / 640) * 6)
+              : activeAction === 'fish_bite'
+                ? Math.floor(tick / 120) % 2
+                : activeAction === 'wave'
+                  ? Math.floor(((tick % 942) / 942) * 4)
+                  : activeAction === 'jump'
+                    ? Math.floor(((tick % 680) / 680) * 5)
+                    : activeAction === 'cry'
+                      ? Math.floor(((tick % 840) / 840) * 4)
+                      : Math.floor(tick / 350) % 2;
         const pSampleTick =
-          activeAction === 'walk'
-            ? pFrame * 107 + 30
-            : activeAction === 'fish_bite'
-              ? pFrame * 120 + 20
-              : activeAction === 'wave'
-                ? pFrame * 235 + 40
-                : activeAction === 'jump'
-                  ? pFrame * 136 + 20
-                  : activeAction === 'cry'
-                    ? pFrame * 210 + 20
-                    : pFrame * 650 + 20;
+          activeAction === 'hoa_than_cast' && castFrameInfo
+            ? castFrameInfo.pSampleTick
+            : activeAction === 'walk'
+              ? pFrame * 107 + 30
+              : activeAction === 'fish_bite'
+                ? pFrame * 120 + 20
+                : activeAction === 'wave'
+                  ? pFrame * 235 + 40
+                  : activeAction === 'jump'
+                    ? pFrame * 136 + 20
+                    : activeAction === 'cry'
+                      ? pFrame * 210 + 20
+                      : pFrame * 650 + 20;
         const pKey = `${s.view}|${activeAction}|${hideHandDuringFishing ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
@@ -650,7 +738,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           }
         };
 
-        // 5. Y-Sorted Village Props, NPCs & Player (with viewport culling)
+        // Level 2 Fire God Scepter walking ember trail on ground
+        hoaThanTrailRef.current = updateAndDrawHoaThanTrail(
+          vCtx,
+          hoaThanTrailRef.current,
+          dt
+        );
+
+        // 5. Y-Sorted Village Props, NPCs, Ground Spells & Player (with viewport culling)
         const minX = ixCamX - 380;
         const maxX = ixCamX + bufW + 380;
         const minY = ixCamY - 280;
@@ -659,9 +754,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         type RenderEntry =
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
           | { kind: 'npc'; groundY: number; npc: VillageNpc }
+          | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+
+        for (const f of hoaThanFiresRef.current) {
+          renderList.push({ kind: 'fire', groundY: f.y, fire: f });
+        }
 
         for (const prop of baked.props) {
           if (
@@ -695,6 +795,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
           } else if (entry.kind === 'npc') {
             drawVillageNpc(vCtx, entry.npc, now, tick);
+          } else if (entry.kind === 'fire') {
+            drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else {
             drawCharacter();
           }
@@ -809,6 +911,24 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         onClearActionRef.current();
       }
       onOpenForgeRef.current?.();
+      return;
+    }
+
+    // Clicking/tapping "Quầy Nâng Cấp" on Lot 5 opens the Seasonal Upgrade Stall modal
+    const ug = UPGRADE_STALL.hitRect;
+    if (wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        UPGRADE_STALL.interactSpot.x,
+        UPGRADE_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenUpgradeStallRef.current?.();
       return;
     }
 
@@ -991,11 +1111,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const r = POT_SHOP_STALL.hitRect;
       const fg = FORGE_STALL.hitRect;
+      const ug = UPGRADE_STALL.hitRect;
       const ob = XOM_CUI_ORDER_BOARD.hitRect;
       const oc = XOM_CUI_OXCART.hitRect;
       const hs = HAIR_SALON_SEAT.hitRect;
       const overPotStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
       const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
+      const overUpgradeStall = wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2;
       const overFishStall =
         wx >= FISHING_STALL_SPEC.x &&
         wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
@@ -1020,6 +1142,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       canvas.style.cursor =
         overPotStall ||
         overForgeStall ||
+        overUpgradeStall ||
         overFishStall ||
         overOrderBoard ||
         overOxcart ||

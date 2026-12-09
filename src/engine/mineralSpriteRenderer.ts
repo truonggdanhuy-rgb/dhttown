@@ -277,3 +277,178 @@ export function getJewelryThumbUrl(jewelryId: JewelryId): string {
   jewelryThumbCache.set(jewelryId, url);
   return url;
 }
+
+const scepterThumbCache = new Map<string, string>();
+
+export function getScepterThumbUrl(level: 1 | 2): string {
+  const key = `hoa_than_homa_${level}`;
+  const cached = scepterThumbCache.get(key);
+  if (cached) return cached;
+
+  const size = 36;
+  const c = createCanvas(size, size);
+  const g = new PixelBuilder(c);
+
+  const cx = 18;
+  const shaftOut = '#090709';
+  const shaftDark = '#18141A';
+  const shaftHi = '#322B35';
+  const goldOut = '#4A3B28';
+  const goldDark = '#8E7854';
+  const goldMid = '#C8B07C';
+  const goldHi = '#E7D6A8';
+  const flameOut = '#450A0A';
+  const flameDeep = '#991B1B';
+  const flameMid = '#DC2626';
+  const flameBright = '#EF4444';
+  const flameLight = level === 2 ? '#FCA5A5' : '#F87171';
+  const flameWhite = '#FECACA';
+
+  // Lv2 floating pixel stars around Staff of Homa (inspired by reference sparkles)
+  if (level === 2) {
+    for (const [sx, sy] of [
+      [7, 7],
+      [29, 9],
+      [6, 20],
+      [30, 23],
+    ] as const) {
+      g.px(sx - 1, sy, flameLight);
+      g.px(sx + 1, sy, flameLight);
+      g.px(sx, sy - 1, flameLight);
+      g.px(sx, sy + 1, flameLight);
+      g.px(sx, sy, '#FFFFFF');
+    }
+    for (const [dx, dy] of [
+      [11, 3],
+      [25, 4],
+      [9, 14],
+      [27, 15],
+    ] as const) {
+      g.px(dx, dy, '#FECACA');
+    }
+  }
+
+  // 1. Sleek obsidian black shaft (y = 18..30)
+  g.rect(cx - 1, 18, 3, 12, shaftOut);
+  g.rect(cx, 18, 1, 12, shaftDark);
+  g.rect(cx - 1, 19, 1, 10, shaftHi);
+
+  // 2. Pointed antique champagne-gold pommel cap (y = 30..35)
+  g.rect(cx - 1, 29, 3, 1, goldOut);
+  g.px(cx, 29, goldHi);
+  g.rect(cx - 2, 30, 5, 2, goldOut);
+  g.rect(cx - 1, 30, 3, 2, goldMid);
+  g.px(cx, 30, goldHi);
+  g.px(cx - 2, 31, goldDark);
+  g.px(cx + 2, 31, goldDark);
+  g.rect(cx - 1, 32, 3, 2, goldOut);
+  g.rect(cx, 32, 1, 2, goldHi);
+  g.px(cx, 34, goldMid);
+  g.px(cx, 35, goldOut);
+
+  // 3. Upper diamond criss-cross lattice collar (y = 14..18)
+  g.rect(cx - 1, 14, 3, 4, shaftOut);
+  g.px(cx - 1, 14, goldMid);
+  g.px(cx + 1, 14, goldMid);
+  g.px(cx, 15, goldHi);
+  g.px(cx - 1, 16, goldHi);
+  g.px(cx + 1, 16, goldHi);
+  g.px(cx, 17, goldMid);
+  g.rect(cx - 1, 18, 3, 1, goldMid);
+
+  // 4. Curved champagne-gold winged crossguard & central gold spine (y = 11..14)
+  g.rect(cx - 4, 11, 9, 3, goldOut);
+  g.rect(cx - 3, 12, 7, 1, goldMid);
+  g.px(cx - 2, 11, goldHi);
+  g.px(cx + 2, 11, goldHi);
+  // Downward-curling wing tips
+  g.rect(cx - 5, 12, 2, 3, goldOut);
+  g.rect(cx + 4, 12, 2, 3, goldOut);
+  g.px(cx - 4, 12, goldHi);
+  g.px(cx + 4, 12, goldHi);
+  g.px(cx - 5, 13, goldMid);
+  g.px(cx + 5, 13, goldMid);
+  g.px(cx - 5, 14, goldDark);
+  g.px(cx + 5, 14, goldDark);
+  // Central vertical gold spine extending up into blade base
+  g.rect(cx - 1, 9, 3, 5, goldOut);
+  g.rect(cx, 10, 1, 4, goldHi);
+
+  // 5. Twin Crimson-Scarlet Jagged Flame-Spear Blades
+  if (level === 1) {
+    // Lv1: Compact crimson flame-spear blade (y = 3..11)
+    const rows1: Array<[number, number, string]> = [
+      [11, 3, flameDeep],
+      [10, 4, flameMid],
+      [9, 4, flameMid],
+      [8, 4, flameBright],
+      [7, 3, flameBright],
+      [6, 3, flameLight],
+      [5, 2, flameBright],
+      [4, 1, flameLight],
+      [3, 1, flameDeep],
+    ];
+    for (const [ry, hw, col] of rows1) {
+      g.rect(cx - hw - 1, ry, hw * 2 + 3, 1, flameOut);
+      g.rect(cx - hw, ry, hw * 2 + 1, 1, col);
+      if (hw >= 3) {
+        g.px(cx - hw + 1, ry, flameLight);
+        g.px(cx + hw - 1, ry, flameLight);
+      }
+    }
+    // Black teardrop hollow & white star core (y = 7..10)
+    g.rect(cx - 1, 8, 3, 3, shaftOut);
+    g.px(cx, 7, shaftOut);
+    g.px(cx, 9, '#FFFFFF');
+  } else {
+    // Lv2: Tall flaring Staff of Homa flame-spear blades (y = 1..11)
+    const rows2: Array<[number, number, string]> = [
+      [11, 4, flameDeep],
+      [10, 5, flameDeep],
+      [9, 5, flameMid],
+      [8, 5, flameMid],
+      [7, 4, flameBright],
+      [6, 4, flameBright],
+      [5, 3, flameLight],
+      [4, 2, flameBright],
+      [3, 2, flameLight],
+      [2, 1, flameLight],
+      [1, 1, flameMid],
+    ];
+    for (const [ry, hw, col] of rows2) {
+      g.rect(cx - hw - 1, ry, hw * 2 + 3, 1, flameOut);
+      g.rect(cx - hw, ry, hw * 2 + 1, 1, col);
+      if (hw >= 3) {
+        g.px(cx - hw, ry, flameDeep);
+        g.px(cx + hw, ry, flameDeep);
+        g.px(cx - hw + 1, ry, flameLight);
+        g.px(cx + hw - 1, ry, flameLight);
+      }
+    }
+    // Jagged outer salmon flame flickers
+    g.px(cx - 4, 5, flameBright);
+    g.px(cx + 4, 5, flameBright);
+    g.px(cx - 3, 3, flameWhite);
+    g.px(cx + 3, 3, flameWhite);
+    g.px(cx, 1, flameWhite);
+    g.px(cx, 2, flameWhite);
+
+    // Dark obsidian teardrop inner hollow (y = 6..10)
+    g.rect(cx - 2, 8, 5, 2, shaftOut);
+    g.rect(cx - 1, 7, 3, 4, shaftOut);
+    g.px(cx, 6, shaftOut);
+
+    // Radiant white 4-point star eye inside dark teardrop
+    g.px(cx - 1, 9, '#F87171');
+    g.px(cx + 1, 9, '#F87171');
+    g.px(cx, 8, '#FECACA');
+    g.px(cx, 10, '#FECACA');
+    g.px(cx, 9, '#FFFFFF');
+  }
+
+  const url = upscale3x(c);
+  scepterThumbCache.set(key, url);
+  return url;
+}
+
+

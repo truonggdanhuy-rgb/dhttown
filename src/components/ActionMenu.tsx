@@ -1,4 +1,5 @@
 import React from 'react';
+import { Flame } from 'lucide-react';
 import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
 import { ACTION_OPTIONS } from '../data/catalog';
 import { CharacterAction } from '../types/avatar';
@@ -6,6 +7,9 @@ import { CharacterAction } from '../types/avatar';
 interface ActionMenuProps {
   activeAction: CharacterAction | null;
   onSelectAction: (action: CharacterAction) => void;
+  hasHoaThanEquipped?: boolean;
+  hoaThanLevel?: 1 | 2;
+  onCastHoaThan?: () => void;
   onClose: () => void;
 }
 
@@ -19,6 +23,9 @@ const ACTION_ICON_MAP: Record<string, React.ReactNode> = {
 export const ActionMenu: React.FC<ActionMenuProps> = ({
   activeAction,
   onSelectAction,
+  hasHoaThanEquipped = false,
+  hoaThanLevel = 1,
+  onCastHoaThan,
   onClose,
 }) => {
   return (
@@ -28,9 +35,15 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="mt-11 mr-0.5 w-[min(86vw,300px)] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2"
+        className={`mt-11 mr-0.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2 ${
+          hasHoaThanEquipped ? 'w-[min(92vw,368px)]' : 'w-[min(86vw,300px)]'
+        }`}
       >
-        <div className="grid grid-cols-4 gap-1.5">
+        <div
+          className={`grid gap-1.5 ${
+            hasHoaThanEquipped ? 'grid-cols-5' : 'grid-cols-4'
+          }`}
+        >
           {ACTION_OPTIONS.map((act) => {
             const isSelected = activeAction === act.id;
             return (
@@ -56,8 +69,32 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               </button>
             );
           })}
+
+          {hasHoaThanEquipped && onCastHoaThan && (
+            <button
+              type="button"
+              onClick={() => {
+                onCastHoaThan();
+                onClose();
+              }}
+              className="flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border border-red-400 bg-gradient-to-b from-amber-50 via-orange-50 to-red-100 text-red-900 hover:from-amber-100 hover:to-red-200 text-center transition-transform active:scale-95 shadow-sm"
+            >
+              <span className="text-red-600 relative inline-flex items-center justify-center">
+                <Flame className="w-5 h-5 fill-orange-400 text-red-600" />
+                {hoaThanLevel === 2 && (
+                  <span className=" -top-1.5 -right-2.5 absolute px-1 rounded bg-red-600 text-[8px] font-black text-white leading-tight">
+                    2
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight whitespace-nowrap">
+                Hỏa Thần
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 };
+

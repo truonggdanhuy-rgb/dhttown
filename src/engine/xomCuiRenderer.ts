@@ -5,6 +5,9 @@ import {
   buildGorgeousPotShopPavilion,
   buildOxCartProp,
   buildShopSpriteBySpec,
+  buildUpgradeBrazierPillarProp,
+  buildUpgradeOreDisplayProp,
+  buildUpgradeStallProp,
   buildWoodenUtilityPoleProp,
   buildXomCuiOrderBoardProp,
 } from './xomCuiTownProps';
@@ -48,6 +51,7 @@ import {
   RIVER_SHORE_Y,
   RIVER_TOP_Y,
   RoofAntennaType,
+  UPGRADE_STALL,
   VillageHouseSpec,
   XOM_CUI_EMPTY_LOTS,
   XOM_CUI_H,
@@ -747,9 +751,15 @@ function paintProceduralTerrainSlice(
   // Brick/timber dockside drying apron at Quầy Cần Câu
   drawSoftBrickCourtyard(ctx, 4010, 1028, 4142, 1084);
 
-  // Brick market plazas in front of Tiệm Chậu, expanded Lò Rèn & All 6 Town Shops
+  // Brick market plazas in front of Tiệm Chậu, expanded Lò Rèn, Lot 5 Quầy Nâng Cấp & All 6 Town Shops
   drawSoftBrickCourtyard(ctx, 112, 678, 368, 768);
   drawSoftBrickCourtyard(ctx, 98, 1008, 404, 1086);
+  // Lot 5 full-plot plaza: main brick apron + symmetrical wing stone-brick alcoves
+  drawSoftBrickCourtyard(ctx, 2290, 1006, 2592, 1084);
+  drawSoftBrickCourtyard(ctx, 2202, 876, 2292, 924);
+  drawSoftBrickCourtyard(ctx, 2590, 876, 2678, 924);
+  drawSoftBrickCourtyard(ctx, 2204, 1036, 2292, 1084);
+  drawSoftBrickCourtyard(ctx, 2590, 1036, 2678, 1084);
   for (const shop of XOM_CUI_SHOPS) {
     drawSoftBrickCourtyard(
       ctx,
@@ -1746,6 +1756,9 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   const stoneVillageWell = buildStoneVillageWellProp();
   const fruitStall = buildFruitStallBasketProp();
   const rockeryLantern = buildRockeryLanternProp();
+  const upgradeOreLeft = buildUpgradeOreDisplayProp('left');
+  const upgradeOreRight = buildUpgradeOreDisplayProp('right');
+  const upgradeBrazier = buildUpgradeBrazierPillarProp();
 
   props.push(
     // Gorgeous redesigned Tiệm Chậu Pavilion
@@ -1764,6 +1777,18 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       groundY: FORGE_STALL.groundY,
       canvas: buildForgeStallProp(),
     },
+    // Lot 5 Seasonal Upgrade Booth ("Quầy Nâng Cấp") + full-plot Pixel HD plaza props
+    {
+      id: 'upgrade_stall',
+      x: UPGRADE_STALL.x,
+      y: UPGRADE_STALL.y,
+      groundY: UPGRADE_STALL.groundY,
+      canvas: buildUpgradeStallProp(),
+    },
+    { id: 'upgrade_ore_rack_l', x: 2204, y: 838, groundY: 916, canvas: upgradeOreLeft },
+    { id: 'upgrade_ore_rack_r', x: 2592, y: 838, groundY: 916, canvas: upgradeOreRight },
+    { id: 'upgrade_brazier_l', x: 2206, y: 990, groundY: 1078, canvas: upgradeBrazier },
+    { id: 'upgrade_brazier_r', x: 2622, y: 990, groundY: 1078, canvas: upgradeBrazier },
     // All 6 upgraded town shops (Trạm Thú Cưng, Tiệm Đồ Chơi, Tiệm Tóc Chị Hai, Sài Gòn Tân Thời, Trạm Y Tế, Quầy Cần Câu)
     ...XOM_CUI_SHOPS.map((shop) => ({
       id: shop.id,
@@ -1870,6 +1895,12 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'forge_hibiscus_sw', x: 74, y: 1022, groundY: 1076, canvas: hibiscusRed },
     { id: 'hibiscus_forge_ne', x: 356, y: 956, groundY: 1010, canvas: hibiscusPeach },
     { id: 'forge_jars_se', x: 366, y: 1034, groundY: 1076, canvas: waterJars },
+
+    // Lot 5 Quầy Nâng Cấp flanking hibiscus blooms & front daisies
+    { id: 'upgrade_flower_l', x: 2206, y: 928, groundY: 988, canvas: hibiscusRed },
+    { id: 'upgrade_flower_r', x: 2594, y: 928, groundY: 988, canvas: hibiscusPeach },
+    { id: 'upgrade_daisy_l', x: 2248, y: 1032, groundY: 1078, canvas: daisyMini },
+    { id: 'upgrade_daisy_r', x: 2584, y: 1032, groundY: 1078, canvas: daisyMini },
 
     // Trạm Thú Cưng surrounding Phượng tree, stone rockery lantern, flowers & yellow bell trellis
     { id: 'pet_tree_l', x: 446, y: 518, groundY: 698, canvas: phuongTree },
