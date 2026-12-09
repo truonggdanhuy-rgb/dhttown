@@ -28,6 +28,13 @@ import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
 } from '../engine/miningAudio';
+import { PetId } from '../data/petCatalog';
+import {
+  createPetFollowerState,
+  drawPetFollower,
+  PetFollowerState,
+  updatePetFollower,
+} from '../engine/petRenderer';
 import {
   computeHoaThanMultiSpots,
   createHoaThanIdleAuraState,
@@ -37,6 +44,7 @@ import {
   drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritFirePedestal,
   drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
@@ -88,6 +96,7 @@ interface HouseGameplayCanvasProps {
   onZoomChange: (nextZoom: number) => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
+  equippedPetId?: PetId | null;
 }
 
 const WORLD_HD_SCALE = 2;
@@ -149,6 +158,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   onZoomChange,
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
+  equippedPetId = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -201,6 +211,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
+  const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
+  equippedPetIdRef.current = equippedPetId;
+  const petStateRef = useRef<PetFollowerState>(createPetFollowerState());
+  const lastPetIdRef = useRef<PetId | null>(null);
 
   useEffect(() => {
     if (!manualAction || manualAction === 'idle') return;
@@ -736,6 +750,21 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
       );
 
+      const curPetId = equippedPetIdRef.current;
+      if (curPetId) {
+        const snapNow = lastPetIdRef.current !== curPetId;
+        updatePetFollower(
+          petStateRef.current,
+          dt,
+          anchorX,
+          anchorY,
+          moveDirX,
+          moving && !sittingChairPos && !isEditModeRef.current,
+          snapNow
+        );
+      }
+      lastPetIdRef.current = curPetId;
+
       const worldBuf = worldBufRef.current!;
       const wCtx = worldBuf.getContext('2d');
       const spriteCanvas = spriteCanvasRef.current!;
@@ -852,11 +881,31 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               'back'
             );
           }
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              wCtx,
+              drawX,
+              drawY,
+              flyRes.liftY,
+              tick,
+              'back'
+            );
+          }
           wCtx.drawImage(
             spriteCanvas,
             Math.round(drawX - BASE2_CENTER_X),
             Math.round(drawY - charLift - (98 + BASE2_TOP_PAD))
           );
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              wCtx,
+              drawX,
+              drawY,
+              flyRes.liftY,
+              tick,
+              'front'
+            );
+          }
           if (flyRes.mistAlpha > 0.04) {
             drawHoaThanSpiritMistAura(
               wCtx,
@@ -935,12 +984,17 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           .filter((f) => f.y >= s.layout.midCapY2)
           .sort((a, b) => a.y - b.y);
 
+        const showPet = Boolean(curPetId) && !isEditModeRef.current;
+        const petInTop = petStateRef.current.y < s.layout.midCapY2;
+
         const drawFloorGroup = (
           items: DrawableEntry[],
           fires: HoaThanGroundFire[],
-          withPlayer: boolean
+          withPlayer: boolean,
+          withPet: boolean
         ) => {
           let playerDrawn = !withPlayer;
+          let petDrawn = !withPet || !curPetId;
           let fireIdx = 0;
 
           const flushFiresUpTo = (maxY: number) => {
@@ -950,15 +1004,30 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             }
           };
 
+          const drawPetIfReady = () => {
+            if (!petDrawn && curPetId) {
+              flushFiresUpTo(petStateRef.current.y);
+              drawPetFollower(wCtx, curPetId, petStateRef.current, tick);
+              petDrawn = true;
+            }
+          };
+
           for (const entry of items) {
             const isSitChair =
               sittingChairPos &&
               entry.item.instanceId === sittingIdRef.current;
 
             if (!playerDrawn && !isSitChair && charAnchorY <= entry.pos.groundY) {
+              if (!petDrawn && petStateRef.current.y <= charAnchorY) {
+                drawPetIfReady();
+              }
               flushFiresUpTo(charAnchorY);
               drawCharacter();
               playerDrawn = true;
+            }
+
+            if (!petDrawn && petStateRef.current.y <= entry.pos.groundY) {
+              drawPetIfReady();
             }
 
             flushFiresUpTo(entry.pos.groundY);
@@ -1012,9 +1081,22 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               playerDrawn = true;
             }
           }
-          if (!playerDrawn) {
-            flushFiresUpTo(charAnchorY);
-            drawCharacter();
+          if (!playerDrawn && !petDrawn) {
+            if (petStateRef.current.y <= charAnchorY) {
+              drawPetIfReady();
+              flushFiresUpTo(charAnchorY);
+              drawCharacter();
+            } else {
+              flushFiresUpTo(charAnchorY);
+              drawCharacter();
+              drawPetIfReady();
+            }
+          } else {
+            if (!playerDrawn) {
+              flushFiresUpTo(charAnchorY);
+              drawCharacter();
+            }
+            drawPetIfReady();
           }
           flushFiresUpTo(Infinity);
         };
@@ -1026,10 +1108,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           dt
         );
         drawRugs(topRugs);
-        drawFloorGroup(topSolids, topFires, playerInTop);
+        drawFloorGroup(topSolids, topFires, playerInTop, showPet && petInTop);
         wCtx.drawImage(bakedRef.current.baked.layerMidCaps, 0, 0);
         drawRugs(botRugs);
-        drawFloorGroup(botSolids, botFires, !playerInTop);
+        drawFloorGroup(botSolids, botFires, !playerInTop, showPet && !petInTop);
 
         hoaThanFireballsRef.current = updateAndDrawHoaThanFireballs(
           wCtx,

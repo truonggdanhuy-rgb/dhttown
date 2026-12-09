@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FISH_STAMINA_MAX, FishSpeciesMeta } from '../data/fishingCatalog';
+import { PetId } from '../data/petCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createPetFollowerState,
+  drawPetFollower,
+  PetFollowerState,
+  updatePetFollower,
+} from '../engine/petRenderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   createFishingSession,
@@ -58,6 +65,7 @@ import {
   drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritFirePedestal,
   drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
@@ -95,6 +103,8 @@ interface XomCuiCanvasProps {
   onOpenOxcart?: () => void;
   onOpenHairSalon?: () => void;
   onOpenBoutiqueShop?: () => void;
+  onOpenPetStation?: () => void;
+  equippedPetId?: PetId | null;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
   fishingStamina: number;
   fishingStaminaUpdatedAt: number;
@@ -106,6 +116,7 @@ interface XomCuiCanvasProps {
 const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
 const HAIR_SALON_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_toc_chi_hai')!;
 const BOUTIQUE_SHOP_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'sai_gon_tan_thoi')!;
+const PET_STATION_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tram_thu_cung')!;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
@@ -124,6 +135,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenOxcart,
   onOpenHairSalon,
   onOpenBoutiqueShop,
+  onOpenPetStation,
+  equippedPetId = null,
   onCatchFish,
   fishingStamina,
   fishingStaminaUpdatedAt,
@@ -246,6 +259,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenHairSalonRef.current = onOpenHairSalon;
   const onOpenBoutiqueShopRef = useRef(onOpenBoutiqueShop);
   onOpenBoutiqueShopRef.current = onOpenBoutiqueShop;
+  const onOpenPetStationRef = useRef(onOpenPetStation);
+  onOpenPetStationRef.current = onOpenPetStation;
+  const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
+  const lastPetIdRef = useRef<PetId | null>(equippedPetId);
+  equippedPetIdRef.current = equippedPetId;
+  const petStateRef = useRef<PetFollowerState>(
+    createPetFollowerState(XOM_CUI_SPAWN.x - 36, XOM_CUI_SPAWN.y + 4)
+  );
   const onCatchFishRef = useRef(onCatchFish);
   onCatchFishRef.current = onCatchFish;
   const fishingStaminaRef = useRef(fishingStamina);
@@ -672,6 +693,21 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
       );
 
+      const curPetId = equippedPetIdRef.current;
+      if (curPetId) {
+        const snapNow = lastPetIdRef.current !== curPetId;
+        updatePetFollower(
+          petStateRef.current,
+          dt,
+          s.x,
+          s.y,
+          s.dirX,
+          moving,
+          snapNow
+        );
+      }
+      lastPetIdRef.current = curPetId;
+
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -867,6 +903,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               'back'
             );
           }
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              'back'
+            );
+          }
           if (fishSess.phase === 'biting' && fishSess.spot) {
             // Lean character backward slightly away from pulling fish
             const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
@@ -904,6 +950,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               castElapsedNow
             );
           }
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              'front'
+            );
+          }
           if (flyRes.mistAlpha > 0.04) {
             drawHoaThanSpiritMistAura(
               vCtx,
@@ -938,7 +994,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           dt
         );
 
-        // 5. Y-Sorted Village Props, NPCs, Ground Spells & Player (with viewport culling)
+        // 5. Y-Sorted Village Props, NPCs, Ground Spells, Pet & Player (with viewport culling)
         const minX = ixCamX - 380;
         const maxX = ixCamX + bufW + 380;
         const minY = ixCamY - 280;
@@ -948,9 +1004,17 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
           | { kind: 'npc'; groundY: number; npc: VillageNpc }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
+          | { kind: 'pet'; groundY: number; petId: PetId }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+        if (curPetId) {
+          renderList.push({
+            kind: 'pet',
+            groundY: petStateRef.current.y,
+            petId: curPetId,
+          });
+        }
 
         for (const f of hoaThanFiresRef.current) {
           renderList.push({ kind: 'fire', groundY: f.y, fire: f });
@@ -990,6 +1054,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawVillageNpc(vCtx, entry.npc, now, tick);
           } else if (entry.kind === 'fire') {
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
+          } else if (entry.kind === 'pet') {
+            drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
           } else {
             drawCharacter();
           }
@@ -1279,6 +1345,32 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Trạm Thú Cưng" opens the Pet Adoption & Management Station
+    if (
+      wx >= PET_STATION_SPEC.x &&
+      wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
+      wy >= PET_STATION_SPEC.y &&
+      wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h
+    ) {
+      const apronSpotX = Math.round(
+        (PET_STATION_SPEC.apronRect.x1 + PET_STATION_SPEC.apronRect.x2) / 2
+      );
+      const apronSpotY = Math.round(PET_STATION_SPEC.apronRect.y1 + 22);
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        apronSpotX,
+        apronSpotY
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenPetStationRef.current?.();
+      return;
+    }
+
     const { target, waypoints } = findXomCuiPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
@@ -1354,6 +1446,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wx <= BOUTIQUE_SHOP_SPEC.x + BOUTIQUE_SHOP_SPEC.w &&
         wy >= BOUTIQUE_SHOP_SPEC.y &&
         wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h;
+      const overPetStation =
+        wx >= PET_STATION_SPEC.x &&
+        wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
+        wy >= PET_STATION_SPEC.y &&
+        wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h;
       canvas.style.cursor =
         overPotStall ||
         overForgeStall ||
@@ -1363,7 +1460,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         overOxcart ||
         overSalonSeat ||
         overHairSalon ||
-        overBoutiqueShop
+        overBoutiqueShop ||
+        overPetStation
           ? 'pointer'
           : 'default';
     }

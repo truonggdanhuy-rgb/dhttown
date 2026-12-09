@@ -34,6 +34,7 @@ import {
   PotSlotModal,
 } from './components/PotSlotModal';
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
+import { PetStationModal } from './components/PetStationModal';
 import { ShopModal } from './components/ShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
@@ -118,6 +119,12 @@ import {
   PlayerUpgradesState,
   ScepterLevel,
 } from './data/upgradeCatalog';
+import {
+  DEFAULT_PETS_STATE,
+  PET_BY_ID,
+  PetId,
+  PlayerPetsState,
+} from './data/petCatalog';
 import {
   playForgeHammerSound,
   playHoaThanChargeSound,
@@ -204,6 +211,33 @@ const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
 const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
 const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
 const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
+const STORAGE_KEY_PETS = 'dhttown_pets_v1';
+
+function loadSavedPetsState(): PlayerPetsState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PETS);
+    if (!raw) return { ...DEFAULT_PETS_STATE };
+    const parsed = JSON.parse(raw);
+    const ownedPets: PetId[] = Array.isArray(parsed?.ownedPets)
+      ? Array.from(
+          new Set(
+            parsed.ownedPets.filter(
+              (id: unknown): id is PetId =>
+                typeof id === 'string' && id in PET_BY_ID
+            )
+          )
+        )
+      : [];
+    const equippedPetId: PetId | null =
+      typeof parsed?.equippedPetId === 'string' &&
+      ownedPets.includes(parsed.equippedPetId as PetId)
+        ? (parsed.equippedPetId as PetId)
+        : null;
+    return { ownedPets, equippedPetId };
+  } catch {
+    return { ...DEFAULT_PETS_STATE };
+  }
+}
 
 function loadSavedUpgradesState(): PlayerUpgradesState {
   try {
@@ -986,6 +1020,10 @@ export default function App() {
   const [oxcartOrderOpen, setOxcartOrderOpen] = useState(false);
   const [hairSalonOpen, setHairSalonOpen] = useState(false);
   const [boutiqueShopOpen, setBoutiqueShopOpen] = useState(false);
+  const [petStationOpen, setPetStationOpen] = useState(false);
+  const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
+    loadSavedPetsState()
+  );
   const [upgradeState, setUpgradeState] = useState<PlayerUpgradesState>(
     () => loadSavedUpgradesState()
   );
@@ -1200,6 +1238,14 @@ export default function App() {
     }
   }, [upgradeState]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_PETS, JSON.stringify(petsState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [petsState]);
+
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
   useEffect(() => {
     const checkMidnightReset = () => {
@@ -1306,6 +1352,7 @@ export default function App() {
     setOxcartOrderOpen(false);
     setHairSalonOpen(false);
     setBoutiqueShopOpen(false);
+    setPetStationOpen(false);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -1463,6 +1510,39 @@ export default function App() {
           ? null
           : 'hoa_than_scepter',
     }));
+  };
+
+  const handleBuyPet = (petId: PetId) => {
+    if (petsState.ownedPets.includes(petId)) return;
+    const pet = PET_BY_ID[petId];
+    if (!pet) return;
+    if (coinsRef.current < pet.priceCoins) {
+      showCoinWarning(
+        `Hết xu! Cần ${pet.priceCoins.toLocaleString()} Xu để nhận nuôi ${pet.name}.`
+      );
+      return;
+    }
+    const nextCoins = coinsRef.current - pet.priceCoins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setPetsState((prev) => ({
+      ownedPets: prev.ownedPets.includes(petId)
+        ? prev.ownedPets
+        : [...prev.ownedPets, petId],
+      equippedPetId: petId,
+    }));
+    playUpgradeSuccessSound();
+    gainExp(20);
+  };
+
+  const handleToggleEquipPet = (petId: PetId) => {
+    setPetsState((prev) => {
+      if (!prev.ownedPets.includes(petId)) return prev;
+      return {
+        ...prev,
+        equippedPetId: prev.equippedPetId === petId ? null : petId,
+      };
+    });
   };
 
   const handleBuyHoaThanLevel1 = () => {
@@ -2630,6 +2710,7 @@ export default function App() {
           onZoomChange={setZoom}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
           onOpenPotShop={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
@@ -2640,6 +2721,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setPotShopOpen(true);
           }}
           onOpenForge={() => {
@@ -2652,6 +2734,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setForgeOpen(true);
           }}
           onOpenUpgradeStall={() => {
@@ -2664,6 +2747,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setUpgradeStallOpen(true);
           }}
           onOpenFishingStall={() => {
@@ -2676,6 +2760,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setFishingStallOpen(true);
           }}
           onOpenOrderBoard={() => {
@@ -2688,6 +2773,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             const today = getLocalDateKey();
             setVillageOrders((prev) =>
               prev.dateKey === today ? prev : generateDailyVillageOrder(today)
@@ -2704,6 +2790,7 @@ export default function App() {
             setVillageOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setOxcartOrderOpen(true);
           }}
           onOpenHairSalon={() => {
@@ -2716,6 +2803,7 @@ export default function App() {
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
             setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
             setHairSalonOpen(true);
           }}
           onOpenBoutiqueShop={() => {
@@ -2728,7 +2816,21 @@ export default function App() {
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
+            setPetStationOpen(false);
             setBoutiqueShopOpen(true);
+          }}
+          onOpenPetStation={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setForgeOpen(false);
+            setUpgradeStallOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setPetStationOpen(true);
           }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
@@ -2742,6 +2844,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
           gardenPots={gardenPots}
           gardenPlants={gardenPlants}
           animals={farmAnimals}
@@ -2793,6 +2896,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
           zoom={zoom}
           onZoomChange={setZoom}
           coins={coins}
@@ -2810,6 +2914,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
           placedItems={placedItems}
@@ -3134,6 +3239,18 @@ export default function App() {
         />
       )}
 
+      {/* Trạm Thú Cưng Xóm Củi Modal */}
+      {activeMap === 'xom_cui' && petStationOpen && (
+        <PetStationModal
+          coins={coins}
+          ownedPets={petsState.ownedPets}
+          equippedPetId={petsState.equippedPetId}
+          onBuyPet={handleBuyPet}
+          onToggleEquipPet={handleToggleEquipPet}
+          onClose={() => setPetStationOpen(false)}
+        />
+      )}
+
       {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting & Sickle Drag Menu */}
       {activeMap === 'garden' &&
         (activeGardenSlot?.mode === 'plant' || dragTool) && (
@@ -3303,6 +3420,9 @@ export default function App() {
           onToggleHoaThanEquip={handleToggleHoaThanEquip}
           ownedPresets={ownedPresets}
           ownedHairs={ownedHairs}
+          ownedPets={petsState.ownedPets}
+          equippedPetId={petsState.equippedPetId}
+          onToggleEquipPet={handleToggleEquipPet}
           onClose={() => setPhoneOpen(false)}
         />
       )}

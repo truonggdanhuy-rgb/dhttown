@@ -6,6 +6,7 @@ import {
   LivestockGroup,
 } from '../data/farmCatalog';
 import { FISH_STAMINA_MAX, FishSpeciesMeta } from '../data/fishingCatalog';
+import { PetId } from '../data/petCatalog';
 import {
   PLANT_BY_ID,
   PlantedCropState,
@@ -13,6 +14,12 @@ import {
 import { getEffectiveGrowMs, PotId } from '../data/potCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createPetFollowerState,
+  drawPetFollower,
+  PetFollowerState,
+  updatePetFollower,
+} from '../engine/petRenderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   createFishingSession,
@@ -89,6 +96,7 @@ import {
   drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritFirePedestal,
   drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
@@ -154,6 +162,7 @@ interface GardenCanvasProps {
   onSpendFishingStamina: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
+  equippedPetId?: PetId | null;
 }
 
 const MIN_ZOOM = 1;
@@ -242,6 +251,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   onSpendFishingStamina,
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
+  equippedPetId = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -252,6 +262,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   const hoverBuildingRef = useRef<FarmBuildingId | null>(null);
   const hoverStationRef = useRef<FarmStationId | null>(null);
   const hoverAnimalIdRef = useRef<string | null>(null);
+  const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
+  const lastPetIdRef = useRef<PetId | null>(equippedPetId);
+  equippedPetIdRef.current = equippedPetId;
+  const petStateRef = useRef<PetFollowerState>(
+    createPetFollowerState(GARDEN_SPAWN.x - 36, GARDEN_SPAWN.y + 4)
+  );
 
   const fishingSessionRef = useRef<FishingSession>(createFishingSession());
   const nearbySpotRef = useRef<ReturnType<typeof detectFishingSpot>>(null);
@@ -950,6 +966,21 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         }
       );
 
+      const curPetId = equippedPetIdRef.current;
+      if (curPetId) {
+        const snapNow = lastPetIdRef.current !== curPetId;
+        updatePetFollower(
+          petStateRef.current,
+          dt,
+          s.x,
+          s.y,
+          s.dirX,
+          moving,
+          snapNow
+        );
+      }
+      lastPetIdRef.current = curPetId;
+
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
         s.aspect < 1
@@ -1134,6 +1165,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           | { kind: 'station'; groundY: number; stationId: FarmStationId }
           | { kind: 'animal'; groundY: number; animal: FarmAnimalState; agent: AnimalAgent }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
+          | { kind: 'pet'; groundY: number; petId: PetId }
           | { kind: 'player'; groundY: number };
 
         const entries: Entry[] = [
@@ -1147,6 +1179,13 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           { kind: 'station', groundY: FARM_STATIONS.meat_freezer.groundY, stationId: 'meat_freezer' },
           { kind: 'station', groundY: FARM_STATIONS.milk_fridge.groundY, stationId: 'milk_fridge' },
         ];
+        if (curPetId) {
+          entries.push({
+            kind: 'pet',
+            groundY: petStateRef.current.y,
+            petId: curPetId,
+          });
+        }
         for (const f of hoaThanFiresRef.current) {
           entries.push({ kind: 'fire', groundY: f.y, fire: f });
         }
@@ -1168,6 +1207,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         for (const entry of entries) {
           if (entry.kind === 'fire') {
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
+          } else if (entry.kind === 'pet') {
+            drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
           } else if (entry.kind === 'player') {
             const liveConfig = { ...configRef.current, view: s.view };
             const charLift = Math.round(flyRes.liftY);
@@ -1193,6 +1234,16 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 flyRes.liftY,
                 tick,
                 flyRes.mistAlpha,
+                'back'
+              );
+            }
+            if (flyRes.liftY > 0.8) {
+              drawHoaThanSpiritFirePedestal(
+                vCtx,
+                s.x,
+                s.y,
+                flyRes.liftY,
+                tick,
                 'back'
               );
             }
@@ -1230,6 +1281,16 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 1,
                 activeAction,
                 castElapsedNow
+              );
+            }
+            if (flyRes.liftY > 0.8) {
+              drawHoaThanSpiritFirePedestal(
+                vCtx,
+                s.x,
+                s.y,
+                flyRes.liftY,
+                tick,
+                'front'
               );
             }
             if (flyRes.mistAlpha > 0.04) {

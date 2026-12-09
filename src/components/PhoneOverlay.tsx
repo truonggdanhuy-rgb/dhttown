@@ -11,7 +11,9 @@ import {
   Gem,
   Gift,
   Lock,
+  PawPrint,
   Pickaxe,
+  Shield,
   Signal,
   Sparkles,
   Star,
@@ -20,6 +22,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { PET_BY_ID, PetId } from '../data/petCatalog';
+import { getPetThumbUrl } from '../engine/petRenderer';
 import {
   BAMBOO_ROD_ITEM,
   FISH_CATALOG,
@@ -87,7 +91,8 @@ type PhoneScreen =
   | 'equip'
   | 'fishbook'
   | 'minerals'
-  | 'upgrades';
+  | 'upgrades'
+  | 'pets';
 
 export interface CodeRedeemResult {
   ok: boolean;
@@ -113,6 +118,9 @@ interface PhoneOverlayProps {
   hoaThanLevel: ScepterLevel;
   isHoaThanEquipped: boolean;
   onToggleHoaThanEquip: () => void;
+  ownedPets: PetId[];
+  equippedPetId: PetId | null;
+  onToggleEquipPet: (petId: PetId) => void;
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
   onClose: () => void;
@@ -395,8 +403,29 @@ const UpgradesAppIcon: React.FC<{ className?: string }> = ({
   </svg>
 );
 
+const PetsAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(36,89,83,0.2)]"
+    aria-hidden="true"
+  >
+    <circle cx="17" cy="24" r="5" fill="#B45309" stroke="#451A03" strokeWidth="2" />
+    <circle cx="27" cy="17" r="5" fill="#B45309" stroke="#451A03" strokeWidth="2" />
+    <circle cx="38" cy="17" r="5" fill="#B45309" stroke="#451A03" strokeWidth="2" />
+    <circle cx="47" cy="24" r="5" fill="#B45309" stroke="#451A03" strokeWidth="2" />
+    <path
+      d="M19 38c0-7 6-12 13-12s13 5 13 12c0 6-4.5 11-9.5 11-1.6 0-2.5-.6-3.5-.6s-1.9.6-3.5.6C23.5 49 19 44 19 38z"
+      fill="#D97706"
+      stroke="#451A03"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+    <ellipse cx="32" cy="39" rx="6.5" ry="5" fill="#FDE68A" />
+  </svg>
+);
+
 const WIDE_APP_TABS: {
-  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals' | 'upgrades';
+  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals' | 'upgrades' | 'pets';
   label: string;
 }[] = [
   { id: 'wardrobe', label: 'Trang phục' },
@@ -404,6 +433,7 @@ const WIDE_APP_TABS: {
   { id: 'fishbook', label: 'Sổ cá' },
   { id: 'minerals', label: 'Khoáng sản' },
   { id: 'upgrades', label: 'V.Phẩm Nâng cấp' },
+  { id: 'pets', label: 'Thú cưng' },
 ];
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
@@ -425,6 +455,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   hoaThanLevel,
   isHoaThanEquipped,
   onToggleHoaThanEquip,
+  ownedPets,
+  equippedPetId,
+  onToggleEquipPet,
   ownedPresets,
   ownedHairs,
   onClose,
@@ -469,7 +502,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     screen === 'equip' ||
     screen === 'fishbook' ||
     screen === 'minerals' ||
-    screen === 'upgrades';
+    screen === 'upgrades' ||
+    screen === 'pets';
 
   const handleSubmitCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1324,6 +1358,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       V.Phẩm Nâng cấp
                     </span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('pets')}
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#DCFCE7] to-[#BBF7D0] border border-[#86EFAC] shadow-[0_6px_14px_rgba(22,101,52,0.14)] group-hover:shadow-[0_8px_18px_rgba(22,101,52,0.22)] flex items-center justify-center transition-shadow">
+                      <PetsAppIcon />
+                    </div>
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
+                      Thú cưng
+                    </span>
+                  </button>
                 </div>
               </div>
             )}
@@ -2069,6 +2116,73 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 </div>
               );
             })()}
+
+            {screen === 'pets' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
+                  <div className="flex items-center gap-2">
+                    <PawPrint className="w-4 h-4 text-[#245953]" />
+                    <span className="text-xs font-extrabold text-[#3D2818]">
+                      Thú cưng
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#EFE4D2] text-[#6B4E35] text-[10px] font-extrabold tabular-nums">
+                    {ownedPets.length}
+                  </span>
+                </div>
+
+                {ownedPets.length === 0 ? (
+                  <div className="rounded-2xl border-2 border-dashed border-[#D7C2A3] bg-[#FFFBF4] p-5 text-center space-y-1.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#E7F3EE] border border-[#B3D5C9] text-[#245953] flex items-center justify-center mx-auto">
+                      <PawPrint className="w-5 h-5" />
+                    </div>
+                    <p className="text-xs font-bold text-[#5A3D26]">
+                      Chưa có thú cưng — Ghé Trạm Thú Cưng tại Xóm Củi
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {ownedPets.map((petId) => {
+                      const pet = PET_BY_ID[petId];
+                      if (!pet) return null;
+                      const isEquipped = equippedPetId === petId;
+                      return (
+                        <div
+                          key={pet.id}
+                          className={`rounded-2xl border-2 p-2 flex flex-col items-center gap-1.5 shadow-sm ${
+                            isEquipped
+                              ? 'border-emerald-500 bg-emerald-50/70'
+                              : 'border-[#E6D6BC] bg-[#FFFBF4]'
+                          }`}
+                        >
+                          <div className="w-full aspect-square rounded-xl bg-[#EAF4F0] border border-[#B3D5C9] flex items-center justify-center p-1.5">
+                            <img
+                              src={getPetThumbUrl(pet.id)}
+                              alt={pet.name}
+                              className="w-full h-full object-contain [image-rendering:pixelated]"
+                            />
+                          </div>
+                          <h3 className="text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-2 min-h-[26px] flex items-center">
+                            {pet.name}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => onToggleEquipPet(pet.id)}
+                            className={`w-full min-h-[28px] px-2 py-1 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
+                              isEquipped
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                : 'bg-[#245953] hover:bg-[#1B433E] text-white'
+                            }`}
+                          >
+                            {isEquipped ? 'Cho nghỉ' : 'Dẫn theo'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

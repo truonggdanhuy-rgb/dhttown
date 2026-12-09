@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { OreId, OreMeta } from '../data/miningCatalog';
+import { PetId } from '../data/petCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createPetFollowerState,
+  drawPetFollower,
+  PetFollowerState,
+  updatePetFollower,
+} from '../engine/petRenderer';
 import {
   BakedDesertWorld,
   buildDesertWorld,
@@ -38,6 +45,7 @@ import {
   drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritFirePedestal,
   drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
@@ -84,6 +92,7 @@ interface DesertCanvasProps {
   onGoToXomCui: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
+  equippedPetId?: PetId | null;
 }
 
 interface MineSpark {
@@ -116,12 +125,19 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   onGoToXomCui,
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
+  equippedPetId = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
   const upBufRef = useRef<HTMLCanvasElement | null>(null);
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const bakedRef = useRef<BakedDesertWorld | null>(null);
+  const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
+  const lastPetIdRef = useRef<PetId | null>(equippedPetId);
+  equippedPetIdRef.current = equippedPetId;
+  const petStateRef = useRef<PetFollowerState>(
+    createPetFollowerState(DESERT_SPAWN.x - 36, DESERT_SPAWN.y + 4)
+  );
 
   const [nearbyOreNode, setNearbyOreNode] = useState<OreNodeSpec | null>(null);
   const [miningProgress, setMiningProgress] = useState<number>(0);
@@ -718,6 +734,21 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         }
       );
 
+      const curPetId = equippedPetIdRef.current;
+      if (curPetId) {
+        const snapNow = lastPetIdRef.current !== curPetId;
+        updatePetFollower(
+          petStateRef.current,
+          dt,
+          s.x,
+          s.y,
+          s.dirX,
+          moving,
+          snapNow
+        );
+      }
+      lastPetIdRef.current = curPetId;
+
       // Camera view sizing scaled cleanly with zoom and clamped to Desert bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -880,6 +911,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               'back'
             );
           }
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              'back'
+            );
+          }
           const drawX = Math.round(s.x - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
@@ -893,6 +934,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             activeAction,
             castElapsedNow
           );
+          if (flyRes.liftY > 0.8) {
+            drawHoaThanSpiritFirePedestal(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              'front'
+            );
+          }
           if (flyRes.mistAlpha > 0.04) {
             drawHoaThanSpiritMistAura(
               vCtx,
@@ -935,9 +986,17 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
           | { kind: 'ore'; groundY: number; node: OreNodeSpec }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
+          | { kind: 'pet'; groundY: number; petId: PetId }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+        if (curPetId) {
+          renderList.push({
+            kind: 'pet',
+            groundY: petStateRef.current.y,
+            petId: curPetId,
+          });
+        }
 
         for (const f of hoaThanFiresRef.current) {
           renderList.push({ kind: 'fire', groundY: f.y, fire: f });
@@ -989,6 +1048,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             );
           } else if (entry.kind === 'fire') {
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
+          } else if (entry.kind === 'pet') {
+            drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
           } else {
             drawCharacter();
           }

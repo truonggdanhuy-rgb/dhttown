@@ -905,6 +905,106 @@ export function drawHoaThanGroundShadow(
   ctx.restore();
 }
 
+/**
+ * Lv3 Spirit Fly: Crisp HD pixel fire ledge / row of flames ("bệ lửa / hàng lửa")
+ * directly beneath the levitating character's lifted shoes, lifting them in mid-air.
+ */
+export function drawHoaThanSpiritFirePedestal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  liftY: number,
+  tick: number,
+  layer: 'back' | 'front'
+): void {
+  if (liftY <= 0.8) return;
+  const pop = Math.min(1, liftY / 8);
+  const cx = Math.round(x);
+  const baseFeetY = Math.round(y - liftY);
+  const step = Math.floor(tick / 110);
+
+  ctx.save();
+
+  if (layer === 'back') {
+    const halfSpan = Math.max(6, Math.round(14 * pop));
+
+    // Soft ember-glow under-cushion beneath the floating flame ledge
+    ctx.globalAlpha = 0.34 * pop;
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(cx - halfSpan - 2, baseFeetY + 1, (halfSpan + 2) * 2, 4);
+    ctx.globalAlpha = 0.24 * pop;
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(cx - halfSpan + 2, baseFeetY + 4, Math.max(6, (halfSpan - 2) * 2), 2);
+
+    // Crisp horizontal row of HD pixel flame tongues lifting the shoes
+    ctx.globalAlpha = 0.96 * pop;
+    const cols = [-13, -9, -5, 0, 5, 9, 13];
+    for (let i = 0; i < cols.length; i++) {
+      const colX = cx + Math.round(cols[i] * pop);
+      const wave = (step + i * 2) % 3;
+      const distNorm = Math.abs(cols[i]) / 13;
+      const h = Math.max(
+        4,
+        Math.round((9 - distNorm * 3 + (wave === 0 ? 2 : wave === 1 ? 0 : 1)) * pop)
+      );
+      const topY = baseFeetY - h + 3;
+
+      // Dark crimson pixel outline frame
+      ctx.fillStyle = '#7F1D1D';
+      ctx.fillRect(colX - 2, topY + 1, 5, h + 1);
+      ctx.fillRect(colX - 1, topY, 3, 1);
+
+      // Outer bright scarlet flame body
+      ctx.fillStyle = (step + i) % 2 === 0 ? '#FF3B30' : '#DC2626';
+      ctx.fillRect(colX - 1, topY + 1, 3, h);
+
+      // Inner vibrant orange mid-flame
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(colX - 1, baseFeetY - Math.max(2, h - 4) + 2, 3, Math.max(2, h - 3));
+
+      // Golden-yellow hot core along the standing ledge
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(colX - 1, baseFeetY - 1, 3, 3);
+    }
+
+    // Continuous luminous golden-cream core band directly supporting the soles
+    const coreHW = Math.max(4, Math.round(11 * pop));
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(cx - coreHW, baseFeetY - 1, coreHW * 2, 3);
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(cx - Math.max(3, coreHW - 3), baseFeetY, Math.max(6, (coreHW - 3) * 2), 2);
+
+    // Tiny downward thrust embers drifting under the fire pedestal
+    for (let j = 0; j < 4; j++) {
+      const p = (((tick / 680) + j * 0.25) % 1 + 1) % 1;
+      const ex = cx + Math.round((j - 1.5) * 7 * pop + Math.sin(p * 6 + j) * 1.5);
+      const ey = Math.round(baseFeetY + 4 + p * 8);
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.78 * pop;
+      ctx.fillStyle = j % 2 === 0 ? '#FB923C' : '#FACC15';
+      ctx.fillRect(ex, ey, 2, 1);
+    }
+  } else {
+    // Foreground licking flame tips hugging the front lower rim of the shoes
+    ctx.globalAlpha = 0.94 * pop;
+    const fgCols = [-11, -6, -1, 4, 9];
+    for (let i = 0; i < fgCols.length; i++) {
+      const colX = cx + Math.round(fgCols[i] * pop);
+      const wave = (step + i) % 3;
+      const tipH = wave === 0 ? 4 : wave === 1 ? 3 : 2;
+      const tipTop = baseFeetY - tipH + 2;
+
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(colX - 1, tipTop + 1, 3, tipH);
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(colX, tipTop, 2, tipH);
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(colX, baseFeetY, 2, 1);
+    }
+  }
+
+  ctx.restore();
+}
+
 export function drawHoaThanSpiritMistAura(
   ctx: CanvasRenderingContext2D,
   x: number,
