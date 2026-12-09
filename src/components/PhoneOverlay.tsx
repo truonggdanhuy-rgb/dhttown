@@ -49,7 +49,7 @@ import {
 } from '../engine/mineralSpriteRenderer';
 import {
   getScepterTierSpec,
-  HOA_THAN_SCEPTER_META,
+  SEASONAL_UPGRADE_ITEMS,
   ScepterLevel,
 } from '../data/upgradeCatalog';
 import {
@@ -1317,13 +1317,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     onClick={() => setScreen('upgrades')}
                     className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
                   >
-                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FEE2E2] via-[#FED7AA] to-[#FDE68A] border border-[#F97316]/60 shadow-[0_6px_14px_rgba(185,28,28,0.16)] group-hover:shadow-[0_8px_18px_rgba(185,28,28,0.24)] flex items-center justify-center transition-shadow relative">
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FEE2E2] via-[#FED7AA] to-[#FDE68A] border border-[#F97316]/60 shadow-[0_6px_14px_rgba(185,28,28,0.16)] group-hover:shadow-[0_8px_18px_rgba(185,28,28,0.24)] flex items-center justify-center transition-shadow">
                       <UpgradesAppIcon />
-                      {hoaThanLevel > 0 && (
-                        <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-black shadow">
-                          Lv.{hoaThanLevel}
-                        </span>
-                      )}
                     </div>
                     <span className="text-[11px] font-extrabold text-[#4A3423] text-center leading-tight">
                       V.Phẩm Nâng cấp
@@ -1910,8 +1905,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             })()}
 
             {screen === 'upgrades' && (() => {
-              const tierSpec = getScepterTierSpec(hoaThanLevel >= 2 ? 2 : 1);
-              const scepterThumb = getScepterThumbUrl(hoaThanLevel >= 2 ? 2 : 1);
+              const getItemLevel = (itemId: string) =>
+                itemId === 'hoa_than_scepter' ? hoaThanLevel : 0;
+              const ownedSeasonCount = SEASONAL_UPGRADE_ITEMS.filter(
+                (item) => getItemLevel(item.id) > 0
+              ).length;
 
               return (
                 <div className="space-y-3.5">
@@ -1922,116 +1920,146 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         Vật Phẩm Nâng Cấp Theo Mùa
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase tracking-wide">
-                      Season {HOA_THAN_SCEPTER_META.seasonNumber}
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#EFE4D2] text-[#6B4E35] text-[10px] font-extrabold">
+                      Đã mở: {ownedSeasonCount}/{SEASONAL_UPGRADE_ITEMS.length} mùa
                     </span>
                   </div>
 
-                  {hoaThanLevel === 0 ? (
-                    <div className="rounded-2xl border border-[#E6D6BC] bg-[#FFFBF4] p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
-                      <div className="w-20 h-20 rounded-2xl bg-[#F3E4CC] border border-[#D7BD97] flex items-center justify-center p-2 shrink-0 relative">
-                        <img
-                          src={scepterThumb}
-                          alt={HOA_THAN_SCEPTER_META.name}
-                          className="w-full h-full object-contain [image-rendering:pixelated] opacity-55"
-                        />
-                        <span className="absolute bottom-1 right-1 w-6 h-6 rounded-lg bg-stone-800/85 text-white flex items-center justify-center">
-                          <Lock className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
+                  <div className="space-y-3">
+                    {SEASONAL_UPGRADE_ITEMS.map((item) => {
+                      const itemLevel = getItemLevel(item.id);
+                      const isEquipped =
+                        item.id === 'hoa_than_scepter' && isHoaThanEquipped;
+                      const tierSpec = getScepterTierSpec(
+                        itemLevel >= 2 ? 2 : 1
+                      );
+                      const itemThumb = getScepterThumbUrl(
+                        itemLevel >= 2 ? 2 : 1
+                      );
 
-                      <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
-                            {HOA_THAN_SCEPTER_META.name}
-                          </h3>
-                          <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
-                            Chưa sở hữu
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#7D5D40]">
-                          {HOA_THAN_SCEPTER_META.subtitle}
-                        </p>
-                        <div className="pt-1">
-                          <span className="inline-block text-xs font-bold text-amber-900 bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl">
-                            Ghé Quầy Nâng Cấp tại Lô số 5 (Xóm Củi) để sở hữu bản Cấp 1!
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
-                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400 flex items-center justify-center p-2 shrink-0 relative">
-                        <img
-                          src={scepterThumb}
-                          alt={HOA_THAN_SCEPTER_META.name}
-                          className="w-full h-full object-contain [image-rendering:pixelated]"
-                        />
-                        <span className="absolute -bottom-2 px-2 py-0.5 rounded-lg bg-amber-400 border border-stone-900 text-stone-950 text-[10px] font-black shadow">
-                          Lv.{hoaThanLevel}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <h3 className="text-sm sm:text-base font-black text-[#3D2818]">
-                            {HOA_THAN_SCEPTER_META.name}
-                          </h3>
-                          <span
-                            className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
-                              hoaThanLevel >= 2
-                                ? 'bg-red-600 text-white'
-                                : 'bg-orange-100 text-orange-800 border border-orange-300'
-                            }`}
+                      if (itemLevel === 0) {
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-2xl border border-[#E6D6BC] bg-[#FFFBF4] p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm"
                           >
-                            {hoaThanLevel >= 2 ? 'Cấp 2 · Vĩnh viễn' : 'Cấp 1 (Base)'}
-                          </span>
-                          {isHoaThanEquipped && (
-                            <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
-                              <Check className="w-3 h-3" />
-                              Đang trang bị
+                            <div className="w-20 h-20 rounded-2xl bg-[#F3E4CC] border border-[#D7BD97] flex items-center justify-center p-2 shrink-0 relative">
+                              <img
+                                src={itemThumb}
+                                alt={item.name}
+                                className="w-full h-full object-contain [image-rendering:pixelated] opacity-55"
+                              />
+                              <span className="absolute bottom-1 right-1 w-6 h-6 rounded-lg bg-stone-800/85 text-white flex items-center justify-center">
+                                <Lock className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+
+                            <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <span className="px-2 py-0.5 rounded-lg bg-stone-800 text-white text-[10px] font-black uppercase tracking-wide">
+                                  Season {item.seasonNumber}
+                                </span>
+                                <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
+                                  {item.name}
+                                </h3>
+                                <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
+                                  Chưa sở hữu
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#7D5D40]">
+                                {item.subtitle}
+                              </p>
+                              <div className="pt-1">
+                                <span className="inline-block text-xs font-bold text-amber-900 bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl">
+                                  Ghé Quầy Nâng Cấp tại Lô số 5 (Xóm Củi) để sở hữu bản Cấp 1!
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm"
+                        >
+                          <div className="w-24 h-24 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400 flex items-center justify-center p-2 shrink-0 relative">
+                            <img
+                              src={itemThumb}
+                              alt={item.name}
+                              className="w-full h-full object-contain [image-rendering:pixelated]"
+                            />
+                            <span className="absolute -bottom-2 px-2 py-0.5 rounded-lg bg-amber-400 border border-stone-900 text-stone-950 text-[10px] font-black shadow">
+                              Lv.{itemLevel}
                             </span>
-                          )}
+                          </div>
+
+                          <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                              <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase tracking-wide">
+                                Season {item.seasonNumber}
+                              </span>
+                              <h3 className="text-sm sm:text-base font-black text-[#3D2818]">
+                                {item.name}
+                              </h3>
+                              <span
+                                className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
+                                  itemLevel >= 2
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-orange-100 text-orange-800 border border-orange-300'
+                                }`}
+                              >
+                                {itemLevel >= 2 ? 'Cấp 2 · Vĩnh viễn' : 'Cấp 1 (Base)'}
+                              </span>
+                              {isEquipped && (
+                                <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
+                                  <Check className="w-3 h-3" />
+                                  Đang trang bị
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-xs text-[#5A3D26]">
+                              {tierSpec.summary}
+                            </p>
+
+                            <ul className="space-y-1 text-[11px] text-[#4A3423] text-left">
+                              {tierSpec.highlights.map((eff) => (
+                                <li key={eff} className="flex items-start gap-1.5">
+                                  <span className="text-red-600 font-black">•</span>
+                                  <span>{eff}</span>
+                                </li>
+                              ))}
+                            </ul>
+
+                            <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                              <button
+                                type="button"
+                                onClick={onToggleHoaThanEquip}
+                                className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                                  isEquipped
+                                    ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                    : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
+                                }`}
+                              >
+                                <Wand2 className="w-3.5 h-3.5" />
+                                <span>
+                                  {isEquipped ? 'Cất quyền trượng' : 'Trang bị'}
+                                </span>
+                              </button>
+
+                              <span className="text-[11px] font-bold text-[#7D5D40]">
+                                {itemLevel === 1
+                                  ? 'Nâng cấp Cấp 2 vĩnh viễn tại Quầy Nâng Cấp (Lô số 5).'
+                                  : 'Cấp 3: Coming Soon'}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-
-                        <p className="text-xs text-[#5A3D26]">
-                          {tierSpec.summary}
-                        </p>
-
-                        <ul className="space-y-1 text-[11px] text-[#4A3423] text-left">
-                          {tierSpec.highlights.map((eff) => (
-                            <li key={eff} className="flex items-start gap-1.5">
-                              <span className="text-red-600 font-black">•</span>
-                              <span>{eff}</span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                          <button
-                            type="button"
-                            onClick={onToggleHoaThanEquip}
-                            className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
-                              isHoaThanEquipped
-                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                                : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
-                            }`}
-                          >
-                            <Wand2 className="w-3.5 h-3.5" />
-                            <span>
-                              {isHoaThanEquipped ? 'Cất quyền trượng' : 'Trang bị'}
-                            </span>
-                          </button>
-
-                          <span className="text-[11px] font-bold text-[#7D5D40]">
-                            {hoaThanLevel === 1
-                              ? 'Nâng cấp Cấp 2 vĩnh viễn tại Quầy Nâng Cấp (Lô số 5).'
-                              : 'Cấp 3: Coming Soon'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    })}
+                  </div>
                 </div>
               );
             })()}
