@@ -102,7 +102,7 @@ export const BagModal: React.FC<BagModalProps> = ({
                       <img
                         src={renderFurnitureThumbDataUrl(item.id)}
                         alt={item.name}
-                        className="pixelated max-w-[78%] max-h-[78%] object-contain"
+                        className="pixelated max-w-[84%] max-h-[84%] object-contain"
                       />
                       <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[9px] font-bold">
                         {available}/{total}

@@ -1,17 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Backpack,
+  ArrowLeft,
   BatteryFull,
-  BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Coins,
   Crown,
-  RotateCcw,
-  RotateCw,
-  Shirt,
+  Gift,
   Signal,
   Sparkles,
-  User,
+  Star,
   Wifi,
   X,
 } from 'lucide-react';
@@ -29,7 +28,6 @@ import {
 import {
   BACK_OPTIONS,
   BOTTOM_OPTIONS,
-  DEFAULT_AVATAR_CONFIG,
   EYE_COLORS,
   EYE_OPTIONS,
   getUnlockedFashionParts,
@@ -46,6 +44,7 @@ import {
   TOP_OPTIONS,
   WARDROBE_CATEGORIES,
 } from '../data/catalog';
+import { getExpRequiredForLevel } from '../data/levelSystem';
 import {
   AvatarConfig,
   HairStyleId,
@@ -54,12 +53,20 @@ import {
 import { AvatarCanvas } from './AvatarCanvas';
 import { MannequinThumb } from './MannequinThumb';
 
-type PhoneScreen = 'profile' | 'wardrobe' | 'equip' | 'fishbook';
+type PhoneScreen = 'home' | 'profile' | 'wardrobe' | 'equip' | 'fishbook';
+
+export interface CodeRedeemResult {
+  ok: boolean;
+  message: string;
+}
 
 interface PhoneOverlayProps {
   config: AvatarConfig;
   onUpdateConfig: (updater: (prev: AvatarConfig) => AvatarConfig) => void;
   coins: number;
+  level: number;
+  exp: number;
+  onRedeemCode: (code: string) => CodeRedeemResult;
   ownsBambooRod: boolean;
   onToggleBambooRod: () => void;
   fishInventory: FishInventoryMap;
@@ -68,38 +75,6 @@ interface PhoneOverlayProps {
   onClose: () => void;
 }
 
-const PHONE_TABS: {
-  id: PhoneScreen;
-  label: string;
-  icon: React.ReactNode;
-  activeCls: string;
-}[] = [
-  {
-    id: 'profile',
-    label: 'Hồ sơ',
-    icon: <User className="w-3.5 h-3.5" />,
-    activeCls: 'bg-indigo-600 text-white shadow-sm',
-  },
-  {
-    id: 'wardrobe',
-    label: 'Trang phục',
-    icon: <Shirt className="w-3.5 h-3.5" />,
-    activeCls: 'bg-sky-600 text-white shadow-sm',
-  },
-  {
-    id: 'equip',
-    label: 'Trang bị',
-    icon: <Backpack className="w-3.5 h-3.5" />,
-    activeCls: 'bg-teal-600 text-white shadow-sm',
-  },
-  {
-    id: 'fishbook',
-    label: 'Sổ cá',
-    icon: <BookOpen className="w-3.5 h-3.5" />,
-    activeCls: 'bg-cyan-600 text-white shadow-sm',
-  },
-];
-
 function getCurrentClockText(): string {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
@@ -107,10 +82,188 @@ function getCurrentClockText(): string {
   return `${hh}:${mm}`;
 }
 
+const WardrobeAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(159,66,92,0.18)]"
+    aria-hidden="true"
+  >
+    <path
+      d="M32 10c0-2.8 2.4-4.5 4.8-3.6 1.7.6 2.5 2.5 1.7 4-.6 1.2-2 1.8-3.3 2.3L32 14"
+      fill="none"
+      stroke="#8C5A3C"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    />
+    <path
+      d="M17 21.5L32 14l15 7.5"
+      fill="none"
+      stroke="#A86E49"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M21 20l-9 7.5 5.5 7 4.5-3.2V50c0 1.7 1.3 3 3 3h14c1.7 0 3-1.3 3-3V31.3l4.5 3.2 5.5-7L43 20c-2.5 2.6-6.2 4-11 4s-8.5-1.4-11-4z"
+      fill="#F26B8A"
+      stroke="#9E2D4D"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M24.5 20.5c2 2.8 4.6 4.2 7.5 4.2s5.5-1.4 7.5-4.2"
+      fill="none"
+      stroke="#FFE4EC"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <rect
+      x="34"
+      y="31"
+      width="5.5"
+      height="6"
+      rx="1.5"
+      fill="#FFD5E0"
+      stroke="#9E2D4D"
+      strokeWidth="1.6"
+    />
+    <circle cx="32" cy="30" r="1.4" fill="#FFF5F8" />
+    <circle cx="32" cy="36" r="1.4" fill="#FFF5F8" />
+  </svg>
+);
+
+const EquipmentAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(38,115,77,0.18)]"
+    aria-hidden="true"
+  >
+    <path
+      d="M46 53L54 11"
+      stroke="#9A6B38"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M54 11c2.5 2.5 3.2 6.5 2 10"
+      fill="none"
+      stroke="#64748B"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+    <path
+      d="M24 15.5c0-3.2 2.4-5.5 6-5.5s6 2.3 6 5.5"
+      fill="none"
+      stroke="#2D6A4F"
+      strokeWidth="3"
+      strokeLinecap="round"
+    />
+    <rect
+      x="15"
+      y="16"
+      width="30"
+      height="35"
+      rx="9"
+      fill="#40916C"
+      stroke="#1B4332"
+      strokeWidth="2.4"
+    />
+    <path
+      d="M15 24c0-4.4 3.6-8 8-8h14c4.4 0 8 3.6 8 8v4.5c0 2-1.6 3.5-3.5 3.5h-23c-1.9 0-3.5-1.5-3.5-3.5V24z"
+      fill="#52B788"
+      stroke="#1B4332"
+      strokeWidth="2.2"
+    />
+    <rect
+      x="20.5"
+      y="35"
+      width="19"
+      height="11"
+      rx="3.5"
+      fill="#F4D35E"
+      stroke="#1B4332"
+      strokeWidth="2"
+    />
+    <rect
+      x="27.5"
+      y="28"
+      width="5"
+      height="6"
+      rx="1.5"
+      fill="#E9C46A"
+      stroke="#1B4332"
+      strokeWidth="1.8"
+    />
+  </svg>
+);
+
+const FishBookAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(37,99,165,0.18)]"
+    aria-hidden="true"
+  >
+    <rect
+      x="12"
+      y="13"
+      width="40"
+      height="39"
+      rx="5"
+      fill="#2B7BB9"
+      stroke="#1A4B75"
+      strokeWidth="2.4"
+    />
+    <rect
+      x="15"
+      y="16"
+      width="34"
+      height="33"
+      rx="3"
+      fill="#FFF9EC"
+      stroke="#1A4B75"
+      strokeWidth="1.8"
+    />
+    <line
+      x1="32"
+      y1="16"
+      x2="32"
+      y2="49"
+      stroke="#B8D4EA"
+      strokeWidth="2"
+    />
+    <path
+      d="M21 33c3.5-5.5 11.5-6.5 16.5-2 2.2 2 5 2 6.5 2l-2.5 3.5 2.5 3.5c-1.5 0-4.3 0-6.5 2-5 4.5-13 3.5-16.5-2z"
+      fill="#38BDF8"
+      stroke="#1A4B75"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+    <circle cx="25.5" cy="32.5" r="1.6" fill="#0F172A" />
+    <path
+      d="M30 27.5l2.5-3.2 2 3.2"
+      fill="#F59E0B"
+      stroke="#1A4B75"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
+    <circle cx="19.5" cy="24" r="1.8" fill="#BAE6FD" stroke="#1A4B75" strokeWidth="1.2" />
+    <circle cx="24" cy="21.5" r="1.3" fill="#BAE6FD" stroke="#1A4B75" strokeWidth="1.2" />
+  </svg>
+);
+
+const WIDE_APP_TABS: { id: 'wardrobe' | 'equip' | 'fishbook'; label: string }[] = [
+  { id: 'wardrobe', label: 'Trang phục' },
+  { id: 'equip', label: 'Trang bị' },
+  { id: 'fishbook', label: 'Sổ cá' },
+];
+
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   config,
   onUpdateConfig,
   coins,
+  level,
+  exp,
+  onRedeemCode,
   ownsBambooRod,
   onToggleBambooRod,
   fishInventory,
@@ -118,10 +271,22 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownedHairs,
   onClose,
 }) => {
-  const [screen, setScreen] = useState<PhoneScreen>('profile');
+  const [screen, setScreen] = useState<PhoneScreen>('home');
   const [wardrobeCat, setWardrobeCat] = useState<WardrobeCategoryId>('preset');
   const [fishRarityFilter, setFishRarityFilter] = useState<'ALL' | FishRarity>('ALL');
   const [clockText, setClockText] = useState<string>(getCurrentClockText);
+  const [codeInput, setCodeInput] = useState('');
+  const [codeFeedback, setCodeFeedback] = useState<CodeRedeemResult | null>(null);
+
+  // Horizontal drag-scroll state for Wardrobe Category rail
+  const catScrollRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    moved: boolean;
+  }>({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const [isDraggingCat, setIsDraggingCat] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -138,10 +303,62 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     ownedBackIds,
   } = getUnlockedFashionParts(ownedPresets, ownedHairs);
 
-  const currentSetLabel =
-    SET_OPTIONS.find((s) => s.id === config.setId)?.label ?? 'Tự phối';
-  const currentHairLabel =
-    HAIR_OPTIONS.find((h) => h.id === config.hairStyle)?.label ?? 'Mặc định';
+  const expNeeded = getExpRequiredForLevel(level);
+  const expPct = Math.min(100, Math.max(0, Math.round((exp / expNeeded) * 100)));
+
+  const isWideScreen =
+    screen === 'wardrobe' || screen === 'equip' || screen === 'fishbook';
+
+  const handleSubmitCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = onRedeemCode(codeInput);
+    setCodeFeedback(res);
+    if (res.ok) {
+      setCodeInput('');
+    }
+  };
+
+  const scrollCategoryRail = (deltaX: number) => {
+    catScrollRef.current?.scrollBy({ left: deltaX, behavior: 'smooth' });
+  };
+
+  const handleCatMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+    setIsDraggingCat(true);
+  };
+
+  const handleCatMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el || !dragStateRef.current.active) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    if (Math.abs(dx) > 4) {
+      dragStateRef.current.moved = true;
+    }
+    el.scrollLeft = dragStateRef.current.startScrollLeft - dx;
+  };
+
+  const stopCatDrag = () => {
+    dragStateRef.current.active = false;
+    setIsDraggingCat(false);
+    window.setTimeout(() => {
+      dragStateRef.current.moved = false;
+    }, 0);
+  };
+
+  const handleCatWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = catScrollRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      el.scrollLeft += e.deltaY;
+    }
+  };
 
   const renderWardrobeGrid = () => {
     if (wardrobeCat === 'preset') {
@@ -150,7 +367,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       );
       return (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {visiblePresets.map((item) => {
               const active =
                 config.setId === item.apply.setId &&
@@ -169,15 +386,15 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       ...item.apply,
                     }))
                   }
-                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
-                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
                       : isPremium
-                        ? 'border-amber-300 bg-amber-50/40 hover:border-amber-400'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
+                        : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 relative flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb patch={item.apply} alt={item.label} />
                     {isPremium && (
                       <span
@@ -189,14 +406,14 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="text-[11px] font-medium text-[#7D5D40]">
             Ghé <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span> ở Xóm Củi để mua thêm Set đồ (kèm tóc)!
           </p>
         </div>
@@ -205,7 +422,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
     if (wardrobeCat === 'skin') {
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {SKIN_TONE_OPTIONS.map((item) => {
             const active = config.skinTone === item.id;
             return (
@@ -215,19 +432,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 onClick={() =>
                   onUpdateConfig((prev) => ({ ...prev, skinTone: item.id }))
                 }
-                className={`group flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`group flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{ skinTone: item.id }}
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -242,7 +459,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         ownedHeadwearIds.has(item.id)
       );
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {visibleHeadwear.map((item) => {
             const active = config.headwearId === item.id;
             return (
@@ -255,19 +472,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     headwearId: item.id,
                   }))
                 }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{ headwearId: item.id }}
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -283,7 +500,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       );
       return (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {visibleHairs.map((item) => {
               const active = config.hairStyle === item.id;
               return (
@@ -293,13 +510,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   onClick={() =>
                     onUpdateConfig((prev) => ({ ...prev, hairStyle: item.id }))
                   }
-                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
-                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                     <MannequinThumb
                       patch={{
                         hairStyle: item.id,
@@ -308,7 +525,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -317,7 +534,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] font-semibold text-slate-600 mr-1">
+            <span className="text-[11px] font-bold text-[#5A3D26] mr-1">
               Màu tóc:
             </span>
             {HAIR_COLORS.map((hex) => (
@@ -330,15 +547,15 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 }
                 className={`w-6 h-6 rounded-lg border-2 transition-transform ${
                   config.hairColor === hex
-                    ? 'border-sky-600 scale-110'
-                    : 'border-slate-300'
+                    ? 'border-[#C26A2D] scale-110'
+                    : 'border-[#D7C2A3]'
                 }`}
                 style={{ backgroundColor: hex }}
               />
             ))}
           </div>
 
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="text-[11px] font-medium text-[#7D5D40]">
             Ghé <span className="font-bold text-rose-700">Tiệm Tóc Chị Hai</span> ở Xóm Củi để mua thêm các kiểu tóc lẻ!
           </p>
         </div>
@@ -348,7 +565,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     if (wardrobeCat === 'face') {
       return (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {EYE_OPTIONS.map((item) => {
               const active = config.eyeStyle === item.id;
               return (
@@ -362,13 +579,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       mouthStyle: item.mouthStyle,
                     }))
                   }
-                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
-                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                     <MannequinThumb
                       patch={{
                         eyeStyle: item.id,
@@ -379,7 +596,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -389,7 +606,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-600">
+              <span className="text-[11px] font-bold text-[#5A3D26]">
                 Màu mắt:
               </span>
               {EYE_COLORS.map((hex) => (
@@ -402,8 +619,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   }
                   className={`w-5 h-5 rounded-md border-2 ${
                     config.eyeColor === hex
-                      ? 'border-sky-600 scale-110'
-                      : 'border-slate-300'
+                      ? 'border-[#C26A2D] scale-110'
+                      : 'border-[#D7C2A3]'
                   }`}
                   style={{ backgroundColor: hex }}
                 />
@@ -415,10 +632,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               onClick={() =>
                 onUpdateConfig((prev) => ({ ...prev, blush: !prev.blush }))
               }
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border ${
+              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border ${
                 config.blush
                   ? 'border-pink-400 bg-pink-50 text-pink-800'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  : 'border-[#E6D6BC] bg-[#FFFDF8] text-[#5A3D26]'
               }`}
             >
               Má hồng
@@ -433,7 +650,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         (item) => item.id === 'none' || item.id === 'starter_tee'
       );
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {visibleTops.map((item) => {
             const active = config.topId === item.id;
             return (
@@ -448,16 +665,16 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     setId: 'none',
                   }))
                 }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb patch={{ topId: item.id }} alt={item.label} />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -472,7 +689,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         (item) => item.id === 'none' || item.id === 'starter_shorts'
       );
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {visibleBottoms.map((item) => {
             const active = config.bottomId === item.id;
             return (
@@ -487,19 +704,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     setId: 'none',
                   }))
                 }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{ bottomId: item.id }}
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -513,7 +730,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       const visibleSets = SET_OPTIONS.filter((item) => ownedSetIds.has(item.id));
       return (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {visibleSets.map((item) => {
               const active = config.setId === item.id;
               const isPremium = PREMIUM_SET_IDS.has(item.id);
@@ -532,15 +749,15 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         : {}),
                     }))
                   }
-                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
-                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
                       : isPremium
-                        ? 'border-amber-300 bg-amber-50/40 hover:border-amber-400'
-                        : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
+                        : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 relative flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb
                       patch={{
                         setId: item.apply.setId,
@@ -559,14 +776,14 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       </span>
                     )}
                   </div>
-                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] font-medium text-slate-500">
+          <p className="text-[11px] font-medium text-[#7D5D40]">
             Mua thêm Set mới tại <span className="font-bold text-emerald-700">Nhà May Sài Gòn Tân Thời</span>.
           </p>
         </div>
@@ -576,7 +793,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     if (wardrobeCat === 'mascot') {
       return (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {MASCOT_OPTIONS.map((item) => {
               const active = config.mascotId === item.id;
               return (
@@ -586,26 +803,26 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   onClick={() =>
                     onUpdateConfig((prev) => ({ ...prev, mascotId: item.id }))
                   }
-                  className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
-                      ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
-                  <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                     <MannequinThumb
                       patch={{ mascotId: item.id }}
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-[#7D5D40]">
             Mascot (trang phục phủ toàn thân) hiện chưa mở.
           </p>
         </div>
@@ -614,7 +831,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
     if (wardrobeCat === 'shoes') {
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {SHOES_OPTIONS.map((item) => {
             const active = config.shoesId === item.id;
             return (
@@ -627,19 +844,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     shoesId: item.id,
                   }))
                 }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{ shoesId: item.id }}
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -651,7 +868,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
     if (wardrobeCat === 'hand') {
       return (
-        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {HAND_OPTIONS.map((item) => {
             const active = config.handId === item.id;
             return (
@@ -661,19 +878,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 onClick={() =>
                   onUpdateConfig((prev) => ({ ...prev, handId: item.id }))
                 }
-                className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
-                    ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                 }`}
               >
-                <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
                     patch={{ handId: item.id }}
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                   {item.label}
                 </span>
               </button>
@@ -685,7 +902,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
     const visibleBacks = BACK_OPTIONS.filter((item) => ownedBackIds.has(item.id));
     return (
-      <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-6 gap-2">
         {visibleBacks.map((item) => {
           const active = config.backId === item.id;
           return (
@@ -698,13 +915,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   backId: item.id,
                 }))
               }
-              className={`flex flex-col items-center rounded-xl border p-1 transition-all ${
+              className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                 active
-                  ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                  : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
               }`}
             >
-              <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
+              <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                 <MannequinThumb
                   patch={{
                     backId: item.id,
@@ -713,7 +930,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   alt={item.label}
                 />
               </div>
-              <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
+              <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                 {item.label}
               </span>
             </button>
@@ -727,256 +944,310 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     (sum, f) => sum + (fishInventory[f.id] ?? 0),
     0
   );
-  const ownedFishSpeciesCount = FISH_CATALOG.filter(
-    (f) => (fishInventory[f.id] ?? 0) > 0
-  ).length;
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/50 backdrop-blur-[3px] p-2 sm:p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1F150D]/55 backdrop-blur-[3px] p-2 sm:p-4"
       onClick={onClose}
     >
-      {/* Sleek Landscape Smartphone Chassis */}
+      {/* Adaptive Smartphone Frame: Compact Cozy on Home/Profile, Wide Landscape on Wardrobe/Equip/Fishbook */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-[min(95vw,880px)] h-[min(92dvh,550px)] rounded-[32px] bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 p-2 sm:p-2.5 shadow-[0_24px_60px_rgba(15,23,42,0.6)] border border-slate-700/80 flex flex-col"
+        className={`rounded-[34px] bg-gradient-to-b from-[#60422C] via-[#462F1E] to-[#322014] p-2.5 shadow-[0_24px_60px_rgba(24,14,6,0.55)] border border-[#7E5B40] flex flex-col transition-[width,height] duration-300 ease-out ${
+          isWideScreen
+            ? 'w-[min(96vw,880px)] h-[min(92dvh,560px)]'
+            : 'w-[min(94vw,430px)] h-[min(92dvh,590px)]'
+        }`}
       >
-        <div className="flex-1 rounded-[24px] bg-[#F6F8FC] overflow-hidden flex flex-col border border-slate-800/40">
-          {/* 1. Slim Top Bezel Status Bar */}
-          <div className="h-6 shrink-0 px-4 bg-slate-950 text-white flex items-center justify-between text-[11px] font-semibold">
-            <span className="font-mono-num tracking-tight text-slate-200">
-              {clockText}
-            </span>
-            <div className="w-16 h-3 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-end px-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-700" />
-            </div>
-            <div className="flex items-center gap-2 text-slate-200">
-              <Signal className="w-3.5 h-3.5" />
-              <Wifi className="w-3.5 h-3.5" />
-              <BatteryFull className="w-4 h-4 text-emerald-400" />
-            </div>
-          </div>
-
-          {/* 2. Intuitive Top Navigation Bar: Character Portrait + Name + 4 Direct Apps (Profile first, no Back Arrow) */}
-          <div className="shrink-0 px-3 sm:px-4 py-2 bg-gradient-to-r from-white via-[#F9FBFF] to-[#FFFDF8] border-b border-slate-200/90 flex items-center justify-between gap-2.5">
-            {/* Character Portrait + Name */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-b from-sky-100 to-amber-50 border border-sky-200/90 shadow-inner flex items-start justify-center overflow-hidden shrink-0">
-                <AvatarCanvas
-                  config={config}
-                  scale={0.44}
-                  action="idle"
-                  className="-mt-2.5"
-                />
-              </div>
-
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate leading-tight">
-                  {config.name || 'Nhân vật'}
-                </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold text-amber-700 tabular-nums">
-                  <Coins className="w-3 h-3 text-amber-500 shrink-0" />
-                  <span>{coins.toLocaleString()} Xu</span>
-                </div>
-              </div>
+        <div className="flex-1 rounded-[26px] bg-[#FAF1E2] overflow-hidden flex flex-col border border-[#DFCBB0]">
+          {/* Slim Top Status Bar */}
+          <div className="h-8 shrink-0 px-4 bg-[#F3E4CC] border-b border-[#E5D2B4] flex items-center justify-between text-xs font-bold text-[#5C412A]">
+            <div className="flex items-center gap-2">
+              <span className="font-mono-num tracking-tight">{clockText}</span>
+              <Signal className="w-3.5 h-3.5 text-[#7A5A3E]" />
+              <Wifi className="w-3.5 h-3.5 text-[#7A5A3E]" />
             </div>
 
-            {/* Direct App Tabs (Profile First) */}
-            <nav
-              aria-label="Menu điện thoại"
-              className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 overflow-x-auto"
-            >
-              {PHONE_TABS.map((tab) => {
-                const active = screen === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setScreen(tab.id)}
-                    className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-all ${
-                      active
-                        ? tab.activeCls
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-white/75'
-                    }`}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            <div className="w-16 h-3 rounded-full bg-[#3A2719] flex items-center justify-end px-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#684C38]" />
+            </div>
 
-            {/* Quick Rotate + Close */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    view: prev.view === 'front' ? 'back' : 'front',
-                  }))
-                }
-                title="Xoay trước / sau"
-                aria-label="Xoay trước sau"
-                className="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center transition-colors"
-              >
-                <RotateCw className="w-4 h-4" />
-              </button>
+            <div className="flex items-center gap-2">
+              <BatteryFull className="w-4 h-4 text-emerald-600" />
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng điện thoại"
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 border border-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                className="w-6 h-6 rounded-lg bg-[#E8D4B7] hover:bg-[#DEC39C] text-[#4A321F] flex items-center justify-center transition-colors active:scale-95"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* 3. Main Phone Screen Content */}
-          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-            {screen === 'profile' && (
-              <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
-                {/* Left Showcase Card */}
-                <div className="sm:col-span-5 rounded-2xl border border-slate-200/90 bg-gradient-to-b from-sky-50/90 via-white to-amber-50/70 p-3 flex flex-col items-center justify-between shadow-sm">
-                  <div className="w-full flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold text-indigo-900 bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 rounded-lg">
-                      {config.view === 'front' ? 'Mặt trước' : 'Mặt sau'}
-                    </span>
+          {/* Sub-screen Navigation Bar */}
+          {screen !== 'home' && (
+            <div className="shrink-0 px-3.5 py-2 bg-[#FFFBF4] border-b border-[#E5D4B8] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setScreen('home');
+                  setCodeFeedback(null);
+                }}
+                className="min-h-[34px] px-2.5 py-1 rounded-xl bg-[#F3E4CC] hover:bg-[#E8D4B7] text-[#4A321F] text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors active:scale-95"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Trang chính</span>
+              </button>
+
+              {isWideScreen ? (
+                <div className="flex items-center gap-1 bg-[#F3E4CC]/85 p-1 rounded-xl border border-[#E5D2B4]">
+                  {WIDE_APP_TABS.map((tab) => {
+                    const active = screen === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setScreen(tab.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                          active
+                            ? 'bg-[#C26A2D] text-white shadow-sm'
+                            : 'text-[#5A3D26] hover:bg-[#FFFBF4]/70'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <h2 className="text-sm font-extrabold text-[#3D2818] truncate">
+                  Hồ sơ
+                </h2>
+              )}
+
+              <div className="flex items-center gap-1 text-xs font-extrabold text-[#B45309] tabular-nums shrink-0">
+                <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>{coins.toLocaleString()} Xu</span>
+              </div>
+            </div>
+          )}
+
+          {/* Main Phone Screen Body */}
+          <div className="flex-1 overflow-y-auto p-3.5">
+            {screen === 'home' && (
+              <div className="space-y-4">
+                {/* Profile Summary Card: Clickable Avatar -> Hồ sơ + Name + Xu + Thin Level Bar */}
+                <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-3 shadow-[0_3px_12px_rgba(92,65,42,0.06)]">
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() =>
-                        onUpdateConfig((prev) => ({
-                          ...prev,
-                          view: prev.view === 'front' ? 'back' : 'front',
-                        }))
-                      }
-                      className="px-2 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 transition-colors"
+                      onClick={() => {
+                        setCodeFeedback(null);
+                        setScreen('profile');
+                      }}
+                      title="Mở hồ sơ & nhập code"
+                      aria-label="Mở hồ sơ nhân vật"
+                      className="w-[68px] h-[68px] rounded-[18px] bg-gradient-to-b from-[#F5E7D0] to-[#EAD5B4] border-2 border-[#D7BD97] hover:border-[#C28441] shadow-inner relative flex items-start justify-center overflow-hidden shrink-0 transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-[#C26A2D]"
                     >
-                      <RotateCw className="w-3 h-3 text-amber-600" />
-                      <span>Xoay</span>
+                      <AvatarCanvas
+                        config={{ ...config, view: 'front' }}
+                        scale={0.6}
+                        action="idle"
+                        className="-mt-1.5"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-[#4A321F]/80 text-[#FFF8EB] text-[9px] font-bold py-0.5 text-center tracking-wide">
+                        Hồ sơ
+                      </span>
                     </button>
-                  </div>
 
-                  <div className="my-1 flex items-center justify-center">
-                    <AvatarCanvas
-                      config={config}
-                      scale={1.45}
-                      action="idle"
-                    />
-                  </div>
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-extrabold text-[#3D2818] truncate">
+                          {config.name || 'Nhân vật'}
+                        </div>
+                        <div className="flex items-center gap-1 text-xs font-extrabold text-[#B45309] tabular-nums shrink-0">
+                          <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
+                          <span>{coins.toLocaleString()} Xu</span>
+                        </div>
+                      </div>
 
-                  <div className="w-full text-center pt-1.5 border-t border-slate-200/70">
-                    <div className="text-sm font-extrabold text-slate-900 truncate">
-                      {config.name || 'Nhân vật'}
-                    </div>
-                    <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">
-                      {currentSetLabel}
+                      {/* Thin Level Progress Bar */}
+                      <div className="rounded-xl bg-[#F6EBDA] border border-[#E5D3B5] px-2.5 py-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+                          <span className="inline-flex items-center gap-1 text-[#5A3D26]">
+                            <Star className="w-3 h-3 fill-[#F59E0B] text-[#D97706]" />
+                            <span>Level {level}</span>
+                          </span>
+                          <span className="text-[#7D5D40] font-mono-num">
+                            {exp}/{expNeeded} EXP
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 w-full rounded-full bg-[#E3CFAF] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] transition-[width] duration-300"
+                            style={{ width: `${expPct}%` }}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Right Info & Controls */}
-                <div className="sm:col-span-7 flex flex-col justify-between gap-3">
-                  <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm space-y-3">
-                    <div>
-                      <label
-                        htmlFor="char-name-input"
-                        className="block text-xs font-extrabold text-slate-700 mb-1.5"
-                      >
-                        Tên nhân vật
-                      </label>
-                      <input
-                        id="char-name-input"
-                        type="text"
-                        maxLength={24}
-                        value={config.name}
-                        onChange={(e) =>
-                          onUpdateConfig((prev) => ({
-                            ...prev,
-                            name: e.target.value,
-                          }))
-                        }
-                        placeholder="Nhập tên nhân vật..."
-                        className="w-full px-3.5 py-2 text-sm font-semibold rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all"
-                      />
-                    </div>
+                <div className="border-t border-[#E6D5BA]" />
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-                        <div className="text-[10px] font-bold text-slate-500">
-                          Trang phục đang mặc
-                        </div>
-                        <div className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
-                          {currentSetLabel}
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5">
-                        <div className="text-[10px] font-bold text-slate-500">
-                          Kiểu tóc hiện tại
-                        </div>
-                        <div className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
-                          {currentHairLabel}
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-sky-50/60 border border-sky-200/70 p-2.5">
-                        <div className="text-[10px] font-bold text-sky-700">
-                          Bộ sưu tập tủ đồ
-                        </div>
-                        <div className="text-xs font-extrabold text-sky-950 mt-0.5 tabular-nums">
-                          {ownedPresetSet.size} Set · {ownedHairSet.size} Tóc
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-cyan-50/60 border border-cyan-200/70 p-2.5">
-                        <div className="text-[10px] font-bold text-cyan-700">
-                          Kho cá & Câu cá
-                        </div>
-                        <div className="text-xs font-extrabold text-cyan-950 mt-0.5 tabular-nums">
-                          {ownedFishSpeciesCount}/{FISH_CATALOG.length} loài · {totalCaughtCount} con
-                        </div>
-                      </div>
+                {/* 3 Cozy Pastel App Icons */}
+                <div className="grid grid-cols-3 gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setScreen('wardrobe')}
+                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#FFE4EC] to-[#FBD0DD] border border-[#F5BACB] shadow-[0_6px_14px_rgba(219,112,147,0.16)] group-hover:shadow-[0_8px_18px_rgba(219,112,147,0.24)] flex items-center justify-center transition-shadow">
+                      <WardrobeAppIcon />
                     </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Đặt lại ngoại hình về bộ mặc định ban đầu
+                    <span className="text-xs font-extrabold text-[#4A3423]">
+                      Trang phục
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateConfig(() => DEFAULT_AVATAR_CONFIG)
-                      }
-                      className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>Khôi phục Dạ Tiệc Mùa Đông</span>
-                    </button>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('equip')}
+                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#E2F7EA] to-[#CBEFD9] border border-[#AEE0C2] shadow-[0_6px_14px_rgba(46,139,87,0.15)] group-hover:shadow-[0_8px_18px_rgba(46,139,87,0.23)] flex items-center justify-center transition-shadow">
+                      <EquipmentAppIcon />
+                    </div>
+                    <span className="text-xs font-extrabold text-[#4A3423]">
+                      Trang bị
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('fishbook')}
+                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#E0F2FE] to-[#C6E6FB] border border-[#A4D5F5] shadow-[0_6px_14px_rgba(56,142,200,0.16)] group-hover:shadow-[0_8px_18px_rgba(56,142,200,0.24)] flex items-center justify-center transition-shadow">
+                      <FishBookAppIcon />
+                    </div>
+                    <span className="text-xs font-extrabold text-[#4A3423]">
+                      Sổ cá
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {screen === 'profile' && (
+              <div className="h-full flex items-start justify-center pt-2">
+                <div className="w-full rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm space-y-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#FCE8CC] border border-[#EBC796] flex items-center justify-center text-[#B45309] shrink-0">
+                      <Gift className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-[#3D2818]">
+                        Nhập mã Code
+                      </h3>
+                      <p className="text-xs font-medium text-[#7D5D40]">
+                        Nhập mã quà tặng để nhận Xu và EXP.
+                      </p>
+                    </div>
                   </div>
+
+                  <form onSubmit={handleSubmitCode} className="space-y-2.5">
+                    <input
+                      type="text"
+                      value={codeInput}
+                      onChange={(e) => {
+                        setCodeInput(e.target.value.toUpperCase());
+                        if (codeFeedback) setCodeFeedback(null);
+                      }}
+                      placeholder="Nhập mã code..."
+                      maxLength={24}
+                      autoFocus
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-extrabold tracking-wider uppercase rounded-xl border border-[#DBC6A6] bg-white text-[#3D2818] placeholder:text-[#A89074] placeholder:normal-case placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-[#C26A2D] focus:ring-2 focus:ring-[#F59E0B]/25"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-sm font-extrabold shadow-sm transition-colors active:scale-[0.99]"
+                    >
+                      Xác nhận
+                    </button>
+                  </form>
+
+                  {codeFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                        codeFeedback.ok
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      }`}
+                    >
+                      {codeFeedback.message}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
 
             {screen === 'wardrobe' && (
               <div className="space-y-3">
-                <div className="flex flex-wrap gap-1.5">
-                  {WARDROBE_CATEGORIES.map((cat) => {
-                    const active = wardrobeCat === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setWardrobeCat(cat.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
-                          active
-                            ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    );
-                  })}
+                {/* Single-row Draggable / Swipeable Category Rail */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Kéo danh mục sang trái"
+                    onClick={() => scrollCategoryRail(-180)}
+                    className="w-8 h-8 rounded-xl bg-[#FFFBF4] hover:bg-[#F3E4CC] border border-[#E5D4B8] text-[#5A3D26] flex items-center justify-center shrink-0 transition-colors active:scale-95"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <div
+                    ref={catScrollRef}
+                    onMouseDown={handleCatMouseDown}
+                    onMouseMove={handleCatMouseMove}
+                    onMouseUp={stopCatDrag}
+                    onMouseLeave={stopCatDrag}
+                    onWheel={handleCatWheel}
+                    className={`flex-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto p-1 rounded-2xl bg-[#F3E4CC]/80 border border-[#E5D2B4] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none ${
+                      isDraggingCat ? 'cursor-grabbing' : 'cursor-grab'
+                    }`}
+                  >
+                    {WARDROBE_CATEGORIES.map((cat) => {
+                      const active = wardrobeCat === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            if (dragStateRef.current.moved) return;
+                            setWardrobeCat(cat.id);
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                            active
+                              ? 'bg-[#C26A2D] text-white shadow-sm'
+                              : 'bg-[#FFFBF4] text-[#5A3D26] hover:bg-white border border-[#E6D6BC]/80'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Kéo danh mục sang phải"
+                    onClick={() => scrollCategoryRail(180)}
+                    className="w-8 h-8 rounded-xl bg-[#FFFBF4] hover:bg-[#F3E4CC] border border-[#E5D4B8] text-[#5A3D26] flex items-center justify-center shrink-0 transition-colors active:scale-95"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
 
                 {renderWardrobeGrid()}
@@ -984,9 +1255,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             )}
 
             {screen === 'equip' && (
-              <div className="space-y-3.5 max-w-2xl mx-auto">
-                <div className="rounded-2xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-amber-50/60 p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
-                  <div className="w-20 h-20 rounded-2xl bg-[#FFF7DF] border border-amber-200 flex items-center justify-center p-2 shrink-0">
+              <div className="space-y-3.5">
+                <div className="rounded-2xl border border-[#BFE2CC] bg-[#FFFBF4] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                  <div className="w-20 h-20 rounded-2xl bg-[#FFF6DC] border border-[#E6D1A5] flex items-center justify-center p-2 shrink-0">
                     <img
                       src={getBambooRodThumbUrl()}
                       alt={BAMBOO_ROD_ITEM.name}
@@ -995,7 +1266,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   </div>
                   <div className="flex-1 min-w-0 text-center sm:text-left">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                      <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
                         {BAMBOO_ROD_ITEM.name}
                       </h3>
                       {config.handId === 'bamboo_rod' ? (
@@ -1008,12 +1279,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                           Đã sở hữu
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">
+                        <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
                           Chưa mua
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-xs text-[#7D5D40]">
                       Cần câu là đồ cầm tay — khi cầm cần câu sẽ tạm ẩn đồ cầm tay hiện có.
                     </p>
                     <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -1021,7 +1292,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         <button
                           type="button"
                           onClick={onToggleBambooRod}
-                          className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-extrabold transition-transform active:scale-95 ${
+                          className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold transition-transform active:scale-95 ${
                             config.handId === 'bamboo_rod'
                               ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
                               : 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm'
@@ -1032,49 +1303,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             : 'Trang bị cần câu'}
                         </button>
                       ) : (
-                        <span className="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1.5 rounded-xl">
+                        <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
                           Ghé Quầy Cần Câu bên sông Xóm Củi để mua ({BAMBOO_ROD_ITEM.price} Xu)
                         </span>
                       )}
                     </div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 p-3">
-                  <div className="text-xs font-bold text-slate-700 mb-2">
-                    Đồ cầm tay khác
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    {HAND_OPTIONS.map((item) => {
-                      const active = config.handId === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() =>
-                            onUpdateConfig((prev) => ({
-                              ...prev,
-                              handId: item.id,
-                            }))
-                          }
-                          className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
-                            active
-                              ? 'border-sky-600 bg-sky-50 ring-1 ring-sky-500'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="w-full aspect-[6/7] rounded-lg bg-slate-50 flex items-center justify-center overflow-hidden">
-                            <MannequinThumb
-                              patch={{ handId: item.id }}
-                              alt={item.label}
-                            />
-                          </div>
-                          <span className="mt-1 text-[10px] font-medium text-slate-700 truncate w-full text-center">
-                            {item.label}
-                          </span>
-                        </button>
-                      );
-                    })}
                   </div>
                 </div>
               </div>
@@ -1088,47 +1321,49 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
               return (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-cyan-200 px-3.5 py-2.5">
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900">
-                      Sổ Cá ({FISH_CATALOG.length} loài)
-                    </div>
-                    <div className="text-xs font-bold text-cyan-800 tabular-nums">
-                      Trong túi:{' '}
-                      <span className="font-extrabold text-cyan-950">
-                        {totalCaughtCount} con
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-extrabold text-[#3D2818]">
+                        Sổ Cá ({FISH_CATALOG.length} loài)
+                      </span>
+                      <span className="text-xs font-bold text-[#7D5D40] tabular-nums">
+                        Trong túi:{' '}
+                        <strong className="text-[#3D2818]">
+                          {totalCaughtCount} con
+                        </strong>
                       </span>
                     </div>
+
+                    <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {(
+                        [
+                          { id: 'ALL', label: `Tất cả (${FISH_CATALOG.length})` },
+                          { id: 'common', label: `Thường (${FISH_TIER_SELL_PRICES.common})` },
+                          { id: 'medium', label: `Trung (${FISH_TIER_SELL_PRICES.medium})` },
+                          { id: 'rare', label: `Hiếm (${FISH_TIER_SELL_PRICES.rare})` },
+                        ] as const
+                      ).map((tabItem) => (
+                        <button
+                          key={tabItem.id}
+                          type="button"
+                          onClick={() => setFishRarityFilter(tabItem.id)}
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold border whitespace-nowrap shrink-0 transition-colors ${
+                            fishRarityFilter === tabItem.id
+                              ? tabItem.id === 'rare'
+                                ? 'bg-amber-500 border-amber-600 text-white'
+                                : tabItem.id === 'medium'
+                                  ? 'bg-sky-600 border-sky-700 text-white'
+                                  : 'bg-[#2B7BB9] border-[#1A4B75] text-white'
+                              : 'bg-white border-[#E6D6BC] text-[#5A3D26] hover:bg-[#F3E4CC]'
+                          }`}
+                        >
+                          {tabItem.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: 'ALL', label: `Tất cả (${FISH_CATALOG.length})` },
-                        { id: 'common', label: `Thường (${FISH_TIER_SELL_PRICES.common} Xu)` },
-                        { id: 'medium', label: `Trung (${FISH_TIER_SELL_PRICES.medium} Xu)` },
-                        { id: 'rare', label: `Hiếm (${FISH_TIER_SELL_PRICES.rare} Xu)` },
-                      ] as const
-                    ).map((tabItem) => (
-                      <button
-                        key={tabItem.id}
-                        type="button"
-                        onClick={() => setFishRarityFilter(tabItem.id)}
-                        className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition-colors ${
-                          fishRarityFilter === tabItem.id
-                            ? tabItem.id === 'rare'
-                              ? 'bg-amber-500 border-amber-600 text-white'
-                              : tabItem.id === 'medium'
-                                ? 'bg-sky-600 border-sky-700 text-white'
-                                : 'bg-cyan-700 border-cyan-800 text-white'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        {tabItem.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-6 gap-2">
                     {filteredFish.map((fish) => {
                       const count = fishInventory[fish.id] ?? 0;
                       const thumb = getFishThumbUrl(fish.id);
@@ -1142,40 +1377,38 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       return (
                         <div
                           key={fish.id}
-                          className={`rounded-2xl border-2 p-2.5 flex flex-col ${
+                          className={`rounded-xl border p-1.5 flex flex-col ${
                             fish.rarity === 'rare'
-                              ? 'border-amber-300 bg-gradient-to-b from-amber-50/70 to-white'
-                              : 'border-slate-200 bg-white'
+                              ? 'border-amber-300 bg-gradient-to-b from-amber-50/70 to-[#FFFBF4]'
+                              : 'border-[#E6D6BC] bg-[#FFFBF4]'
                           }`}
                         >
-                          <div className="h-20 rounded-xl bg-sky-50/90 border border-sky-200 relative flex items-center justify-center overflow-hidden">
+                          <div className="h-16 rounded-lg bg-sky-50/90 border border-sky-200/80 relative flex items-center justify-center overflow-hidden">
                             <img
                               src={thumb}
                               alt={fish.name}
-                              className="max-w-[82%] max-h-[82%] object-contain [image-rendering:pixelated]"
+                              className="max-w-[78%] max-h-[78%] object-contain [image-rendering:pixelated]"
                             />
                             <span
-                              className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold inline-flex items-center gap-0.5 ${badgeCls}`}
+                              className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[9px] font-extrabold leading-none inline-flex items-center gap-0.5 ${badgeCls}`}
                             >
                               {fish.rarity === 'rare' && (
-                                <Sparkles className="w-2.5 h-2.5" />
+                                <Sparkles className="w-2 h-2" />
                               )}
                               {fish.rarityLabel}
                             </span>
-                            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[10px] font-bold tabular-nums">
+                            <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-[#3D2818]/80 text-white text-[9px] font-bold leading-none tabular-nums">
                               x{count}
                             </span>
                           </div>
 
-                          <div className="mt-2 flex items-center justify-between gap-1">
-                            <span className="text-xs font-extrabold text-slate-900 truncate">
-                              {fish.name}
-                            </span>
+                          <div className="mt-1.5 text-[11px] font-extrabold text-[#3D2818] truncate">
+                            {fish.name}
                           </div>
-                          <div className="mt-0.5 flex items-center justify-between text-[11px] font-semibold text-slate-500 tabular-nums">
+                          <div className="mt-0.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-[#7D5D40] tabular-nums">
                             <span className="truncate">{fish.habitat}</span>
-                            <span className="text-amber-700 font-extrabold shrink-0 inline-flex items-center gap-0.5">
-                              <Coins className="w-3 h-3 text-amber-500" />
+                            <span className="text-[#B45309] font-extrabold shrink-0 inline-flex items-center gap-0.5">
+                              <Coins className="w-2.5 h-2.5 text-[#F59E0B]" />
                               {fish.sellPrice}
                             </span>
                           </div>

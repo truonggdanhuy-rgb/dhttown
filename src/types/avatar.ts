@@ -233,6 +233,17 @@ export type FurnitureCategory =
 
 export type FurnitureItemId =
   | 'clock_wall'
+  | 'wall_calendar'
+  | 'wall_bunting'
+  | 'wall_hanging_planter'
+  | 'wall_plant_shelf'
+  | 'wall_macrame_plant'
+  | 'wall_landscape_painting'
+  | 'wall_corkboard_large'
+  | 'wall_book_shelf'
+  | 'wall_fairy_lights'
+  | 'wall_corkboard_small'
+  | 'wall_coat_rack'
   | 'wooden_chair'
   | 'wooden_table'
   | 'wooden_wardrobe'
@@ -242,6 +253,20 @@ export type FurnitureItemId =
   | 'tea_set'
   | 'flower_pot'
   | 'decor_set_3x1'
+  | 'floor_file_box'
+  | 'floor_leafy_tree_pot'
+  | 'floor_twin_succulents'
+  | 'floor_snake_plant'
+  | 'floor_bonsai_pot'
+  | 'floor_standing_lamp'
+  | 'floor_retro_tv'
+  | 'floor_digital_nightstand'
+  | 'floor_bottle_cabinet'
+  | 'floor_lamp_credenza'
+  | 'floor_radio_shelf'
+  | 'floor_rug_oval_green'
+  | 'floor_welcome_mat'
+  | 'floor_rug_rect_green'
   | 'paint_floor_vn_tile'
   | 'paint_floor_jp_tatami'
   | 'paint_floor_eu_herringbone'
@@ -262,6 +287,7 @@ export interface FurnitureCatalogItem {
   heightPx: number;
   footprintH: number;
   gridSpan?: 1 | 2 | 3;
+  isFlatRug?: boolean;
   sittable?: boolean;
   supportsStacking?: boolean;
   surfaceTopOffsetPx?: number;

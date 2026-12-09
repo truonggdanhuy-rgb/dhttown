@@ -22,7 +22,7 @@ import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
 import { HairSalonModal } from './components/HairSalonModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { OxcartOrderModal } from './components/OxcartOrderModal';
-import { PhoneOverlay } from './components/PhoneOverlay';
+import { CodeRedeemResult, PhoneOverlay } from './components/PhoneOverlay';
 import { GardenDragTool, PlantRadialMenu } from './components/PlantRadialMenu';
 import { PotShopModal } from './components/PotShopModal';
 import {
@@ -45,6 +45,12 @@ import {
   HairSalonItem,
   PRESET_OPTIONS,
 } from './data/catalog';
+import { findGiftCode, normalizeGiftCode } from './data/giftCodes';
+import {
+  applyExpGain,
+  DEFAULT_PLAYER_PROGRESS,
+  PlayerProgressState,
+} from './data/levelSystem';
 import {
   ANIMAL_PRODUCE_BY_ID,
   ANIMAL_SICK_ON_FEED_CHANCE,
@@ -155,6 +161,29 @@ const STORAGE_KEY_KITCHEN = 'dhttown_farm_kitchen_v1';
 const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
 const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
 const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
+const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
+
+function loadSavedPlayerProgress(): PlayerProgressState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
+    if (!raw) return { ...DEFAULT_PLAYER_PROGRESS };
+    const parsed = JSON.parse(raw);
+    const level =
+      typeof parsed?.level === 'number' && parsed.level >= 1
+        ? Math.floor(parsed.level)
+        : 1;
+    const exp =
+      typeof parsed?.exp === 'number' && parsed.exp >= 0
+        ? Math.floor(parsed.exp)
+        : 0;
+    const redeemedCodes = Array.isArray(parsed?.redeemedCodes)
+      ? parsed.redeemedCodes.filter((c: unknown): c is string => typeof c === 'string')
+      : [];
+    return applyExpGain({ level, exp, redeemedCodes }, 0).nextState;
+  } catch {
+    return { ...DEFAULT_PLAYER_PROGRESS };
+  }
+}
 
 const VALID_PRESET_ID_SET = new Set(PRESET_OPTIONS.map((p) => p.id));
 const VALID_HAIR_ID_SET = new Set<HairStyleId>(HAIR_OPTIONS.map((h) => h.id));
@@ -689,6 +718,84 @@ export default function App() {
     coinsRef.current = coins;
   }, [coins]);
 
+  const [playerProgress, setPlayerProgress] = useState<PlayerProgressState>(
+    () => loadSavedPlayerProgress()
+  );
+  const playerProgressRef = useRef<PlayerProgressState>(playerProgress);
+  useEffect(() => {
+    playerProgressRef.current = playerProgress;
+  }, [playerProgress]);
+
+  const [levelUpNotice, setLevelUpNotice] = useState<string | null>(null);
+  const levelUpTimerRef = useRef<number | null>(null);
+  const showLevelUpNotice = (nextLevel: number) => {
+    setLevelUpNotice(`Chúc mừng! Bạn đã lên Level ${nextLevel}`);
+    if (levelUpTimerRef.current) {
+      window.clearTimeout(levelUpTimerRef.current);
+    }
+    levelUpTimerRef.current = window.setTimeout(() => {
+      setLevelUpNotice(null);
+    }, 3200);
+  };
+
+  const gainExp = (amount: number) => {
+    if (amount <= 0) return;
+    const { nextState, levelsGained } = applyExpGain(
+      playerProgressRef.current,
+      amount
+    );
+    playerProgressRef.current = nextState;
+    setPlayerProgress(nextState);
+    if (levelsGained > 0) {
+      showLevelUpNotice(nextState.level);
+    }
+  };
+
+  const handleRedeemCode = (rawCode: string): CodeRedeemResult => {
+    const code = normalizeGiftCode(rawCode);
+    if (!code) {
+      return { ok: false, message: 'Vui lòng nhập mã code.' };
+    }
+    const entry = findGiftCode(code);
+    if (!entry) {
+      return { ok: false, message: 'Mã code không hợp lệ hoặc đã hết hạn.' };
+    }
+    if (playerProgressRef.current.redeemedCodes.includes(entry.code)) {
+      return { ok: false, message: 'Bạn đã sử dụng mã code này rồi.' };
+    }
+
+    const parts: string[] = [];
+    if (entry.coins && entry.coins > 0) {
+      const nextCoins = coinsRef.current + entry.coins;
+      coinsRef.current = nextCoins;
+      setCoins(nextCoins);
+      parts.push(`+${entry.coins.toLocaleString()} Xu`);
+    }
+
+    const baseProgress: PlayerProgressState = {
+      ...playerProgressRef.current,
+      redeemedCodes: [...playerProgressRef.current.redeemedCodes, entry.code],
+    };
+    const { nextState, levelsGained } = applyExpGain(
+      baseProgress,
+      entry.exp ?? 0
+    );
+    playerProgressRef.current = nextState;
+    setPlayerProgress(nextState);
+
+    if (entry.exp && entry.exp > 0) {
+      parts.push(`+${entry.exp} EXP`);
+    }
+    if (levelsGained > 0) {
+      showLevelUpNotice(nextState.level);
+    }
+
+    return {
+      ok: true,
+      message: `Nhận quà thành công (${entry.label}): ${parts.join(' · ')}`,
+    };
+  };
+
   const [coinWarning, setCoinWarning] = useState<string | null>(null);
   const coinWarnTimerRef = useRef<number | null>(null);
   const showCoinWarning = (msg: string) => {
@@ -878,6 +985,17 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [ownedPresets, ownedHairs, config]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_PROGRESS,
+        JSON.stringify(playerProgress)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [playerProgress]);
 
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
   useEffect(() => {
@@ -1281,6 +1399,7 @@ export default function App() {
       ...prev,
       completed: true,
     }));
+    gainExp(10);
   };
 
   const handleDeliverOxcartSlip = (slipId: string) => {
@@ -1327,6 +1446,7 @@ export default function App() {
         idx === slotIdx ? generateOxcartSlip(nextFarm, idx) : s
       ),
     }));
+    gainExp(1);
   };
 
   const handleDeleteOxcartSlip = (slipId: string) => {
@@ -1543,6 +1663,7 @@ export default function App() {
       },
     }));
     restoreFishingStamina(1);
+    gainExp(1);
   };
 
   const handleBuyFarmSupply = (supplyId: FarmSupplyId) => {
@@ -2469,6 +2590,9 @@ export default function App() {
           config={config}
           onUpdateConfig={setConfig}
           coins={coins}
+          level={playerProgress.level}
+          exp={playerProgress.exp}
+          onRedeemCode={handleRedeemCode}
           ownsBambooRod={ownsBambooRod}
           onToggleBambooRod={handleToggleBambooRod}
           fishInventory={fishInventory}
@@ -2476,6 +2600,15 @@ export default function App() {
           ownedHairs={ownedHairs}
           onClose={() => setPhoneOpen(false)}
         />
+      )}
+
+      {/* Level-Up Toast Banner */}
+      {levelUpNotice && (
+        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+          <div className="px-4 py-2 rounded-2xl bg-amber-500/95 text-white border-2 border-amber-200 shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+            <span>{levelUpNotice}</span>
+          </div>
+        </div>
       )}
 
       {/* Out-of-Coins Warning Banner */}

@@ -53,6 +53,8 @@ interface HouseGameplayCanvasProps {
   onZoomChange: (nextZoom: number) => void;
 }
 
+const WORLD_HD_SCALE = 2;
+
 const CATALOG_MAP = new Map<string, FurnitureCatalogItem>(
   FURNITURE_CATALOG.map((c) => [c.id, c])
 );
@@ -305,8 +307,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const bufW = Math.max(760, Math.round(bufH * (vw / vh)));
 
       const worldBuf = worldBufRef.current!;
-      worldBuf.width = bufW;
-      worldBuf.height = bufH;
+      worldBuf.width = bufW * WORLD_HD_SCALE;
+      worldBuf.height = bufH * WORLD_HD_SCALE;
 
       const s = stateRef.current;
       const prevW = s.bufW || bufW;
@@ -512,6 +514,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const dispCtx = canvas.getContext('2d');
 
       if (wCtx && dispCtx) {
+        wCtx.setTransform(WORLD_HD_SCALE, 0, 0, WORLD_HD_SCALE, 0, 0);
         wCtx.imageSmoothingEnabled = false;
 
         // 1. Base layer: rooms, tall walls, doorway cutouts, upper wall caps
@@ -541,7 +544,13 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 
         for (const entry of wallDrawables) {
           const spr = getFurnitureSprite(entry.item.itemId);
-          wCtx.drawImage(spr, entry.pos.topLeftX, entry.pos.topLeftY);
+          wCtx.drawImage(
+            spr,
+            entry.pos.topLeftX,
+            entry.pos.topLeftY,
+            entry.meta.widthPx,
+            entry.meta.heightPx
+          );
         }
 
         // 3. Target walk ring in Play Mode
@@ -595,10 +604,28 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           .filter((d) => d.pos.groundY >= s.layout.midCapY2)
           .sort((a, b) => a.pos.groundY - b.pos.groundY);
 
+        const topRugs = topFloorItems.filter((d) => d.meta.isFlatRug);
+        const topSolids = topFloorItems.filter((d) => !d.meta.isFlatRug);
+        const botRugs = botFloorItems.filter((d) => d.meta.isFlatRug);
+        const botSolids = botFloorItems.filter((d) => !d.meta.isFlatRug);
+
         const charAnchorY = sittingChairPos ? sittingChairPos.groundY + 2 : s.y;
         const playerInTop = charAnchorY < s.layout.midCapY2;
 
         const draggedMeta = dragRef.current?.meta;
+
+        const drawRugs = (rugs: DrawableEntry[]) => {
+          for (const entry of rugs) {
+            const spr = getFurnitureSprite(entry.item.itemId);
+            wCtx.drawImage(
+              spr,
+              entry.pos.topLeftX,
+              entry.pos.topLeftY,
+              entry.meta.widthPx,
+              entry.meta.heightPx
+            );
+          }
+        };
 
         const drawFloorGroup = (
           items: DrawableEntry[],
@@ -616,7 +643,13 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             }
 
             const spr = getFurnitureSprite(entry.item.itemId);
-            wCtx.drawImage(spr, entry.pos.topLeftX, entry.pos.topLeftY);
+            wCtx.drawImage(
+              spr,
+              entry.pos.topLeftX,
+              entry.pos.topLeftY,
+              entry.meta.widthPx,
+              entry.meta.heightPx
+            );
 
             // Highlight compatible stacking surfaces when dragging a stackable decor item
             if (
@@ -643,7 +676,13 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             if (children) {
               for (const child of children) {
                 const cSpr = getFurnitureSprite(child.item.itemId);
-                wCtx.drawImage(cSpr, child.pos.topLeftX, child.pos.topLeftY);
+                wCtx.drawImage(
+                  cSpr,
+                  child.pos.topLeftX,
+                  child.pos.topLeftY,
+                  child.meta.widthPx,
+                  child.meta.heightPx
+                );
               }
             }
 
@@ -657,10 +696,12 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
         };
 
-        // 5. Y-Sorted Top Row + Middle Divider Caps + Bottom Row
-        drawFloorGroup(topFloorItems, playerInTop);
+        // 5. Y-Sorted Top Row + Middle Divider Caps + Bottom Row (rugs always beneath)
+        drawRugs(topRugs);
+        drawFloorGroup(topSolids, playerInTop);
         wCtx.drawImage(bakedRef.current.baked.layerMidCaps, 0, 0);
-        drawFloorGroup(botFloorItems, !playerInTop);
+        drawRugs(botRugs);
+        drawFloorGroup(botSolids, !playerInTop);
 
         // 6. Bottom foreground brown border cap
         wCtx.drawImage(bakedRef.current.baked.layerBottomCaps, 0, 0);
@@ -685,10 +726,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           canvas.width,
           canvas.height,
           worldBuf,
-          cam.camX,
-          cam.camY,
-          cam.viewW,
-          cam.viewH,
+          cam.camX * WORLD_HD_SCALE,
+          cam.camY * WORLD_HD_SCALE,
+          cam.viewW * WORLD_HD_SCALE,
+          cam.viewH * WORLD_HD_SCALE,
           upBufRef.current!
         );
       }
@@ -757,11 +798,14 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     );
 
     if (isEditModeRef.current) {
-      // Stacked items sort ahead of their parent surfaces for hit-testing
+      // Stacked items sort ahead of their parent surfaces; flat rugs sort last
       const resolved = Array.from(resolvedMap.values()).sort((a, b) => {
         const aStack = a.item.supportInstanceId ? 1 : 0;
         const bStack = b.item.supportInstanceId ? 1 : 0;
         if (aStack !== bStack) return bStack - aStack;
+        const aRug = a.meta.isFlatRug ? -1 : 0;
+        const bRug = b.meta.isFlatRug ? -1 : 0;
+        if (aRug !== bRug) return bRug - aRug;
         return b.pos.groundY - a.pos.groundY;
       });
 
