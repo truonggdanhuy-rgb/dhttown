@@ -9,15 +9,23 @@ import {
   buildXomCuiOrderBoardProp,
 } from './xomCuiTownProps';
 import {
+  buildCherryBlossomTreeProp,
   buildClotheslineProp,
+  buildCratesAndSacksProp,
   buildDryingMatProp,
   buildFirewoodStackProp,
   buildFishDryingRackProp,
   buildFlowerTrellisProp,
+  buildFruitingBananaTreeProp,
   buildFruitStallBasketProp,
+  buildGiraffeMascotProp,
   buildHaystackProp,
   buildHibiscusShrubProp,
+  buildHorizontalFishingRodRackProp,
+  buildLowRiversideSedgeProp,
   buildLushFlowerPatchProp,
+  buildParasolCanopyProp,
+  buildParasolSeatBaseProp,
   buildPlotSignProp,
   buildRiverMooringProp,
   buildRockeryLanternProp,
@@ -25,6 +33,7 @@ import {
   buildToyYardClusterProp,
   buildVintageBicycleProp,
   buildWaterJarClusterProp,
+  buildWhiteDaisyTuftProp,
 } from './xomCuiCountrysideProps';
 import {
   BG_NATIVE_H,
@@ -1715,12 +1724,20 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   const oxCart = buildOxCartProp();
   const willowTree = buildBloomingTreeProp('willow');
   const phuongTree = buildBloomingTreeProp('phuong');
-  const hoaSuTree = buildBloomingTreeProp('hoa_su');
-  const mangoTree = buildBloomingTreeProp('mango');
+  const mangoTreeCompact = buildBloomingTreeProp('mango', true);
+  const cherryBlossom = buildCherryBlossomTreeProp();
+  const parasolBase = buildParasolSeatBaseProp();
+  const parasolCanopy = buildParasolCanopyProp();
+  const giraffeMascot = buildGiraffeMascotProp();
+  const horizontalRodRack = buildHorizontalFishingRodRackProp();
+  const lowSedge = buildLowRiversideSedgeProp();
+  const fruitingBananaTree = buildFruitingBananaTreeProp();
+  const cratesSacksLeft = buildCratesAndSacksProp('left');
+  const cratesSacksRight = buildCratesAndSacksProp('right');
+  const daisyFull = buildWhiteDaisyTuftProp('full');
+  const daisyMini = buildWhiteDaisyTuftProp('mini');
   const trellisBougainvillea = buildFlowerTrellisProp('bougainvillea');
   const trellisYellowBell = buildFlowerTrellisProp('yellow_bell');
-  const trellisWisteria = buildFlowerTrellisProp('wisteria');
-  const toyBalloonsLeft = buildToyYardClusterProp('balloons_left');
   const toyPinwheelsRight = buildToyYardClusterProp('pinwheels_right');
   const flowerHydrangea = buildLushFlowerPatchProp('hydrangea');
   const flowerSunflower = buildLushFlowerPatchProp('sunflower');
@@ -1785,7 +1802,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     }),
 
     // Riverside Willow beside Quầy Cần Câu (172x180 Pixel HD)
-    { id: 'willow_east', x: 4110, y: 878, groundY: 1046, canvas: willowTree }
+    { id: 'willow_east', x: 4120, y: 866, groundY: 1046, canvas: willowTree }
   );
 
   // 6. Authentic Vietnamese Countryside Homestead, Built-Lot Gardens & Riverside Props
@@ -1843,9 +1860,8 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'drying_chili_h5', x: 3948, y: 400, groundY: 446, canvas: dryingChili },
     { id: 'fish_rack_h5', x: 4148, y: 358, groundY: 450, canvas: fishRackYard },
 
-    // Tiệm Chậu side Pixel HD greenery, bamboo clump & water jars
-    { id: 'flower_patch_pot_l', x: 64, y: 626, groundY: 684, canvas: flowerRoseGarden },
-    { id: 'pot_bamboo_sw', x: 74, y: 668, groundY: 752, canvas: bambooClump },
+    // Tiệm Chậu left fruiting banana tree (with banana bunch!) & right hibiscus/water jars
+    { id: 'pot_banana_l', x: 18, y: 544, groundY: 688, canvas: fruitingBananaTree },
     { id: 'hibiscus_pot_r', x: 348, y: 630, groundY: 684, canvas: hibiscusPeach },
     { id: 'jars_pot_r', x: 358, y: 718, groundY: 758, canvas: waterJars },
 
@@ -1856,73 +1872,97 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'forge_jars_se', x: 366, y: 1034, groundY: 1076, canvas: waterJars },
 
     // Trạm Thú Cưng surrounding Phượng tree, stone rockery lantern, flowers & yellow bell trellis
-    { id: 'pet_tree_l', x: 416, y: 462, groundY: 630, canvas: phuongTree },
-    { id: 'flower_patch_pet_l', x: 446, y: 626, groundY: 684, canvas: flowerHydrangea },
-    { id: 'trellis_pet_l', x: 440, y: 650, groundY: 758, canvas: trellisYellowBell },
+    { id: 'pet_tree_l', x: 446, y: 518, groundY: 698, canvas: phuongTree },
+    { id: 'flower_patch_pet_l', x: 448, y: 636, groundY: 700, canvas: flowerHydrangea },
+    { id: 'trellis_pet_l', x: 442, y: 650, groundY: 758, canvas: trellisYellowBell },
     { id: 'pet_rockery_r', x: 944, y: 552, groundY: 632, canvas: rockeryLantern },
     { id: 'hibiscus_pet_r', x: 952, y: 630, groundY: 684, canvas: hibiscusRed },
     { id: 'flower_patch_pet_r', x: 944, y: 684, groundY: 754, canvas: flowerSunflower },
 
-    // Tiệm Đồ Chơi Pixel HD balloons, rocking horse & spinning pinwheels (at exact 1396,696 hub anchor) & bright flowers
-    { id: 'toy_sunflower_nw', x: 1044, y: 516, groundY: 586, canvas: flowerSunflower },
-    { id: 'toy_balloons_left', x: 1044, y: 586, groundY: 694, canvas: toyBalloonsLeft },
-    { id: 'flower_patch_toy_l', x: 1040, y: 698, groundY: 756, canvas: flowerRoseGarden },
+    // Tiệm Đồ Chơi Pixel HD Giraffe mascot right in front of the shop + spinning pinwheels & tidy flanking flora
+    { id: 'flower_patch_toy_l', x: 1052, y: 628, groundY: 686, canvas: flowerRoseGarden },
+    { id: 'toy_giraffe_mascot', x: 1316, y: 618, groundY: 742, canvas: giraffeMascot },
     { id: 'toy_pinwheels_right', x: 1396, y: 592, groundY: 696, canvas: toyPinwheelsRight },
     { id: 'hibiscus_toy_r', x: 1398, y: 704, groundY: 758, canvas: hibiscusPeach },
 
-    // Miễu plaza side greenery, produce fruit stall & rockery lantern
+    // Miễu plaza: uncluttered walkway, wooden crates & burlap sacks flanking Order Board, rockery lantern
     { id: 'hibiscus_mieu_l', x: 1492, y: 702, groundY: 756, canvas: hibiscusRed },
-    { id: 'fruit_stall_mieu', x: 1742, y: 686, groundY: 756, canvas: fruitStall },
+    { id: 'crates_board_l', x: 1492, y: 640, groundY: 700, canvas: cratesSacksLeft },
+    { id: 'crates_board_r', x: 1746, y: 646, groundY: 700, canvas: cratesSacksRight },
     { id: 'rockery_mieu_e', x: 2056, y: 526, groundY: 606, canvas: rockeryLantern },
     { id: 'flower_patch_mieu_r', x: 2060, y: 626, groundY: 684, canvas: flowerHydrangea },
 
-    // Tiệm Tóc Chị Hai lush Hoa Sứ tree, flanking bougainvillea/wisteria trellises & front flower beds
-    { id: 'salon_tree_r', x: 2568, y: 394, groundY: 562, canvas: hoaSuTree },
-    { id: 'trellis_salon_l', x: 2186, y: 574, groundY: 682, canvas: trellisBougainvillea },
-    { id: 'trellis_salon_r', x: 2594, y: 574, groundY: 682, canvas: trellisWisteria },
+    // Tiệm Tóc Chị Hai: Pixel HD Cherry Blossom tree (left) & Sittable Parasol Seat (pole behind player, dome above!)
+    { id: 'cherry_blossom_salon_l', x: 2180, y: 524, groundY: 684, canvas: cherryBlossom },
+    { id: 'parasol_seat_base_r', x: 2602, y: 564, groundY: 680, canvas: parasolBase },
+    { id: 'parasol_seat_canopy_r', x: 2594, y: 536, groundY: 694, canvas: parasolCanopy },
     { id: 'flower_patch_salon_l', x: 2192, y: 696, groundY: 754, canvas: flowerRoseGarden },
     { id: 'flower_patch_salon_r', x: 2602, y: 696, groundY: 754, canvas: flowerHydrangea },
 
-    // Sài Gòn Tân Thời bamboo clump, hydrangea/rose gardens, bougainvillea trellis & vintage bicycle
-    { id: 'bamboo_boutique_l', x: 2714, y: 542, groundY: 626, canvas: bambooClump },
-    { id: 'flower_patch_boutique_l', x: 2716, y: 626, groundY: 684, canvas: flowerHydrangea },
-    { id: 'hibiscus_boutique_l', x: 2720, y: 702, groundY: 756, canvas: hibiscusRed },
+    // Sài Gòn Tân Thời bamboo clump, hydrangea/rose gardens, bougainvillea trellis & vintage bicycle (clear of East 1)
+    { id: 'bamboo_boutique_l', x: 2728, y: 542, groundY: 626, canvas: bambooClump },
+    { id: 'flower_patch_boutique_l', x: 2726, y: 626, groundY: 684, canvas: flowerHydrangea },
+    { id: 'hibiscus_boutique_l', x: 2728, y: 702, groundY: 756, canvas: hibiscusRed },
     { id: 'boutique_trellis_r', x: 3102, y: 522, groundY: 630, canvas: trellisBougainvillea },
     { id: 'bicycle_boutique_r', x: 3122, y: 640, groundY: 684, canvas: bicycle },
     { id: 'flower_patch_boutique_r', x: 3106, y: 696, groundY: 754, canvas: flowerRoseGarden },
 
-    // Trạm Y Tế mango shade tree, stone rockery lantern & soothing healing garden
-    { id: 'clinic_tree_r', x: 3554, y: 394, groundY: 562, canvas: mangoTree },
+    // Trạm Y Tế compact mango shade tree, stone rockery lantern & soothing healing garden
+    { id: 'clinic_tree_r', x: 3554, y: 524, groundY: 684, canvas: mangoTreeCompact },
     { id: 'rockery_clinic_l', x: 3196, y: 544, groundY: 624, canvas: rockeryLantern },
     { id: 'flower_patch_clinic_l', x: 3198, y: 626, groundY: 684, canvas: flowerHydrangea },
-    { id: 'hibiscus_clinic_r', x: 3602, y: 630, groundY: 684, canvas: hibiscusPeach },
     { id: 'flower_patch_clinic_r', x: 3598, y: 684, groundY: 754, canvas: flowerSunflower },
 
-    // Quầy Bán Cần Câu coastal yard: fruit stall, fish rack, clothesline, trellis, bamboo, jars & hibiscus
-    { id: 'fruit_stall_tackle', x: 3696, y: 828, groundY: 898, canvas: fruitStall },
+    // Quầy Bán Cần Câu yard: fruit stall, horizontal billiard-style multi-rod rack, twin fish drying racks & coastal flora
+    { id: 'fruit_stall_tackle', x: 3714, y: 828, groundY: 898, canvas: fruitStall },
+    { id: 'horizontal_rod_rack_tackle', x: 3826, y: 826, groundY: 914, canvas: horizontalRodRack },
+    { id: 'fish_rack_tackle_ne', x: 3992, y: 836, groundY: 928, canvas: fishRackYard },
     { id: 'hibiscus_tackle_l', x: 3696, y: 1020, groundY: 1074, canvas: hibiscusRed },
     { id: 'jars_tackle_l', x: 3702, y: 974, groundY: 1014, canvas: waterJars },
     { id: 'fish_rack_tackle', x: 4016, y: 980, groundY: 1072, canvas: fishRackRiver },
-    { id: 'clothesline_tackle', x: 4022, y: 856, groundY: 942, canvas: clothesline },
-    { id: 'trellis_tackle_ne', x: 4148, y: 824, groundY: 932, canvas: trellisYellowBell },
-    { id: 'tackle_bamboo_se', x: 4166, y: 988, groundY: 1072, canvas: bambooClump },
+    { id: 'hibiscus_tackle_e', x: 4186, y: 1022, groundY: 1076, canvas: hibiscusPeach },
 
-    // Riverside mooring posts, reeds, bamboo & hibiscus along the south grassy bank
-    { id: 'hibiscus_river_1', x: 680, y: 1098, groundY: 1152, canvas: hibiscusRed },
-    { id: 'bamboo_river_1', x: 1180, y: 1068, groundY: 1152, canvas: bambooClump },
+    // Riverside mooring posts & low bank sedges along the south grassy bank (never occluding promenade walkers!)
+    { id: 'sedge_river_1', x: 684, y: 1122, groundY: 1152, canvas: lowSedge },
+    { id: 'sedge_river_2', x: 1184, y: 1122, groundY: 1152, canvas: lowSedge },
     { id: 'mooring_west', x: 1620, y: 1102, groundY: 1152, canvas: mooring },
     { id: 'mooring_dock_l', x: 2040, y: 1102, groundY: 1152, canvas: mooring },
     { id: 'mooring_dock_r', x: 2292, y: 1102, groundY: 1152, canvas: mooring },
-    { id: 'hibiscus_river_2', x: 2780, y: 1098, groundY: 1152, canvas: hibiscusPeach },
-    { id: 'bamboo_river_2', x: 3320, y: 1068, groundY: 1152, canvas: bambooClump },
-    { id: 'mooring_tackle', x: 3840, y: 1102, groundY: 1152, canvas: mooring }
+    { id: 'sedge_river_3', x: 2784, y: 1122, groundY: 1152, canvas: lowSedge },
+    { id: 'sedge_river_4', x: 3250, y: 1122, groundY: 1152, canvas: lowSedge },
+    { id: 'mooring_tackle', x: 3840, y: 1102, groundY: 1152, canvas: mooring },
+
+    // Pixel HD White Daisy Bushes in open grassy pockets (above Oxcart, around town & riverside — NEVER in Lots 1..7!)
+    { id: 'daisy_board_nw', x: 1502, y: 522, groundY: 566, canvas: daisyMini },
+    { id: 'daisy_board_ne', x: 1730, y: 520, groundY: 564, canvas: daisyMini },
+    { id: 'daisy_ox_1', x: 1804, y: 514, groundY: 566, canvas: daisyFull },
+    { id: 'daisy_ox_2', x: 1906, y: 516, groundY: 560, canvas: daisyMini },
+    { id: 'daisy_ox_3', x: 1986, y: 514, groundY: 566, canvas: daisyFull },
+    { id: 'daisy_pot_sw', x: 52, y: 698, groundY: 750, canvas: daisyFull },
+    { id: 'daisy_toy_sw', x: 1052, y: 704, groundY: 748, canvas: daisyMini },
+    { id: 'daisy_salon_ne', x: 2616, y: 518, groundY: 562, canvas: daisyMini },
+    { id: 'daisy_clinic_nw', x: 3206, y: 512, groundY: 556, canvas: daisyMini },
+    { id: 'daisy_forge_ne', x: 328, y: 852, groundY: 896, canvas: daisyMini },
+    { id: 'daisy_tackle_nw', x: 3704, y: 910, groundY: 954, canvas: daisyMini },
+    { id: 'daisy_tackle_e', x: 4050, y: 926, groundY: 978, canvas: daisyFull },
+    { id: 'daisy_h1_e', x: 576, y: 418, groundY: 462, canvas: daisyMini },
+    { id: 'daisy_mieu_l', x: 1628, y: 410, groundY: 462, canvas: daisyFull },
+    { id: 'daisy_mieu_r', x: 1978, y: 416, groundY: 460, canvas: daisyMini },
+    { id: 'daisy_gate_r', x: 2292, y: 414, groundY: 458, canvas: daisyMini },
+    { id: 'daisy_h4_l', x: 2986, y: 412, groundY: 464, canvas: daisyFull },
+    { id: 'daisy_h5_e', x: 4020, y: 420, groundY: 464, canvas: daisyMini },
+    { id: 'daisy_river_1', x: 904, y: 1102, groundY: 1154, canvas: daisyFull },
+    { id: 'daisy_river_2', x: 1414, y: 1110, groundY: 1154, canvas: daisyMini },
+    { id: 'daisy_river_3', x: 2524, y: 1102, groundY: 1154, canvas: daisyFull },
+    { id: 'daisy_river_4', x: 3044, y: 1110, groundY: 1154, canvas: daisyMini },
+    { id: 'daisy_river_5', x: 3544, y: 1102, groundY: 1154, canvas: daisyFull }
   );
 
-  // Warm Countryside Lantern Posts (cleanly placed on street corners & built plots, clear of Lots 1..7)
+  // Warm Countryside Lantern Posts (cleanly placed on street corners & built plots, clear of Lots 1..7 and North Road)
   for (const [lx, ly] of [
     [442, 766],
     [1492, 766],
-    [2194, 558],
+    [2232, 466],
     [3218, 766],
     [100, 1084],
     [3710, 1084],
@@ -1936,14 +1976,14 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     });
   }
 
-  // Rustic Wooden Utility/Lamp Poles along village lane intersections (strictly clear of Lots 1..7)
+  // Rustic Wooden Utility/Lamp Poles along village lane intersections (strictly clear of Lots 1..7 & NS lanes)
   for (const [px, py] of [
-    [1040, 766],
-    [2104, 558],
-    [2708, 766],
-    [3682, 766],
-    [422, 1094],
-    [3682, 1094],
+    [1056, 766],
+    [2098, 466],
+    [2734, 766],
+    [3644, 766],
+    [396, 1094],
+    [3644, 1094],
   ]) {
     props.push({
       id: `wood_pole_${px}_${py}`,

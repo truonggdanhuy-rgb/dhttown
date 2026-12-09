@@ -219,9 +219,6 @@ function drawCountrysideTileRoof(
 
   const rowH = 7;
   const rows = Math.max(2, Math.ceil(h / rowH));
-  // Subtle dark soffit/rafter backing right behind eaves so roof NEVER separates from wall/fascia
-  ctx.fillStyle = outlineHex;
-  ctx.fillRect(x + 4, y + 6, w - 8, rows * rowH - 2);
 
   for (let r = 0; r < rows; r++) {
     const ry = y + r * rowH;
@@ -245,6 +242,9 @@ function drawCountrysideTileRoof(
       ctx.fillRect(tx + 2, ry + 1, 2, rowH - 2);
     }
   }
+  // Crisp eave soffit shadow strictly flush under the widest bottom tile row (zero side protrusion!)
+  ctx.fillStyle = outlineHex;
+  ctx.fillRect(x + 2, y + rows * rowH, Math.max(0, w - 4), 2);
 
   // Lime ridge bar & corner finials
   const topInset = Math.max(0, Math.round(((rows - 1) / rows) * 18));
@@ -274,6 +274,206 @@ function drawCountrysideTileRoof(
     ctx.fillRect(x - 3, botY - 1, 5, 4);
     ctx.fillRect(x + w - 2, botY - 1, 5, 4);
   }
+}
+
+/**
+ * Crisp Pixel HD Rooftop Emblems (rendered via PixelGrid -> 2x nearest-neighbor)
+ */
+function buildHdRooftopEmblem(
+  kind: 'pet' | 'toy' | 'salon' | 'boutique' | 'clinic' | 'tackle'
+): HTMLCanvasElement {
+  if (kind === 'toy') {
+    // 18x11 -> 36x22 Pixel HD shaded golden gift box with pleated crimson bow & ribbon tails
+    const g = new PixelGrid(18, 11);
+    const out: RGB = [74, 38, 16];
+    const goldDark: RGB = [194, 134, 34];
+    const goldMid: RGB = [238, 184, 62];
+    const goldHi: RGB = [253, 224, 128];
+    const ribOut: RGB = [108, 18, 22];
+    const ribDark: RGB = [180, 34, 38];
+    const ribMid: RGB = [226, 62, 62];
+    const ribHi: RGB = [252, 165, 165];
+
+    // Sculpted bow loops at top
+    g.ellipse(6, 2, 2.5, 1.8, ribOut);
+    g.ellipse(11, 2, 2.5, 1.8, ribOut);
+    g.rect(5, 1, 2, 2, ribMid);
+    g.rect(10, 1, 2, 2, ribMid);
+    g.px(5, 1, ribHi);
+    g.px(11, 1, ribHi);
+    g.rect(7, 1, 4, 3, ribOut);
+    g.rect(8, 2, 2, 1, ribHi);
+
+    // Overhanging lid & shadowed base box
+    g.rect(2, 3, 14, 3, out);
+    g.rect(3, 4, 12, 1, goldHi);
+    g.rect(3, 6, 12, 5, out);
+    g.rect(4, 6, 10, 4, goldMid);
+    g.rect(4, 6, 10, 1, goldDark); // shadow under lid
+    g.rect(4, 7, 2, 3, goldHi); // left bevel highlight
+    g.rect(12, 7, 2, 3, goldDark); // right shading
+
+    // Satin crimson ribbon cross
+    g.rect(7, 3, 4, 8, ribOut);
+    g.rect(8, 4, 2, 6, ribMid);
+    g.px(8, 4, ribHi);
+    g.rect(4, 7, 10, 2, ribDark);
+    g.rect(4, 7, 10, 1, ribMid);
+    g.px(8, 7, ribHi);
+    return g.toScaledCanvas(2); // 36 x 22
+  }
+
+  if (kind === 'pet') {
+    // 20x11 -> 40x22 Pixel HD sculpted plaque with cat ears & shaded paw crest
+    const g = new PixelGrid(20, 11);
+    const frameOut: RGB = [42, 78, 66];
+    const cream: RGB = [248, 238, 212];
+    const creamShade: RGB = [222, 206, 174];
+    const earPink: RGB = [238, 134, 148];
+    const pawOut: RGB = [110, 42, 38];
+    const pawMid: RGB = [212, 94, 82];
+    const pawHi: RGB = [244, 162, 148];
+
+    // Cute plaque cat ears
+    g.rect(4, 0, 4, 3, frameOut);
+    g.rect(12, 0, 4, 3, frameOut);
+    g.rect(5, 1, 2, 2, earPink);
+    g.rect(13, 1, 2, 2, earPink);
+
+    // Beveled crest body
+    g.rect(2, 2, 16, 9, frameOut);
+    g.rect(3, 3, 14, 7, cream);
+    g.rect(3, 9, 14, 1, creamShade);
+    g.px(3, 3, [255, 255, 255]);
+
+    // Shaded coral paw pad + 3 toes
+    g.ellipse(10, 7, 3.2, 2.1, pawOut);
+    g.ellipse(10, 7, 2.2, 1.3, pawMid);
+    g.px(9, 6, pawHi);
+    for (const [tx, ty] of [[6, 5], [10, 4], [14, 5]]) {
+      g.rect(tx - 1, ty, 2, 2, pawOut);
+      g.px(tx, ty, pawMid);
+      g.px(tx - 1, ty, pawHi);
+    }
+    return g.toScaledCanvas(2); // 40 x 22
+  }
+
+  if (kind === 'salon') {
+    // 22x12 -> 44x24 Pixel HD rose-gold oval plaque with crossed steel shears & golden comb
+    const g = new PixelGrid(22, 12);
+    const out: RGB = [78, 28, 26];
+    const gold: RGB = [224, 172, 68];
+    const cream: RGB = [252, 242, 228];
+    const steelOut: RGB = [42, 54, 68];
+    const steelHi: RGB = [226, 238, 248];
+    const steelMid: RGB = [156, 176, 196];
+
+    // Ornate plaque
+    g.ellipse(11, 6, 10.5, 5.5, out);
+    g.ellipse(11, 6, 9.5, 4.5, gold);
+    g.ellipse(11, 6, 8.2, 3.5, cream);
+
+    // Gleaming barber shears on left-center
+    g.rect(5, 4, 2, 2, out);
+    g.rect(5, 7, 2, 2, out);
+    g.px(5, 4, gold);
+    g.px(5, 7, gold);
+    g.line(7, 5, 13, 8, steelOut, 1);
+    g.line(7, 8, 13, 5, steelMid, 1);
+    g.px(11, 5, steelHi);
+    g.px(10, 6, [250, 204, 21]); // brass pivot screw
+
+    // Mini golden styling comb on right
+    g.rect(14, 4, 2, 5, out);
+    g.rect(15, 4, 2, 5, gold);
+    g.px(14, 4, [254, 240, 138]);
+    g.px(14, 6, [254, 240, 138]);
+    g.px(14, 8, [254, 240, 138]);
+    return g.toScaledCanvas(2); // 44 x 24
+  }
+
+  if (kind === 'boutique') {
+    // 18x9 -> 36x18 Pixel HD Indochine jade & gold lotus pediment finial
+    const g = new PixelGrid(18, 9);
+    const out: RGB = [28, 56, 46];
+    const jade: RGB = [66, 126, 104];
+    const goldDark: RGB = [178, 124, 34];
+    const goldHi: RGB = [248, 212, 102];
+    const cream: RGB = [248, 236, 202];
+
+    g.ellipse(9, 5, 8, 4, out);
+    g.ellipse(9, 5, 7, 3, goldDark);
+    g.ellipse(9, 5, 5.5, 2.2, jade);
+    // Crown lotus spire & filigree dots
+    g.rect(8, 0, 2, 3, out);
+    g.px(8, 1, goldHi);
+    g.px(9, 1, goldHi);
+    g.rect(6, 4, 6, 2, cream);
+    g.rect(7, 4, 4, 2, goldHi);
+    g.px(4, 5, goldHi);
+    g.px(13, 5, goldHi);
+    return g.toScaledCanvas(2); // 36 x 18
+  }
+
+  if (kind === 'clinic') {
+    // 20x12 -> 40x24 Pixel HD beveled marble shield crest with emerald cross & herb sprigs
+    const g = new PixelGrid(20, 12);
+    const out: RGB = [32, 64, 56];
+    const marble: RGB = [248, 252, 249];
+    const marbleShade: RGB = [208, 224, 216];
+    const emDark: RGB = [5, 122, 85];
+    const emMid: RGB = [16, 185, 129];
+    const emHi: RGB = [110, 231, 183];
+    const leaf: RGB = [74, 168, 72];
+
+    // Arch crest plaque
+    g.rect(3, 1, 14, 10, out);
+    g.rect(5, 0, 10, 2, out);
+    g.rect(4, 2, 12, 8, marble);
+    g.rect(6, 1, 8, 2, marble);
+    g.rect(4, 9, 12, 1, marbleShade);
+
+    // Emerald cross with crisp highlight
+    g.rect(8, 3, 4, 6, emDark);
+    g.rect(7, 4, 6, 4, emDark);
+    g.rect(9, 3, 2, 6, emMid);
+    g.rect(7, 5, 6, 2, emMid);
+    g.px(9, 3, emHi);
+    g.px(8, 5, emHi);
+
+    // Twin herbal leaves flanking base
+    g.px(5, 7, leaf);
+    g.px(6, 8, leaf);
+    g.px(14, 7, leaf);
+    g.px(13, 8, leaf);
+    return g.toScaledCanvas(2); // 40 x 24
+  }
+
+  // 'tackle' — 18x18 -> 36x36 Pixel HD carved ocean medallion with leaping golden koi
+  const g = new PixelGrid(18, 18);
+  const out: RGB = [12, 62, 92];
+  const brass: RGB = [234, 186, 62];
+  const seaDark: RGB = [14, 116, 164];
+  const seaLight: RGB = [56, 189, 248];
+  const koiDark: RGB = [217, 78, 24];
+  const koiMid: RGB = [249, 115, 22];
+  const koiHi: RGB = [254, 240, 138];
+
+  g.ellipse(9, 9, 8.2, 8.2, out);
+  g.ellipse(9, 9, 7.2, 7.2, brass);
+  g.ellipse(9, 9, 5.8, 5.8, seaDark);
+  g.ellipse(8.5, 8.5, 4.8, 4.8, seaLight);
+  // Subtle water ripple arc
+  g.rect(6, 12, 6, 1, [224, 242, 254]);
+  // Leaping golden koi silhouette
+  g.ellipse(8.5, 8.5, 3.2, 2, koiDark);
+  g.ellipse(8, 8, 2.5, 1.5, koiMid);
+  g.rect(11, 7, 2, 3, koiDark); // tail fin
+  g.px(12, 7, koiHi);
+  g.px(12, 9, koiHi);
+  g.px(8, 6, koiHi); // dorsal crest
+  g.px(6, 8, [15, 23, 42]); // eye
+  return g.toScaledCanvas(2); // 36 x 36
 }
 
 /**
@@ -819,12 +1019,7 @@ function buildPetStationProp(): HTMLCanvasElement {
   // Dedicated Fascia Board (drawn first) + Pitched Mossy-Sage Tile Roof seated seamlessly OVER top edge
   drawOutlineRect(ctx, 14, 72, 268, 21, '#3B6657', '#1E3A30');
   drawCountrysideTileRoof(ctx, 6, 22, 284, 54, '#558472', '#26453A');
-  drawOutlineRect(ctx, 134, 5, 28, 17, '#F4EAD0', '#385C4F');
-  ctx.fillStyle = '#C45B4D';
-  ctx.fillRect(144, 12, 8, 6);
-  ctx.fillRect(141, 8, 3, 3);
-  ctx.fillRect(147, 7, 3, 3);
-  ctx.fillRect(152, 8, 3, 3);
+  ctx.drawImage(buildHdRooftopEmblem('pet'), 148 - 20, 1);
 
   drawWoodenFasciaSign(
     ctx,
@@ -996,10 +1191,7 @@ function buildToyShopProp(): HTMLCanvasElement {
   // Dedicated Fascia Board + Soft dusty-indigo tile roof seated seamlessly on top edge
   drawOutlineRect(ctx, 16, 73, w - 32, 21, '#3B566E', '#1E2F3D');
   drawCountrysideTileRoof(ctx, 8, 22, w - 16, 54, '#537A96', '#263D4E');
-  drawOutlineRect(ctx, w / 2 - 11, 6, 22, 15, '#E2B856', '#614216');
-  ctx.fillStyle = '#C24D3B';
-  ctx.fillRect(w / 2 - 2, 7, 4, 13);
-  ctx.fillRect(w / 2 - 10, 12, 20, 3);
+  ctx.drawImage(buildHdRooftopEmblem('toy'), w / 2 - 18, 1);
 
   drawWoodenFasciaSign(
     ctx,
@@ -1014,13 +1206,11 @@ function buildToyShopProp(): HTMLCanvasElement {
     11
   );
 
-  // Cream-and-terracotta awning + colorful bunting flags
+  // Cream-and-terracotta awning with subtle warm wooden scalloped valance trim
   drawClothAwning(ctx, 16, 93, w - 32, 11, '#C45A42', '#FAF2DC', '#4A2418');
-  const buntCols = ['#E2B856', '#6AA86E', '#75A3C4', '#DF858C'];
-  for (let bx = 28, idx = 0; bx < w - 34; bx += 20, idx++) {
-    ctx.fillStyle = buntCols[idx % buntCols.length];
-    ctx.fillRect(bx, 104, 8, 3);
-    ctx.fillRect(bx + 2, 107, 4, 2);
+  for (let bx = 28; bx < w - 34; bx += 22) {
+    ctx.fillStyle = '#E8C56E';
+    ctx.fillRect(bx, 104, 6, 2);
   }
 
   return c;
@@ -1154,16 +1344,10 @@ function buildHairSalonProp(): HTMLCanvasElement {
   // Terracotta flower planters beneath salon windows
   drawTerracottaPlanterBox(ctx, 122, 170, 156, ['#EC8FA4', '#FCE588']);
 
-  // Dedicated Fascia Board (drawn first) + Soft dusty rose-terracotta roof seated seamlessly ON TOP (y = 26..82)
+  // Dedicated Fascia Board (drawn first) + Soft dusty rose-terracotta roof seated seamlessly ON TOP (y = 25..81)
   drawOutlineRect(ctx, 16, 77, w - 32, 22, '#7A3530', '#3E1714');
   drawCountrysideTileRoof(ctx, 8, 25, w - 16, 56, '#BC6256', '#4A1F1A');
-  drawOutlineRect(ctx, w / 2 - 18, 6, 36, 19, '#FAF0E2', '#5C2220');
-  // Golden scissors emblem inside gable plaque
-  ctx.fillStyle = '#D9A748';
-  ctx.fillRect(w / 2 - 7, 11, 14, 2);
-  ctx.fillRect(w / 2 - 6, 16, 12, 2);
-  drawPillCircle(ctx, w / 2 - 8, 12, 2, '#D9A748', '#7A482B');
-  drawPillCircle(ctx, w / 2 - 8, 17, 2, '#D9A748', '#7A482B');
+  ctx.drawImage(buildHdRooftopEmblem('salon'), w / 2 - 22, 1);
 
   drawWoodenFasciaSign(
     ctx,
@@ -1320,11 +1504,9 @@ function buildSaigonBoutiqueProp(): HTMLCanvasElement {
   // Blue-and-white ceramic floral urn on right gap
   drawMiniCraftedPot(ctx, 211, h - 17, 16, 15, '#F0F5F9', '#4A7C9E', '#1E3A5F', 'sprout');
 
-  // Mossy emerald tile roof perched seamlessly ON TOP of 2nd story (y = 14..60) with ornamental finial
+  // Mossy emerald tile roof perched seamlessly ON TOP of 2nd story (y = 14..60) with Pixel HD Indochine finial
   drawCountrysideTileRoof(ctx, 8, 14, w - 16, 46, '#4A7A68', '#1F3B31');
-  drawOutlineRect(ctx, w / 2 - 8, 4, 16, 11, '#F4E8C6', '#1F3B31');
-  ctx.fillStyle = '#D9A748';
-  ctx.fillRect(w / 2 - 4, 6, 8, 7);
+  ctx.drawImage(buildHdRooftopEmblem('boutique'), w / 2 - 18, 0);
 
   return c;
 }
@@ -1386,10 +1568,7 @@ function buildMedicalClinicProp(): HTMLCanvasElement {
   // Dedicated Fascia Beam (drawn first) + Teal-Jade Roof seated seamlessly OVER top edge (y = 24..80)
   drawOutlineRect(ctx, 14, 76, 224, 21, '#34665C', '#1A3832');
   drawCountrysideTileRoof(ctx, 6, 24, 240, 55, '#4C857A', '#21423B');
-  drawOutlineRect(ctx, 112, 5, 28, 19, '#FFFFFF', '#21423B');
-  ctx.fillStyle = '#10B981';
-  ctx.fillRect(124, 8, 4, 13);
-  ctx.fillRect(120, 13, 12, 4);
+  ctx.drawImage(buildHdRooftopEmblem('clinic'), 126 - 20, 1);
 
   drawWoodenFasciaSign(
     ctx,
@@ -1736,17 +1915,8 @@ function buildFishingTackleShopProp(): HTMLCanvasElement {
   drawPillCircle(ctx, 10, 18, 4, '#FDE047', '#713F12');
   drawPillCircle(ctx, w - 10, 18, 4, '#FDE047', '#713F12');
 
-  // Hanging Golden Fish Mascot Emblem above Signboard
-  drawPillCircle(ctx, 198, 43, 14, '#0284C7', '#0C4A6E');
-  drawPillCircle(ctx, 198, 43, 11, '#38BDF8', '#0284C7');
-  // Crisp Pixel Golden Koi inside rooftop badge
-  ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(193, 41, 9, 4);
-  ctx.fillStyle = '#F97316';
-  ctx.fillRect(195, 40, 6, 5);
-  ctx.fillRect(202, 41, 3, 3);
-  ctx.fillStyle = '#0F172A';
-  ctx.fillRect(194, 41, 1, 1);
+  // Hanging Pixel HD Golden Koi Medallion above Signboard
+  ctx.drawImage(buildHdRooftopEmblem('tackle'), 198 - 18, 43 - 18);
 
   // Scalloped Turquoise-and-Ivory Awning Skirt (y = 66..76)
   drawClothAwning(ctx, 12, 65, w - 24, 11, '#22B8CF', '#FFFDF5', '#0E7490');
@@ -1981,36 +2151,22 @@ export function buildXomCuiOrderBoardProp(): HTMLCanvasElement {
   drawWoodenPorchColumns(ctx, [28, w - 35], 38, h - 18, '#6B3D20');
 
   // Decorative wooden lower lattice rail
-  drawOutlineRect(ctx, 34, h - 34, w - 68, 8, '#7E4A28', '#3B2010');
+  drawOutlineRect(ctx, 34, h - 32, w - 68, 8, '#7E4A28', '#3B2010');
 
-  // Grand outer carved wooden Cáo Thị board frame
-  drawOutlineRect(ctx, 14, 42, w - 28, 92, '#8D562C', '#3B2010');
-  drawOutlineRect(ctx, 22, 62, w - 44, 64, '#CFA268', '#593319');
+  // Grand outer carved wooden Cáo Thị board frame (seated cleanly below roof at y=42..136)
+  drawOutlineRect(ctx, 14, 42, w - 28, 94, '#8D562C', '#3B2010');
+  drawOutlineRect(ctx, 22, 64, w - 44, 66, '#CFA268', '#593319');
   // Cedar plank seams inside cork/board backing
   ctx.fillStyle = 'rgba(90, 52, 26, 0.22)';
-  ctx.fillRect(23, 82, w - 46, 1);
-  ctx.fillRect(23, 104, w - 46, 1);
-
-  // Bold crimson & gold fascia plaque: ĐƠN HÀNG XÓM CỦI
-  drawWoodenFasciaSign(
-    ctx,
-    w / 2,
-    37,
-    158,
-    22,
-    'ĐƠN HÀNG XÓM CỦI',
-    '#8E261F',
-    '#3E130E',
-    '#FCEB9F',
-    11
-  );
+  ctx.fillRect(23, 85, w - 46, 1);
+  ctx.fillRect(23, 107, w - 46, 1);
 
   // Four crisp parchment Cáo Thị notices pinned across the wide board
   const slips = [
-    { x: 29, y: 68, w: 36, h: 50, bg: '#FAF0D0', accent: '#2E7D6F' },
-    { x: 71, y: 66, w: 36, h: 52, bg: '#FFF8E3', accent: '#C45A42' },
-    { x: 113, y: 68, w: 36, h: 49, bg: '#F7EFE0', accent: '#D97706' },
-    { x: 154, y: 67, w: 34, h: 50, bg: '#FFF6DB', accent: '#0369A1' },
+    { x: 29, y: 70, w: 36, h: 52, bg: '#FAF0D0', accent: '#2E7D6F' },
+    { x: 71, y: 69, w: 36, h: 53, bg: '#FFF8E3', accent: '#C45A42' },
+    { x: 113, y: 70, w: 36, h: 51, bg: '#F7EFE0', accent: '#D97706' },
+    { x: 154, y: 69, w: 34, h: 52, bg: '#FFF6DB', accent: '#0369A1' },
   ];
   for (const s of slips) {
     drawOutlineRect(ctx, s.x, s.y, s.w, s.h, s.bg, '#7D4E24');
@@ -2029,10 +2185,22 @@ export function buildXomCuiOrderBoardProp(): HTMLCanvasElement {
     drawPillCircle(ctx, s.x + s.w - 9, s.y + s.h - 9, 3, '#D14338', '#7A1C15');
   }
 
-  // Grand double-eave terracotta tiled roof & upturned ridge finials
-  drawCountrysideTileRoof(ctx, 4, 8, w - 8, 32, '#C45A42', '#4A241A', true);
-  drawSoftPaperLantern(ctx, 18, 48);
-  drawSoftPaperLantern(ctx, w - 18, 48);
+  // Grand terracotta tiled roof drawn FIRST (rows=4 -> bottom at y=34), then title plaque cleanly below at y=36..58!
+  drawCountrysideTileRoof(ctx, 4, 7, w - 8, 28, '#C45A42', '#4A241A', true);
+  drawWoodenFasciaSign(
+    ctx,
+    w / 2,
+    36,
+    166,
+    22,
+    'ĐƠN HÀNG XÓM CỦI',
+    '#8E261F',
+    '#3E130E',
+    '#FCEB9F',
+    11
+  );
+  drawSoftPaperLantern(ctx, 18, 46);
+  drawSoftPaperLantern(ctx, w - 18, 46);
 
   return c;
 }
@@ -2267,16 +2435,17 @@ export function buildWoodenUtilityPoleProp(): HTMLCanvasElement {
  * Rebuilt using PixelGrid (just like Cây Đa!) for cohesive organic foliage & blossoms.
  */
 export function buildBloomingTreeProp(
-  variant: 'phuong' | 'hoa_su' | 'mango' | 'willow'
+  variant: 'phuong' | 'hoa_su' | 'mango' | 'willow',
+  compact = false
 ): HTMLCanvasElement {
-  // True Desert-grade Pixel HD (86x90 native -> 2x 172x180) with organic dithered multi-tuft foliage & knotted bark!
-  const gw = 86;
-  const gh = 90;
+  // True Desert-grade Pixel HD (86x90 native -> 2x 172x180, or compact 60x80 -> 120x160)
+  const gw = compact ? 60 : 86;
+  const gh = compact ? 80 : 90;
   const g = new PixelGrid(gw, gh);
-  const cx = 43;
-  const baseY = 82;
+  const cx = Math.floor(gw / 2);
+  const baseY = gh - 8;
 
-  g.ellipse(cx, baseY + 2, 22, 5, [24, 54, 20], 75);
+  g.ellipse(cx, baseY + 2, compact ? 16 : 22, 5, [24, 54, 20], 75);
 
   const barkOut: RGB = [52, 30, 18];
   const barkDark: RGB = [94, 58, 34];
@@ -2288,8 +2457,9 @@ export function buildBloomingTreeProp(
     g.line(cx + Math.round(dx * 0.4), baseY - 6, cx + dx, baseY + 2, barkOut, 3);
     g.line(cx + Math.round(dx * 0.4), baseY - 6, cx + dx, baseY + 1, col, 2);
   }
-  for (let y = 38; y <= baseY; y++) {
-    const t = (y - 38) / (baseY - 38);
+  const trunkTopY = compact ? 34 : 38;
+  for (let y = trunkTopY; y <= baseY; y++) {
+    const t = (y - trunkTopY) / (baseY - trunkTopY);
     const hw = Math.round(3 + t * t * 3.5);
     const curve = Math.round(Math.sin(t * Math.PI) * (variant === 'hoa_su' ? -2 : 1));
     g.rect(cx + curve - hw - 1, y, hw * 2 + 3, 1, barkOut);
@@ -2299,10 +2469,11 @@ export function buildBloomingTreeProp(
     }
   }
   // Primary fork branches
-  g.line(cx, 44, cx - 15, 30, barkOut, 4);
-  g.line(cx, 44, cx - 15, 30, barkDark, 2);
-  g.line(cx, 43, cx + 16, 29, barkOut, 4);
-  g.line(cx, 43, cx + 16, 29, barkDark, 2);
+  const branchSpread = compact ? 11 : 15;
+  g.line(cx, trunkTopY + 6, cx - branchSpread, trunkTopY - 8, barkOut, 4);
+  g.line(cx, trunkTopY + 6, cx - branchSpread, trunkTopY - 8, barkDark, 2);
+  g.line(cx, trunkTopY + 5, cx + branchSpread + 1, trunkTopY - 9, barkOut, 4);
+  g.line(cx, trunkTopY + 5, cx + branchSpread + 1, trunkTopY - 9, barkDark, 2);
 
   if (variant === 'willow') {
     const wMask = new Uint8Array(gw * gh);
@@ -2361,14 +2532,23 @@ export function buildBloomingTreeProp(
           [cx, 16, 18, 11],
           [cx, 32, 23, 11],
         ]
-      : [
-          [cx - 19, 32, 13, 10],
-          [cx + 19, 32, 13, 10],
-          [cx - 10, 21, 15, 11],
-          [cx + 10, 21, 15, 11],
-          [cx, 15, 16, 11],
-          [cx, 30, 19, 12],
-        ];
+      : compact
+        ? [
+            [cx - 13, 28, 11, 9],
+            [cx + 13, 28, 11, 9],
+            [cx - 8, 18, 12, 9],
+            [cx + 8, 18, 12, 9],
+            [cx, 12, 13, 9],
+            [cx, 27, 15, 10],
+          ]
+        : [
+            [cx - 19, 32, 13, 10],
+            [cx + 19, 32, 13, 10],
+            [cx - 10, 21, 15, 11],
+            [cx + 10, 21, 15, 11],
+            [cx, 15, 16, 11],
+            [cx, 30, 19, 12],
+          ];
 
   const cMask = new Uint8Array(gw * gh);
   for (const [tx, ty, rx, ry] of tufts) {
@@ -2526,139 +2706,124 @@ function getPixelOxFrame(
   earDrop: number,
   stepLift: number
 ): HTMLCanvasElement {
-  const key = `${breath}_${chew}_${blink ? 1 : 0}_${tailShift}_${earDrop}_${stepLift}`;
+  const key = `v2_${breath}_${chew}_${blink ? 1 : 0}_${tailShift}_${earDrop}_${stepLift}`;
   const cached = oxSpriteCache.get(key);
   if (cached) return cached;
 
-  // 72x78 half-res PixelGrid -> upscaled 2x (144x156) to match buildOxCartProp's exact 2px pixel scale!
+  // 72x78 half-res PixelGrid -> upscaled 2x (144x156) to match buildOxCartProp's exact 2px pixel scale
   const gw = 72;
   const gh = 78;
   const g = new PixelGrid(gw, gh);
 
-  const outline: RGB = [52, 29, 16];
-  const oxDark: RGB = [156, 88, 42];
-  const oxMid: RGB = [208, 130, 66];
-  const oxHi: RGB = [232, 166, 104];
-  const cream: RGB = [250, 240, 214];
-  const muzzleFill: RGB = [244, 186, 174];
-  const muzzleHi: RGB = [252, 210, 200];
-  const nostril: RGB = [148, 72, 60];
-  const hornFill: RGB = [246, 236, 208];
-  const hoofFill: RGB = [74, 50, 36];
-  const woodDark: RGB = [110, 64, 32];
+  const outline: RGB = [58, 31, 18];
+  const oxDark: RGB = [154, 86, 42];
+  const oxMid: RGB = [208, 132, 68];
+  const oxHi: RGB = [235, 174, 112];
+  const cream: RGB = [252, 242, 218];
+  const muzzleFill: RGB = [246, 192, 180];
+  const muzzleHi: RGB = [254, 218, 208];
+  const nostril: RGB = [152, 74, 62];
+  const hornFill: RGB = [248, 238, 212];
+  const hoofFill: RGB = [72, 48, 34];
   const woodMid: RGB = [158, 98, 52];
-  const woodHi: RGB = [194, 130, 74];
-  const brass: RGB = [236, 196, 78];
 
   const by = breath; // 0 or 1 subtle breathing bob
 
   // 1. Soft pixel ground shadow beneath cow
-  g.ellipse(34, 70, 20, 3, [24, 52, 20], 60);
+  g.ellipse(35, 69, 20, 3.2, [24, 52, 20], 62);
 
-  // 2. Straight wooden cart shaft connecting yoke to cart body (cart starts at x = 62)
-  g.rect(25, 45, 41, 3, outline);
-  g.rect(26, 46, 40, 1, woodMid);
+  // 2. Subtle wooden cart draw-bar tucked cleanly behind the flank (NO neck yoke/collar!)
+  g.rect(44, 47, 22, 3, outline);
+  g.rect(45, 48, 21, 1, woodMid);
 
-  // 3. Far-side legs (straight, solid, darkened for clear depth!)
-  // Front-far leg (x=25..28)
-  g.rect(25, 53, 4, 15, outline);
-  g.rect(26, 53, 2, 13, oxDark);
-  g.rect(26, 66, 2, 1, hoofFill);
-  // Back-far leg (x=46..49)
-  g.rect(46, 53, 4, 15, outline);
-  g.rect(47, 53, 2, 13, oxDark);
-  g.rect(47, 66, 2, 1, hoofFill);
+  // 3. Far-side legs (tapered, shaded with oxDark for gentle depth)
+  g.rect(25, 51, 4, 16, outline);
+  g.rect(26, 51, 2, 14, oxDark);
+  g.rect(26, 65, 2, 2, hoofFill);
 
-  // 4. Tail hanging from rump with gentle pixel sway
-  const tx = 52 + tailShift;
-  g.rect(50, 39 + by, 2, 3, outline);
-  g.rect(tx - 1, 41 + by, 3, 14, outline);
-  g.rect(tx, 41 + by, 1, 13, oxDark);
-  // Fluffy tail tuft
-  g.rect(tx - 1, 54 + by, 3, 4, outline);
-  g.rect(tx, 55 + by, 1, 2, [96, 52, 28]);
+  g.rect(45, 51, 4, 16, outline);
+  g.rect(46, 51, 2, 14, oxDark);
+  g.rect(46, 65, 2, 2, hoofFill);
 
-  // 5. Plump Pixel Cow Torso (x=20..51, y=37..55)
-  g.rect(20, 37 + by, 31, 18, outline);
-  g.rect(22, 36 + by, 9, 2, outline); // gentle shoulder crest
-  g.rect(21, 38 + by, 29, 16, oxMid);
-  g.rect(23, 37 + by, 7, 2, oxMid);
-  // Top highlight & creamy dairy belly
-  g.rect(23, 38 + by, 23, 2, oxHi);
-  g.rect(22, 51 + by, 26, 3, cream);
-  // Cute cream patches on flank & shoulder
-  g.rect(36, 42 + by, 7, 5, cream);
-  g.rect(37, 41 + by, 5, 7, cream);
-  g.rect(28, 40 + by, 4, 4, cream);
+  // 4. Gently curved swaying tail with fluffy dark tuft
+  const tx = 53 + tailShift;
+  g.line(49, 41 + by, tx, 54 + by, outline, 3);
+  g.line(49, 41 + by, tx, 53 + by, oxDark, 1);
+  g.ellipse(tx, 56 + by, 2.2, 2.8, outline);
+  g.ellipse(tx, 56 + by, 1.3, 1.8, [96, 52, 28]);
 
-  // 6. Near-side sturdy straight legs (NO weird bent knees, seamless fill inside outline!)
+  // 5. Rounded organic Pixel HD Cow Torso & Shoulder (overlapping ellipses, zero boxy corners!)
+  g.ellipse(36, 46 + by, 15.5, 9, outline);
+  g.ellipse(27, 42 + by, 8.2, 7, outline);
+  g.ellipse(36, 46 + by, 14.5, 8, oxMid);
+  g.ellipse(27, 42 + by, 7.2, 6, oxMid);
+  // Warm sunlit dorsal highlight & soft cream belly contour
+  g.ellipse(35, 39.5 + by, 11, 2.6, oxHi);
+  g.ellipse(27, 37.5 + by, 4.5, 2, oxHi);
+  g.ellipse(37, 51.5 + by, 10.5, 2.4, cream);
+  // Natural organic dairy spots on flank
+  g.ellipse(39, 43.5 + by, 4.4, 3, cream);
+  g.ellipse(30, 41.5 + by, 2.4, 2, cream);
+
+  // 6. Near-side sturdy tapered legs with rounded thigh muscles & hooves
   const fl = stepLift;
-  // Front-near leg outline then continuous fill
-  g.rect(20, 51 + Math.floor(by * 0.5), 6, 9 - fl, outline);
-  g.rect(21, 58 - fl, 4, 12, outline);
-  g.rect(21, 51 + Math.floor(by * 0.5), 4, 8 - fl, oxMid);
-  g.rect(22, 57 - fl, 2, 10, oxMid);
-  g.rect(22, 67 - fl, 2, 2, hoofFill);
+  // Front-near leg
+  g.ellipse(23.5, 52 + Math.floor(by * 0.5), 3.4, 5, outline);
+  g.rect(21, 53 - fl, 4, 15, outline);
+  g.ellipse(23.5, 52 + Math.floor(by * 0.5), 2.4, 4, oxMid);
+  g.rect(22, 53 - fl, 2, 12, oxMid);
+  g.rect(22, 65 - fl, 2, 2, hoofFill);
 
-  // Back-near leg outline then continuous fill
-  g.rect(41, 49 + Math.floor(by * 0.5), 7, 10, outline);
-  g.rect(42, 57, 5, 13, outline);
-  g.rect(42, 49 + Math.floor(by * 0.5), 5, 9, oxMid);
-  g.rect(43, 56, 3, 11, oxMid);
-  g.rect(43, 67, 3, 2, hoofFill);
+  // Back-near leg
+  g.ellipse(43.5, 51 + Math.floor(by * 0.5), 3.8, 5.5, outline);
+  g.rect(41, 53, 5, 15, outline);
+  g.ellipse(43.5, 51 + Math.floor(by * 0.5), 2.8, 4.5, oxMid);
+  g.rect(42, 53, 3, 12, oxMid);
+  g.rect(42, 65, 3, 2, hoofFill);
 
-  // 7. Wooden shoulder yoke + cute brass cowbell
-  g.rect(22, 34 + by, 4, 16, outline);
-  g.rect(23, 35 + by, 2, 14, woodDark);
-  g.rect(23, 36 + by, 1, 11, woodHi);
-  g.px(24, 46 + by, woodMid);
-  // Dewlap & hanging cowbell under throat
-  g.rect(18, 47 + by, 4, 5, outline);
-  g.rect(19, 48 + by, 2, 3, cream);
-  g.rect(17, 51 + by, 4, 4, outline);
-  g.rect(18, 52 + by, 2, 2, brass);
-
-  // 8. Friendly Cute Pixel Cow Head (x=5..22, y=28..48)
+  // 7. Adorable Rounded Cow Head, Crescent Ivory Horns & Soft Oval Muzzle
   const hy = by;
-  // Far ear & horn
-  g.rect(7, 34 + hy, 3, 3, outline);
-  g.rect(8, 35 + hy, 1, 1, oxDark);
-  // Curved little ivory horns (cute & rounded)
-  g.rect(9, 28 + hy, 3, 5, outline);
-  g.rect(10, 29 + hy, 1, 4, hornFill);
-  g.rect(17, 28 + hy, 3, 5, outline);
-  g.rect(18, 29 + hy, 1, 4, hornFill);
+  // Far little ear hint
+  g.ellipse(9.5, 34 + hy, 2.5, 1.8, outline);
+  g.ellipse(9.5, 34 + hy, 1.5, 1, oxDark);
 
-  // Main head block (warm rounded square)
-  g.rect(8, 32 + hy, 13, 12, outline);
-  g.rect(9, 33 + hy, 11, 10, oxMid);
-  g.rect(10, 33 + hy, 8, 2, oxHi);
-  // Cream forehead blaze cleanly separated from eye
-  g.rect(13, 34 + hy, 3, 4, cream);
+  // Curved ivory crescent horns (rounded tips, NOT blocky towers!)
+  g.line(11, 31 + hy, 9, 27 + hy, outline, 3);
+  g.line(11, 31 + hy, 9.5, 27.5 + hy, hornFill, 1.4);
+  g.line(19, 31 + hy, 21, 27 + hy, outline, 3);
+  g.line(19, 31 + hy, 20.5, 27.5 + hy, hornFill, 1.4);
 
-  // Floppy near ear (twitches 1px)
-  g.rect(19, 34 + hy + earDrop, 5, 4, outline);
-  g.rect(20, 35 + hy + earDrop, 3, 2, oxMid);
+  // Main rounded face oval
+  g.ellipse(15.5, 36 + hy, 7.6, 6.4, outline);
+  g.ellipse(15.5, 36 + hy, 6.6, 5.4, oxMid);
+  g.ellipse(15.5, 32 + hy, 4.2, 1.8, oxHi);
+  // Soft cream forehead star
+  g.ellipse(15, 34.5 + hy, 1.8, 2.2, cream);
 
-  // Gentle cute 2x2 pixel eye (warm dark eye + tiny 1px sparkle, NEVER scary white!)
+  // Floppy near ear (twitches gently)
+  g.ellipse(22.5, 34.5 + hy + earDrop, 3.2, 2.1, outline);
+  g.ellipse(22.5, 34.5 + hy + earDrop, 2.2, 1.2, oxMid);
+  g.px(22, 34.5 + hy + earDrop, muzzleFill);
+
+  // Warm friendly eye (blinks cleanly)
   if (blink) {
-    g.rect(10, 37 + hy, 3, 1, outline);
+    g.rect(11, 36 + hy, 3, 1, outline);
   } else {
-    g.rect(10, 36 + hy, 2, 2, [34, 18, 10]);
-    g.px(10, 36 + hy, [255, 255, 255]);
+    g.rect(11, 35 + hy, 2, 2, [34, 18, 10]);
+    g.px(11, 35 + hy, [255, 255, 255]);
   }
 
-  // Broad rosy cow muzzle (shifts 1px down when chewing)
-  const my = 40 + hy + chew;
-  g.rect(5, my, 11, 7, outline);
-  g.rect(6, my + 1, 9, 5, muzzleFill);
-  g.rect(7, my + 1, 6, 1, muzzleHi);
-  // Two tiny nostrils + subtle smiling lip
-  g.px(7, my + 3, nostril);
-  g.px(11, my + 3, nostril);
-  g.rect(8, my + 5, 3, 1, nostril);
+  // Soft rounded pastel-peach muzzle (moves 1px smoothly when chewing)
+  const my = 40.5 + hy + chew;
+  g.ellipse(12, my, 5.8, 3.8, outline);
+  g.ellipse(12, my, 4.8, 2.8, muzzleFill);
+  g.ellipse(11.5, my - 1.2, 3.2, 1.1, muzzleHi);
+  // Cute tiny nostrils & gentle smile
+  g.px(10, my, nostril);
+  g.px(14, my, nostril);
+  g.rect(11, my + 1.5, 3, 1, nostril);
 
-  // Upscale 2x nearest-neighbor so every pixel aligns crisply with the cart!
+  // Upscale 2x nearest-neighbor so every pixel aligns crisply with the cart
   const small = g.toCanvas();
   const out = createCanvas(gw * 2, gh * 2);
   const oCtx = out.getContext('2d')!;

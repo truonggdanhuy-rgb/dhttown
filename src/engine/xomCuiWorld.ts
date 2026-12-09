@@ -357,6 +357,18 @@ export const XOM_CUI_OXCART = {
   interactSpot: { x: 1938, y: 726 } as Point2D,
 };
 
+// Sittable Pixel HD Parasol Lounge Chair on right lawn of Tiệm Tóc Chị Hai
+export const HAIR_SALON_SEAT = {
+  x: 2602,
+  y: 536,
+  w: 92,
+  h: 150,
+  groundY: 680,
+  hitRect: { x1: 2594, y1: 536, x2: 2698, y2: 686 } as WorldRect,
+  collisionRect: { x1: 2610, y1: 626, x2: 2682, y2: 672 } as WorldRect,
+  seatSpot: { x: 2646, y: 682 } as Point2D,
+};
+
 // Solid collision rectangles (character foot anchor cannot enter)
 export const XOM_CUI_OBSTACLES: WorldRect[] = [
   // Left & Right outer world edge borders
@@ -396,14 +408,14 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
   XOM_CUI_ORDER_BOARD.collisionRect,
   XOM_CUI_OXCART.collisionRect,
+  HAIR_SALON_SEAT.collisionRect,
 
   // Numbered empty lot wooden signposts (Lô số 1..7)
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
   // Built-lot & riverside greenery / props (NEVER inside Lots 1..7!)
-  // Tiệm Chậu side greenery, bamboo & water jars
-  { x1: 76, y1: 656, x2: 124, y2: 684 },
-  { x1: 78, y1: 726, x2: 132, y2: 754 },
+  // Tiệm Chậu fruiting banana tree (left) & side hibiscus/water jars (right)
+  { x1: 76, y1: 636, x2: 118, y2: 688 },
   { x1: 356, y1: 654, x2: 408, y2: 684 },
   { x1: 366, y1: 726, x2: 408, y2: 758 },
 
@@ -413,62 +425,57 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 368, y1: 984, x2: 416, y2: 1012 },
   { x1: 372, y1: 1054, x2: 416, y2: 1078 },
 
-  // Pet Station Phượng tree, stone rockery lantern, side greenery & flower trellis
-  { x1: 484, y1: 606, x2: 520, y2: 632 },
-  { x1: 454, y1: 644, x2: 526, y2: 684 },
-  { x1: 450, y1: 722, x2: 530, y2: 758 },
+  // Pet Station Phượng tree, stone rockery lantern, side greenery & flower trellis (blocking behind tall canopy)
+  { x1: 454, y1: 560, x2: 536, y2: 758 },
   { x1: 954, y1: 608, x2: 1016, y2: 634 },
   { x1: 962, y1: 646, x2: 1012, y2: 684 },
   { x1: 954, y1: 722, x2: 1012, y2: 754 },
 
-  // Toy shop balloons, pinwheels, sunflowers & front-corner flowers flanking Tiệm Đồ Chơi
-  { x1: 1054, y1: 564, x2: 1114, y2: 588 },
-  { x1: 1056, y1: 662, x2: 1112, y2: 696 },
-  { x1: 1052, y1: 726, x2: 1126, y2: 758 },
+  // Toy shop Giraffe mascot (in front patio!), pinwheels & tidy side flowers flanking Tiệm Đồ Chơi
+  { x1: 1062, y1: 656, x2: 1118, y2: 688 },
+  { x1: 1330, y1: 706, x2: 1388, y2: 744 },
   { x1: 1404, y1: 662, x2: 1468, y2: 696 },
   { x1: 1404, y1: 726, x2: 1460, y2: 758 },
 
-  // Miễu plaza side greenery, fruit stall & stone rockery lantern
+  // Miễu plaza side greenery, crates/sacks beside Order Board & stone rockery lantern
   { x1: 1504, y1: 724, x2: 1554, y2: 756 },
-  { x1: 1748, y1: 730, x2: 1832, y2: 758 },
+  { x1: 1498, y1: 666, x2: 1562, y2: 702 },
+  { x1: 1748, y1: 672, x2: 1798, y2: 702 },
   { x1: 2068, y1: 582, x2: 2134, y2: 608 },
   { x1: 2068, y1: 650, x2: 2138, y2: 684 },
 
-  // Hair salon Hoa Sứ tree, lush side garden & trellises (Tiệm Tóc Chị Hai)
-  { x1: 2636, y1: 538, x2: 2674, y2: 564 },
-  { x1: 2196, y1: 646, x2: 2276, y2: 684 },
-  { x1: 2602, y1: 646, x2: 2684, y2: 684 },
+  // Hair salon Cherry Blossom tree (left), Sittable Parasol Seat (right) & front flower beds
+  { x1: 2206, y1: 556, x2: 2278, y2: 684 },
   { x1: 2202, y1: 726, x2: 2280, y2: 756 },
   { x1: 2612, y1: 726, x2: 2688, y2: 756 },
 
-  // Sài Gòn Tân Thời bamboo, trellis, side flowers & vintage bicycle
-  { x1: 2726, y1: 602, x2: 2784, y2: 628 },
-  { x1: 2726, y1: 648, x2: 2790, y2: 684 },
-  { x1: 2730, y1: 724, x2: 2788, y2: 756 },
-  { x1: 3112, y1: 600, x2: 3182, y2: 632 },
+  // Sài Gòn Tân Thời bamboo, trellis, side flowers & vintage bicycle (clear of East 1 lane)
+  { x1: 2736, y1: 568, x2: 2790, y2: 628 },
+  { x1: 2736, y1: 648, x2: 2790, y2: 684 },
+  { x1: 2736, y1: 724, x2: 2788, y2: 756 },
+  { x1: 3112, y1: 572, x2: 3182, y2: 632 },
   { x1: 3128, y1: 646, x2: 3178, y2: 684 },
   { x1: 3116, y1: 724, x2: 3184, y2: 756 },
 
-  // Clinic mango tree, rockery lantern, side greenery & Quầy Cần Câu riverside yard
-  { x1: 3622, y1: 538, x2: 3658, y2: 564 },
+  // Clinic mango tree, rockery lantern, side greenery & Quầy Cần Câu yard (Horizontal rod rack & fish racks)
+  { x1: 3610, y1: 556, x2: 3658, y2: 684 },
   { x1: 3206, y1: 600, x2: 3264, y2: 626 },
   { x1: 3212, y1: 648, x2: 3262, y2: 684 },
-  { x1: 3610, y1: 650, x2: 3658, y2: 684 },
   { x1: 3610, y1: 722, x2: 3660, y2: 754 },
-  { x1: 3704, y1: 872, x2: 3784, y2: 900 },
+  { x1: 3722, y1: 866, x2: 3802, y2: 900 }, // fruit_stall_tackle
+  { x1: 3832, y1: 874, x2: 3956, y2: 916 }, // horizontal_rod_rack_tackle
+  { x1: 3998, y1: 886, x2: 4108, y2: 930 }, // fish_rack_tackle_ne
   { x1: 3706, y1: 1044, x2: 3754, y2: 1074 },
   { x1: 3708, y1: 984, x2: 3750, y2: 1014 },
-  { x1: 4152, y1: 960, x2: 4236, y2: 1046 }, // Cây Liễu Ven Sông Đông
-  { x1: 4176, y1: 1048, x2: 4236, y2: 1074 }, // tackle_bamboo_se
+  { x1: 4134, y1: 920, x2: 4248, y2: 1046 }, // Cây Liễu Ven Sông Đông
+  { x1: 4190, y1: 1048, x2: 4246, y2: 1076 }, // hibiscus_tackle_e
   { x1: 4022, y1: 1038, x2: 4130, y2: 1074 }, // fish_rack_tackle
-  { x1: 4032, y1: 884, x2: 4126, y2: 942 }, // clothesline_tackle
-  { x1: 4158, y1: 892, x2: 4240, y2: 932 }, // trellis_tackle_ne
 
-  // Riverside bank flora (south of Promenade, clear of pier)
-  { x1: 688, y1: 1134, x2: 748, y2: 1154 },
-  { x1: 1188, y1: 1134, x2: 1244, y2: 1154 },
-  { x1: 2788, y1: 1134, x2: 2848, y2: 1154 },
-  { x1: 3328, y1: 1134, x2: 3384, y2: 1154 },
+  // Riverside bank flora (low sedges along shore, south of Promenade)
+  { x1: 690, y1: 1138, x2: 744, y2: 1154 },
+  { x1: 1190, y1: 1138, x2: 1244, y2: 1154 },
+  { x1: 2790, y1: 1138, x2: 2844, y2: 1154 },
+  { x1: 3256, y1: 1138, x2: 3310, y2: 1154 },
 
   // Countryside props anchored cleanly to house front yards, Cái Miễu & Giếng Làng Đá Ong
   { x1: 164, y1: 416, x2: 242, y2: 442 }, // firewood_h1

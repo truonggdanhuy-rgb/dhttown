@@ -1475,3 +1475,824 @@ export function buildRockeryLanternProp(): HTMLCanvasElement {
 
   return g.toScaledCanvas(2); // 88 x 88 Pixel HD
 }
+
+/**
+ * 17. LINH VẬT HƯƠU CAO CỔ ĐÓN KHÁCH TIỆM ĐỒ CHƠI PIXEL HD — 84 x 124 (42x62 -> 2x)
+ */
+export function buildGiraffeMascotProp(): HTMLCanvasElement {
+  const gw = 42;
+  const gh = 62;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [62, 34, 18];
+  const furDark: RGB = [208, 142, 42];
+  const furMid: RGB = [244, 186, 68];
+  const furHi: RGB = [253, 224, 128];
+  const cream: RGB = [254, 245, 222];
+  const spot: RGB = [148, 72, 28];
+  const hoof: RGB = [78, 48, 32];
+  const redMid: RGB = [220, 48, 56];
+  const redHi: RGB = [252, 165, 165];
+
+  // Ground shadow & carved wooden/stone welcome pedestal
+  g.ellipse(21, 58, 15, 3, [24, 52, 20], 72);
+  g.rect(8, 50, 26, 8, [68, 40, 22]);
+  g.rect(9, 51, 24, 6, [174, 116, 62]);
+  g.rect(9, 51, 24, 2, [216, 162, 102]);
+  g.rect(12, 54, 18, 2, [250, 204, 21]); // brass name plate on plinth
+
+  // Hind legs & front legs standing neatly on plinth
+  for (const lx of [14, 23]) {
+    g.rect(lx, 41, 5, 10, out);
+    g.rect(lx + 1, 41, 3, 8, furMid);
+    g.rect(lx + 1, 49, 3, 2, hoof);
+  }
+  // Cute curled tail with dark tuft
+  g.line(12, 39, 9, 44, out, 2);
+  g.px(10, 43, furDark);
+  g.rect(8, 44, 3, 3, spot);
+
+  // Chubby plush giraffe torso
+  g.ellipse(19, 36, 8, 7, out);
+  g.ellipse(19, 36, 7, 6, furMid);
+  g.ellipse(21, 37, 4.5, 4.5, cream); // cream tummy
+  g.ellipse(16, 34, 2, 2, spot);
+  g.ellipse(15, 38, 1.5, 1.5, spot);
+  g.px(18, 31, furHi);
+
+  // Welcoming waving left arm & right arm holding mini balloon/bell
+  g.line(25, 34, 32, 28, out, 4);
+  g.line(25, 34, 32, 28, furMid, 2);
+  g.rect(31, 26, 3, 3, hoof);
+  // Left arm holding tiny welcome pennant sign
+  g.line(13, 35, 9, 31, out, 4);
+  g.line(13, 35, 9, 31, furMid, 2);
+  g.rect(6, 20, 2, 22, [104, 64, 30]); // pennant pole
+  g.rect(2, 21, 9, 6, [47, 77, 102]);
+  g.rect(3, 22, 7, 4, [252, 235, 159]);
+  g.rect(4, 23, 5, 2, [220, 48, 56]); // cute heart emblem on welcome flag
+
+  // Tall spotted giraffe neck
+  g.rect(16, 17, 7, 17, out);
+  g.rect(17, 17, 5, 16, furMid);
+  g.rect(17, 17, 2, 15, furHi);
+  g.rect(19, 20, 2, 3, spot);
+  g.rect(18, 25, 2, 3, spot);
+  // Short chestnut mane ridges along back of neck
+  for (let my = 18; my <= 29; my += 3) {
+    g.rect(14, my, 2, 2, spot);
+  }
+
+  // Cheerful crimson ribbon bowtie at collar
+  g.rect(15, 29, 9, 4, out);
+  g.rect(16, 30, 3, 2, redMid);
+  g.rect(20, 30, 3, 2, redMid);
+  g.px(19, 30, redHi);
+
+  // Friendly Giraffe Head, Ears, Ossicones & Expressive Smile
+  // Ossicones (giraffe horns)
+  for (const hx of [17, 22]) {
+    g.rect(hx, 6, 2, 5, out);
+    g.px(hx + 1, 7, furMid);
+    g.rect(hx - 1, 4, 3, 3, spot);
+    g.px(hx, 5, furHi);
+  }
+  // Floppy ears
+  g.rect(12, 11, 4, 3, out);
+  g.rect(13, 12, 2, 1, furHi);
+  g.rect(24, 11, 4, 3, out);
+  g.rect(25, 12, 2, 1, furHi);
+
+  // Main head & cream snout
+  g.ellipse(20, 14, 6.5, 5.5, out);
+  g.ellipse(20, 14, 5.5, 4.5, furMid);
+  g.ellipse(20, 12, 3.5, 2, furHi);
+  g.ellipse(22, 16, 4.8, 3.2, out);
+  g.ellipse(22, 16, 3.8, 2.3, cream);
+  // Bright friendly eyes & rosy cheeks
+  g.rect(18, 12, 2, 2, [24, 16, 12]);
+  g.px(18, 12, [255, 255, 255]);
+  g.rect(23, 12, 2, 2, [24, 16, 12]);
+  g.px(23, 12, [255, 255, 255]);
+  g.px(16, 15, [244, 142, 152]);
+  // Cute nostrils & warm smile
+  g.px(21, 15, spot);
+  g.px(24, 15, spot);
+  g.rect(20, 17, 4, 1, [168, 72, 62]);
+
+  return g.toScaledCanvas(2); // 84 x 124 Pixel HD
+}
+
+/**
+ * 18. GIÀN CẦN CÂU NHIỀU MÀU GÁC NGANG KIỂU GIÁ CƠ BI-A PIXEL HD — 136 x 88 (68x44 -> 2x)
+ */
+export function buildHorizontalFishingRodRackProp(): HTMLCanvasElement {
+  const gw = 68;
+  const gh = 44;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [52, 28, 14];
+  const woodDark: RGB = [112, 68, 34];
+  const woodMid: RGB = [164, 106, 56];
+  const woodHi: RGB = [208, 148, 88];
+  const stoneOut: RGB = [62, 68, 62];
+  const stoneMid: RGB = [162, 172, 160];
+
+  // Ground shadow
+  g.ellipse(34, 40, 29, 3.5, [24, 52, 20], 72);
+
+  // Stone footings & rear frame posts
+  for (const px of [10, 54]) {
+    g.rect(px - 1, 36, 7, 5, stoneOut);
+    g.rect(px, 37, 5, 3, stoneMid);
+    g.rect(px, 7, 5, 31, out);
+    g.rect(px + 1, 8, 3, 29, woodDark);
+    g.rect(px + 1, 8, 1, 29, woodHi);
+  }
+  // Top timber crossbar & lower brace + tiny gable eaves cap
+  g.rect(6, 5, 56, 5, out);
+  g.rect(7, 6, 54, 3, woodMid);
+  g.rect(7, 6, 54, 1, woodHi);
+  g.rect(12, 33, 44, 3, out);
+  g.rect(13, 34, 42, 1, woodDark);
+
+  // Back slatted display panel behind the horizontal rods
+  g.rect(15, 10, 38, 22, out);
+  g.rect(16, 11, 36, 20, [224, 198, 152]);
+  for (let py = 15; py < 30; py += 5) {
+    g.rect(16, py, 36, 1, [196, 168, 122]);
+  }
+
+  // Notched billiard-style side peg rails inside frame (x=13..15 & x=52..54)
+  g.rect(13, 10, 3, 22, woodMid);
+  g.rect(52, 10, 3, 22, woodMid);
+
+  // 6 Colorful Fishing Rods Resting Horizontally Across the Rack (cork grips, reels, shiny guides & colorful blanks!)
+  const rodPalette: Array<[RGB, RGB, RGB, boolean]> = [
+    [[185, 28, 28], [239, 68, 68], [254, 202, 202], true], // Ruby Crimson
+    [[13, 148, 136], [45, 212, 191], [204, 251, 241], false], // Jade Aqua
+    [[29, 78, 216], [59, 130, 246], [191, 219, 254], true], // Cobalt Blue
+    [[180, 83, 9], [245, 158, 11], [254, 243, 199], false], // Golden Bamboo
+    [[21, 128, 61], [74, 222, 128], [220, 252, 231], true], // Emerald Green
+    [[190, 24, 93], [244, 114, 182], [252, 231, 243], false], // Sakura Coral
+  ];
+
+  rodPalette.forEach(([dark, mid, hi, gripLeft], idx) => {
+    const ry = 12 + idx * 3;
+    // Peg notches holding the rod
+    g.px(14, ry + 1, out);
+    g.px(53, ry + 1, out);
+    // Rod shaft
+    g.rect(6, ry, 56, 2, out);
+    g.rect(7, ry, 54, 1, mid);
+    g.rect(16, ry, 34, 1, hi);
+    g.rect(7, ry + 1, 54, 1, dark);
+    // Cork handle grip & brass spinning reel
+    const gx = gripLeft ? 8 : 50;
+    g.rect(gx, ry - 1, 9, 3, out);
+    g.rect(gx + 1, ry, 7, 1, [224, 184, 122]); // cork grip
+    const reelX = gripLeft ? gx + 10 : gx - 4;
+    g.rect(reelX, ry + 1, 3, 2, [250, 204, 21]); // brass reel
+    // Guide rings along shaft
+    g.px(28, ry - 1, [226, 232, 240]);
+    g.px(40, ry - 1, [226, 232, 240]);
+  });
+
+  // Front wooden tackle crate & spare cork bobber basket tucked beneath rack
+  g.rect(24, 34, 14, 7, out);
+  g.rect(25, 35, 12, 5, [196, 142, 74]);
+  g.rect(27, 36, 3, 2, [239, 68, 68]);
+  g.rect(32, 36, 3, 2, [56, 189, 248]);
+  g.rect(41, 35, 8, 6, out);
+  g.rect(42, 36, 6, 4, [14, 116, 144]);
+  g.px(44, 35, [250, 204, 21]);
+
+  return g.toScaledCanvas(2); // 136 x 88 Pixel HD
+}
+
+/**
+ * 19. CÂY HOA ANH ĐÀO PIXEL HD ("Cây Sakura Tiệm Tóc Chị Hai") — 144 x 160 (72x80 -> 2x)
+ */
+export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
+  const gw = 72;
+  const gh = 80;
+  const g = new PixelGrid(gw, gh);
+  const cx = 36;
+  const baseY = 74;
+
+  // Soft petal-tinted shadow on meadow
+  g.ellipse(cx, baseY + 1, 21, 4, [42, 54, 42], 70);
+
+  const barkOut: RGB = [52, 28, 22];
+  const barkDark: RGB = [88, 52, 42];
+  const barkMid: RGB = [124, 76, 60];
+  const barkHi: RGB = [156, 102, 82];
+
+  // Gnarled sakura trunk & spreading surface roots
+  for (const [dx, col] of [[-7, barkHi], [-2, barkMid], [3, barkDark], [7, barkDark]] as const) {
+    g.line(cx + Math.round(dx * 0.4), baseY - 5, cx + dx, baseY + 1, barkOut, 3);
+    g.line(cx + Math.round(dx * 0.4), baseY - 5, cx + dx, baseY, col, 2);
+  }
+  for (let y = 34; y <= baseY; y++) {
+    const t = (y - 34) / (baseY - 34);
+    const hw = Math.round(2.5 + t * t * 3.5);
+    const curve = Math.round(Math.sin(t * Math.PI) * 2);
+    g.rect(cx + curve - hw - 1, y, hw * 2 + 3, 1, barkOut);
+    for (let x = cx + curve - hw; x <= cx + curve + hw; x++) {
+      const rel = (x - (cx + curve)) / Math.max(1, hw);
+      g.px(x, y, rel < -0.35 ? barkHi : rel < 0.35 ? barkMid : barkDark);
+    }
+  }
+  // Forked boughs supporting blossom cloud
+  g.line(cx + 1, 40, cx - 14, 27, barkOut, 4);
+  g.line(cx + 1, 40, cx - 14, 27, barkMid, 2);
+  g.line(cx + 1, 38, cx + 15, 26, barkOut, 4);
+  g.line(cx + 1, 38, cx + 15, 26, barkDark, 2);
+
+  // Lush hash2d-dithered cherry-blossom canopy clusters
+  const pOut: RGB = [138, 42, 86];
+  const pDeep: RGB = [206, 84, 134];
+  const pMid: RGB = [244, 146, 184];
+  const pLight: RGB = [252, 198, 222];
+  const pSun: RGB = [255, 238, 246];
+
+  const tufts: Array<[number, number, number, number]> = [
+    [cx - 18, 28, 13, 9],
+    [cx + 18, 28, 13, 9],
+    [cx - 10, 18, 15, 11],
+    [cx + 10, 18, 15, 11],
+    [cx, 12, 17, 10],
+    [cx, 27, 21, 11],
+  ];
+  const mask = new Uint8Array(gw * gh);
+  for (const [tx, ty, rx, ry] of tufts) {
+    for (let y = Math.max(1, ty - ry - 2); y <= Math.min(gh - 12, ty + ry + 2); y++) {
+      for (let x = Math.max(1, tx - rx - 2); x <= Math.min(gw - 2, tx + rx + 2); x++) {
+        const dx = (x - tx) / rx;
+        const dy = (y - ty) / ry;
+        const ang = Math.atan2(dy, dx);
+        const bumps = 1 + 0.14 * Math.sin(ang * 7 + tx) + 0.08 * Math.cos(ang * 11);
+        const d = Math.hypot(dx, dy) / bumps;
+        if (d <= 0.94 || (d <= 1.08 && hash2d(x, y) > 0.44)) mask[y * gw + x] = 1;
+      }
+    }
+  }
+
+  for (let y = 1; y < gh - 10; y++) {
+    for (let x = 1; x < gw - 1; x++) {
+      if (mask[y * gw + x]) {
+        const n = hash2d(x, y);
+        let bestTop = 9;
+        for (const [tx, ty, rx, ry] of tufts) {
+          const d = Math.hypot((x - tx) / rx, (y - ty) / ry);
+          if (d < 1.08) {
+            const score = ((y - ty) / ry) * 0.72 + ((x - tx) / rx) * 0.35 + d * 0.25;
+            if (score < bestTop) bestTop = score;
+          }
+        }
+        g.px(
+          x,
+          y,
+          bestTop < -0.14 && n > 0.25
+            ? n > 0.68 ? pSun : pLight
+            : bestTop < 0.24
+              ? n > 0.7 ? pLight : pMid
+              : n > 0.6 ? pMid : pDeep
+        );
+      } else if (
+        mask[y * gw + x - 1] || mask[y * gw + x + 1] || mask[(y - 1) * gw + x] || mask[(y + 1) * gw + x]
+      ) {
+        g.px(x, y, pOut);
+      }
+    }
+  }
+
+  // Richer deep-rose blossom highlights & drifting falling sakura petals
+  for (const [bx, by] of [[24, 19], [35, 11], [47, 20], [31, 28], [43, 27], [18, 29]]) {
+    g.px(bx, by, [219, 39, 119]);
+    g.px(bx - 1, by, pSun);
+  }
+  for (const [px, py] of [[18, 46], [23, 55], [48, 49], [53, 60], [21, 74], [30, 76], [44, 75], [50, 73]]) {
+    g.px(px, py, pLight);
+    g.px(px + 1, py, pMid);
+  }
+
+  return g.toScaledCanvas(2); // 144 x 160 Pixel HD
+}
+
+/**
+ * 20. GHẾ THƯ GIÃN TIỆM TÓC CHỊ HAI (TÁCH ĐẾ GHẾ + CỘT DÙ PHÍA SAU & TÁN DÙ Ở TRÊN)
+ * - Base chair + FULL vertical pole behind backrest: 88 x 116 (44x58 -> 2x) -> groundY = 680 < 682 (nằm sau lưng nhân vật!)
+ * - Parasol canopy top ONLY (NO pole hanging in front of face!): 104 x 52 (52x26 -> 2x) -> groundY = 694
+ */
+export function buildParasolSeatBaseProp(): HTMLCanvasElement {
+  const gw = 44;
+  const gh = 58;
+  const g = new PixelGrid(gw, gh);
+
+  const woodOut: RGB = [58, 30, 16];
+  const woodDark: RGB = [114, 66, 36];
+  const woodMid: RGB = [166, 108, 60];
+  const woodHi: RGB = [208, 150, 94];
+  const cushOut: RGB = [122, 48, 56];
+  const cushMid: RGB = [242, 168, 178];
+  const cushHi: RGB = [253, 224, 228];
+
+  // Ground shadow under bench & parasol
+  g.ellipse(22, 54, 17, 3.5, [24, 52, 20], 72);
+
+  // Full vertical parasol center post rising cleanly BEHIND backrest all the way into dome canopy
+  g.rect(20, 2, 4, 48, woodOut);
+  g.rect(21, 2, 2, 47, woodDark);
+  g.rect(21, 2, 1, 47, woodHi);
+  // Subtle brass joint ring mid-pole
+  g.rect(20, 18, 4, 2, [217, 169, 44]);
+
+  // Cozy slatted rosewood garden bench backrest (shifted +24 down)
+  g.rect(7, 34, 30, 10, woodOut);
+  g.rect(8, 35, 28, 8, woodMid);
+  g.rect(9, 35, 26, 2, woodHi);
+  for (let bx = 11; bx <= 33; bx += 4) {
+    g.rect(bx, 37, 2, 5, woodDark);
+  }
+
+  // Curved armrests & front legs
+  for (const ax of [6, 34]) {
+    g.rect(ax, 41, 4, 13, woodOut);
+    g.rect(ax + 1, 42, 2, 11, woodMid);
+    g.rect(ax + 1, 42, 1, 3, woodHi);
+  }
+
+  // Thick cushioned pastel-rose seat + base rail
+  g.rect(8, 44, 28, 6, cushOut);
+  g.rect(9, 45, 26, 4, cushMid);
+  g.rect(10, 45, 24, 2, cushHi);
+  g.rect(8, 50, 28, 3, woodOut);
+  g.rect(9, 51, 26, 1, woodDark);
+
+  // Small decorative throw pillow on left corner of bench
+  g.rect(10, 40, 6, 5, [78, 114, 102]);
+  g.rect(11, 41, 4, 3, [156, 208, 190]);
+
+  return g.toScaledCanvas(2); // 88 x 116 Pixel HD
+}
+
+export function buildParasolCanopyProp(): HTMLCanvasElement {
+  const gw = 52;
+  const gh = 26;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [88, 34, 42];
+  const pinkDark: RGB = [196, 86, 102];
+  const pinkMid: RGB = [236, 134, 148];
+  const creamDark: RGB = [224, 208, 182];
+  const creamMid: RGB = [252, 244, 228];
+  const creamHi: RGB = [255, 255, 250];
+  const woodOut: RGB = [58, 30, 16];
+
+  // Striped dome parasol canopy ONLY (no lower pole blocking player's face!)
+  for (let y = 4; y <= 21; y++) {
+    const t = (y - 4) / 17;
+    const hw = Math.round(4 + Math.pow(t, 0.72) * 20);
+    g.rect(26 - hw - 1, y, hw * 2 + 2, 1, out);
+    for (let x = 26 - hw; x < 26 + hw; x++) {
+      const angleFrac = (x - 26) / Math.max(1, hw);
+      const stripe = Math.floor((angleFrac + 1) * 3) % 2;
+      if (y >= 19) {
+        g.px(x, y, stripe === 0 ? pinkDark : creamDark);
+      } else if (y <= 7) {
+        g.px(x, y, stripe === 0 ? pinkMid : creamHi);
+      } else {
+        g.px(x, y, stripe === 0 ? pinkMid : creamMid);
+      }
+    }
+  }
+  // Subtle underside canopy shadow & scalloped valance lobes
+  g.rect(6, 21, 40, 1, out);
+  for (let sx = 4; sx <= 46; sx += 4) {
+    const isPink = ((sx - 4) / 4) % 2 === 0;
+    g.rect(sx, 22, 4, 2, out);
+    g.rect(sx + 1, 22, 2, 1, isPink ? pinkMid : creamMid);
+  }
+  // Turned wooden finial cap on umbrella peak
+  g.rect(24, 1, 4, 3, woodOut);
+  g.rect(25, 2, 2, 1, [250, 204, 21]);
+
+  return g.toScaledCanvas(2); // 104 x 52 Pixel HD
+}
+
+/**
+ * 21. BỤI CÓI & HOA VEN SÔNG THẤP PIXEL HD (KHÔNG BAO GIỜ CHE NGƯỜI ĐI DẠO VEN SÔNG) — 68 x 30 (34x15 -> 2x)
+ */
+export function buildLowRiversideSedgeProp(): HTMLCanvasElement {
+  const gw = 34;
+  const gh = 15;
+  const g = new PixelGrid(gw, gh);
+
+  g.ellipse(17, 13, 13, 2, [24, 52, 20], 68);
+
+  // Smooth river stones at bank edge
+  g.ellipse(8, 12, 4, 2, [74, 82, 72]);
+  g.ellipse(8, 11, 3, 1.5, [152, 162, 148]);
+  g.ellipse(25, 12, 4, 2, [74, 82, 72]);
+  g.ellipse(25, 11, 3, 1.5, [164, 174, 158]);
+
+  // Low lakeside reeds & blooming yellow water-iris tufts (max height 30px, well below walkers!)
+  for (const [bx, topY] of [
+    [11, 5],
+    [14, 3],
+    [17, 4],
+    [20, 3],
+    [23, 6],
+  ]) {
+    g.rect(bx, topY, 2, 13 - topY, [44, 98, 42]);
+    g.px(bx, topY, [122, 194, 84]);
+  }
+  // Tiny golden & cream bank wildflowers
+  for (const [fx, fy, col] of [
+    [12, 9, [250, 204, 21]] as const,
+    [19, 8, [255, 255, 255]] as const,
+    [22, 10, [244, 114, 182]] as const,
+  ]) {
+    g.rect(fx, fy, 2, 2, col);
+  }
+
+  return g.toScaledCanvas(2); // 68 x 30 Pixel HD
+}
+
+/**
+ * 22. CÂY CHUỐI CÓ NẢI PIXEL HD (BÊN TRÁI TIỆM CHẬU) — 116 x 144 (58x72 -> 2x)
+ */
+export function buildFruitingBananaTreeProp(): HTMLCanvasElement {
+  const gw = 58;
+  const gh = 72;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [26, 62, 24];
+  const stemDark: RGB = [72, 116, 46];
+  const stemMid: RGB = [116, 164, 68];
+  const stemHi: RGB = [158, 204, 96];
+  const leafDark: RGB = [44, 112, 42];
+  const leafMid: RGB = [74, 154, 58];
+  const leafHi: RGB = [124, 198, 86];
+  const ribCol: RGB = [184, 226, 118];
+
+  // Soft ground shadow
+  g.ellipse(29, 66, 19, 4, [24, 52, 20], 72);
+
+  // Small sucker banana stalk on right + tall main pseudostem in center
+  g.rect(34, 46, 5, 20, out);
+  g.rect(35, 47, 3, 18, stemMid);
+  g.px(35, 48, stemHi);
+
+  for (let y = 26; y <= 66; y++) {
+    const hw = y > 58 ? 4 : y > 40 ? 3 : 2;
+    g.rect(28 - hw - 1, y, hw * 2 + 2, 1, out);
+    for (let x = 28 - hw; x < 28 + hw; x++) {
+      const rel = (x - 28) / Math.max(1, hw);
+      g.px(x, y, rel < -0.25 ? stemHi : rel < 0.35 ? stemMid : stemDark);
+    }
+  }
+  // Overlapping tropical leaf-sheath rings on trunk
+  for (const ry of [36, 45, 54]) {
+    g.rect(25, ry, 6, 1, stemDark);
+  }
+
+  // Broad arching tropical banana fronds (6 lush fronds fanning left, top, and right!)
+  const drawFrond = (
+    sx: number,
+    sy: number,
+    ex: number,
+    ey: number,
+    droop: number,
+    width: number
+  ) => {
+    const steps = 26;
+    const pts: Array<{ x: number; y: number; w: number }> = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = sx + (ex - sx) * t;
+      const py = sy + (ey - sy) * t + Math.sin(t * Math.PI) * -droop + t * t * (droop * 0.55);
+      const w = Math.sin(t * Math.PI) * width + (1 - t) * 0.8;
+      pts.push({ x: px, y: py, w });
+    }
+    // Dark leaf outline
+    for (const p of pts) {
+      g.ellipse(p.x, p.y, p.w + 1, p.w * 0.55 + 1, out);
+    }
+    // Rich emerald leaf blade + sun highlight + subtle banana leaf serration notches
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (i > 6 && i % 6 === 0) continue; // authentic wind-torn banana leaf slit!
+      g.ellipse(p.x, p.y, p.w, p.w * 0.5, i < steps * 0.55 ? leafMid : leafDark);
+      g.ellipse(p.x, p.y - p.w * 0.2, p.w * 0.72, p.w * 0.28, leafHi);
+    }
+    // Crisp central leaf midrib
+    for (const p of pts) {
+      g.px(p.x, p.y, ribCol);
+    }
+  };
+
+  drawFrond(28, 25, 8, 19, 7, 4.4); // upper left
+  drawFrond(28, 25, 49, 18, 7, 4.4); // upper right
+  drawFrond(28, 26, 26, 6, 3, 4.2); // upright crown center
+  drawFrond(27, 29, 4, 34, 5, 4.8); // sweeping mid-left
+  drawFrond(29, 29, 53, 33, 5, 4.8); // sweeping mid-right
+  drawFrond(36, 46, 51, 43, 4, 3.3); // young side shoot frond
+
+  // Hanging Curved Banana Stem + Prominent Golden & Ripe-Green Banana Cluster ("Nải chuối")!
+  g.line(30, 31, 35, 36, [66, 98, 38], 2);
+  const bananaOut: RGB = [74, 48, 12];
+  const bananaMid: RGB = [250, 204, 21];
+  const bananaHi: RGB = [254, 240, 138];
+  const bananaTip: RGB = [163, 230, 53];
+
+  // Upper hand of bananas (5 plump curved fingers)
+  for (const [bx, by] of [
+    [32, 36],
+    [34, 37],
+    [36, 37],
+    [38, 36],
+  ]) {
+    g.rect(bx - 1, by - 1, 4, 7, bananaOut);
+    g.rect(bx, by, 2, 5, bananaMid);
+    g.px(bx, by, bananaTip);
+    g.px(bx + 1, by + 2, bananaHi);
+  }
+  // Lower hand of ripe golden bananas
+  for (const [bx, by] of [
+    [33, 42],
+    [35, 43],
+    [37, 42],
+  ]) {
+    g.rect(bx - 1, by - 1, 3, 6, bananaOut);
+    g.rect(bx, by, 2, 4, bananaMid);
+    g.px(bx, by + 1, bananaHi);
+  }
+  // Hanging crimson-purple banana blossom heart ("Bắp chuối") at bottom of bunch
+  g.rect(35, 47, 1, 3, [66, 98, 38]);
+  g.ellipse(35.5, 52, 2.8, 3.6, [68, 16, 34]);
+  g.ellipse(35.5, 52, 2, 2.8, [157, 23, 77]);
+  g.px(35, 51, [244, 114, 182]);
+
+  return g.toScaledCanvas(2); // 116 x 144 Pixel HD
+}
+
+/**
+ * 23. THÙNG HÀNG & BAO TẢI NÔNG SẢN PIXEL HD (ĐẶT CẠNH BẢNG ĐƠN HÀNG XÓM CỦI)
+ * - 'left': 72 x 60 (36x30 -> 2x)
+ * - 'right': 58 x 54 (29x27 -> 2x)
+ */
+export function buildCratesAndSacksProp(
+  variant: 'left' | 'right' = 'left'
+): HTMLCanvasElement {
+  const gw = variant === 'left' ? 36 : 29;
+  const gh = variant === 'left' ? 30 : 27;
+  const g = new PixelGrid(gw, gh);
+
+  const out: RGB = [52, 28, 14];
+  const woodDark: RGB = [122, 74, 38];
+  const woodMid: RGB = [174, 114, 62];
+  const woodHi: RGB = [216, 158, 96];
+  const sackDark: RGB = [164, 128, 80];
+  const sackMid: RGB = [210, 176, 122];
+  const sackHi: RGB = [238, 214, 168];
+
+  g.ellipse(gw / 2, gh - 4, gw * 0.42, 3, [24, 52, 20], 68);
+
+  if (variant === 'left') {
+    // Tall tied burlap grain sack behind crate
+    g.ellipse(11, 16, 7, 10, out);
+    g.ellipse(11, 16, 6, 9, sackDark);
+    g.ellipse(10, 15, 5, 8, sackMid);
+    g.ellipse(9, 13, 3, 4, sackHi);
+    g.rect(8, 5, 6, 3, out);
+    g.rect(9, 6, 4, 1, sackHi);
+    g.rect(9, 8, 4, 1, woodDark);
+
+    // Front nailed timber produce crate
+    g.rect(14, 14, 18, 13, out);
+    g.rect(15, 15, 16, 11, woodMid);
+    g.rect(15, 15, 16, 3, woodHi);
+    g.rect(15, 22, 16, 4, woodDark);
+    g.line(15, 17, 30, 25, woodDark, 1);
+    g.rect(15, 19, 16, 1, out);
+
+    // Top small basket of golden oranges & apples peeking out
+    g.ellipse(23, 12, 6, 3, out);
+    g.ellipse(23, 12, 5, 2, [249, 115, 22]);
+    g.px(20, 11, [250, 204, 21]);
+    g.px(24, 11, [239, 68, 68]);
+    g.px(26, 12, [254, 240, 138]);
+  } else {
+    // Compact wooden parcel crate + plump rice sack beside board & oxcart
+    g.rect(4, 11, 14, 13, out);
+    g.rect(5, 12, 12, 11, woodMid);
+    g.rect(5, 12, 12, 2, woodHi);
+    g.rect(5, 18, 12, 1, woodDark);
+    g.rect(9, 8, 5, 3, out);
+    g.rect(10, 9, 3, 2, [226, 56, 48]); // wax-sealed parcel
+
+    g.ellipse(21, 16, 6, 8, out);
+    g.ellipse(21, 16, 5, 7, sackMid);
+    g.ellipse(20, 14, 3, 4, sackHi);
+    g.rect(19, 7, 4, 3, out);
+    g.rect(20, 8, 2, 1, sackHi);
+    g.rect(19, 10, 4, 1, woodDark);
+  }
+
+  return g.toScaledCanvas(2); // 72x60 or 58x54 Pixel HD
+}
+
+/**
+ * 24. BỤI HOA CÚC TRẮNG & CỎ PIXEL HD CỠ LỚN CHI TIẾT (CẮM TẠI CÁC GÓC CỎ TRỐNG TRÊN MAP)
+ * - 'full': 96 x 52 (48x26 -> 2x)
+ * - 'mini': 76 x 44 (38x22 -> 2x)
+ */
+export function buildWhiteDaisyTuftProp(
+  variant: 'full' | 'mini' = 'full'
+): HTMLCanvasElement {
+  const isFull = variant === 'full';
+  const gw = isFull ? 48 : 38;
+  const gh = isFull ? 26 : 22;
+  const g = new PixelGrid(gw, gh);
+
+  const leafOut: RGB = [24, 60, 24];
+  const leafDark: RGB = [42, 98, 38];
+  const leafMid: RGB = [74, 148, 54];
+  const leafHi: RGB = [122, 194, 82];
+  const leafSun: RGB = [160, 218, 108];
+
+  const petalOut: RGB = [108, 126, 134];
+  const petalShade: RGB = [218, 232, 240];
+  const petalWhite: RGB = [255, 255, 255];
+  const goldRim: RGB = [202, 114, 14];
+  const goldMid: RGB = [250, 204, 21];
+  const goldHi: RGB = [254, 249, 195];
+
+  const cx = Math.floor(gw / 2);
+  const baseY = gh - 4;
+
+  // 1. Soft ground shadow beneath leafy daisy bush
+  g.ellipse(cx, baseY + 1.5, gw * 0.42, 3, [22, 50, 18], 72);
+
+  // 2. Smooth mossy meadow pebbles tucked at front edge
+  const pebbles: Array<[number, number, number]> = isFull
+    ? [
+        [10, baseY + 1, 2.5],
+        [gw - 10, baseY + 1, 2.5],
+        [cx - 3, baseY + 1.5, 2],
+      ]
+    : [
+        [9, baseY + 1, 2.2],
+        [gw - 9, baseY + 1, 2.2],
+      ];
+  for (const [px, py, pr] of pebbles) {
+    g.ellipse(px, py, pr + 0.8, 1.8, [64, 74, 64]);
+    g.ellipse(px, py - 0.3, pr, 1.2, [162, 174, 158]);
+  }
+
+  // 3. Lush hash2d-dithered multi-lobed green foliage mound
+  const mask = new Uint8Array(gw * gh);
+  const lobes: Array<[number, number, number, number]> = isFull
+    ? [
+        [12, 17, 9, 5],
+        [36, 17, 9, 5],
+        [18, 14, 10, 6],
+        [30, 14, 10, 6],
+        [24, 12, 11, 6.5],
+      ]
+    : [
+        [11, 14, 7.5, 4.5],
+        [27, 14, 7.5, 4.5],
+        [19, 11, 9.5, 5.5],
+      ];
+  for (const [lx, ly, rx, ry] of lobes) {
+    for (let y = Math.max(2, Math.floor(ly - ry - 1)); y <= Math.min(baseY, Math.ceil(ly + ry + 1)); y++) {
+      for (let x = Math.max(2, Math.floor(lx - rx - 1)); x <= Math.min(gw - 3, Math.ceil(lx + rx + 1)); x++) {
+        const d = Math.hypot((x - lx) / rx, (y - ly) / ry);
+        if (d <= 0.9 || (d <= 1.08 && hash2d(x, y) > 0.44)) {
+          mask[y * gw + x] = 1;
+        }
+      }
+    }
+  }
+  for (let y = 2; y <= baseY; y++) {
+    for (let x = 2; x < gw - 2; x++) {
+      if (mask[y * gw + x]) {
+        const n = hash2d(x, y);
+        const topBias = y < (isFull ? 12 : 10);
+        g.px(
+          x,
+          y,
+          topBias && n > 0.32
+            ? n > 0.72
+              ? leafSun
+              : leafHi
+            : y > baseY - 4
+              ? n > 0.55
+                ? leafMid
+                : leafDark
+              : n > 0.48
+                ? leafMid
+                : leafDark
+        );
+      } else if (
+        mask[y * gw + x - 1] ||
+        mask[y * gw + x + 1] ||
+        mask[(y - 1) * gw + x] ||
+        mask[(y + 1) * gw + x]
+      ) {
+        g.px(x, y, leafOut);
+      }
+    }
+  }
+
+  // 4. Graceful flanking meadow grass blades framing the bush
+  const bladePairs: Array<[number, number, number]> = isFull
+    ? [
+        [5, baseY, 10],
+        [8, baseY, 8],
+        [gw - 6, baseY, 10],
+        [gw - 9, baseY, 8],
+      ]
+    : [
+        [5, baseY, 9],
+        [gw - 6, baseY, 9],
+      ];
+  for (const [bx, by, topY] of bladePairs) {
+    const dir = bx < cx ? -1 : 1;
+    g.line(bx, by, bx + dir * 2, topY, leafOut, 2.2);
+    g.line(bx, by - 1, bx + dir * 2, topY + 1, leafHi, 1);
+  }
+
+  // 5. Detailed Pixel HD White Daisy Blossoms ("Hoa cúc trắng / Cúc họa mi") + flower stems + buds
+  const drawHdDaisy = (fx: number, fy: number, scale: 'lg' | 'md') => {
+    // Slender green flower stem dipping into foliage
+    g.line(fx, fy + 2, fx + (fx < cx ? 1 : -1), Math.min(baseY - 2, fy + 7), leafOut, 2);
+    g.line(fx, fy + 2, fx + (fx < cx ? 1 : -1), Math.min(baseY - 2, fy + 6), leafMid, 1);
+
+    const rOuter = scale === 'lg' ? 4.3 : 3.4;
+    const petalTips: Array<[number, number]> = [];
+    const petalCount = 8;
+    for (let i = 0; i < petalCount; i++) {
+      const ang = (i / petalCount) * Math.PI * 2;
+      petalTips.push([
+        fx + Math.cos(ang) * rOuter,
+        fy + Math.sin(ang) * (rOuter * 0.85),
+      ]);
+    }
+    // Crisp soft-slate outline around petals so pure white pops cleanly
+    for (const [tx, ty] of petalTips) {
+      g.line(fx, fy, tx, ty, petalOut, scale === 'lg' ? 3 : 2.5);
+    }
+    // Shaded petal bases + snowy-white sunlit petal tips
+    for (const [tx, ty] of petalTips) {
+      const mx = fx + (tx - fx) * 0.55;
+      const my = fy + (ty - fy) * 0.55;
+      g.line(fx, fy, tx, ty, petalShade, scale === 'lg' ? 1.8 : 1.4);
+      g.line(mx, my, tx, ty, petalWhite, scale === 'lg' ? 1.8 : 1.4);
+      g.px(tx, ty, petalWhite);
+    }
+    // Rich golden-amber flower disc
+    g.ellipse(fx, fy, scale === 'lg' ? 1.8 : 1.5, scale === 'lg' ? 1.6 : 1.3, goldRim);
+    g.ellipse(fx, fy - 0.3, scale === 'lg' ? 1.3 : 1.0, scale === 'lg' ? 1.1 : 0.9, goldMid);
+    g.px(fx - 0.5, fy - 0.5, goldHi);
+  };
+
+  // Half-open white daisy buds nestled along the leaves
+  const buds: Array<[number, number]> = isFull
+    ? [
+        [10, 12],
+        [24, 17],
+        [38, 12],
+      ]
+    : [
+        [10, 11],
+        [28, 11],
+      ];
+  for (const [bx, by] of buds) {
+    g.rect(bx - 1, by - 1, 3, 4, leafOut);
+    g.rect(bx, by - 2, 2, 2, petalWhite);
+    g.px(bx, by, leafHi);
+  }
+
+  // Main clustered blooming white daisies (back row -> front row for clean depth)
+  if (isFull) {
+    drawHdDaisy(17, 8, 'md');
+    drawHdDaisy(31, 8, 'md');
+    drawHdDaisy(24, 6, 'lg');
+    drawHdDaisy(12, 14, 'lg');
+    drawHdDaisy(36, 14, 'lg');
+    drawHdDaisy(24, 13, 'lg');
+  } else {
+    drawHdDaisy(14, 7, 'md');
+    drawHdDaisy(24, 7, 'md');
+    drawHdDaisy(19, 12, 'lg');
+    drawHdDaisy(11, 13, 'md');
+  }
+
+  return g.toScaledCanvas(2); // 96x52 ('full') or 76x44 ('mini') Pixel HD
+}
+
+

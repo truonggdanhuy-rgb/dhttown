@@ -30,6 +30,7 @@ import {
 import {
   findXomCuiPath,
   FORGE_STALL,
+  HAIR_SALON_SEAT,
   isXomCuiWalkable,
   Point2D,
   POT_SHOP_STALL,
@@ -97,6 +98,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   const npcsRef = useRef<VillageNpc[] | null>(null);
   const fishingSessionRef = useRef<FishingSession>(createFishingSession());
   const nearbySpotRef = useRef<ReturnType<typeof detectFishingSpot>>(null);
+  const sittingTargetRef = useRef<{ pending: boolean; active: boolean }>({
+    pending: false,
+    active: false,
+  });
   const [fishingHud, setFishingHud] = useState<FishingHudState>({
     visible: false,
     phase: 'idle',
@@ -198,6 +203,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     const spot = nearbySpotRef.current;
     if (!spot) return;
     stateRef.current.waypoints = [];
+    sittingTargetRef.current = { pending: false, active: false };
     if (manualActionRef.current) onClearActionRef.current();
     startFishingCast(
       fishingSessionRef.current,
@@ -237,6 +243,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       ) {
         stateRef.current.keys.add(k);
         stateRef.current.waypoints = [];
+        sittingTargetRef.current = { pending: false, active: false };
         if (manualActionRef.current) {
           onClearActionRef.current();
         }
@@ -383,6 +390,25 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const baked = bakedRef.current!;
       const npcs = npcsRef.current!;
 
+      if (moving) {
+        sittingTargetRef.current.active = false;
+      } else if (sittingTargetRef.current.pending) {
+        const distToSeat = Math.hypot(
+          s.x - HAIR_SALON_SEAT.seatSpot.x,
+          s.y - HAIR_SALON_SEAT.seatSpot.y
+        );
+        if (distToSeat <= 8) {
+          s.x = HAIR_SALON_SEAT.seatSpot.x;
+          s.y = HAIR_SALON_SEAT.seatSpot.y;
+          s.view = 'front';
+          s.dirX = 0;
+          s.dirY = 1;
+          sittingTargetRef.current = { pending: false, active: true };
+        } else {
+          sittingTargetRef.current = { pending: false, active: false };
+        }
+      }
+
       const hasRodEquipped = configRef.current.handId === 'bamboo_rod';
       const fishSess = fishingSessionRef.current;
       updateFishingSession(fishSess, now, moving, hasRodEquipped, () => {
@@ -425,7 +451,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           ? 'fish_bite'
           : isFishingWaitPose
             ? 'fish_wait'
-            : manualActionRef.current ?? 'idle';
+            : sittingTargetRef.current.active
+              ? 'sit'
+              : manualActionRef.current ?? 'idle';
 
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -746,6 +774,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
     const s = stateRef.current;
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+    sittingTargetRef.current = { pending: false, active: false };
 
     // Clicking/tapping "Tiệm chậu" stall on the far left edge opens the Pot Shop
     const r = POT_SHOP_STALL.hitRect;
@@ -842,6 +871,24 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         onClearActionRef.current();
       }
       onOpenOxcartRef.current?.();
+      return;
+    }
+
+    // Clicking/tapping the Parasol Lounge Chair beside Tiệm Tóc Chị Hai walks there and sits
+    const hs = HAIR_SALON_SEAT.hitRect;
+    if (wx >= hs.x1 && wx <= hs.x2 && wy >= hs.y1 && wy <= hs.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        HAIR_SALON_SEAT.seatSpot.x,
+        HAIR_SALON_SEAT.seatSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      sittingTargetRef.current = { pending: true, active: false };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
       return;
     }
 
@@ -946,6 +993,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const fg = FORGE_STALL.hitRect;
       const ob = XOM_CUI_ORDER_BOARD.hitRect;
       const oc = XOM_CUI_OXCART.hitRect;
+      const hs = HAIR_SALON_SEAT.hitRect;
       const overPotStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
       const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
       const overFishStall =
@@ -957,6 +1005,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wx >= ob.x1 && wx <= ob.x2 && wy >= ob.y1 && wy <= ob.y2;
       const overOxcart =
         wx >= oc.x1 && wx <= oc.x2 && wy >= oc.y1 && wy <= oc.y2;
+      const overSalonSeat =
+        wx >= hs.x1 && wx <= hs.x2 && wy >= hs.y1 && wy <= hs.y2;
       const overHairSalon =
         wx >= HAIR_SALON_SPEC.x &&
         wx <= HAIR_SALON_SPEC.x + HAIR_SALON_SPEC.w &&
@@ -973,6 +1023,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         overFishStall ||
         overOrderBoard ||
         overOxcart ||
+        overSalonSeat ||
         overHairSalon ||
         overBoutiqueShop
           ? 'pointer'
