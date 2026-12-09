@@ -82,18 +82,26 @@ import {
 import {
   computeHoaThanCastFrame,
   computeHoaThanMultiSpots,
+  createHoaThanIdleAuraState,
+  createHoaThanSpiritState,
   drawHoaThanGroundFire,
+  drawHoaThanLv3GroundCircle,
+  drawHoaThanLv3Spirit,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
   HOA_THAN_LV3_CHARGE_MS,
   HoaThanCastState,
   HoaThanFireball,
   HoaThanGroundFire,
+  HoaThanIdleAuraState,
+  HoaThanSpiritState,
   HoaThanTrailEmber,
   spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
   updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
+  updateHoaThanIdleAura,
+  updateHoaThanSpirit,
 } from '../engine/upgradeVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { FishingHudControl } from './FishingHudControl';
@@ -320,6 +328,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   const fireballBurstStampRef = useRef<number>(0);
   const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
   const lastTrailAtRef = useRef<number>(0);
+  const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
+  const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
 
   useEffect(() => {
@@ -778,48 +788,49 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       const hoaCast = hoaThanCastRef.current;
       if (hoaCast.active) {
         const castElapsed = now - hoaCast.startedAt;
-        if (hoaCast.tier === 3) {
+        if (hoaCast.tier >= 2) {
+          const castLevel: 2 | 3 = hoaCast.tier === 3 ? 3 : 2;
           if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_LV3_CHARGE_MS) {
             hoaCast.impactSpawned = true;
-            playHoaThanFireballLaunchSound();
+            playHoaThanFireballLaunchSound(castLevel);
             const spawned = spawnHoaThanFireballs(
               s.x,
               s.y,
               s.dirX,
               s.dirY,
               s.view,
-              now
+              now,
+              castLevel
             );
             hoaThanFireballsRef.current.push(...spawned);
           }
-          if (castElapsed >= getHoaThanCastDurationMs(3)) {
+          if (castElapsed >= getHoaThanCastDurationMs(castLevel)) {
             hoaCast.active = false;
           }
         } else {
           if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
             hoaCast.impactSpawned = true;
-            playHoaThanBurstSound(hoaCast.tier);
+            playHoaThanBurstSound(1);
             const spots = computeHoaThanMultiSpots(
               s.x,
               s.y,
               s.dirX,
               s.dirY,
               s.view,
-              hoaCast.tier === 2 ? 2 : 1
+              1
             );
-            const dur = hoaCast.tier === 2 ? 5000 : 3000;
             for (const spot of spots) {
               hoaThanFiresRef.current.push({
                 id: now + Math.random(),
                 x: spot.x,
                 y: spot.y,
-                level: hoaCast.tier,
+                level: 1,
                 createdAt: now,
-                expiresAt: now + dur,
+                expiresAt: now + 3000,
               });
             }
           }
-          if (castElapsed >= getHoaThanCastDurationMs(hoaCast.tier)) {
+          if (castElapsed >= getHoaThanCastDurationMs(1)) {
             hoaCast.active = false;
           }
         }
@@ -829,13 +840,15 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       }
       const handId = configRef.current.handId;
       if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
-        if (now - lastTrailAtRef.current >= 65) {
+        if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
             hoaThanTrailRef.current,
             s.x,
             s.y,
-            handId === 'hoa_than_lv3' ? 3 : 2
+            handId === 'hoa_than_lv3' ? 3 : 2,
+            s.dirX,
+            s.dirY
           );
         }
       }
@@ -851,6 +864,25 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               : isFishingWaitPose
                 ? 'fish_wait'
                 : manualActionRef.current ?? 'idle';
+
+      const isStandingStill =
+        !moving && activeAction !== 'hoa_than_cast' && activeAction !== 'jump';
+      const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
+      const lv3IdleAlpha = updateHoaThanIdleAura(
+        hoaThanIdleAuraRef.current,
+        dt,
+        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        isStandingStill
+      );
+      updateHoaThanSpirit(
+        hoaThanSpiritRef.current,
+        dt,
+        s.x,
+        s.y,
+        s.view,
+        handId === 'hoa_than_lv3',
+        isStandingStill
+      );
 
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -1070,6 +1102,17 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else if (entry.kind === 'player') {
             const liveConfig = { ...configRef.current, view: s.view };
+            if (lv3IdleAlpha > 0.03) {
+              drawHoaThanLv3GroundCircle(
+                vCtx,
+                s.x,
+                s.y,
+                tick,
+                lv3IdleAlpha,
+                'back',
+                scepterAuraLevel
+              );
+            }
             if (fishSess.phase === 'biting' && fishSess.spot) {
               const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
               vCtx.save();
@@ -1105,6 +1148,20 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 activeAction,
                 castElapsedNow
               );
+            }
+            if (lv3IdleAlpha > 0.03) {
+              drawHoaThanLv3GroundCircle(
+                vCtx,
+                s.x,
+                s.y,
+                tick,
+                lv3IdleAlpha,
+                'front',
+                scepterAuraLevel
+              );
+            }
+            if (hoaThanSpiritRef.current.alpha > 0.04) {
+              drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
             }
           } else if (entry.kind === 'station') {
             drawFarmStation(
@@ -1365,15 +1422,15 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
           (fb) => {
             if (now - fireballBurstStampRef.current > 250) {
               fireballBurstStampRef.current = now;
-              playHoaThanBurstSound(3);
+              playHoaThanBurstSound(fb.level);
             }
             hoaThanFiresRef.current.push({
               id: now + Math.random(),
               x: fb.tx,
               y: fb.ty,
-              level: 3,
+              level: fb.level,
               createdAt: now,
-              expiresAt: now + 6000,
+              expiresAt: now + (fb.level === 3 ? 6000 : 5000),
             });
           }
         );

@@ -75,11 +75,11 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
       ],
       fireDurationMs: 5000,
       summary:
-        'Nâng cấp vĩnh viễn quyền trượng với tàn lửa xoay quanh rực rỡ và 2 đóm lửa song song.',
+        'Nâng cấp quyền trượng với tàn lửa xoay, vòng tròn phép thuật dưới chân khi đứng yên, và tụ lực phóng 2 cầu lửa.',
       highlights: [
-        'Hiệu ứng lửa & tàn lửa xoay rõ nét ngay quanh đỉnh quyền trượng',
-        'Chiêu "Hỏa Thần" tạo 2 đóm lửa lớn song song tồn tại 5 giây',
-        'Khi bước đi sẽ để lại vệt tàn lửa rực cháy dưới chân nhân vật',
+        'Đứng yên trên 2 giây hiện vòng tròn khói lửa phép thuật dưới chân',
+        'Tụ lực 3 giây trên cao rồi phóng 2 quả cầu lửa bùng 2 đóm lửa lớn (5 giây)',
+        'Khi bước đi để lại làn lửa đỏ tươi như bánh xe lăn bánh dưới chân',
       ],
     },
     {
@@ -94,11 +94,11 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
       ],
       fireDurationMs: 6000,
       summary:
-        'Quyền trượng dài uy nghi hơn với lớp sương lửa đỏ uốn lượn quanh thân; tụ lực 3 giây phóng 3 cầu lửa.',
+        'Quyền trượng dài tinh xảo tối thượng; triệu hồi Tinh linh lửa bay theo khi đứng yên và tụ lực 3 giây phóng 3 cầu lửa.',
       highlights: [
-        'Gậy dài hơn & có lớp khói đỏ sương lửa uốn lượn quanh thân gậy',
-        'Tụ lực 3 giây trên cao: đầu gậy bốc cháy rồi phóng 3 quả cầu lửa',
-        '3 quả cầu chạm đất bùng cháy thành 3 đóm lửa lớn (6 giây)',
+        'Tinh linh lửa bay đi theo và nhún nhẹ trên không mỗi khi nhân vật đứng yên',
+        'Đứng yên trên 2 giây hiện vòng tròn phép thuật kép rực sáng dưới chân',
+        'Tụ lực 3 giây trên cao phóng 3 quả cầu lửa bùng 3 đóm lửa lớn (6 giây)',
       ],
     },
   ],

@@ -7,7 +7,7 @@ export const HOA_THAN_LV3_CHARGE_MS = 3000;
 export const HOA_THAN_LV3_CAST_DURATION_MS = 3480;
 
 export function getHoaThanCastDurationMs(tier: 1 | 2 | 3): number {
-  return tier === 3 ? HOA_THAN_LV3_CAST_DURATION_MS : HOA_THAN_CAST_DURATION_MS;
+  return tier >= 2 ? HOA_THAN_LV3_CAST_DURATION_MS : HOA_THAN_CAST_DURATION_MS;
 }
 
 export interface HoaThanGroundFire {
@@ -28,7 +28,7 @@ export interface HoaThanFireball {
   arcHeight: number;
   createdAt: number;
   flightMs: number;
-  level: 3;
+  level: 2 | 3;
   landed: boolean;
 }
 
@@ -37,10 +37,13 @@ export interface HoaThanTrailEmber {
   y: number;
   vx: number;
   vy: number;
+  dx: number;
+  dy: number;
   life: number;
   maxLife: number;
-  size: number;
+  len: number;
   color: string;
+  alpha: number;
 }
 
 export interface HoaThanCastState {
@@ -69,7 +72,7 @@ export function getHoaThanCastPoseMetrics(
   handShiftY: number;
   staffTiltOffset: number;
 } {
-  if (tier === 3) {
+  if (tier >= 2) {
     const p = Math.max(0, Math.min(1, elapsedMs / HOA_THAN_LV3_CAST_DURATION_MS));
     if (elapsedMs < HOA_THAN_LV3_CHARGE_MS) {
       // 3-second overhead charge: raise quickly (0..260ms) then hold aloft gathering flame
@@ -81,9 +84,9 @@ export function getHoaThanCastPoseMetrics(
         p,
         bodyY: -Math.round(ease * 3),
         headY: -Math.round(ease * 3),
-        handShiftX: Math.round(-ease * 2) + tremor,
+        handShiftX: Math.round(ease * 3) + tremor,
         handShiftY: Math.round(-ease * 30),
-        staffTiltOffset: -0.25 * ease,
+        staffTiltOffset: -0.15 * ease,
       };
     }
     if (elapsedMs < 3240) {
@@ -94,9 +97,9 @@ export function getHoaThanCastPoseMetrics(
         p,
         bodyY: Math.round(-3 + ease * 5),
         headY: Math.round(-3 + ease * 5),
-        handShiftX: Math.round(-2 + ease * 7),
+        handShiftX: Math.round(3 + ease * 4),
         handShiftY: Math.round(-30 + ease * 36),
-        staffTiltOffset: -0.25 + ease * 1.32,
+        staffTiltOffset: -0.15 + ease * 1.22,
       };
     }
     // Follow-through recoil
@@ -190,6 +193,8 @@ export function getHoaThanStaffGeometry(
   pommelY: number;
   crownX: number;
   crownY: number;
+  eyeX: number;
+  eyeY: number;
   tipX: number;
   tipY: number;
   shaftDx: number;
@@ -203,14 +208,17 @@ export function getHoaThanStaffGeometry(
   const perpX = Math.cos(angle);
   const perpY = Math.sin(angle);
 
-  const upperLen = level === 3 ? 29 : level === 2 ? 25 : 23;
-  const lowerLen = level === 3 ? 9.5 : level === 2 ? 8 : 7;
-  const headTipOffset = level === 3 ? 19.5 : level === 2 ? 16.5 : 13.5;
+  const upperLen = level === 3 ? 32 : level === 2 ? 29 : 26;
+  const lowerLen = level === 3 ? 13 : level === 2 ? 11 : 10;
+  const headTipOffset = level === 3 ? 24 : level === 2 ? 21 : 18;
+  const eyeOffset = level === 3 ? 10 : level === 2 ? 9 : 7;
 
   const pommelX = hx - shaftDx * lowerLen;
   const pommelY = hy - shaftDy * lowerLen;
   const crownX = hx + shaftDx * upperLen;
   const crownY = hy + shaftDy * upperLen;
+  const eyeX = crownX + shaftDx * eyeOffset;
+  const eyeY = crownY + shaftDy * eyeOffset;
   const tipX = crownX + shaftDx * headTipOffset;
   const tipY = crownY + shaftDy * headTipOffset;
 
@@ -222,6 +230,8 @@ export function getHoaThanStaffGeometry(
     pommelY,
     crownX,
     crownY,
+    eyeX,
+    eyeY,
     tipX,
     tipY,
     shaftDx,
@@ -239,6 +249,8 @@ export function getHoaThanTipSpriteCoords(
 ): {
   tipX: number;
   tipY: number;
+  eyeX: number;
+  eyeY: number;
   crownX: number;
   crownY: number;
   pommelX: number;
@@ -306,6 +318,8 @@ export function getHoaThanTipSpriteCoords(
   return {
     tipX: geom.tipX,
     tipY: geom.tipY,
+    eyeX: geom.eyeX,
+    eyeY: geom.eyeY,
     crownX: geom.crownX,
     crownY: geom.crownY,
     pommelX: geom.pommelX,
@@ -320,8 +334,8 @@ export function computeHoaThanCastFrame(
   pFrame: number;
   pSampleTick: number;
 } {
-  if (tier === 3) {
-    // Low-FPS friendly 6 discrete key poses for Lv3 (zero cache bloat!)
+  if (tier >= 2) {
+    // Low-FPS friendly 6 discrete key poses for Lv2 & Lv3 charge (zero cache bloat!)
     if (elapsedMs < 180) return { pFrame: 0, pSampleTick: 120 };
     if (elapsedMs < 1800) return { pFrame: 1, pSampleTick: 900 };
     if (elapsedMs < HOA_THAN_LV3_CHARGE_MS) {
@@ -425,12 +439,13 @@ export function spawnHoaThanFireballs(
   dirX: number,
   dirY: number,
   view: AvatarConfig['view'],
-  now: number
+  now: number,
+  level: 2 | 3 = 3
 ): HoaThanFireball[] {
-  const spots = computeHoaThanMultiSpots(x, y, dirX, dirY, view, 3);
+  const spots = computeHoaThanMultiSpots(x, y, dirX, dirY, view, level);
   const tipX = Math.round(x + (view === 'back' ? 14 : -14));
   const tipY = Math.round(y - 78);
-  const flightTimes = [760, 820, 880];
+  const flightTimes = level === 3 ? [760, 820, 880] : [720, 790];
 
   return spots.map((spot, idx) => ({
     id: now + idx * 0.01 + Math.random() * 0.001,
@@ -438,10 +453,10 @@ export function spawnHoaThanFireballs(
     sy: tipY,
     tx: spot.x,
     ty: spot.y,
-    arcHeight: 42 + (idx === 1 ? 10 : 0),
+    arcHeight: (level === 3 ? 42 : 36) + (idx === 1 ? 8 : 0),
     createdAt: now,
-    flightMs: flightTimes[idx] ?? 800,
-    level: 3,
+    flightMs: flightTimes[idx] ?? 780,
+    level,
     landed: false,
   }));
 }
@@ -523,29 +538,43 @@ export function spawnHoaThanTrailEmber(
   trail: HoaThanTrailEmber[],
   x: number,
   y: number,
-  level: 2 | 3 = 2
+  level: 2 | 3 = 2,
+  dirX = 0,
+  dirY = 1
 ) {
-  if (trail.length > 42) {
-    trail.splice(0, trail.length - 42);
+  if (trail.length > 36) {
+    trail.splice(0, trail.length - 36);
   }
-  const palette =
+  const len = Math.hypot(dirX, dirY);
+  const fx = len > 0.1 ? dirX / len : 0;
+  const fy = len > 0.1 ? dirY / len : 1;
+  // Perpendicular vector for subtle twin rolling wheel tracks
+  const px = -fy;
+  const py = fx;
+
+  // Bright scarlet-red & luminous vermilion-orange (zero muddy wine-red!)
+  const ribbonColors =
     level === 3
-      ? ['#FEF08A', '#FB923C', '#EF4444', '#DC2626']
-      : ['#FEF08A', '#FACC15', '#FB923C', '#EF4444'];
-  const count = level === 3 ? 3 : 2;
-  for (let i = 0; i < count; i++) {
-    const isFootCoal = i === 0;
+      ? ['#FF3B30', '#EF4444', '#F87171', '#FB923C']
+      : ['#EF4444', '#F87171', '#FB923C', '#FCA5A5'];
+
+  const trackCount = level === 3 ? 3 : 2;
+  for (let i = 0; i < trackCount; i++) {
+    const side = i === 0 ? -4 : i === 1 ? 4 : (Math.random() - 0.5) * 6;
+    const isSpark = i === 2;
+    const rollSpeed = isSpark ? 22 : 16 + Math.random() * 8;
     trail.push({
-      x: x + (Math.random() - 0.5) * 16,
-      y: y - 1 + (Math.random() - 0.5) * 6,
-      vx: isFootCoal ? (Math.random() - 0.5) * 8 : (Math.random() - 0.5) * 22,
-      vy: isFootCoal ? -6 - Math.random() * 8 : -16 - Math.random() * 22,
+      x: x + px * side - fx * 3 + (Math.random() - 0.5) * 2,
+      y: y - 1 + py * (side * 0.55) - fy * 2,
+      vx: -fx * rollSpeed + (Math.random() - 0.5) * 5,
+      vy: -fy * (rollSpeed * 0.65) - (isSpark ? 10 + Math.random() * 8 : 4 + Math.random() * 5),
+      dx: fx,
+      dy: fy,
       life: 0,
-      maxLife: isFootCoal ? 0.62 + Math.random() * 0.25 : 0.45 + Math.random() * 0.25,
-      size: isFootCoal ? 4 : Math.random() > 0.35 ? 3 : 2,
-      color: isFootCoal
-        ? '#F97316'
-        : palette[Math.floor(Math.random() * palette.length)],
+      maxLife: isSpark ? 0.36 + Math.random() * 0.14 : 0.42 + Math.random() * 0.16,
+      len: isSpark ? 1 : level === 3 ? 3 : 2,
+      color: ribbonColors[Math.floor(Math.random() * ribbonColors.length)],
+      alpha: isSpark ? 0.58 : level === 3 ? 0.54 : 0.46,
     });
   }
 }
@@ -563,24 +592,338 @@ export function updateAndDrawHoaThanTrail(
     if (p.life >= p.maxLife) continue;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+    // Gentle upward curl like rolling wheel flame wisps
+    p.vy -= 12 * dt;
     kept.push(p);
 
     const progress = p.life / p.maxLife;
-    const alpha = Math.max(0, (1 - progress * progress) * 0.94);
+    const fade = Math.pow(1 - progress, 1.45) * p.alpha;
+    if (fade <= 0.04) continue;
+
     const px = Math.round(p.x);
     const py = Math.round(p.y);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#450A0A';
-    ctx.fillRect(px - 1, py - 1, p.size + 2, p.size + 2);
+
+    if (p.len <= 1) {
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(px, py, 1, 1);
+      continue;
+    }
+
+    // Crisp thin rolling flame-ribbon streak along travel vector (no thick dark outline!)
+    const tx = Math.round(p.x - p.dx * 2);
+    const ty = Math.round(p.y - p.dy * 1.5);
+    ctx.globalAlpha = fade * 0.6;
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(tx, ty, 2, 1);
+
+    ctx.globalAlpha = fade;
     ctx.fillStyle = p.color;
-    ctx.fillRect(px, py, p.size, p.size);
-    if (p.size >= 3) {
-      ctx.fillStyle = '#FEF9C3';
-      ctx.fillRect(px + 1, py + 1, 1, 1);
+    ctx.fillRect(px, py, p.len, 1);
+
+    if (progress < 0.45) {
+      ctx.globalAlpha = fade * 0.85;
+      ctx.fillStyle = '#FED7AA';
+      ctx.fillRect(px, py, 1, 1);
     }
   }
   ctx.restore();
   return kept;
+}
+
+export interface HoaThanIdleAuraState {
+  stillMs: number;
+  alpha: number;
+}
+
+export function createHoaThanIdleAuraState(): HoaThanIdleAuraState {
+  return { stillMs: 0, alpha: 0 };
+}
+
+export function updateHoaThanIdleAura(
+  state: HoaThanIdleAuraState,
+  dt: number,
+  isLv2Or3Equipped: boolean,
+  isStandingStill: boolean
+): number {
+  if (!isLv2Or3Equipped || !isStandingStill) {
+    state.stillMs = 0;
+    state.alpha = Math.max(0, state.alpha - dt * 4.5);
+    return state.alpha;
+  }
+  state.stillMs += dt * 1000;
+  if (state.stillMs >= 2000) {
+    state.alpha = Math.min(1, state.alpha + dt * 1.6);
+  } else {
+    state.alpha = Math.max(0, state.alpha - dt * 4.5);
+  }
+  return state.alpha;
+}
+
+/**
+ * Lv2 & Lv3: Crisp, vivid, lightweight pixel HD magic fire-mist circle on the ground
+ * when standing still > 2 seconds. Split into 'back' and 'front' arcs so player stands inside!
+ */
+export function drawHoaThanLv3GroundCircle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tick: number,
+  alpha: number,
+  layer: 'back' | 'front',
+  level: 2 | 3 = 3
+): void {
+  if (alpha <= 0.03) return;
+  const cx = Math.round(x);
+  const cy = Math.round(y - 1);
+  const isLv3 = level === 3;
+  const rx = isLv3 ? 27 : 24;
+  const ry = isLv3 ? 9 : 8;
+  const isFront = layer === 'front';
+
+  ctx.save();
+
+  // 1. Subtle crimson contrast trace + bright glowing perimeter ring (clearly pops on grass & sand!)
+  const baseRot = tick * 0.00095;
+  const stepCount = isLv3 ? 32 : 26;
+  for (let i = 0; i < stepCount; i++) {
+    const ang = baseRot + (i * Math.PI * 2) / stepCount;
+    const s = Math.sin(ang);
+    if (isFront ? s < 0 : s >= 0) continue;
+    const px = Math.round(cx + Math.cos(ang) * rx);
+    const py = Math.round(cy + s * ry);
+    const shimmer = 0.72 + 0.28 * Math.sin(tick * 0.0045 + i * 0.8);
+
+    // Subtle dark crimson halo under-pixel so bright scarlet stays crisp on green grass
+    ctx.globalAlpha = alpha * 0.34;
+    ctx.fillStyle = '#450A0A';
+    ctx.fillRect(px - 1, py, 3, 2);
+
+    ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.76 : 0.54) * shimmer;
+    ctx.fillStyle = i % 3 === 0 ? '#FB923C' : '#FF3B30';
+    ctx.fillRect(px, py, 2, 1);
+  }
+
+  // 1b. Lv3 Exclusive inner arcane sigil ring & golden-scarlet rune nodes
+  if (isLv3) {
+    const innerRx = 18;
+    const innerRy = 5.8;
+    for (let i = 0; i < 16; i++) {
+      const ang = -baseRot * 1.3 + (i * Math.PI * 2) / 16;
+      const s = Math.sin(ang);
+      if (isFront ? s < 0 : s >= 0) continue;
+      const px = Math.round(cx + Math.cos(ang) * innerRx);
+      const py = Math.round(cy + s * innerRy);
+      ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.68 : 0.38);
+      ctx.fillStyle = i % 2 === 0 ? '#FACC15' : '#F87171';
+      ctx.fillRect(px, py, i % 2 === 0 ? 2 : 1, 1);
+    }
+  }
+
+  // 2. Luminous thin swirling fire-mist ribbons gliding along the circle
+  const ribbonCount = isLv3 ? 4 : 3;
+  const ribbonSpin = tick * 0.0018;
+  for (let r = 0; r < ribbonCount; r++) {
+    const headAng = ribbonSpin + (r * Math.PI * 2) / ribbonCount;
+    for (let seg = 0; seg < 8; seg++) {
+      const ang = headAng - seg * 0.13;
+      const s = Math.sin(ang);
+      if (isFront ? s < 0 : s >= 0) continue;
+      const lift = Math.round(seg * 0.52 + Math.sin(tick * 0.0055 + seg + r) * 0.7);
+      const px = Math.round(cx + Math.cos(ang) * (rx + (seg % 2 === 0 ? 1 : 0)));
+      const py = Math.round(cy + s * ry - lift);
+      const segFade = 1 - seg / 8;
+
+      ctx.globalAlpha = alpha * (0.28 + segFade * 0.62);
+      ctx.fillStyle =
+        seg === 0
+          ? '#FEF08A'
+          : seg <= 2
+            ? '#FB923C'
+            : seg <= 5
+              ? '#FF3B30'
+              : '#FCA5A5';
+      ctx.fillRect(px, py, seg <= 3 ? 2 : 1, 1);
+    }
+  }
+
+  // 3. Featherlight rising fire-smoke sparks off the circle rim
+  const moteCount = isLv3 ? 7 : 5;
+  for (let m = 0; m < moteCount; m++) {
+    const p = (((tick / 1550) + m / moteCount) % 1 + 1) % 1;
+    const ang = (m * Math.PI * 2) / moteCount + tick * 0.0007;
+    const s = Math.sin(ang);
+    if (isFront ? s < 0 : s >= 0) continue;
+    const mx = Math.round(cx + Math.cos(ang) * (rx - 1) + Math.sin(p * Math.PI * 2) * 1.8);
+    const my = Math.round(cy + s * ry - p * (isLv3 ? 15 : 12));
+    const mAlpha = alpha * Math.sin(p * Math.PI) * (isLv3 ? 0.82 : 0.72);
+    if (mAlpha > 0.05) {
+      ctx.globalAlpha = mAlpha;
+      ctx.fillStyle = m % 3 === 0 ? '#FEF08A' : m % 2 === 0 ? '#FB923C' : '#EF4444';
+      ctx.fillRect(mx, my, m % 2 === 0 ? 2 : 1, 1);
+    }
+  }
+
+  ctx.restore();
+}
+
+export interface HoaThanSpiritState {
+  x: number;
+  y: number;
+  initialized: boolean;
+  stillMs: number;
+  alpha: number;
+}
+
+export function createHoaThanSpiritState(): HoaThanSpiritState {
+  return { x: 0, y: 0, initialized: false, stillMs: 0, alpha: 0 };
+}
+
+export function updateHoaThanSpirit(
+  state: HoaThanSpiritState,
+  dt: number,
+  playerX: number,
+  playerY: number,
+  view: AvatarConfig['view'],
+  isLv3Equipped: boolean,
+  isStandingStill: boolean
+): number {
+  const targetX = playerX + (view === 'back' ? -23 : 23);
+  const targetY = playerY - 56;
+  if (!state.initialized) {
+    state.x = targetX;
+    state.y = targetY;
+    state.initialized = true;
+  } else {
+    const follow = Math.min(1, dt * 6.5);
+    state.x += (targetX - state.x) * follow;
+    state.y += (targetY - state.y) * follow;
+  }
+
+  if (!isLv3Equipped) {
+    state.stillMs = 0;
+    state.alpha = Math.max(0, state.alpha - dt * 5);
+    return state.alpha;
+  }
+
+  if (isStandingStill) {
+    state.stillMs += dt * 1000;
+    if (state.stillMs >= 420) {
+      state.alpha = Math.min(1, state.alpha + dt * 2.2);
+    }
+  } else {
+    state.stillMs = 0;
+    state.alpha = Math.max(0, state.alpha - dt * 2.6);
+  }
+  return state.alpha;
+}
+
+const SPIRIT_PALETTE: Record<string, string> = {
+  o: '#7F1D1D',
+  r: '#EF4444',
+  f: '#F97316',
+  y: '#FACC15',
+  c: '#FEF9C3',
+  k: '#1B120E',
+  w: '#FFFFFF',
+  p: '#FB7185',
+};
+
+const SPIRIT_FRAMES: [string[], string[]] = [
+  [
+    '.....r.......',
+    '.....rf......',
+    '....oryr.....',
+    '....rfyfr....',
+    '...orfcyfo...',
+    '..orfycyfro..',
+    '..rfycccyfr..',
+    '.ofywcccwyfo.',
+    '.ofykccckyfo.',
+    '.ofpcccccpfo.',
+    '..ofycccyfo..',
+    '..orfyyyfro..',
+    '...orfrfro...',
+    '....orfro....',
+    '.....oro.....',
+    '......r......',
+  ],
+  [
+    '.......r.....',
+    '......fr.....',
+    '.....ryro....',
+    '....rfyfr....',
+    '...ofycfro...',
+    '..orfycyfro..',
+    '..rfycccyfr..',
+    '.ofywcccwyfo.',
+    '.ofykccckyfo.',
+    '.ofpcccccpfo.',
+    '..ofycccyfo..',
+    '..orfyyyfro..',
+    '...orfrfro...',
+    '....orfro....',
+    '.....oro.....',
+    '......r......',
+  ],
+];
+
+/**
+ * Lv3 Exclusive: Cute HD Pixel Fire Spirit companion hovering and gently bobbing in mid-air
+ * whenever the player stands still.
+ */
+export function drawHoaThanLv3Spirit(
+  ctx: CanvasRenderingContext2D,
+  spirit: HoaThanSpiritState,
+  tick: number
+): void {
+  if (spirit.alpha <= 0.04) return;
+  const bobY = Math.sin(tick * 0.0048) * 3.2;
+  const swayX = Math.cos(tick * 0.0028) * 1.1;
+  const cx = Math.round(spirit.x + swayX);
+  const cy = Math.round(spirit.y + bobY);
+  const frameIdx = Math.floor(tick / 150) % 2;
+  const rows = SPIRIT_FRAMES[frameIdx];
+
+  ctx.save();
+
+  // Subtle warm floating aura glints around the spirit
+  const pulse = 0.55 + 0.45 * Math.sin(tick * 0.006);
+  ctx.globalAlpha = spirit.alpha * 0.24 * pulse;
+  ctx.fillStyle = '#FB923C';
+  ctx.fillRect(cx - 6, cy - 5, 13, 11);
+
+  // Crisp 13x16 HD Pixel Fire Spirit sprite
+  ctx.globalAlpha = spirit.alpha * 0.96;
+  const topY = cy - 8;
+  const leftX = cx - 6;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.') continue;
+      const col = SPIRIT_PALETTE[ch];
+      if (col) {
+        ctx.fillStyle = col;
+        ctx.fillRect(leftX + c, topY + r, 1, 1);
+      }
+    }
+  }
+
+  // Two tiny rising golden-scarlet sparks above the spirit's flame crest
+  for (let i = 0; i < 2; i++) {
+    const p = (((tick / 920) + i * 0.5) % 1 + 1) % 1;
+    const sx = Math.round(cx + (i === 0 ? -4 : 4) + Math.sin(p * Math.PI * 2) * 1.4);
+    const sy = Math.round(topY + 1 - p * 8);
+    const sAlpha = spirit.alpha * Math.sin(p * Math.PI) * 0.85;
+    if (sAlpha > 0.05) {
+      ctx.globalAlpha = sAlpha;
+      ctx.fillStyle = i === 0 ? '#FEF08A' : '#FB923C';
+      ctx.fillRect(sx, sy, 1, 1);
+    }
+  }
+
+  ctx.restore();
 }
 
 export function drawHoaThanGroundFire(

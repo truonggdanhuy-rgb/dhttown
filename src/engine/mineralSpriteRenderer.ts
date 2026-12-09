@@ -285,190 +285,147 @@ export function getScepterThumbUrl(level: 1 | 2 | 3): string {
   const cached = scepterThumbCache.get(key);
   if (cached) return cached;
 
-  const size = level === 3 ? 40 : 36;
+  const size = level === 3 ? 44 : 38;
   const c = createCanvas(size, size);
   const g = new PixelBuilder(c);
 
   const cx = Math.floor(size / 2);
-  const yOff = level === 3 ? 2 : 0;
-  const shaftOut = '#090709';
-  const shaftDark = '#18141A';
-  const shaftHi = '#322B35';
-  const goldOut = '#4A3B28';
-  const goldDark = '#8E7854';
-  const goldMid = '#C8B07C';
-  const goldHi = '#E7D6A8';
-  const flameOut = '#450A0A';
-  const flameDeep = '#991B1B';
-  const flameMid = '#DC2626';
-  const flameBright = '#EF4444';
-  const flameLight = level >= 2 ? '#FCA5A5' : '#F87171';
-  const flameWhite = '#FECACA';
+  const HOMA_PAL: Record<string, string> = {
+    k: '#090709',
+    s: '#18141C',
+    h: '#352E3D',
+    o: '#450A0A',
+    d: '#991B1B',
+    r: '#DC2626',
+    b: '#EF4444',
+    p: '#FCA5A5',
+    w: '#FECDD3',
+    '*': '#FFFFFF',
+    e: '#0B090E',
+    G: '#423321',
+    g: '#8C744E',
+    m: '#C8B07C',
+    l: '#EAD9A8',
+    c: '#FFF6DC',
+  };
 
-  // Lv2/Lv3 floating pixel stars around Staff of Homa
+  // Subtle decorative pixel stars for Lv2/Lv3 (clean, zero shaft blobs!)
   if (level >= 2) {
+    const starColor = '#FECDD3';
     for (const [sx, sy] of [
       [7, 7],
       [size - 7, 9],
-      [6, 21],
-      [size - 6, 24],
+      [6, Math.round(size * 0.56)],
+      [size - 6, Math.round(size * 0.66)],
     ] as const) {
-      g.px(sx - 1, sy, flameLight);
-      g.px(sx + 1, sy, flameLight);
-      g.px(sx, sy - 1, flameLight);
-      g.px(sx, sy + 1, flameLight);
+      g.px(sx - 1, sy, starColor);
+      g.px(sx + 1, sy, starColor);
+      g.px(sx, sy - 1, starColor);
+      g.px(sx, sy + 1, starColor);
       g.px(sx, sy, '#FFFFFF');
     }
-    for (const [dx, dy] of [
-      [11, 3],
-      [size - 11, 4],
-      [9, 14],
-      [size - 9, 15],
-    ] as const) {
-      g.px(dx, dy, '#FECACA');
-    }
   }
 
-  // Lv3 sinuous crimson fire-mist coiling behind/around the shaft
-  if (level === 3) {
-    const mistPts: Array<[number, number, string]> = [
-      [cx - 3, 21, '#991B1B'],
-      [cx - 4, 22, '#EF4444'],
-      [cx - 2, 24, '#FCA5A5'],
-      [cx + 3, 25, '#991B1B'],
-      [cx + 4, 26, '#EF4444'],
-      [cx + 2, 28, '#FCA5A5'],
-      [cx - 3, 29, '#DC2626'],
-      [cx - 4, 30, '#EF4444'],
-      [cx + 3, 31, '#DC2626'],
-    ];
-    for (const [mx, my, col] of mistPts) {
-      g.rect(mx, my, 2, 2, col);
-    }
-  }
+  const headRows =
+    level === 3
+      ? [
+          '........o........',
+          '........w........',
+          '.......obo.......',
+          '.......opo.......',
+          '......odrdo......',
+          '......opwpo......',
+          '.....odpbpdo.....',
+          '.....orpbpro.....',
+          '....odpbobpdo....',
+          '...oborpbprobo...',
+          '....odpbebpdo....',
+          '...odrpbeeprdo...',
+          '..odprbeeebrpdo..',
+          '..odrpbewebrpdo..',
+          '..odpbew*webpdo..',
+          '..odrpbewebrpdo..',
+          '..odprbeeebrpdo..',
+          '...odrpbeeprdo...',
+          '...odrpbcbprdo...',
+          '....odpblbpdo....',
+          '....odmGmGmdo....',
+          '..GmlGddmddGlmG..',
+          '.GclmGmclcGmGlcG.',
+          'GcmG.GmlclmG.GmcG',
+          'GgG..GmlclmG..GgG',
+          'GG....GmlmG....GG',
+          '......GkckG......',
+          '......GlklG......',
+          '......GkckG......',
+          '......GlklG......',
+          '.....GmlclmG.....',
+          '......GmcmG......',
+        ]
+      : [
+          '........o........',
+          '........w........',
+          '.......obo.......',
+          '......odrdo......',
+          '......opwpo......',
+          '.....odpbpdo.....',
+          '....odpbobpdo....',
+          '...oborpbprobo...',
+          '....odpbebpdo....',
+          '...odrpbeeprdo...',
+          '...odpbewebpdo...',
+          '..odpbew*webpdo..',
+          '...odpbewebpdo...',
+          '...odrpbeeprdo...',
+          '....odpbcbpdo....',
+          '....odmGmGmdo....',
+          '..GmlGddmddGlmG..',
+          '.GclmGmclcGmGlcG.',
+          '.GcmGGmlclmGGmcG.',
+          '.GgG..GmlmG..GgG.',
+          '......GkckG......',
+          '......GlklG......',
+          '......GkckG......',
+          '.....GmlclmG.....',
+          '......GmcmG......',
+        ];
 
-  // 1. Sleek obsidian black shaft
-  const shaftStartY = 18 + yOff;
-  const shaftLen = level === 3 ? 14 : 12;
-  g.rect(cx - 1, shaftStartY, 3, shaftLen, shaftOut);
-  g.rect(cx, shaftStartY, 1, shaftLen, shaftDark);
-  g.rect(cx - 1, shaftStartY + 1, 1, shaftLen - 2, shaftHi);
-  if (level === 3) {
-    g.rect(cx - 1, shaftStartY + 6, 3, 1, goldMid);
-    g.px(cx, shaftStartY + 6, flameBright);
-  }
+  const pommelRows = [
+    '......GmlmG......',
+    '.....GclmlcG.....',
+    '......GmcmG......',
+    '.......GlG.......',
+    '.......GmG.......',
+    '........G........',
+  ];
 
-  // 2. Pointed antique champagne-gold pommel cap
-  const pomY = shaftStartY + shaftLen - 1;
-  g.rect(cx - 1, pomY, 3, 1, goldOut);
-  g.px(cx, pomY, goldHi);
-  g.rect(cx - 2, pomY + 1, 5, 2, goldOut);
-  g.rect(cx - 1, pomY + 1, 3, 2, goldMid);
-  g.px(cx, pomY + 1, goldHi);
-  g.px(cx - 2, pomY + 2, goldDark);
-  g.px(cx + 2, pomY + 2, goldDark);
-  g.rect(cx - 1, pomY + 3, 3, 2, goldOut);
-  g.rect(cx, pomY + 3, 1, 2, goldHi);
-  g.px(cx, pomY + 5, goldMid);
-  g.px(cx, pomY + 6, goldOut);
-
-  // 3. Upper diamond criss-cross lattice collar
-  const neckY = 14 + yOff;
-  g.rect(cx - 1, neckY, 3, 4, shaftOut);
-  g.px(cx - 1, neckY, goldMid);
-  g.px(cx + 1, neckY, goldMid);
-  g.px(cx, neckY + 1, goldHi);
-  g.px(cx - 1, neckY + 2, goldHi);
-  g.px(cx + 1, neckY + 2, goldHi);
-  g.px(cx, neckY + 3, goldMid);
-  g.rect(cx - 1, neckY + 4, 3, 1, goldMid);
-
-  // 4. Curved champagne-gold winged crossguard & central gold spine
-  const guardY = 11 + yOff;
-  const wingW = level === 3 ? 5 : 4;
-  g.rect(cx - wingW, guardY, wingW * 2 + 1, 3, goldOut);
-  g.rect(cx - wingW + 1, guardY + 1, wingW * 2 - 1, 1, goldMid);
-  g.px(cx - 2, guardY, goldHi);
-  g.px(cx + 2, guardY, goldHi);
-  g.rect(cx - wingW - 1, guardY + 1, 2, 3, goldOut);
-  g.rect(cx + wingW, guardY + 1, 2, 3, goldOut);
-  g.px(cx - wingW, guardY + 1, goldHi);
-  g.px(cx + wingW, guardY + 1, goldHi);
-  g.px(cx - wingW - 1, guardY + 2, goldMid);
-  g.px(cx + wingW + 1, guardY + 2, goldMid);
-  g.px(cx - wingW - 1, guardY + 3, goldDark);
-  g.px(cx + wingW + 1, guardY + 3, goldDark);
-  g.rect(cx - 1, guardY - 2, 3, 5, goldOut);
-  g.rect(cx, guardY - 1, 1, 4, goldHi);
-
-  // 5. Twin Crimson-Scarlet Jagged Flame-Spear Blades
-  if (level === 1) {
-    const rows1: Array<[number, number, string]> = [
-      [11, 3, flameDeep],
-      [10, 4, flameMid],
-      [9, 4, flameMid],
-      [8, 4, flameBright],
-      [7, 3, flameBright],
-      [6, 3, flameLight],
-      [5, 2, flameBright],
-      [4, 1, flameLight],
-      [3, 1, flameDeep],
-    ];
-    for (const [ry, hw, col] of rows1) {
-      g.rect(cx - hw - 1, ry, hw * 2 + 3, 1, flameOut);
-      g.rect(cx - hw, ry, hw * 2 + 1, 1, col);
-      if (hw >= 3) {
-        g.px(cx - hw + 1, ry, flameLight);
-        g.px(cx + hw - 1, ry, flameLight);
+  const startY = 2;
+  const shaftRows = level === 3 ? 6 : 6;
+  const drawGrid = (rows: string[], y0: number) => {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let col = 0; col < row.length; col++) {
+        const ch = row[col];
+        if (ch === '.') continue;
+        const colHex = HOMA_PAL[ch];
+        if (colHex) g.px(cx + (col - 8), y0 + r, colHex);
       }
     }
-    g.rect(cx - 1, 8, 3, 3, shaftOut);
-    g.px(cx, 7, shaftOut);
-    g.px(cx, 9, '#FFFFFF');
-  } else {
-    const rows2: Array<[number, number, string]> = [
-      [11 + yOff, 4, flameDeep],
-      [10 + yOff, 5, flameDeep],
-      [9 + yOff, 5, flameMid],
-      [8 + yOff, 5, flameMid],
-      [7 + yOff, 4, flameBright],
-      [6 + yOff, 4, flameBright],
-      [5 + yOff, 3, flameLight],
-      [4 + yOff, 2, flameBright],
-      [3 + yOff, 2, flameLight],
-      [2 + yOff, 1, flameLight],
-      [1 + yOff, 1, flameMid],
-    ];
-    if (level === 3) {
-      rows2.push([1, 1, flameWhite], [2, 2, flameBright]);
-    }
-    for (const [ry, hw, col] of rows2) {
-      g.rect(cx - hw - 1, ry, hw * 2 + 3, 1, flameOut);
-      g.rect(cx - hw, ry, hw * 2 + 1, 1, col);
-      if (hw >= 3) {
-        g.px(cx - hw, ry, flameDeep);
-        g.px(cx + hw, ry, flameDeep);
-        g.px(cx - hw + 1, ry, flameLight);
-        g.px(cx + hw - 1, ry, flameLight);
-      }
-    }
-    g.px(cx - 4, 5 + yOff, flameBright);
-    g.px(cx + 4, 5 + yOff, flameBright);
-    g.px(cx - 3, 3 + yOff, flameWhite);
-    g.px(cx + 3, 3 + yOff, flameWhite);
-    g.px(cx, 1 + yOff, flameWhite);
-    g.px(cx, 2 + yOff, flameWhite);
+  };
 
-    g.rect(cx - 2, 8 + yOff, 5, 2, shaftOut);
-    g.rect(cx - 1, 7 + yOff, 3, 4, shaftOut);
-    g.px(cx, 6 + yOff, shaftOut);
-
-    g.px(cx - 1, 9 + yOff, '#F87171');
-    g.px(cx + 1, 9 + yOff, '#F87171');
-    g.px(cx, 8 + yOff, '#FECACA');
-    g.px(cx, 10 + yOff, '#FECACA');
-    g.px(cx, 9 + yOff, '#FFFFFF');
+  drawGrid(headRows, startY);
+  const shaftY = startY + headRows.length;
+  for (let sy = 0; sy < shaftRows; sy++) {
+    g.px(cx - 1, shaftY + sy, HOMA_PAL.k);
+    g.px(cx, shaftY + sy, sy % 2 === 0 ? HOMA_PAL.h : HOMA_PAL.s);
+    g.px(cx + 1, shaftY + sy, HOMA_PAL.k);
   }
+  if (level === 3) {
+    g.px(cx - 1, shaftY + 3, HOMA_PAL.m);
+    g.px(cx, shaftY + 3, HOMA_PAL.b);
+    g.px(cx + 1, shaftY + 3, HOMA_PAL.m);
+  }
+  drawGrid(pommelRows, shaftY + shaftRows);
 
   const url = upscale3x(c);
   scepterThumbCache.set(key, url);

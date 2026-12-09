@@ -269,13 +269,13 @@ export function playHoaThanChargeSound() {
   osc.stop(now + 3.04);
 }
 
-export function playHoaThanFireballLaunchSound() {
+export function playHoaThanFireballLaunchSound(count: 2 | 3 = 3) {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
   const { blaze } = getFireNoiseBuffers(ctx);
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < count; i++) {
     const t0 = now + i * 0.065;
     const src = ctx.createBufferSource();
     src.buffer = blaze;

@@ -382,7 +382,7 @@ export function drawPremiumAvatarEffects(
     }
   }
 
-  // 5. Quyền trượng Hỏa Thần (Staff of Homa) live Pixel HD flame, orbiting embers & Lv3 fire-mist
+  // 5. Quyền trượng Hỏa Thần (Staff of Homa) live Pixel HD gleams, orbiting embers & Lv3 charge flame
   const scepterTip =
     action !== 'cry' && action !== 'feed' && action !== 'fish_wait' && action !== 'fish_bite'
       ? getHoaThanTipSpriteCoords(config, action, tick, castElapsedMs)
@@ -390,12 +390,8 @@ export function drawPremiumAvatarEffects(
   if (scepterTip) {
     const tx = Math.round(scepterTip.tipX);
     const ty = Math.round(scepterTip.tipY) + TOP_PAD;
-    const cx = Math.round(scepterTip.crownX);
-    const cy = Math.round(scepterTip.crownY) + TOP_PAD;
-    const px = scepterTip.pommelX;
-    const py = scepterTip.pommelY + TOP_PAD;
-    const eyeX = Math.round(scepterTip.crownX + (scepterTip.tipX - scepterTip.crownX) * 0.34);
-    const eyeY = Math.round(scepterTip.crownY + (scepterTip.tipY - scepterTip.crownY) * 0.34) + TOP_PAD;
+    const eyeX = Math.round(scepterTip.eyeX);
+    const eyeY = Math.round(scepterTip.eyeY) + TOP_PAD;
 
     if (config.handId === 'hoa_than_lv1') {
       // Lv1: Gentle sparkling light shimmer around the spearhead & hollow eye
@@ -405,53 +401,17 @@ export function drawPremiumAvatarEffects(
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(eyeX, eyeY, 1, 1);
       const sx = tx + (twinklePhase === 0 ? -3 : 3);
-      const sy = ty + (twinklePhase === 0 ? 2 : 5);
+      const sy = ty + (twinklePhase === 0 ? 3 : 6);
       ctx.fillStyle = '#FECACA';
       ctx.fillRect(sx - 1, sy, 3, 1);
       ctx.fillRect(sx, sy - 1, 1, 3);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(sx, sy, 1, 1);
-      ctx.fillRect(tx, ty - 1, 1, 2);
     } else {
-      // Lv2 & Lv3: Vivid crimson-amber spearhead flame + pulsing star eye + crisp orbiting embers
+      // Lv2 & Lv3: Pulsing star eye + 3s tip gleam + delicate slow orbiting embers
       const isLv3 = config.handId === 'hoa_than_lv3';
-      const flick = Math.floor(tick / 90) % 3;
-      const eyePulse = 0.72 + 0.28 * Math.sin(tick * 0.012);
-
-      // Lv3 Exclusive: Sinuous red fire-mist shroud coiling around the longer shaft
-      if (isLv3) {
-        const dx = cx - px;
-        const dy = cy - py;
-        const len = Math.hypot(dx, dy) || 1;
-        const perpX = -dy / len;
-        const perpY = dx / len;
-        for (let i = 0; i < 8; i++) {
-          const t = 0.08 + i * 0.115;
-          const wave1 = Math.sin(t * Math.PI * 3.2 - tick * 0.005) * 3.4;
-          const wave2 = Math.sin(t * Math.PI * 3.2 - tick * 0.005 + Math.PI) * 3.2;
-          const mx1 = Math.round(px + dx * t + perpX * wave1);
-          const my1 = Math.round(py + dy * t + perpY * wave1);
-          const mx2 = Math.round(px + dx * t + perpX * wave2);
-          const my2 = Math.round(py + dy * t + perpY * wave2);
-
-          // Soft crimson outer fire-mist + bright scarlet inner ribbon
-          ctx.globalAlpha = 0.42;
-          ctx.fillStyle = '#991B1B';
-          ctx.fillRect(mx1 - 2, my1 - 1, 5, 3);
-          ctx.fillRect(mx2 - 1, my2 - 1, 4, 3);
-
-          ctx.globalAlpha = 0.68;
-          ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#F87171';
-          ctx.fillRect(mx1 - 1, my1, 3, 2);
-          ctx.fillRect(mx2, my2, 2, 2);
-
-          if (i % 3 === 1) {
-            ctx.globalAlpha = 0.85;
-            ctx.fillStyle = '#FEF08A';
-            ctx.fillRect(mx1, my1, 1, 1);
-          }
-        }
-      }
+      const flick = Math.floor(tick / 85) % 3;
+      const eyePulse = 0.72 + 0.28 * Math.sin(tick * 0.011);
 
       // Pulsing 4-point star sparkle at Staff of Homa eye
       ctx.globalAlpha = eyePulse;
@@ -462,76 +422,144 @@ export function drawPremiumAvatarEffects(
       ctx.fillRect(eyeX - 1, eyeY, 3, 1);
       ctx.fillRect(eyeX, eyeY - 1, 1, 3);
 
-      // Live flickering flame plume leaping from crimson spear tip
-      ctx.globalAlpha = 0.94;
-      ctx.fillStyle = '#DC2626';
-      ctx.fillRect(tx - 1, ty - (isLv3 ? 6 : 4) - (flick === 1 ? 1 : 0), 3, isLv3 ? 6 : 4);
-      ctx.fillStyle = '#F97316';
-      ctx.fillRect(tx - 1, ty - (isLv3 ? 4 : 3) - (flick === 2 ? 1 : 0), 2, isLv3 ? 4 : 3);
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(tx, ty - (isLv3 ? 4 : 3) - (flick === 0 ? 1 : 0), 1, isLv3 ? 4 : 3);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(tx, ty - 1, 1, 1);
+      // Lv2 & Lv3: Crisp jewel-like light gleam on spear tip every 3 seconds
+      const gleamCycleMs = ((tick % 3000) + 3000) % 3000;
+      if (gleamCycleMs < 520) {
+        const g = Math.sin((gleamCycleMs / 520) * Math.PI);
+        if (g > 0.1) {
+          const rayLen = g > 0.68 ? 3 : 2;
+          ctx.globalAlpha = g * 0.72;
+          ctx.fillStyle = '#FECDD3';
+          ctx.fillRect(tx - rayLen, ty, rayLen * 2 + 1, 1);
+          ctx.fillRect(tx, ty - rayLen, 1, rayLen * 2 + 1);
 
-      // Clearer, crisp layered orbiting fire embers circling the spearhead/crown
-      const orbitCount = isLv3 ? 5 : 4;
-      const orbitRx = isLv3 ? 10.5 : 9.2;
-      const orbitRy = isLv3 ? 6.2 : 5.4;
-      for (let i = 0; i < orbitCount; i++) {
-        const ang = tick * 0.0052 + (i * Math.PI * 2) / orbitCount;
-        const ox = Math.round(cx + Math.cos(ang) * orbitRx);
-        const oy = Math.round(cy + Math.sin(ang) * orbitRy - 5);
-        // Trailing spark slightly behind orbit
-        const tailAng = ang - 0.35;
-        const tailX = Math.round(cx + Math.cos(tailAng) * orbitRx);
-        const tailY = Math.round(cy + Math.sin(tailAng) * orbitRy - 5);
+          ctx.globalAlpha = g * 0.96;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(tx - 1, ty, 3, 1);
+          ctx.fillRect(tx, ty - 1, 1, 3);
 
-        ctx.globalAlpha = 0.7;
-        ctx.fillStyle = '#DC2626';
-        ctx.fillRect(tailX, tailY, 2, 2);
-
-        ctx.globalAlpha = 0.95;
-        ctx.fillStyle = '#450A0A';
-        ctx.fillRect(ox - 1, oy - 1, 4, 4);
-        ctx.fillStyle = i % 2 === 0 ? '#F97316' : '#EF4444';
-        ctx.fillRect(ox, oy, 2, 2);
-        ctx.fillStyle = '#FEF9C3';
-        ctx.fillRect(ox, oy, 1, 1);
+          if (g > 0.62) {
+            ctx.globalAlpha = g * 0.65;
+            ctx.fillStyle = '#FEF08A';
+            ctx.fillRect(tx - 1, ty - 1, 1, 1);
+            ctx.fillRect(tx + 1, ty - 1, 1, 1);
+            ctx.fillRect(tx - 1, ty + 1, 1, 1);
+            ctx.fillRect(tx + 1, ty + 1, 1, 1);
+          }
+        }
       }
 
-      // Lv3 3-Second Overhead Charge Blazing Fire Aura on Spear Tip!
-      if (isLv3 && action === 'hoa_than_cast') {
+      // Smaller, slower, delicate orbiting fire embers circling the spearhead
+      const orbitCount = isLv3 ? 5 : 4;
+      const orbitRx = isLv3 ? 9.5 : 8.5;
+      const orbitRy = isLv3 ? 5.2 : 4.6;
+      for (let i = 0; i < orbitCount; i++) {
+        const ang = tick * 0.0026 + (i * Math.PI * 2) / orbitCount;
+        const ox = Math.round(eyeX + Math.cos(ang) * orbitRx);
+        const oy = Math.round(eyeY + Math.sin(ang) * orbitRy);
+
+        const tail1Ang = ang - 0.14;
+        const tail2Ang = ang - 0.28;
+        const t1x = Math.round(eyeX + Math.cos(tail1Ang) * orbitRx);
+        const t1y = Math.round(eyeY + Math.sin(tail1Ang) * orbitRy);
+        const t2x = Math.round(eyeX + Math.cos(tail2Ang) * orbitRx);
+        const t2y = Math.round(eyeY + Math.sin(tail2Ang) * orbitRy);
+
+        ctx.globalAlpha = 0.36;
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(t2x, t2y, 1, 1);
+
+        ctx.globalAlpha = 0.58;
+        ctx.fillStyle = '#FB923C';
+        ctx.fillRect(t1x, t1y, 1, 1);
+
+        if (i % 2 === 0) {
+          ctx.globalAlpha = 0.88;
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(ox, oy, 2, 2);
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(ox, oy, 1, 1);
+        } else {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = '#FB923C';
+          ctx.fillRect(ox, oy, 2, 1);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(ox, oy, 1, 1);
+        }
+      }
+
+      // Lv2 & Lv3 3-Second Overhead Charge: Organic HD Pixel Teardrop Flame Crown (zero boxy squares!)
+      if (action === 'hoa_than_cast') {
         const elapsed = castElapsedMs ?? 0;
         if (elapsed < HOA_THAN_LV3_CHARGE_MS) {
           const chargeRatio = Math.min(1, elapsed / HOA_THAN_LV3_CHARGE_MS);
-          const flameR = Math.round(4 + chargeRatio * 9 + (flick === 1 ? 2 : 0));
+          const tierScale = isLv3 ? 1 : 0.84;
+          const flameH = Math.round((6 + chargeRatio * 10) * tierScale + (flick === 1 ? 1 : 0));
+          const maxHW = Math.max(2, Math.round((2.2 + chargeRatio * 3.4) * tierScale));
+          const baseY = ty + 1;
+          const swayDir = Math.sin(tick * 0.014) * 1.4;
 
-          // Expanding blazing inferno orb at raised tip
-          ctx.globalAlpha = 0.55 + chargeRatio * 0.4;
-          ctx.fillStyle = '#DC2626';
-          ctx.fillRect(tx - flameR, ty - flameR - 2, flameR * 2, flameR * 2);
+          for (let row = 0; row < flameH; row++) {
+            const p = row / flameH;
+            // Smooth teardrop profile: swells near bottom third, tapers to sharp flame tongue
+            const profile = Math.sin(Math.pow(1 - p, 0.72) * Math.PI * 0.82);
+            const hw = Math.max(0, Math.round(maxHW * profile));
+            const shiftX = Math.round(swayDir * p * p);
+            const ry = baseY - row;
 
-          const midR = Math.max(2, Math.round(flameR * 0.68));
-          ctx.globalAlpha = 0.88;
-          ctx.fillStyle = '#F97316';
-          ctx.fillRect(tx - midR, ty - midR - 2, midR * 2, midR * 2);
+            ctx.globalAlpha = 0.78 + chargeRatio * 0.18;
+            ctx.fillStyle = p > 0.72 ? '#EF4444' : '#DC2626';
+            ctx.fillRect(tx - hw + shiftX, ry, hw * 2 + 1, 1);
 
-          const coreR = Math.max(1, Math.round(flameR * 0.36));
-          ctx.fillStyle = '#FACC15';
-          ctx.fillRect(tx - coreR, ty - coreR - 2, coreR * 2, coreR * 2);
+            if (p < 0.78 && hw >= 1) {
+              const midHW = Math.max(0, Math.round(hw * 0.68));
+              ctx.fillStyle = '#F97316';
+              ctx.fillRect(tx - midHW + shiftX, ry, midHW * 2 + 1, 1);
+            }
+            if (p < 0.54 && hw >= 1) {
+              const goldHW = Math.max(0, Math.round(hw * 0.38));
+              ctx.fillStyle = '#FACC15';
+              ctx.fillRect(tx - goldHW + shiftX, ry, goldHW * 2 + 1, 1);
+            }
+            if (p < 0.3) {
+              ctx.fillStyle = '#FEF9C3';
+              ctx.fillRect(tx + shiftX, ry, 1, 1);
+            }
+          }
+
+          // Twin curling side flame licks as charge builds
+          if (chargeRatio > 0.3) {
+            const lickH = Math.round(2 + chargeRatio * 3);
+            const lickX = Math.max(3, maxHW);
+            ctx.globalAlpha = 0.82;
+            ctx.fillStyle = '#EF4444';
+            ctx.fillRect(tx - lickX, baseY - lickH - (flick === 0 ? 1 : 0), 1, lickH);
+            ctx.fillRect(tx + lickX, baseY - lickH - (flick === 2 ? 1 : 0), 1, lickH);
+            ctx.fillStyle = '#FB923C';
+            ctx.fillRect(tx - lickX + 1, baseY - Math.max(1, lickH - 1), 1, Math.max(1, lickH - 1));
+            ctx.fillRect(tx + lickX - 1, baseY - Math.max(1, lickH - 1), 1, Math.max(1, lickH - 1));
+          }
+
+          // Bright white-gold core & charge glint at spear tip
+          ctx.globalAlpha = 0.96;
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(tx - 1, ty - 3, 2, 2);
+          ctx.fillRect(tx, ty - 1, 1, 2);
+          if (chargeRatio > 0.65 && flick === 1) {
+            ctx.fillStyle = '#FEF08A';
+            ctx.fillRect(tx - 2, ty, 5, 1);
+            ctx.fillRect(tx, ty - 2, 1, 5);
+          }
 
-          // Converging charge embers spiraling inward toward tip
-          for (let i = 0; i < 4; i++) {
-            const p = ((tick / 420 + i * 0.25) % 1 + 1) % 1;
-            const dist = (1 - p) * (10 + chargeRatio * 10);
-            const ang = tick * 0.008 + i * (Math.PI / 2);
+          // Fine 1x1 pixel embers spiraling inward toward tip
+          for (let i = 0; i < 6; i++) {
+            const p = ((tick / 460 + i / 6) % 1 + 1) % 1;
+            const dist = (1 - p) * (9 + chargeRatio * 9);
+            const ang = tick * 0.0075 + i * (Math.PI / 3);
             const ex = Math.round(tx + Math.cos(ang) * dist);
-            const ey = Math.round(ty - 2 + Math.sin(ang) * dist * 0.7);
-            ctx.globalAlpha = 0.85 * Math.sin(p * Math.PI);
-            ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#EF4444';
-            ctx.fillRect(ex, ey, 2, 2);
+            const ey = Math.round(ty - 3 + Math.sin(ang) * dist * 0.72);
+            ctx.globalAlpha = 0.88 * Math.sin(p * Math.PI);
+            ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : i % 3 === 1 ? '#FB923C' : '#EF4444';
+            ctx.fillRect(ex, ey, 1, 1);
           }
         }
       }

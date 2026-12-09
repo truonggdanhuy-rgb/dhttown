@@ -829,182 +829,203 @@ function drawHandItem(
     const level = getHoaThanLevelFromHandId(config.handId);
     const geom = getHoaThanStaffGeometry(hx, hy, isLeftSide, level, action, tick);
 
-    const pt = (u: number, v: number): [number, number] => [
-      geom.crownX + geom.perpX * u + geom.shaftDx * v,
-      geom.crownY + geom.perpY * u + geom.shaftDy * v,
+    const HOMA_PALETTE: Record<string, string> = {
+      k: '#090709',
+      s: '#18141C',
+      h: '#352E3D',
+      o: '#450A0A',
+      d: '#991B1B',
+      r: '#DC2626',
+      b: '#EF4444',
+      p: '#FCA5A5',
+      w: '#FECDD3',
+      '*': '#FFFFFF',
+      e: '#0B090E',
+      G: '#423321',
+      g: '#8C744E',
+      m: '#C8B07C',
+      l: '#EAD9A8',
+      c: '#FFF6DC',
+    };
+
+    const topV = level === 3 ? 24 : level === 2 ? 21 : 18;
+    const headRows: string[] =
+      level === 3
+        ? [
+            '........o........', // +24
+            '........w........', // +23
+            '.......obo.......', // +22
+            '.......opo.......', // +21
+            '......odrdo......', // +20
+            '......opwpo......', // +19
+            '.....odpbpdo.....', // +18
+            '.....orpbpro.....', // +17
+            '....odpbobpdo....', // +16
+            '...oborpbprobo...', // +15
+            '....odpbebpdo....', // +14
+            '...odrpbeeprdo...', // +13
+            '..odprbeeebrpdo..', // +12
+            '..odrpbewebrpdo..', // +11
+            '..odpbew*webpdo..', // +10 (eye star center)
+            '..odrpbewebrpdo..', // +9
+            '..odprbeeebrpdo..', // +8
+            '...odrpbeeprdo...', // +7
+            '...odrpbcbprdo...', // +6
+            '....odpblbpdo....', // +5
+            '....odmGmGmdo....', // +4
+            '..GmlGddmddGlmG..', // +3
+            '.GclmGmclcGmGlcG.', // +2
+            'GcmG.GmlclmG.GmcG', // +1
+            'GgG..GmlclmG..GgG', // 0 (crown)
+            'GG....GmlmG....GG', // -1
+            '......GkckG......', // -2
+            '......GlklG......', // -3
+            '......GkckG......', // -4
+            '......GlklG......', // -5
+            '......GkckG......', // -6
+            '.....GmlclmG.....', // -7
+            '......GmcmG......', // -8
+          ]
+        : level === 2
+          ? [
+              '........o........', // +21
+              '........w........', // +20
+              '.......obo.......', // +19
+              '.......opo.......', // +18
+              '......odpdo......', // +17
+              '......opwpo......', // +16
+              '.....odpbpdo.....', // +15
+              '....odpbobpdo....', // +14
+              '...oborpbprobo...', // +13
+              '....odpbebpdo....', // +12
+              '...odrpbeeprdo...', // +11
+              '...odpbewebpdo...', // +10
+              '..odpbew*webpdo..', // +9 (eye star center)
+              '...odpbewebpdo...', // +8
+              '...odrpbeeprdo...', // +7
+              '....odpbcbpdo....', // +6
+              '....odmblbmdo....', // +5
+              '....GdmGmGmdG....', // +4
+              '..GmlGddmddGlmG..', // +3
+              '.GclmGmclcGmGlcG.', // +2
+              '.GcmGGmlclmGGmcG.', // +1
+              '.GgG..GmlmG..GgG.', // 0 (crown)
+              '......GkckG......', // -1
+              '......GlklG......', // -2
+              '......GkckG......', // -3
+              '......GlklG......', // -4
+              '.....GmlclmG.....', // -5
+              '......GmcmG......', // -6
+            ]
+          : [
+              '........o........', // +18
+              '........p........', // +17
+              '.......obo.......', // +16
+              '......odrdo......', // +15
+              '......opwpo......', // +14
+              '.....odpbpdo.....', // +13
+              '.....orpbpro.....', // +12
+              '....odpbobpdo....', // +11
+              '....odpbebpdo....', // +10
+              '...odrpbeeprdo...', // +9
+              '...odpbewebpdo...', // +8
+              '...odpbe*ebpdo...', // +7 (eye star center)
+              '...odpbeeebpdo...', // +6
+              '....odpbcbpdo....', // +5
+              '....odmGmGmdo....', // +4
+              '...GmlGdmdGlmG...', // +3
+              '..GclmGclcGmlcG..', // +2
+              '..GcmGGmlmGGmcG..', // +1
+              '..GgG.GmlmG.GgG..', // 0 (crown)
+              '......GkckG......', // -1
+              '......GlklG......', // -2
+              '......GkckG......', // -3
+              '.....GmlclmG.....', // -4
+              '......GmcmG......', // -5
+            ];
+
+    const pommelRows = [
+      '......GmlmG......',
+      '......GmcmG......',
+      '.....GclmlcG.....',
+      '.....GgmlmgG.....',
+      '......GmcmG......',
+      '.......GlG.......',
+      '.......GmG.......',
+      '.......GgG.......',
+      '........G........',
     ];
 
-    // 1. Sleek obsidian-black shaft (pommel -> crown) with subtle metallic highlight & gold rings
-    b.fillCapsule(
-      geom.pommelX,
-      geom.pommelY,
-      geom.crownX,
-      geom.crownY,
-      2.05,
-      '#090709'
-    );
-    b.fillCapsule(
-      geom.pommelX,
-      geom.pommelY,
-      geom.crownX,
-      geom.crownY,
-      1.15,
-      '#18141A'
-    );
-    b.fillCapsule(
-      geom.pommelX - geom.perpX * 0.45,
-      geom.pommelY - geom.perpY * 0.45,
-      geom.crownX - geom.perpX * 0.45,
-      geom.crownY - geom.perpY * 0.45,
-      0.38,
-      '#342D39'
-    );
-    // Mid-shaft gold filigree ring
-    const [midL_X, midL_Y] = pt(-1.6, -15.5);
-    const [midR_X, midR_Y] = pt(1.6, -15.5);
-    b.fillCapsule(midL_X, midL_Y, midR_X, midR_Y, 0.75, '#C8B07C');
-    if (level === 3) {
-      // Extra lower ruby-gold band on longer Lv3 shaft
-      const [lowL_X, lowL_Y] = pt(-1.8, -26.5);
-      const [lowR_X, lowR_Y] = pt(1.8, -26.5);
-      b.fillCapsule(lowL_X, lowL_Y, lowR_X, lowR_Y, 0.85, '#E7D6A8');
-      const [gemX, gemY] = pt(0, -26.5);
-      b.px(gemX, gemY, '#EF4444');
+    const headBotV = topV - headRows.length + 1;
+    const shaftLen = level === 3 ? 32 : level === 2 ? 29 : 26;
+    const pomTopV = headBotV - shaftLen;
+    const pomBotV = pomTopV - pommelRows.length + 1;
+
+    // Sample sprite pixel at integer (iu, iv) relative to crown (0, 0)
+    const sampleHomaPixel = (iu: number, iv: number): string | null => {
+      if (iu < -8 || iu > 8) return null;
+      if (iv <= topV && iv >= headBotV) {
+        const ch = headRows[topV - iv][iu + 8];
+        return ch && ch !== '.' ? (HOMA_PALETTE[ch] ?? null) : null;
+      }
+      if (iv < headBotV && iv > pomTopV) {
+        // Optional subtle mid-shaft champagne ring for Lv3
+        if (level === 3 && iv === headBotV - 17) {
+          if (iu >= -2 && iu <= 2) {
+            const ringCh = 'GmbmG'[iu + 2];
+            return HOMA_PALETTE[ringCh] ?? null;
+          }
+          return null;
+        }
+        // Sleek 3px obsidian shaft (core + subtle highlight edge)
+        if (iu === -1) return HOMA_PALETTE.k;
+        if (iu === 0) return iv % 3 === 0 ? HOMA_PALETTE.h : HOMA_PALETTE.s;
+        if (iu === 1) return HOMA_PALETTE.k;
+        return null;
+      }
+      if (iv <= pomTopV && iv >= pomBotV) {
+        const ch = pommelRows[pomTopV - iv][iu + 8];
+        return ch && ch !== '.' ? (HOMA_PALETTE[ch] ?? null) : null;
+      }
+      return null;
+    };
+
+    // Tight rotated bounding box around sprite corners
+    const corners = [
+      [-9, pomBotV - 1],
+      [9, pomBotV - 1],
+      [-9, topV + 1],
+      [9, topV + 1],
+    ];
+    let minPx = Infinity;
+    let maxPx = -Infinity;
+    let minPy = Infinity;
+    let maxPy = -Infinity;
+    for (const [cu, cv] of corners) {
+      const wx = geom.crownX + cu * geom.perpX + cv * geom.shaftDx;
+      const wy = geom.crownY + cu * geom.perpY + cv * geom.shaftDy;
+      if (wx < minPx) minPx = wx;
+      if (wx > maxPx) maxPx = wx;
+      if (wy < minPy) minPy = wy;
+      if (wy > maxPy) maxPy = wy;
     }
 
-    // 2. Bottom pointed champagne-gold pommel cap
-    const [pomTipX, pomTipY] = [
-      geom.pommelX - geom.shaftDx * (level === 3 ? 4.8 : 4.2),
-      geom.pommelY - geom.shaftDy * (level === 3 ? 4.8 : 4.2),
-    ];
-    const [pomBaseX, pomBaseY] = [
-      geom.pommelX + geom.shaftDx * 1.6,
-      geom.pommelY + geom.shaftDy * 1.6,
-    ];
-    const [pomBarbLX, pomBarbLY] = [
-      geom.pommelX - geom.perpX * 2.4 + geom.shaftDx * 0.2,
-      geom.pommelY - geom.perpY * 2.4 + geom.shaftDy * 0.2,
-    ];
-    const [pomBarbRX, pomBarbRY] = [
-      geom.pommelX + geom.perpX * 2.4 + geom.shaftDx * 0.2,
-      geom.pommelY + geom.perpY * 2.4 + geom.shaftDy * 0.2,
-    ];
-    b.fillCapsule(pomBaseX, pomBaseY, pomTipX, pomTipY, 1.9, OUTLINE);
-    b.fillCapsule(pomBarbLX, pomBarbLY, pomBarbRX, pomBarbRY, 1.45, OUTLINE);
-    b.fillCapsule(pomBaseX, pomBaseY, pomTipX, pomTipY, 0.95, '#C8B07C');
-    b.fillCapsule(pomBarbLX, pomBarbLY, pomBarbRX, pomBarbRY, 0.7, '#E7D6A8');
-    b.px(pomBaseX, pomBaseY, '#F5E9C4');
-    b.px(pomTipX, pomTipY, '#7A674A');
-
-    // 3. Upper diamond criss-cross lattice neck grip below crossguard
-    const [ringLoLX, ringLoLY] = pt(-2.0, -7.8);
-    const [ringLoRX, ringLoRY] = pt(2.0, -7.8);
-    b.fillCapsule(ringLoLX, ringLoLY, ringLoRX, ringLoRY, 0.9, '#C8B07C');
-    for (const lv of [-6.4, -4.9, -3.4, -1.9]) {
-      const [lx, ly] = pt(-0.85, lv);
-      const [rx, ry] = pt(0.85, lv);
-      b.px(lx, ly, '#E7D6A8');
-      b.px(rx, ry, '#C8B07C');
+    const x0 = Math.floor(minPx);
+    const x1 = Math.ceil(maxPx);
+    const y0 = Math.floor(minPy);
+    const y1 = Math.ceil(maxPy);
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const dx = px - geom.crownX;
+        const dy = py - geom.crownY;
+        const iu = Math.round(dx * geom.perpX + dy * geom.perpY);
+        const iv = Math.round(dx * geom.shaftDx + dy * geom.shaftDy);
+        const col = sampleHomaPixel(iu, iv);
+        if (col) {
+          b.px(px, py, col);
+        }
+      }
     }
-    for (const cv of [-5.6, -4.1, -2.6]) {
-      const [cxM, cyM] = pt(0, cv);
-      b.px(cxM, cyM, '#F5E9C4');
-    }
-
-    // 4. Symmetrical curving champagne-gold winged crossguard & tall central gold spire
-    const wingSpan = level === 3 ? 7.2 : level === 2 ? 6.4 : 5.4;
-    const wingDrop = level === 3 ? -3.6 : level === 2 ? -3.3 : -2.7;
-    const [wMidLX, wMidLY] = pt(-wingSpan * 0.58, 1.0);
-    const [wMidRX, wMidRY] = pt(wingSpan * 0.58, 1.0);
-    const [wTipLX, wTipLY] = pt(-wingSpan, wingDrop);
-    const [wTipRX, wTipRY] = pt(wingSpan, wingDrop);
-
-    b.fillCapsule(geom.crownX, geom.crownY, wMidLX, wMidLY, 1.9, OUTLINE);
-    b.fillCapsule(wMidLX, wMidLY, wTipLX, wTipLY, 1.65, OUTLINE);
-    b.fillCapsule(geom.crownX, geom.crownY, wMidRX, wMidRY, 1.9, OUTLINE);
-    b.fillCapsule(wMidRX, wMidRY, wTipRX, wTipRY, 1.65, OUTLINE);
-
-    b.fillCapsule(geom.crownX, geom.crownY, wMidLX, wMidLY, 1.05, '#C8B07C');
-    b.fillCapsule(wMidLX, wMidLY, wTipLX, wTipLY, 0.85, '#C8B07C');
-    b.fillCapsule(geom.crownX, geom.crownY, wMidRX, wMidRY, 1.05, '#C8B07C');
-    b.fillCapsule(wMidRX, wMidRY, wTipRX, wTipRY, 0.85, '#C8B07C');
-    b.px(wMidLX, wMidLY, '#F5E9C4');
-    b.px(wMidRX, wMidRY, '#F5E9C4');
-    b.px(wTipLX, wTipLY, '#7A674A');
-    b.px(wTipRX, wTipRY, '#7A674A');
-
-    // Central gold guard spine rising into blade base
-    const [spireLoX, spireLoY] = pt(0, -1.4);
-    const [spireHiX, spireHiY] = pt(0, level === 3 ? 4.8 : 4.2);
-    b.fillCapsule(spireLoX, spireLoY, spireHiX, spireHiY, 1.55, OUTLINE);
-    b.fillCapsule(spireLoX, spireLoY, spireHiX, spireHiY, 0.85, '#E7D6A8');
-
-    // 5. Larger, Finer Twin Crimson-Scarlet Flame-Spear Blades
-    const headLen = level === 3 ? 19.8 : level === 2 ? 16.8 : 13.8;
-    const bellyW = level === 3 ? 6.0 : level === 2 ? 5.4 : 4.5;
-    const waistW = level === 3 ? 3.5 : level === 2 ? 3.2 : 2.6;
-    const [bBaseX, bBaseY] = pt(0, 1.7);
-    const [bBellyLX, bBellyLY] = pt(-bellyW, 5.5);
-    const [bBellyRX, bBellyRY] = pt(bellyW, 5.5);
-    const [bWaistLX, bWaistLY] = pt(-waistW, headLen * 0.58);
-    const [bWaistRX, bWaistRY] = pt(waistW, headLen * 0.58);
-    const [bTipX, bTipY] = pt(0, headLen);
-
-    // Dark crimson outline frame
-    b.fillCapsule(bBaseX, bBaseY, bBellyLX, bBellyLY, 2.25, '#450A0A');
-    b.fillCapsule(bBellyLX, bBellyLY, bWaistLX, bWaistLY, 2.0, '#450A0A');
-    b.fillCapsule(bWaistLX, bWaistLY, bTipX, bTipY, 1.6, '#450A0A');
-    b.fillCapsule(bBaseX, bBaseY, bBellyRX, bBellyRY, 2.25, '#450A0A');
-    b.fillCapsule(bBellyRX, bBellyRY, bWaistRX, bWaistRY, 2.0, '#450A0A');
-    b.fillCapsule(bWaistRX, bWaistRY, bTipX, bTipY, 1.6, '#450A0A');
-
-    // Deep scarlet core fill
-    b.fillCapsule(bBaseX, bBaseY, bBellyLX, bBellyLY, 1.45, '#B91C1C');
-    b.fillCapsule(bBellyLX, bBellyLY, bWaistLX, bWaistLY, 1.25, '#DC2626');
-    b.fillCapsule(bWaistLX, bWaistLY, bTipX, bTipY, 0.9, '#EF4444');
-    b.fillCapsule(bBaseX, bBaseY, bBellyRX, bBellyRY, 1.45, '#B91C1C');
-    b.fillCapsule(bBellyRX, bBellyRY, bWaistRX, bWaistRY, 1.25, '#DC2626');
-    b.fillCapsule(bWaistRX, bWaistRY, bTipX, bTipY, 0.9, '#EF4444');
-
-    // Inner bright salmon-pink flame highlights & jagged edge serrations
-    const [hiLX, hiLY] = pt(-bellyW * 0.72, 6.4);
-    const [hiRX, hiRY] = pt(bellyW * 0.72, 6.4);
-    b.fillCapsule(hiLX, hiLY, bWaistLX, bWaistLY, 0.65, '#FCA5A5');
-    b.fillCapsule(hiRX, hiRY, bWaistRX, bWaistRY, 0.65, '#FCA5A5');
-
-    // Fine serrated outer crimson licks along upper spear
-    const [jagLX, jagLY] = pt(-bellyW * 0.88, headLen * 0.54);
-    const [jagRX, jagRY] = pt(bellyW * 0.88, headLen * 0.54);
-    b.px(jagLX, jagLY, '#EF4444');
-    b.px(jagRX, jagRY, '#EF4444');
-    b.px(bTipX, bTipY, '#FECACA');
-    if (level >= 2) {
-      b.px(bTipX, bTipY - 1, '#FFFFFF');
-    }
-
-    // 6. Crisp Dark Obsidian Teardrop Hollow ("Eye") & Glowing 4-Point Star Core
-    const [eyeLoX, eyeLoY] = pt(0, level === 3 ? 5.8 : 5.2);
-    const [eyeHiX, eyeHiY] = pt(
-      0,
-      level === 3 ? 10.2 : level === 2 ? 9.0 : 7.8
-    );
-    b.fillCircle(eyeLoX, eyeLoY, level >= 2 ? 2.55 : 2.15, '#0F0D10');
-    b.fillCapsule(
-      eyeLoX,
-      eyeLoY,
-      eyeHiX,
-      eyeHiY,
-      level >= 2 ? 1.25 : 1.0,
-      '#0F0D10'
-    );
-
-    // Glowing white star core with scarlet rim inside teardrop hollow
-    const [coreX, coreY] = pt(0, level === 3 ? 6.0 : 5.4);
-    b.px(coreX - 1, coreY, '#F87171');
-    b.px(coreX + 1, coreY, '#F87171');
-    b.px(coreX, coreY - 1, '#FECACA');
-    b.px(coreX, coreY + 1, '#FECACA');
-    b.px(coreX, coreY, '#FFFFFF');
   }
 
   b.fillCircle(hx, hy, 2.3, skin.base);

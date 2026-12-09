@@ -1416,7 +1416,7 @@ export default function App() {
         : upgradeState.hoaThanLevel === 2
           ? 2
           : 1;
-    if (tier === 3) {
+    if (tier >= 2) {
       playHoaThanChargeSound();
     } else {
       playHoaThanSwingSound();

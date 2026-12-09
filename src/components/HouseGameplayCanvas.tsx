@@ -30,18 +30,26 @@ import {
 } from '../engine/miningAudio';
 import {
   computeHoaThanMultiSpots,
+  createHoaThanIdleAuraState,
+  createHoaThanSpiritState,
   drawHoaThanGroundFire,
+  drawHoaThanLv3GroundCircle,
+  drawHoaThanLv3Spirit,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
   HOA_THAN_LV3_CHARGE_MS,
   HoaThanCastState,
   HoaThanFireball,
   HoaThanGroundFire,
+  HoaThanIdleAuraState,
+  HoaThanSpiritState,
   HoaThanTrailEmber,
   spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
   updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
+  updateHoaThanIdleAura,
+  updateHoaThanSpirit,
 } from '../engine/upgradeVfx';
 import {
   AvatarConfig,
@@ -180,6 +188,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   const fireballBurstStampRef = useRef<number>(0);
   const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
   const lastTrailAtRef = useRef<number>(0);
+  const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
+  const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
 
   useEffect(() => {
@@ -492,8 +502,12 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       lastTime = now;
       const tick = now - startTime;
 
+      const prevX = stateRef.current.x;
+      const prevY = stateRef.current.y;
       const moving = stepPhysics(dt);
       const s = stateRef.current;
+      const moveDirX = s.x - prevX;
+      const moveDirY = moving ? s.y - prevY : s.view === 'back' ? -1 : 1;
 
       if (
         !bakedRef.current ||
@@ -559,48 +573,49 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       if (hoaCast.active) {
         const castElapsed = now - hoaCast.startedAt;
         const faceDirY = s.view === 'back' ? -1 : 1;
-        if (hoaCast.tier === 3) {
+        if (hoaCast.tier >= 2) {
+          const castLevel: 2 | 3 = hoaCast.tier === 3 ? 3 : 2;
           if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_LV3_CHARGE_MS) {
             hoaCast.impactSpawned = true;
-            playHoaThanFireballLaunchSound();
+            playHoaThanFireballLaunchSound(castLevel);
             const spawned = spawnHoaThanFireballs(
               s.x,
               s.y,
               0,
               faceDirY,
               s.view,
-              now
+              now,
+              castLevel
             );
             hoaThanFireballsRef.current.push(...spawned);
           }
-          if (castElapsed >= getHoaThanCastDurationMs(3)) {
+          if (castElapsed >= getHoaThanCastDurationMs(castLevel)) {
             hoaCast.active = false;
           }
         } else {
           if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
             hoaCast.impactSpawned = true;
-            playHoaThanBurstSound(hoaCast.tier);
+            playHoaThanBurstSound(1);
             const spots = computeHoaThanMultiSpots(
               s.x,
               s.y,
               0,
               faceDirY,
               s.view,
-              hoaCast.tier === 2 ? 2 : 1
+              1
             );
-            const dur = hoaCast.tier === 2 ? 5000 : 3000;
             for (const spot of spots) {
               hoaThanFiresRef.current.push({
                 id: now + Math.random(),
                 x: spot.x,
                 y: spot.y,
-                level: hoaCast.tier,
+                level: 1,
                 createdAt: now,
-                expiresAt: now + dur,
+                expiresAt: now + 3000,
               });
             }
           }
-          if (castElapsed >= getHoaThanCastDurationMs(hoaCast.tier)) {
+          if (castElapsed >= getHoaThanCastDurationMs(1)) {
             hoaCast.active = false;
           }
         }
@@ -610,13 +625,15 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       }
       const handId = configRef.current.handId;
       if (!isEditModeRef.current && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
-        if (now - lastTrailAtRef.current >= 65) {
+        if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
             hoaThanTrailRef.current,
             s.x,
             s.y,
-            handId === 'hoa_than_lv3' ? 3 : 2
+            handId === 'hoa_than_lv3' ? 3 : 2,
+            moveDirX,
+            moveDirY
           );
         }
       }
@@ -628,6 +645,30 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           : sittingChairPos
             ? 'sit'
             : manualActionRef.current ?? 'idle';
+
+      const isStandingStill =
+        !isEditModeRef.current &&
+        !moving &&
+        activeAction !== 'hoa_than_cast' &&
+        activeAction !== 'jump';
+      const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
+      const lv3IdleAlpha = updateHoaThanIdleAura(
+        hoaThanIdleAuraRef.current,
+        dt,
+        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        isStandingStill
+      );
+      const anchorX = sittingChairPos ? sittingChairPos.cx : s.x;
+      const anchorY = sittingChairPos ? sittingChairPos.groundY + 2 : s.y;
+      updateHoaThanSpirit(
+        hoaThanSpiritRef.current,
+        dt,
+        anchorX,
+        anchorY,
+        s.view,
+        handId === 'hoa_than_lv3',
+        isStandingStill
+      );
 
       const worldBuf = worldBufRef.current!;
       const wCtx = worldBuf.getContext('2d');
@@ -719,11 +760,36 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         const drawCharacter = () => {
           const drawX = sittingChairPos ? sittingChairPos.cx : s.x;
           const drawY = sittingChairPos ? sittingChairPos.groundY + 2 : s.y;
+          if (lv3IdleAlpha > 0.03) {
+            drawHoaThanLv3GroundCircle(
+              wCtx,
+              drawX,
+              drawY,
+              tick,
+              lv3IdleAlpha,
+              'back',
+              scepterAuraLevel
+            );
+          }
           wCtx.drawImage(
             spriteCanvas,
             Math.round(drawX - 48),
             Math.round(drawY - (98 + BASE2_TOP_PAD))
           );
+          if (lv3IdleAlpha > 0.03) {
+            drawHoaThanLv3GroundCircle(
+              wCtx,
+              drawX,
+              drawY,
+              tick,
+              lv3IdleAlpha,
+              'front',
+              scepterAuraLevel
+            );
+          }
+          if (hoaThanSpiritRef.current.alpha > 0.04) {
+            drawHoaThanLv3Spirit(wCtx, hoaThanSpiritRef.current, tick);
+          }
         };
 
         const baseFloorItems = floorDrawables.filter(
@@ -881,15 +947,15 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           (fb) => {
             if (now - fireballBurstStampRef.current > 250) {
               fireballBurstStampRef.current = now;
-              playHoaThanBurstSound(3);
+              playHoaThanBurstSound(fb.level);
             }
             hoaThanFiresRef.current.push({
               id: now + Math.random(),
               x: fb.tx,
               y: fb.ty,
-              level: 3,
+              level: fb.level,
               createdAt: now,
-              expiresAt: now + 6000,
+              expiresAt: now + (fb.level === 3 ? 6000 : 5000),
             });
           }
         );
