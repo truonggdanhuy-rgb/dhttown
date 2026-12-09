@@ -13,7 +13,8 @@ export type CharacterAction =
   | 'sit'
   | 'feed'
   | 'fish_wait'
-  | 'fish_bite';
+  | 'fish_bite'
+  | 'mine';
 
 export type ArmPoseId = 'relaxed' | 'hold_left' | 'hold_right' | 'hold_both';
 
@@ -187,7 +188,8 @@ export type HandId =
   | 'lantern'
   | 'hot_cocoa'
   | 'ice_bouquet'
-  | 'bamboo_rod';
+  | 'bamboo_rod'
+  | 'wooden_pickaxe';
 
 export type BackId =
   | 'none'

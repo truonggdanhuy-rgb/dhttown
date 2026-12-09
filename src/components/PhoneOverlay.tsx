@@ -7,11 +7,14 @@ import {
   ChevronRight,
   Coins,
   Crown,
+  Gem,
   Gift,
+  Pickaxe,
   Signal,
   Sparkles,
   Star,
   Wifi,
+  Wrench,
   X,
 } from 'lucide-react';
 import {
@@ -22,9 +25,24 @@ import {
   FishRarity,
 } from '../data/fishingCatalog';
 import {
+  getPickaxeRepairCost,
+  JEWELRY_CATALOG,
+  JewelryInventoryMap,
+  ORE_BY_ID,
+  ORE_CATALOG,
+  OreInventoryMap,
+  PICKAXE_MAX_DURABILITY,
+  WOODEN_PICKAXE_ITEM,
+} from '../data/miningCatalog';
+import {
   getBambooRodThumbUrl,
   getFishThumbUrl,
 } from '../engine/fishSpriteRenderer';
+import {
+  getJewelryThumbUrl,
+  getOreThumbUrl,
+  getPickaxeThumbUrl,
+} from '../engine/mineralSpriteRenderer';
 import {
   BACK_OPTIONS,
   BOTTOM_OPTIONS,
@@ -53,7 +71,13 @@ import {
 import { AvatarCanvas } from './AvatarCanvas';
 import { MannequinThumb } from './MannequinThumb';
 
-type PhoneScreen = 'home' | 'profile' | 'wardrobe' | 'equip' | 'fishbook';
+type PhoneScreen =
+  | 'home'
+  | 'profile'
+  | 'wardrobe'
+  | 'equip'
+  | 'fishbook'
+  | 'minerals';
 
 export interface CodeRedeemResult {
   ok: boolean;
@@ -70,6 +94,12 @@ interface PhoneOverlayProps {
   ownsBambooRod: boolean;
   onToggleBambooRod: () => void;
   fishInventory: FishInventoryMap;
+  ownsPickaxe: boolean;
+  pickaxeDurability: number;
+  onTogglePickaxe: () => void;
+  onRepairPickaxe: () => boolean;
+  oreInventory: OreInventoryMap;
+  jewelryInventory: JewelryInventoryMap;
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
   onClose: () => void;
@@ -251,10 +281,40 @@ const FishBookAppIcon: React.FC = () => (
   </svg>
 );
 
-const WIDE_APP_TABS: { id: 'wardrobe' | 'equip' | 'fishbook'; label: string }[] = [
+const MineralsAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(146,64,14,0.2)]"
+    aria-hidden="true"
+  >
+    {/* Gem crystal + gold nugget */}
+    <path
+      d="M20 20h24l9 12-21 21-21-21 9-12z"
+      fill="#38BDF8"
+      stroke="#0C4A6E"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M20 20l5 12h14l5-12M11 32h42M25 32l7 21 7-21"
+      fill="none"
+      stroke="#E0F2FE"
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+    />
+    <circle cx="49" cy="18" r="5" fill="#FACC15" stroke="#854D0E" strokeWidth="2" />
+    <path d="M16 14l1.5 3.5L21 19l-3.5 1.5L16 24l-1.5-3.5L11 19l3.5-1.5z" fill="#FDE047" />
+  </svg>
+);
+
+const WIDE_APP_TABS: {
+  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals';
+  label: string;
+}[] = [
   { id: 'wardrobe', label: 'Trang phục' },
   { id: 'equip', label: 'Trang bị' },
   { id: 'fishbook', label: 'Sổ cá' },
+  { id: 'minerals', label: 'Khoáng sản' },
 ];
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
@@ -267,6 +327,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownsBambooRod,
   onToggleBambooRod,
   fishInventory,
+  ownsPickaxe,
+  pickaxeDurability,
+  onTogglePickaxe,
+  onRepairPickaxe,
+  oreInventory,
+  jewelryInventory,
   ownedPresets,
   ownedHairs,
   onClose,
@@ -307,7 +373,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const expPct = Math.min(100, Math.max(0, Math.round((exp / expNeeded) * 100)));
 
   const isWideScreen =
-    screen === 'wardrobe' || screen === 'equip' || screen === 'fishbook';
+    screen === 'wardrobe' ||
+    screen === 'equip' ||
+    screen === 'fishbook' ||
+    screen === 'minerals';
 
   const handleSubmitCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1096,17 +1165,17 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
                 <div className="border-t border-[#E6D5BA]" />
 
-                {/* 3 Cozy Pastel App Icons */}
-                <div className="grid grid-cols-3 gap-3 pt-1">
+                {/* 4 Cozy Pastel App Icons */}
+                <div className="grid grid-cols-4 gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setScreen('wardrobe')}
-                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
                   >
-                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#FFE4EC] to-[#FBD0DD] border border-[#F5BACB] shadow-[0_6px_14px_rgba(219,112,147,0.16)] group-hover:shadow-[0_8px_18px_rgba(219,112,147,0.24)] flex items-center justify-center transition-shadow">
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FFE4EC] to-[#FBD0DD] border border-[#F5BACB] shadow-[0_6px_14px_rgba(219,112,147,0.16)] group-hover:shadow-[0_8px_18px_rgba(219,112,147,0.24)] flex items-center justify-center transition-shadow">
                       <WardrobeAppIcon />
                     </div>
-                    <span className="text-xs font-extrabold text-[#4A3423]">
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
                       Trang phục
                     </span>
                   </button>
@@ -1114,12 +1183,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   <button
                     type="button"
                     onClick={() => setScreen('equip')}
-                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
                   >
-                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#E2F7EA] to-[#CBEFD9] border border-[#AEE0C2] shadow-[0_6px_14px_rgba(46,139,87,0.15)] group-hover:shadow-[0_8px_18px_rgba(46,139,87,0.23)] flex items-center justify-center transition-shadow">
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#E2F7EA] to-[#CBEFD9] border border-[#AEE0C2] shadow-[0_6px_14px_rgba(46,139,87,0.15)] group-hover:shadow-[0_8px_18px_rgba(46,139,87,0.23)] flex items-center justify-center transition-shadow">
                       <EquipmentAppIcon />
                     </div>
-                    <span className="text-xs font-extrabold text-[#4A3423]">
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
                       Trang bị
                     </span>
                   </button>
@@ -1127,13 +1196,26 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   <button
                     type="button"
                     onClick={() => setScreen('fishbook')}
-                    className="flex flex-col items-center gap-2 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
                   >
-                    <div className="w-[74px] h-[74px] rounded-[22px] bg-gradient-to-br from-[#E0F2FE] to-[#C6E6FB] border border-[#A4D5F5] shadow-[0_6px_14px_rgba(56,142,200,0.16)] group-hover:shadow-[0_8px_18px_rgba(56,142,200,0.24)] flex items-center justify-center transition-shadow">
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#E0F2FE] to-[#C6E6FB] border border-[#A4D5F5] shadow-[0_6px_14px_rgba(56,142,200,0.16)] group-hover:shadow-[0_8px_18px_rgba(56,142,200,0.24)] flex items-center justify-center transition-shadow">
                       <FishBookAppIcon />
                     </div>
-                    <span className="text-xs font-extrabold text-[#4A3423]">
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
                       Sổ cá
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('minerals')}
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A] border border-[#F59E0B]/50 shadow-[0_6px_14px_rgba(217,119,6,0.16)] group-hover:shadow-[0_8px_18px_rgba(217,119,6,0.24)] flex items-center justify-center transition-shadow">
+                      <MineralsAppIcon />
+                    </div>
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
+                      Khoáng sản
                     </span>
                   </button>
                 </div>
@@ -1254,64 +1336,192 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               </div>
             )}
 
-            {screen === 'equip' && (
-              <div className="space-y-3.5">
-                <div className="rounded-2xl border border-[#BFE2CC] bg-[#FFFBF4] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
-                  <div className="w-20 h-20 rounded-2xl bg-[#FFF6DC] border border-[#E6D1A5] flex items-center justify-center p-2 shrink-0">
-                    <img
-                      src={getBambooRodThumbUrl()}
-                      alt={BAMBOO_ROD_ITEM.name}
-                      className="w-full h-full object-contain [image-rendering:pixelated]"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0 text-center sm:text-left">
-                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
-                        {BAMBOO_ROD_ITEM.name}
-                      </h3>
-                      {config.handId === 'bamboo_rod' ? (
-                        <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
-                          <Check className="w-3 h-3" />
-                          Đang cầm trên tay
-                        </span>
-                      ) : ownsBambooRod ? (
-                        <span className="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">
-                          Đã sở hữu
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
-                          Chưa mua
-                        </span>
-                      )}
+            {screen === 'equip' && (() => {
+              const repairCost = getPickaxeRepairCost(pickaxeDurability);
+              const durabilityPct = Math.max(
+                0,
+                Math.min(
+                  100,
+                  Math.round((pickaxeDurability / PICKAXE_MAX_DURABILITY) * 100)
+                )
+              );
+              const canAffordRepair = coins >= repairCost;
+
+              return (
+                <div className="space-y-3.5">
+                  {/* Cần Câu Tre */}
+                  <div className="rounded-2xl border border-[#BFE2CC] bg-[#FFFBF4] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                    <div className="w-20 h-20 rounded-2xl bg-[#FFF6DC] border border-[#E6D1A5] flex items-center justify-center p-2 shrink-0">
+                      <img
+                        src={getBambooRodThumbUrl()}
+                        alt={BAMBOO_ROD_ITEM.name}
+                        className="w-full h-full object-contain [image-rendering:pixelated]"
+                      />
                     </div>
-                    <p className="mt-1 text-xs text-[#7D5D40]">
-                      Cần câu là đồ cầm tay — khi cầm cần câu sẽ tạm ẩn đồ cầm tay hiện có.
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                      {ownsBambooRod ? (
-                        <button
-                          type="button"
-                          onClick={onToggleBambooRod}
-                          className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold transition-transform active:scale-95 ${
-                            config.handId === 'bamboo_rod'
-                              ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                              : 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm'
-                          }`}
-                        >
-                          {config.handId === 'bamboo_rod'
-                            ? 'Cất cần câu'
-                            : 'Trang bị cần câu'}
-                        </button>
-                      ) : (
-                        <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
-                          Ghé Quầy Cần Câu bên sông Xóm Củi để mua ({BAMBOO_ROD_ITEM.price} Xu)
-                        </span>
+                    <div className="flex-1 min-w-0 text-center sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
+                          {BAMBOO_ROD_ITEM.name}
+                        </h3>
+                        {config.handId === 'bamboo_rod' ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            Đang cầm trên tay
+                          </span>
+                        ) : ownsBambooRod ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">
+                            Đã sở hữu
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
+                            Chưa mua
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-[#7D5D40]">
+                        Cần câu là đồ cầm tay — khi cầm cần câu sẽ tạm ẩn đồ cầm tay hiện có.
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        {ownsBambooRod ? (
+                          <button
+                            type="button"
+                            onClick={onToggleBambooRod}
+                            className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold transition-transform active:scale-95 ${
+                              config.handId === 'bamboo_rod'
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                : 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm'
+                            }`}
+                          >
+                            {config.handId === 'bamboo_rod'
+                              ? 'Cất cần câu'
+                              : 'Trang bị cần câu'}
+                          </button>
+                        ) : (
+                          <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
+                            Ghé Quầy Cần Câu bên sông Xóm Củi để mua ({BAMBOO_ROD_ITEM.price} Xu)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Cuốc Gỗ (với thanh tiến trình độ bền) */}
+                  <div className="rounded-2xl border border-[#E6C59C] bg-[#FFFBF4] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+                    <div className="w-20 h-20 rounded-2xl bg-[#FFF2D6] border border-[#E6C59C] flex items-center justify-center p-2 shrink-0">
+                      <img
+                        src={getPickaxeThumbUrl()}
+                        alt={WOODEN_PICKAXE_ITEM.name}
+                        className="w-full h-full object-contain [image-rendering:pixelated]"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 text-center sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
+                          {WOODEN_PICKAXE_ITEM.name}
+                        </h3>
+                        {config.handId === 'wooden_pickaxe' ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            Đang cầm trên tay
+                          </span>
+                        ) : ownsPickaxe && pickaxeDurability <= 0 ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-extrabold">
+                            Đã hỏng
+                          </span>
+                        ) : ownsPickaxe ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-bold">
+                            Đã sở hữu
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#7D5D40] text-[11px] font-bold">
+                            Chưa mua
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 text-xs text-[#7D5D40]">
+                        {WOODEN_PICKAXE_ITEM.description}
+                      </p>
+
+                      {ownsPickaxe && (
+                        <div className="mt-2 max-w-md mx-auto sm:mx-0 space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-extrabold tabular-nums">
+                            <span className="text-[#5A3D26]">
+                              Tiến trình độ bền
+                            </span>
+                            <span
+                              className={
+                                pickaxeDurability <= 0
+                                  ? 'text-rose-600'
+                                  : durabilityPct <= 28
+                                    ? 'text-amber-700'
+                                    : 'text-emerald-700'
+                              }
+                            >
+                              {pickaxeDurability}/{PICKAXE_MAX_DURABILITY} ({durabilityPct}%)
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-[#E9DAC2] border border-[#D7C2A3] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-[width] duration-200 ${
+                                pickaxeDurability <= 0
+                                  ? 'bg-rose-500'
+                                  : durabilityPct <= 28
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
+                              }`}
+                              style={{ width: `${durabilityPct}%` }}
+                            />
+                          </div>
+                        </div>
                       )}
+
+                      <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        {ownsPickaxe ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={onTogglePickaxe}
+                              className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                                config.handId === 'wooden_pickaxe'
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                                  : 'bg-[#7A482B] hover:bg-[#613820] text-white shadow-sm'
+                              }`}
+                            >
+                              <Pickaxe className="w-3.5 h-3.5" />
+                              <span>
+                                {config.handId === 'wooden_pickaxe'
+                                  ? 'Cất cuốc'
+                                  : 'Trang bị cuốc'}
+                              </span>
+                            </button>
+                            {repairCost > 0 && (
+                              <button
+                                type="button"
+                                disabled={!canAffordRepair}
+                                onClick={() => onRepairPickaxe()}
+                                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                                  canAffordRepair
+                                    ? 'bg-orange-600 hover:bg-orange-700 text-white shadow-sm'
+                                    : 'bg-[#EFE4D2] text-[#A89074] cursor-not-allowed'
+                                }`}
+                              >
+                                <Wrench className="w-3.5 h-3.5" />
+                                <span>Sửa cuốc ({repairCost} Xu)</span>
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-xs font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-xl">
+                            Ghé Lò Rèn trước Tiệm Chậu ở Xóm Củi để mua ({WOODEN_PICKAXE_ITEM.price} Xu)
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {screen === 'fishbook' && (() => {
               const filteredFish =
@@ -1415,6 +1625,174 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {screen === 'minerals' && (() => {
+              const totalOres = ORE_CATALOG.reduce(
+                (sum, o) => sum + (oreInventory[o.id] ?? 0),
+                0
+              );
+              const totalJewelry = JEWELRY_CATALOG.reduce(
+                (sum, j) => sum + (jewelryInventory[j.id] ?? 0),
+                0
+              );
+
+              return (
+                <div className="space-y-4">
+                  {/* Section 1: Mảnh khoáng sản đào từ Sa Mạc */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
+                      <span className="text-xs font-extrabold text-[#3D2818]">
+                        Mảnh Khoáng Sản ({ORE_CATALOG.length} loại)
+                      </span>
+                      <span className="text-xs font-bold text-[#7D5D40] tabular-nums">
+                        Tổng mảnh: <strong className="text-[#3D2818]">{totalOres}</strong>
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {ORE_CATALOG.map((ore) => {
+                        const qty = oreInventory[ore.id] ?? 0;
+                        const rarityBadgeCls =
+                          ore.rarity === 'mythic'
+                            ? 'bg-sky-600 text-white'
+                            : ore.rarity === 'rare'
+                              ? 'bg-purple-600 text-white'
+                              : ore.rarity === 'uncommon'
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-orange-700 text-white';
+
+                        return (
+                          <div
+                            key={ore.id}
+                            className={`rounded-2xl border p-2.5 flex items-center gap-2.5 ${
+                              ore.rarity === 'mythic'
+                                ? 'border-sky-300 bg-gradient-to-br from-sky-50 to-[#FFFBF4]'
+                                : 'border-[#E6D6BC] bg-[#FFFBF4]'
+                            }`}
+                          >
+                            <div className="w-11 h-11 rounded-xl bg-[#F5E7D0] border border-[#DFCBB0] flex items-center justify-center shrink-0 p-1">
+                              <img
+                                src={getOreThumbUrl(ore.id)}
+                                alt={ore.name}
+                                className="w-full h-full object-contain [image-rendering:pixelated]"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-extrabold text-[#3D2818] truncate">
+                                {ore.name}
+                              </div>
+                              <div className="mt-1 flex items-center justify-between gap-1">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none ${rarityBadgeCls}`}
+                                >
+                                  {ore.rarityLabel}
+                                </span>
+                                <span className="text-xs font-black text-[#4A3423] tabular-nums">
+                                  x{qty}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Section 2: Toàn bộ Trang Sức & Số lượng đang có */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
+                      <span className="text-xs font-extrabold text-[#3D2818] inline-flex items-center gap-1.5">
+                        <Gem className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Bộ Sưu Tập Trang Sức ({JEWELRY_CATALOG.length} món)</span>
+                      </span>
+                      <span className="text-xs font-bold text-[#7D5D40] tabular-nums">
+                        Đang có: <strong className="text-[#3D2818]">{totalJewelry} món</strong>
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {JEWELRY_CATALOG.map((item) => {
+                        const qty = jewelryInventory[item.id] ?? 0;
+                        const isDiamond = item.tier === 'diamond';
+                        const tierLabel =
+                          item.tier === 'diamond'
+                            ? 'Kim cương độc bản'
+                            : item.tier === 'quartz'
+                              ? 'Thạch anh'
+                              : item.tier === 'gold'
+                                ? 'Vàng ròng'
+                                : 'Đồng cổ';
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-2xl border p-2.5 flex items-center gap-2.5 transition-colors ${
+                              isDiamond
+                                ? 'border-sky-400 bg-gradient-to-br from-sky-50 via-[#FFFBF4] to-indigo-50 sm:col-span-2 lg:col-span-3'
+                                : qty > 0
+                                  ? 'border-amber-300 bg-[#FFFBF4]'
+                                  : 'border-[#E6D6BC] bg-[#FAF1E2]/70'
+                            }`}
+                          >
+                            <div
+                              className={`w-13 h-13 rounded-xl border flex items-center justify-center shrink-0 p-1.5 ${
+                                isDiamond
+                                  ? 'bg-sky-100/80 border-sky-300'
+                                  : 'bg-[#F5E7D0] border-[#DFCBB0]'
+                              }`}
+                            >
+                              <img
+                                src={getJewelryThumbUrl(item.id)}
+                                alt={item.name}
+                                className={`w-full h-full object-contain [image-rendering:pixelated] ${
+                                  qty <= 0 ? 'opacity-70' : ''
+                                }`}
+                              />
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold text-[#3D2818] truncate">
+                                  {item.name}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-black tabular-nums shrink-0 ${
+                                    qty > 0
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-[#E5D2B4] text-[#6E5035]'
+                                  }`}
+                                >
+                                  x{qty}
+                                </span>
+                              </div>
+
+                              <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] font-bold text-[#7D5D40] tabular-nums">
+                                <span className="truncate">{tierLabel}</span>
+                                <span className="text-[#B45309] font-extrabold inline-flex items-center gap-0.5 shrink-0">
+                                  <Coins className="w-2.5 h-2.5 text-[#F59E0B]" />
+                                  {item.sellPrice} Xu
+                                </span>
+                              </div>
+
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {item.ingredients.map((ing) => (
+                                  <span
+                                    key={ing.oreId}
+                                    className="text-[9px] font-semibold text-[#6E5035] bg-[#F3E4CC]/80 px-1.5 py-0.5 rounded"
+                                  >
+                                    {ing.qty} {ORE_BY_ID[ing.oreId].name.replace('Mảnh ', '')}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               );

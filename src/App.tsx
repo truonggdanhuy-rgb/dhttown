@@ -4,20 +4,24 @@ import {
   Backpack,
   Coins,
   Home,
+  Map as MapIcon,
   RotateCw,
   Smartphone,
   Smile,
   Sprout,
   Store,
+  Sun,
   Trees,
 } from 'lucide-react';
 import { ActionMenu } from './components/ActionMenu';
 import { AnimalActionModal } from './components/AnimalActionModal';
 import { BagModal, EditModeDock } from './components/BagModal';
+import { DesertCanvas } from './components/DesertCanvas';
 import { FarmBusShopModal } from './components/FarmBusShopModal';
 import { FarmKitchenModal } from './components/FarmKitchenModal';
 import { FarmWarehouseModal } from './components/FarmWarehouseModal';
 import { FishingStallModal } from './components/FishingStallModal';
+import { ForgeModal } from './components/ForgeModal';
 import { FarmFeedEvent, GardenCanvas } from './components/GardenCanvas';
 import { HairSalonModal } from './components/HairSalonModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
@@ -88,6 +92,25 @@ import {
   FishSpeciesMeta,
   resolveRegeneratedFishingStamina,
 } from './data/fishingCatalog';
+import {
+  canForgeJewelry,
+  createInitialJewelryInventory,
+  createInitialOreInventory,
+  getPickaxeRepairCost,
+  JEWELRY_BY_ID,
+  JEWELRY_CATALOG,
+  JewelryId,
+  JewelryInventoryMap,
+  JewelryMeta,
+  ORE_CATALOG,
+  OreId,
+  OreInventoryMap,
+  OreMeta,
+  PICKAXE_MAX_DURABILITY,
+  pickRandomOreShard,
+  WOODEN_PICKAXE_ITEM,
+} from './data/miningCatalog';
+import { playForgeHammerSound } from './engine/miningAudio';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -164,6 +187,62 @@ const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
 const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
 const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
 const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
+const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
+
+interface SavedMiningState {
+  ownsPickaxe: boolean;
+  pickaxeDurability: number;
+  oreInventory: OreInventoryMap;
+  jewelryInventory: JewelryInventoryMap;
+}
+
+function loadSavedMiningState(): SavedMiningState {
+  const fallback: SavedMiningState = {
+    ownsPickaxe: false,
+    pickaxeDurability: PICKAXE_MAX_DURABILITY,
+    oreInventory: createInitialOreInventory(),
+    jewelryInventory: createInitialJewelryInventory(),
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_MINING);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.ownsPickaxe === 'boolean') {
+      fallback.ownsPickaxe = parsed.ownsPickaxe;
+    }
+    if (
+      typeof parsed?.pickaxeDurability === 'number' &&
+      Number.isFinite(parsed.pickaxeDurability)
+    ) {
+      fallback.pickaxeDurability = Math.max(
+        0,
+        Math.min(PICKAXE_MAX_DURABILITY, Math.floor(parsed.pickaxeDurability))
+      );
+    }
+    if (parsed?.oreInventory && typeof parsed.oreInventory === 'object') {
+      for (const ore of ORE_CATALOG) {
+        const val = parsed.oreInventory[ore.id];
+        if (typeof val === 'number' && val >= 0) {
+          fallback.oreInventory[ore.id] = Math.floor(val);
+        }
+      }
+    }
+    if (
+      parsed?.jewelryInventory &&
+      typeof parsed.jewelryInventory === 'object'
+    ) {
+      for (const j of JEWELRY_CATALOG) {
+        const val = parsed.jewelryInventory[j.id];
+        if (typeof val === 'number' && val >= 0) {
+          fallback.jewelryInventory[j.id] = Math.floor(val);
+        }
+      }
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 function loadSavedPlayerProgress(): PlayerProgressState {
   try {
@@ -855,6 +934,8 @@ export default function App() {
   }, [gardenPlants]);
 
   const [potShopOpen, setPotShopOpen] = useState(false);
+  const [forgeOpen, setForgeOpen] = useState(false);
+  const [mapMenuOpen, setMapMenuOpen] = useState(false);
   const [fishingStallOpen, setFishingStallOpen] = useState(false);
   const [villageOrderOpen, setVillageOrderOpen] = useState(false);
   const [oxcartOrderOpen, setOxcartOrderOpen] = useState(false);
@@ -875,6 +956,29 @@ export default function App() {
     updatedAt: initialFishing.fishingStaminaUpdatedAt,
   }));
   const savedHandBeforeRodRef = useRef<AvatarConfig['handId']>('none');
+
+  const initialMining = useMemo(() => loadSavedMiningState(), []);
+  const [ownsPickaxe, setOwnsPickaxe] = useState<boolean>(
+    () => initialMining.ownsPickaxe
+  );
+  const [pickaxeDurability, setPickaxeDurability] = useState<number>(
+    () => initialMining.pickaxeDurability
+  );
+  const pickaxeDurabilityRef = useRef<number>(pickaxeDurability);
+  useEffect(() => {
+    pickaxeDurabilityRef.current = pickaxeDurability;
+  }, [pickaxeDurability]);
+  const [oreInventory, setOreInventory] = useState<OreInventoryMap>(
+    () => initialMining.oreInventory
+  );
+  const oreInventoryRef = useRef<OreInventoryMap>(oreInventory);
+  useEffect(() => {
+    oreInventoryRef.current = oreInventory;
+  }, [oreInventory]);
+  const [jewelryInventory, setJewelryInventory] = useState<JewelryInventoryMap>(
+    () => initialMining.jewelryInventory
+  );
+
   const [farmInventory, setFarmInventory] = useState<FarmInventoryState>(() =>
     loadSavedFarmInventory()
   );
@@ -915,9 +1019,9 @@ export default function App() {
   const [dragTool, setDragTool] = useState<GardenDragTool | null>(null);
   const dragToolRef = useRef<GardenDragTool | null>(null);
 
-  const [activeMap, setActiveMap] = useState<'xom_cui' | 'garden' | 'house'>(
-    'xom_cui'
-  );
+  const [activeMap, setActiveMap] = useState<
+    'xom_cui' | 'garden' | 'desert' | 'house'
+  >('xom_cui');
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
 
@@ -1015,6 +1119,22 @@ export default function App() {
     }
   }, [playerProgress]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_MINING,
+        JSON.stringify({
+          ownsPickaxe,
+          pickaxeDurability,
+          oreInventory,
+          jewelryInventory,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [ownsPickaxe, pickaxeDurability, oreInventory, jewelryInventory]);
+
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Xóm Củi"
   useEffect(() => {
     const checkMidnightReset = () => {
@@ -1105,12 +1225,16 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [farmAnimals.length]);
 
-  const handleSwitchMap = (nextMap: 'xom_cui' | 'garden' | 'house') => {
+  const handleSwitchMap = (
+    nextMap: 'xom_cui' | 'garden' | 'desert' | 'house'
+  ) => {
+    setMapMenuOpen(false);
     if (nextMap === activeMap) return;
     setActiveMap(nextMap);
     setBagOpen(false);
     setShopOpen(false);
     setPotShopOpen(false);
+    setForgeOpen(false);
     setFishingStallOpen(false);
     setVillageOrderOpen(false);
     setOxcartOrderOpen(false);
@@ -1272,13 +1396,16 @@ export default function App() {
     setConfig((prev) => {
       if (prev.handId === 'bamboo_rod') {
         const restore =
-          savedHandBeforeRodRef.current !== 'bamboo_rod'
+          savedHandBeforeRodRef.current !== 'bamboo_rod' &&
+          savedHandBeforeRodRef.current !== 'wooden_pickaxe'
             ? savedHandBeforeRodRef.current
             : 'none';
         savedHandBeforeRodRef.current = 'none';
         return { ...prev, handId: restore };
       }
-      savedHandBeforeRodRef.current = prev.handId;
+      if (prev.handId !== 'wooden_pickaxe') {
+        savedHandBeforeRodRef.current = prev.handId;
+      }
       return { ...prev, handId: 'bamboo_rod' };
     });
   };
@@ -1296,11 +1423,144 @@ export default function App() {
     setCoins(nextCoins);
     setOwnsBambooRod(true);
     setConfig((prev) => {
-      if (prev.handId !== 'bamboo_rod') {
+      if (prev.handId !== 'bamboo_rod' && prev.handId !== 'wooden_pickaxe') {
         savedHandBeforeRodRef.current = prev.handId;
       }
       return { ...prev, handId: 'bamboo_rod' };
     });
+  };
+
+  const handleTogglePickaxe = () => {
+    if (!ownsPickaxe) return;
+    setConfig((prev) => {
+      if (prev.handId === 'wooden_pickaxe') {
+        const restore =
+          savedHandBeforeRodRef.current !== 'bamboo_rod' &&
+          savedHandBeforeRodRef.current !== 'wooden_pickaxe'
+            ? savedHandBeforeRodRef.current
+            : 'none';
+        savedHandBeforeRodRef.current = 'none';
+        return { ...prev, handId: restore };
+      }
+      if (prev.handId !== 'bamboo_rod') {
+        savedHandBeforeRodRef.current = prev.handId;
+      }
+      return { ...prev, handId: 'wooden_pickaxe' };
+    });
+  };
+
+  const handleEquipPickaxe = () => {
+    if (!ownsPickaxe) return;
+    setConfig((prev) => {
+      if (prev.handId === 'wooden_pickaxe') return prev;
+      if (prev.handId !== 'bamboo_rod') {
+        savedHandBeforeRodRef.current = prev.handId;
+      }
+      return { ...prev, handId: 'wooden_pickaxe' };
+    });
+  };
+
+  const handleBuyPickaxe = () => {
+    if (ownsPickaxe) return;
+    if (coinsRef.current < WOODEN_PICKAXE_ITEM.price) {
+      showCoinWarning(
+        `Hết xu! Cần ${WOODEN_PICKAXE_ITEM.price} Xu để mua ${WOODEN_PICKAXE_ITEM.name}.`
+      );
+      return;
+    }
+    const nextCoins = coinsRef.current - WOODEN_PICKAXE_ITEM.price;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    setOwnsPickaxe(true);
+    pickaxeDurabilityRef.current = PICKAXE_MAX_DURABILITY;
+    setPickaxeDurability(PICKAXE_MAX_DURABILITY);
+    playForgeHammerSound();
+    setConfig((prev) => {
+      if (prev.handId !== 'bamboo_rod' && prev.handId !== 'wooden_pickaxe') {
+        savedHandBeforeRodRef.current = prev.handId;
+      }
+      return { ...prev, handId: 'wooden_pickaxe' };
+    });
+  };
+
+  const handleRepairPickaxe = (): boolean => {
+    if (!ownsPickaxe) return false;
+    const cost = getPickaxeRepairCost(pickaxeDurabilityRef.current);
+    if (cost <= 0) return true;
+    if (coinsRef.current < cost) {
+      showCoinWarning(`Hết xu! Cần ${cost} Xu để sửa Cuốc Gỗ.`);
+      return false;
+    }
+    const nextCoins = coinsRef.current - cost;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+    pickaxeDurabilityRef.current = PICKAXE_MAX_DURABILITY;
+    setPickaxeDurability(PICKAXE_MAX_DURABILITY);
+    playForgeHammerSound();
+    return true;
+  };
+
+  const handleMineOreSuccess = (
+    affinity?: OreId
+  ): { ore: OreMeta; durabilityAfter: number } | null => {
+    if (!ownsPickaxe || pickaxeDurabilityRef.current <= 0) return null;
+    const nextDur = Math.max(0, pickaxeDurabilityRef.current - 1);
+    pickaxeDurabilityRef.current = nextDur;
+    setPickaxeDurability(nextDur);
+
+    const ore = pickRandomOreShard(affinity);
+    const nextOres: OreInventoryMap = {
+      ...oreInventoryRef.current,
+      [ore.id]: (oreInventoryRef.current[ore.id] ?? 0) + 1,
+    };
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    if (ore.rarity === 'mythic') {
+      gainExp(3);
+    } else if (ore.rarity === 'rare') {
+      gainExp(1);
+    }
+    return { ore, durabilityAfter: nextDur };
+  };
+
+  const handleForgeJewelry = (jewelry: JewelryMeta) => {
+    if (!canForgeJewelry(jewelry, oreInventoryRef.current)) return;
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const ing of jewelry.ingredients) {
+      nextOres[ing.oreId] = Math.max(0, (nextOres[ing.oreId] ?? 0) - ing.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+    setJewelryInventory((prev) => ({
+      ...prev,
+      [jewelry.id]: (prev[jewelry.id] ?? 0) + 1,
+    }));
+    playForgeHammerSound();
+    gainExp(jewelry.expReward);
+  };
+
+  const handleSellJewelrySelection = (
+    selection: Partial<Record<JewelryId, number>>
+  ) => {
+    let earned = 0;
+    const next = { ...jewelryInventory };
+    for (const [idStr, reqQty] of Object.entries(selection)) {
+      const id = idStr as JewelryId;
+      const meta = JEWELRY_BY_ID[id];
+      if (!meta || typeof reqQty !== 'number' || reqQty <= 0) continue;
+      const avail = next[id] ?? 0;
+      const qty = Math.min(avail, Math.floor(reqQty));
+      if (qty > 0) {
+        next[id] = avail - qty;
+        earned += qty * meta.sellPrice;
+      }
+    }
+    if (earned <= 0) return;
+    setJewelryInventory(next);
+    const nextCoins = coinsRef.current + earned;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
   };
 
   const handleSpendFishingStamina = () => {
@@ -2094,7 +2354,9 @@ export default function App() {
           ? 'bg-[#6D945D]'
           : activeMap === 'garden'
             ? 'bg-[#85B970]'
-            : 'bg-[#4A3423]'
+            : activeMap === 'desert'
+              ? 'bg-[#9C6639]'
+              : 'bg-[#4A3423]'
       }`}
     >
       {/* Fullscreen Gameplay Map */}
@@ -2108,6 +2370,7 @@ export default function App() {
           onOpenPotShop={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
+            setForgeOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2115,10 +2378,22 @@ export default function App() {
             setBoutiqueShopOpen(false);
             setPotShopOpen(true);
           }}
+          onOpenForge={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setForgeOpen(true);
+          }}
           onOpenFishingStall={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setForgeOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
@@ -2129,6 +2404,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setForgeOpen(false);
             setFishingStallOpen(false);
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
@@ -2143,6 +2419,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setForgeOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setHairSalonOpen(false);
@@ -2153,6 +2430,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setForgeOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2163,6 +2441,7 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setPotShopOpen(false);
+            setForgeOpen(false);
             setFishingStallOpen(false);
             setVillageOrderOpen(false);
             setOxcartOrderOpen(false);
@@ -2223,6 +2502,21 @@ export default function App() {
           fishingStaminaUpdatedAt={fishingStaminaState.updatedAt}
           onSpendFishingStamina={handleSpendFishingStamina}
         />
+      ) : activeMap === 'desert' ? (
+        <DesertCanvas
+          config={config}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          coins={coins}
+          ownsPickaxe={ownsPickaxe}
+          pickaxeDurability={pickaxeDurability}
+          onEquipPickaxe={handleEquipPickaxe}
+          onRepairPickaxe={handleRepairPickaxe}
+          onMineOreSuccess={handleMineOreSuccess}
+          onGoToXomCui={() => handleSwitchMap('xom_cui')}
+        />
       ) : (
         <HouseGameplayCanvas
           config={config}
@@ -2242,91 +2536,122 @@ export default function App() {
         />
       )}
 
-      {/* Top-Left Compact HUD: Map Switcher + House Furniture Tools */}
-      <div className="fixed top-2 left-2 sm:top-2.5 sm:left-2.5 z-20 flex items-center gap-1.5">
-        <div className="flex items-center rounded-xl border border-slate-700 bg-white/95 p-0.5 shadow-md">
+      {/* Top-Left Compact HUD: Map Icon (expands horizontally) + Small XU badge below */}
+      <div className="fixed top-2 left-2 sm:top-2.5 sm:left-2.5 z-20 flex flex-col items-start gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => handleSwitchMap('xom_cui')}
-            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
-              activeMap === 'xom_cui'
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-700 hover:bg-emerald-50'
+            aria-label="Mở bản đồ"
+            aria-expanded={mapMenuOpen}
+            onClick={() => setMapMenuOpen((v) => !v)}
+            className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+              mapMenuOpen
+                ? 'bg-amber-500 border-amber-800 text-white'
+                : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-amber-50'
             }`}
           >
-            <Trees className="w-3.5 h-3.5 shrink-0" />
-            <span>Xóm Củi</span>
+            <MapIcon className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={() => handleSwitchMap('garden')}
-            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
-              activeMap === 'garden'
-                ? 'bg-lime-600 text-white'
-                : 'text-slate-700 hover:bg-lime-50'
-            }`}
-          >
-            <Sprout className="w-3.5 h-3.5 shrink-0" />
-            <span>Vườn</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSwitchMap('house')}
-            className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
-              activeMap === 'house'
-                ? 'bg-amber-600 text-white'
-                : 'text-slate-700 hover:bg-amber-50'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5 shrink-0" />
-            <span>Về Nhà</span>
-          </button>
+
+          {mapMenuOpen && (
+            <div className="flex items-center gap-0.5 rounded-xl border border-slate-700 bg-white/95 p-0.5 shadow-lg max-w-[calc(100vw-8rem)] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => handleSwitchMap('xom_cui')}
+                className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  activeMap === 'xom_cui'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-700 hover:bg-emerald-50'
+                }`}
+              >
+                <Trees className="w-3.5 h-3.5 shrink-0" />
+                <span>Xóm Củi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchMap('garden')}
+                className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  activeMap === 'garden'
+                    ? 'bg-lime-600 text-white'
+                    : 'text-slate-700 hover:bg-lime-50'
+                }`}
+              >
+                <Sprout className="w-3.5 h-3.5 shrink-0" />
+                <span>Vườn</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchMap('desert')}
+                className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  activeMap === 'desert'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-slate-700 hover:bg-orange-50'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5 shrink-0" />
+                <span>Sa Mạc</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchMap('house')}
+                className={`flex items-center gap-1 h-7 sm:h-8 px-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  activeMap === 'house'
+                    ? 'bg-amber-600 text-white'
+                    : 'text-slate-700 hover:bg-amber-50'
+                }`}
+              >
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span>Về Nhà</span>
+              </button>
+            </div>
+          )}
+
+          {activeMap === 'house' && (
+            <>
+              <button
+                type="button"
+                aria-label="Túi nội thất"
+                onClick={() => {
+                  setShopOpen(false);
+                  setPhoneOpen(false);
+                  setActionMenuOpen(false);
+                  setBagOpen((v) => !v);
+                }}
+                className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+                  bagOpen || isEditMode
+                    ? 'bg-sky-500 border-sky-900 text-white'
+                    : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
+                }`}
+              >
+                <Backpack className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Shop nội thất"
+                onClick={() => {
+                  setBagOpen(false);
+                  setPhoneOpen(false);
+                  setActionMenuOpen(false);
+                  setShopOpen((v) => !v);
+                }}
+                className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+                  shopOpen
+                    ? 'bg-amber-400 border-amber-800 text-slate-900'
+                    : 'bg-white/95 border-slate-700 text-amber-800 hover:bg-amber-50'
+                }`}
+              >
+                <Store className="w-4 h-4" />
+              </button>
+            </>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 h-8 sm:h-9 px-2.5 rounded-xl border border-amber-700 bg-amber-50/95 shadow-md text-amber-950 text-xs font-extrabold whitespace-nowrap">
-          <Coins className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span>{coins} Xu</span>
+        {/* Compact small XU badge directly below the Map icon */}
+        <div className="flex items-center gap-1 h-6 px-2 rounded-lg border border-amber-700/90 bg-amber-50/95 shadow-sm text-amber-950 text-[11px] font-extrabold whitespace-nowrap tabular-nums">
+          <Coins className="w-3 h-3 text-amber-500 shrink-0" />
+          <span>{coins.toLocaleString()} Xu</span>
         </div>
-
-        {activeMap === 'house' && (
-          <>
-            <button
-              type="button"
-              aria-label="Túi nội thất"
-              onClick={() => {
-                setShopOpen(false);
-                setPhoneOpen(false);
-                setActionMenuOpen(false);
-                setBagOpen((v) => !v);
-              }}
-              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-                bagOpen || isEditMode
-                  ? 'bg-sky-500 border-sky-900 text-white'
-                  : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
-              }`}
-            >
-              <Backpack className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Shop nội thất"
-              onClick={() => {
-                setBagOpen(false);
-                setPhoneOpen(false);
-                setActionMenuOpen(false);
-                setShopOpen((v) => !v);
-              }}
-              className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-                shopOpen
-                  ? 'bg-amber-400 border-amber-800 text-slate-900'
-                  : 'bg-white/95 border-slate-700 text-amber-800 hover:bg-amber-50'
-              }`}
-            >
-              <Store className="w-4 h-4" />
-            </button>
-          </>
-        )}
       </div>
 
       {/* Top-Right Compact HUD: Action + Phone */}
@@ -2404,6 +2729,24 @@ export default function App() {
           potInventory={potInventory}
           onBuyPot={handleBuyPot}
           onClose={() => setPotShopOpen(false)}
+        />
+      )}
+
+      {/* Forge Modal (Lò Rèn on the plot in front of Tiệm Chậu) */}
+      {activeMap === 'xom_cui' && forgeOpen && (
+        <ForgeModal
+          coins={coins}
+          ownsPickaxe={ownsPickaxe}
+          isHoldingPickaxe={config.handId === 'wooden_pickaxe'}
+          pickaxeDurability={pickaxeDurability}
+          oreInventory={oreInventory}
+          jewelryInventory={jewelryInventory}
+          onBuyPickaxe={handleBuyPickaxe}
+          onToggleHoldPickaxe={handleTogglePickaxe}
+          onRepairPickaxe={() => handleRepairPickaxe()}
+          onForgeJewelry={handleForgeJewelry}
+          onSellJewelrySelection={handleSellJewelrySelection}
+          onClose={() => setForgeOpen(false)}
         />
       )}
 
@@ -2632,6 +2975,12 @@ export default function App() {
           ownsBambooRod={ownsBambooRod}
           onToggleBambooRod={handleToggleBambooRod}
           fishInventory={fishInventory}
+          ownsPickaxe={ownsPickaxe}
+          pickaxeDurability={pickaxeDurability}
+          onTogglePickaxe={handleTogglePickaxe}
+          onRepairPickaxe={handleRepairPickaxe}
+          oreInventory={oreInventory}
+          jewelryInventory={jewelryInventory}
           ownedPresets={ownedPresets}
           ownedHairs={ownedHairs}
           onClose={() => setPhoneOpen(false)}

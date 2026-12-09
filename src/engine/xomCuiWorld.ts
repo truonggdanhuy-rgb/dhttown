@@ -173,35 +173,35 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
   {
     id: 'tiem_toc_chi_hai',
     name: 'Tiệm Tóc Chị Hai',
-    x: 2368,
-    y: 492,
-    w: 276,
-    h: 192,
+    x: 2278,
+    y: 480,
+    w: 324,
+    h: 204,
     groundY: 684,
-    apronRect: { x1: 2362, y1: 680, x2: 2650, y2: 768 },
-    collisionRect: { x1: 2376, y1: 562, x2: 2636, y2: 682 },
+    apronRect: { x1: 2270, y1: 680, x2: 2610, y2: 768 },
+    collisionRect: { x1: 2286, y1: 556, x2: 2594, y2: 682 },
   },
   {
     id: 'sai_gon_tan_thoi',
     name: 'Tiệm Quần Áo Sài Gòn Tân Thời',
-    x: 2796,
-    y: 476,
+    x: 2790,
+    y: 468,
     w: 336,
-    h: 208,
+    h: 216,
     groundY: 684,
-    apronRect: { x1: 2790, y1: 680, x2: 3138, y2: 768 },
-    collisionRect: { x1: 2806, y1: 562, x2: 3122, y2: 682 },
+    apronRect: { x1: 2784, y1: 680, x2: 3132, y2: 768 },
+    collisionRect: { x1: 2800, y1: 558, x2: 3116, y2: 682 },
   },
   {
     id: 'tram_y_te',
     name: 'Trạm Y Tế',
-    x: 3282,
-    y: 486,
-    w: 326,
-    h: 198,
+    x: 3260,
+    y: 478,
+    w: 360,
+    h: 206,
     groundY: 684,
-    apronRect: { x1: 3276, y1: 680, x2: 3614, y2: 768 },
-    collisionRect: { x1: 3290, y1: 562, x2: 3598, y2: 682 },
+    apronRect: { x1: 3254, y1: 680, x2: 3626, y2: 768 },
+    collisionRect: { x1: 3268, y1: 556, x2: 3612, y2: 682 },
   },
   {
     id: 'quay_can_cau',
@@ -245,11 +245,69 @@ export const MIEU_POS = {
   groundY: 448,
 };
 
-// Scenic Village Lotus Ponds filling the South Meadow gracefully (clear of lanes!)
-export const XOM_CUI_PONDS: WorldRect[] = [
-  { x1: 496, y1: 868, x2: 926, y2: 1040 }, // Ao Sen Tây Xóm
-  { x1: 2770, y1: 868, x2: 3144, y2: 1040 }, // Ao Sen Đông Xóm
+// Cleared empty zoned plots reserved for future village construction (Lots 1..7)
+export interface EmptyPlotSpec {
+  id: string;
+  lotNumber: number;
+  cx: number;
+  groundY: number;
+  collisionRect: WorldRect;
+}
+
+export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
+  {
+    id: 'lot_1',
+    lotNumber: 1,
+    cx: 3968,
+    groundY: 668,
+    collisionRect: { x1: 3944, y1: 642, x2: 3992, y2: 672 },
+  },
+  {
+    id: 'lot_2',
+    lotNumber: 2,
+    cx: 734,
+    groundY: 968,
+    collisionRect: { x1: 710, y1: 942, x2: 758, y2: 972 },
+  },
+  {
+    id: 'lot_3',
+    lotNumber: 3,
+    cx: 1259,
+    groundY: 968,
+    collisionRect: { x1: 1235, y1: 942, x2: 1283, y2: 972 },
+  },
+  {
+    id: 'lot_4',
+    lotNumber: 4,
+    cx: 1824,
+    groundY: 968,
+    collisionRect: { x1: 1800, y1: 942, x2: 1848, y2: 972 },
+  },
+  {
+    id: 'lot_5',
+    lotNumber: 5,
+    cx: 2441,
+    groundY: 968,
+    collisionRect: { x1: 2417, y1: 942, x2: 2465, y2: 972 },
+  },
+  {
+    id: 'lot_6',
+    lotNumber: 6,
+    cx: 2957,
+    groundY: 968,
+    collisionRect: { x1: 2933, y1: 942, x2: 2981, y2: 972 },
+  },
+  {
+    id: 'lot_7',
+    lotNumber: 7,
+    cx: 3442,
+    groundY: 968,
+    collisionRect: { x1: 3418, y1: 942, x2: 3466, y2: 972 },
+  },
 ];
+
+// No ponds on numbered lots (kept empty for future builds)
+export const XOM_CUI_PONDS: WorldRect[] = [];
 
 // Redesigned rustic countryside "Tiệm Chậu" showcase pavilion (clickable to open PotShopModal)
 export const POT_SHOP_STALL = {
@@ -261,6 +319,18 @@ export const POT_SHOP_STALL = {
   hitRect: { x1: 116, y1: 508, x2: 364, y2: 684 } as WorldRect,
   collisionRect: { x1: 124, y1: 562, x2: 356, y2: 682 } as WorldRect,
   interactSpot: { x: 240, y: 716 } as Point2D,
+};
+
+// Upgraded Pixel HD Blacksmith Forge ("Lò Rèn") in the SW built plot with generous front brick courtyard
+export const FORGE_STALL = {
+  x: 102,
+  y: 838,
+  w: 296,
+  h: 176,
+  groundY: 1014,
+  hitRect: { x1: 102, y1: 838, x2: 398, y2: 1014 } as WorldRect,
+  collisionRect: { x1: 112, y1: 912, x2: 388, y2: 1012 } as WorldRect,
+  interactSpot: { x: 250, y: 1048 } as Point2D,
 };
 
 // Large Cáo Thị Notice Board ("Đơn hàng Xóm Củi") in the cleared plaza in front of Cái Miễu
@@ -318,60 +388,115 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3634, y1: 418, x2: 3692, y2: 472 },
   { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // Upgraded Tiệm Chậu & All 6 New Village Shops
+  // Upgraded Tiệm Chậu, Lò Rèn & All 6 Village Shops
   POT_SHOP_STALL.collisionRect,
+  FORGE_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
   // Cleared Miễu Plaza: Bảng Cáo Thị Đơn Hàng Xóm Củi & Xe Bò Chở Hàng
   XOM_CUI_ORDER_BOARD.collisionRect,
   XOM_CUI_OXCART.collisionRect,
 
-  // Chòi Trà & Vườn Cây Ăn Trái (East-North Square, x = 3810..4046)
-  { x1: 3818, y1: 590, x2: 4040, y2: 682 },
-  { x1: 4110, y1: 612, x2: 4186, y2: 678 }, // Mango tree East-North
+  // Numbered empty lot wooden signposts (Lô số 1..7)
+  ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
-  // Twin Lotus Ponds (Ao Sen Tây & Đông)
-  { x1: 492, y1: 866, x2: 930, y2: 1042 },
-  { x1: 2766, y1: 866, x2: 3148, y2: 1042 },
+  // Built-lot & riverside greenery / props (NEVER inside Lots 1..7!)
+  // Tiệm Chậu side greenery, bamboo & water jars
+  { x1: 76, y1: 656, x2: 124, y2: 684 },
+  { x1: 78, y1: 726, x2: 132, y2: 754 },
+  { x1: 356, y1: 654, x2: 408, y2: 684 },
+  { x1: 366, y1: 726, x2: 408, y2: 758 },
 
-  // West Park Flower Beds & Gazebo ("Chòi Nghỉ Mát Tây")
-  { x1: 158, y1: 904, x2: 382, y2: 1020 },
-  { x1: 1114, y1: 924, x2: 1278, y2: 1036 },
-  { x1: 1594, y1: 912, x2: 1666, y2: 974 }, // Cây Phượng Vĩ Tây
-  { x1: 1852, y1: 904, x2: 1974, y2: 1018 }, // Vườn Hoa Tây
+  // Lò Rèn SW built plot bamboo, hibiscus & quenching water jars
+  { x1: 76, y1: 984, x2: 126, y2: 1012 },
+  { x1: 80, y1: 1054, x2: 140, y2: 1078 },
+  { x1: 368, y1: 984, x2: 416, y2: 1012 },
+  { x1: 372, y1: 1054, x2: 416, y2: 1078 },
 
-  // East Park Frangipani / Gazebo / Flame Tree / Willow
-  { x1: 2426, y1: 912, x2: 2504, y2: 974 }, // Cây Hoa Sứ Đông
-  { x1: 2566, y1: 992, x2: 2662, y2: 1030 }, // Ghế gỗ Đông
-  { x1: 3288, y1: 924, x2: 3452, y2: 1036 }, // Chòi Nghỉ Mát Đông
-  { x1: 3522, y1: 912, x2: 3594, y2: 974 }, // Cây Phượng Đông
+  // Pet Station Phượng tree, stone rockery lantern, side greenery & flower trellis
+  { x1: 484, y1: 606, x2: 520, y2: 632 },
+  { x1: 454, y1: 644, x2: 526, y2: 684 },
+  { x1: 450, y1: 722, x2: 530, y2: 758 },
+  { x1: 954, y1: 608, x2: 1016, y2: 634 },
+  { x1: 962, y1: 646, x2: 1012, y2: 684 },
+  { x1: 954, y1: 722, x2: 1012, y2: 754 },
+
+  // Toy shop balloons, pinwheels, sunflowers & front-corner flowers flanking Tiệm Đồ Chơi
+  { x1: 1054, y1: 564, x2: 1114, y2: 588 },
+  { x1: 1056, y1: 662, x2: 1112, y2: 696 },
+  { x1: 1052, y1: 726, x2: 1126, y2: 758 },
+  { x1: 1404, y1: 662, x2: 1468, y2: 696 },
+  { x1: 1404, y1: 726, x2: 1460, y2: 758 },
+
+  // Miễu plaza side greenery, fruit stall & stone rockery lantern
+  { x1: 1504, y1: 724, x2: 1554, y2: 756 },
+  { x1: 1748, y1: 730, x2: 1832, y2: 758 },
+  { x1: 2068, y1: 582, x2: 2134, y2: 608 },
+  { x1: 2068, y1: 650, x2: 2138, y2: 684 },
+
+  // Hair salon Hoa Sứ tree, lush side garden & trellises (Tiệm Tóc Chị Hai)
+  { x1: 2636, y1: 538, x2: 2674, y2: 564 },
+  { x1: 2196, y1: 646, x2: 2276, y2: 684 },
+  { x1: 2602, y1: 646, x2: 2684, y2: 684 },
+  { x1: 2202, y1: 726, x2: 2280, y2: 756 },
+  { x1: 2612, y1: 726, x2: 2688, y2: 756 },
+
+  // Sài Gòn Tân Thời bamboo, trellis, side flowers & vintage bicycle
+  { x1: 2726, y1: 602, x2: 2784, y2: 628 },
+  { x1: 2726, y1: 648, x2: 2790, y2: 684 },
+  { x1: 2730, y1: 724, x2: 2788, y2: 756 },
+  { x1: 3112, y1: 600, x2: 3182, y2: 632 },
+  { x1: 3128, y1: 646, x2: 3178, y2: 684 },
+  { x1: 3116, y1: 724, x2: 3184, y2: 756 },
+
+  // Clinic mango tree, rockery lantern, side greenery & Quầy Cần Câu riverside yard
+  { x1: 3622, y1: 538, x2: 3658, y2: 564 },
+  { x1: 3206, y1: 600, x2: 3264, y2: 626 },
+  { x1: 3212, y1: 648, x2: 3262, y2: 684 },
+  { x1: 3610, y1: 650, x2: 3658, y2: 684 },
+  { x1: 3610, y1: 722, x2: 3660, y2: 754 },
+  { x1: 3704, y1: 872, x2: 3784, y2: 900 },
+  { x1: 3706, y1: 1044, x2: 3754, y2: 1074 },
+  { x1: 3708, y1: 984, x2: 3750, y2: 1014 },
   { x1: 4152, y1: 960, x2: 4236, y2: 1046 }, // Cây Liễu Ven Sông Đông
+  { x1: 4176, y1: 1048, x2: 4236, y2: 1074 }, // tackle_bamboo_se
+  { x1: 4022, y1: 1038, x2: 4130, y2: 1074 }, // fish_rack_tackle
+  { x1: 4032, y1: 884, x2: 4126, y2: 942 }, // clothesline_tackle
+  { x1: 4158, y1: 892, x2: 4240, y2: 932 }, // trellis_tackle_ne
 
-  // Cozy resting benches along riverside lane
-  { x1: 1318, y1: 1054, x2: 1412, y2: 1084 },
-  { x1: 2374, y1: 1054, x2: 2468, y2: 1084 },
-  { x1: 2878, y1: 1054, x2: 2972, y2: 1084 },
+  // Riverside bank flora (south of Promenade, clear of pier)
+  { x1: 688, y1: 1134, x2: 748, y2: 1154 },
+  { x1: 1188, y1: 1134, x2: 1244, y2: 1154 },
+  { x1: 2788, y1: 1134, x2: 2848, y2: 1154 },
+  { x1: 3328, y1: 1134, x2: 3384, y2: 1154 },
 
-  // Countryside props anchored cleanly to house yards, side yards, Quầy Cần Câu & Bến Đò
+  // Countryside props anchored cleanly to house front yards, Cái Miễu & Giếng Làng Đá Ong
   { x1: 164, y1: 416, x2: 242, y2: 442 }, // firewood_h1
   { x1: 256, y1: 418, x2: 308, y2: 444 }, // jars_h1
+  { x1: 416, y1: 416, x2: 486, y2: 448 }, // flower_patch_h1
   { x1: 494, y1: 420, x2: 566, y2: 448 }, // drying_rice_h1
   { x1: 572, y1: 416, x2: 644, y2: 444 }, // haystack_h1
   { x1: 696, y1: 420, x2: 752, y2: 446 }, // hibiscus_h2
   { x1: 774, y1: 420, x2: 848, y2: 448 }, // drying_chili_h2
+  { x1: 926, y1: 416, x2: 996, y2: 448 }, // flower_patch_h2_front
   { x1: 1004, y1: 420, x2: 1064, y2: 446 }, // bicycle_h2
   { x1: 1196, y1: 416, x2: 1300, y2: 446 }, // clothesline_h2
+  { x1: 1296, y1: 416, x2: 1378, y2: 454 }, // trellis_h2_gate
+  { x1: 1618, y1: 428, x2: 1656, y2: 458 }, // areca_mieu_r
+  { x1: 1866, y1: 420, x2: 1962, y2: 456 }, // village_well_mieu (Giếng Làng Đá Ong)
   { x1: 2256, y1: 418, x2: 2368, y2: 446 }, // hibiscus_gate + jars_h3
   { x1: 2530, y1: 418, x2: 2584, y2: 446 }, // jars_h3_front
+  { x1: 2682, y1: 416, x2: 2758, y2: 448 }, // flower_patch_h3
   { x1: 2762, y1: 420, x2: 2834, y2: 448 }, // drying_rice_h3
   { x1: 2968, y1: 416, x2: 3072, y2: 446 }, // clothesline_h4
   { x1: 3098, y1: 420, x2: 3158, y2: 446 }, // bicycle_h4
+  { x1: 3250, y1: 416, x2: 3320, y2: 448 }, // flower_patch_h4
   { x1: 3330, y1: 416, x2: 3408, y2: 446 }, // firewood_h4
   { x1: 3554, y1: 416, x2: 3638, y2: 444 }, // haystack_h4
+  { x1: 3638, y1: 416, x2: 3688, y2: 444 }, // hibiscus_h5
   { x1: 3740, y1: 418, x2: 3794, y2: 444 }, // jars_h5
+  { x1: 3952, y1: 416, x2: 4022, y2: 446 }, // drying_chili_h5
   { x1: 4154, y1: 418, x2: 4262, y2: 452 }, // fish_rack_h5
-  { x1: 2246, y1: 1054, x2: 2354, y2: 1090 }, // fish_rack_dock
-  { x1: 4022, y1: 1038, x2: 4130, y2: 1074 }, // fish_rack_tackle
 ];
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {

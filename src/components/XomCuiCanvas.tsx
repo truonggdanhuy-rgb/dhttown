@@ -20,10 +20,7 @@ import {
   buildXomCuiWorld,
   drawRiverOverlay,
 } from '../engine/xomCuiRenderer';
-import {
-  drawLotusPondRipples,
-  drawShopAnimatedAccent,
-} from '../engine/xomCuiTownProps';
+import { drawShopAnimatedAccent } from '../engine/xomCuiTownProps';
 import {
   createXomCuiNpcs,
   drawVillageNpc,
@@ -32,6 +29,7 @@ import {
 } from '../engine/xomCuiNpcs';
 import {
   findXomCuiPath,
+  FORGE_STALL,
   isXomCuiWalkable,
   Point2D,
   POT_SHOP_STALL,
@@ -54,6 +52,7 @@ interface XomCuiCanvasProps {
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
   onOpenPotShop?: () => void;
+  onOpenForge?: () => void;
   onOpenFishingStall?: () => void;
   onOpenOrderBoard?: () => void;
   onOpenOxcart?: () => void;
@@ -79,6 +78,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   zoom,
   onZoomChange,
   onOpenPotShop,
+  onOpenForge,
   onOpenFishingStall,
   onOpenOrderBoard,
   onOpenOxcart,
@@ -121,6 +121,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onZoomChangeRef.current = onZoomChange;
   const onOpenPotShopRef = useRef(onOpenPotShop);
   onOpenPotShopRef.current = onOpenPotShop;
+  const onOpenForgeRef = useRef(onOpenForge);
+  onOpenForgeRef.current = onOpenForge;
   const onOpenFishingStallRef = useRef(onOpenFishingStall);
   onOpenFishingStallRef.current = onOpenFishingStall;
   const onOpenOrderBoardRef = useRef(onOpenOrderBoard);
@@ -513,11 +515,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         vCtx.save();
         vCtx.translate(-ixCamX, -ixCamY);
 
-        // 2. Real-time river ripples, lotus pond shimmer & bobbing wooden sampans
+        // 2. Real-time river ripples & bobbing wooden sampans
         if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
           drawRiverOverlay(vCtx, tick, ixCamX, bufW);
         }
-        drawLotusPondRipples(vCtx, tick, ixCamX, bufW);
 
         // 3. Target walk ring
         if (s.clickMarker && now < s.clickMarker.until) {
@@ -764,6 +765,24 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Lò Rèn" in front of Tiệm Chậu opens the Forge Modal
+    const fg = FORGE_STALL.hitRect;
+    if (wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        FORGE_STALL.interactSpot.x,
+        FORGE_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenForgeRef.current?.();
+      return;
+    }
+
     // Clicking/tapping "Quầy Cần Câu" beside the river opens the Fishing Tackle Shop
     if (
       wx >= FISHING_STALL_SPEC.x &&
@@ -924,9 +943,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     if (canvas) {
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const r = POT_SHOP_STALL.hitRect;
+      const fg = FORGE_STALL.hitRect;
       const ob = XOM_CUI_ORDER_BOARD.hitRect;
       const oc = XOM_CUI_OXCART.hitRect;
       const overPotStall = wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2;
+      const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
       const overFishStall =
         wx >= FISHING_STALL_SPEC.x &&
         wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
@@ -948,6 +969,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h;
       canvas.style.cursor =
         overPotStall ||
+        overForgeStall ||
         overFishStall ||
         overOrderBoard ||
         overOxcart ||

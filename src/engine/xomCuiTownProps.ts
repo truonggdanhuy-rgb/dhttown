@@ -1,4 +1,4 @@
-import { POT_SHOP_STALL, VillageShopSpec } from './xomCuiWorld';
+import { FORGE_STALL, POT_SHOP_STALL, VillageShopSpec, XOM_CUI_SHOPS } from './xomCuiWorld';
 
 type RGB = readonly [number, number, number];
 
@@ -7,6 +7,12 @@ function createCanvas(w: number, h: number): HTMLCanvasElement {
   c.width = w;
   c.height = h;
   return c;
+}
+
+function hash2d(x: number, y: number): number {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
 class PixelGrid {
@@ -23,33 +29,39 @@ class PixelGrid {
   }
 
   px(x: number, y: number, rgb: RGB, alpha = 255) {
-    const ix = x | 0;
-    const iy = y | 0;
+    const ix = Math.round(x);
+    const iy = Math.round(y);
     if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return;
     const i = (iy * this.w + ix) * 4;
-    this.data[i] = rgb[0];
-    this.data[i + 1] = rgb[1];
-    this.data[i + 2] = rgb[2];
-    this.data[i + 3] = alpha;
+    if (alpha === 255) {
+      this.data[i] = rgb[0];
+      this.data[i + 1] = rgb[1];
+      this.data[i + 2] = rgb[2];
+      this.data[i + 3] = 255;
+    } else if (alpha > 0) {
+      const a = alpha / 255;
+      const inv = 1 - a;
+      this.data[i] = Math.round(this.data[i] * inv + rgb[0] * a);
+      this.data[i + 1] = Math.round(this.data[i + 1] * inv + rgb[1] * a);
+      this.data[i + 2] = Math.round(this.data[i + 2] * inv + rgb[2] * a);
+      this.data[i + 3] = Math.min(255, this.data[i + 3] + alpha);
+    }
   }
 
   rect(x: number, y: number, w: number, h: number, rgb: RGB, alpha = 255) {
-    const x0 = Math.max(0, x | 0);
-    const y0 = Math.max(0, y | 0);
-    const x1 = Math.min(this.w, (x + w) | 0);
-    const y1 = Math.min(this.h, (y + h) | 0);
+    const x0 = Math.max(0, Math.round(x));
+    const y0 = Math.max(0, Math.round(y));
+    const x1 = Math.min(this.w, Math.round(x + w));
+    const y1 = Math.min(this.h, Math.round(y + h));
     for (let py = y0; py < y1; py++) {
       for (let px = x0; px < x1; px++) {
-        const i = (py * this.w + px) * 4;
-        this.data[i] = rgb[0];
-        this.data[i + 1] = rgb[1];
-        this.data[i + 2] = rgb[2];
-        this.data[i + 3] = alpha;
+        this.px(px, py, rgb, alpha);
       }
     }
   }
 
   ellipse(cx: number, cy: number, rx: number, ry: number, rgb: RGB, alpha = 255) {
+    if (rx <= 0 || ry <= 0) return;
     const x0 = Math.max(0, Math.floor(cx - rx));
     const x1 = Math.min(this.w - 1, Math.ceil(cx + rx));
     const y0 = Math.max(0, Math.floor(cy - ry));
@@ -65,11 +77,35 @@ class PixelGrid {
     }
   }
 
+  line(x0: number, y0: number, x1: number, y1: number, rgb: RGB, thickness = 1) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.4));
+    const r = Math.max(0, (thickness - 1) * 0.5);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const px = x0 + (x1 - x0) * t;
+      const py = y0 + (y1 - y0) * t;
+      if (r <= 0.4) {
+        this.px(px, py, rgb);
+      } else {
+        this.ellipse(px, py, r, r, rgb);
+      }
+    }
+  }
+
   toCanvas(): HTMLCanvasElement {
     const c = createCanvas(this.w, this.h);
     const ctx = c.getContext('2d')!;
     ctx.putImageData(this.imgData, 0, 0);
     return c;
+  }
+
+  toScaledCanvas(scale = 2): HTMLCanvasElement {
+    const native = this.toCanvas();
+    const out = createCanvas(this.w * scale, this.h * scale);
+    const ctx = out.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(native, 0, 0, out.width, out.height);
+    return out;
   }
 }
 
@@ -182,7 +218,11 @@ function drawCountrysideTileRoof(
   const hi = shadeRgb(base, 22);
 
   const rowH = 7;
-  const rows = Math.max(2, Math.floor(h / rowH));
+  const rows = Math.max(2, Math.ceil(h / rowH));
+  // Subtle dark soffit/rafter backing right behind eaves so roof NEVER separates from wall/fascia
+  ctx.fillStyle = outlineHex;
+  ctx.fillRect(x + 4, y + 6, w - 8, rows * rowH - 2);
+
   for (let r = 0; r < rows; r++) {
     const ry = y + r * rowH;
     const inset = Math.max(0, Math.round(((rows - 1 - r) / rows) * 18));
@@ -516,7 +556,196 @@ export function buildGorgeousPotShopPavilion(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// 2. TRẠM THÚ CƯNG + SÂN CỎ CHƠI THÚ CƯNG (424 x 192)
+// 1B. LÒ RÈN XÓM CỦI — Expanded Pixel HD Village Blacksmith Forge (296 x 176)
+// =========================================================================
+
+export function buildForgeStallProp(): HTMLCanvasElement {
+  const w = FORGE_STALL.w; // 296
+  const h = FORGE_STALL.h; // 176
+  const c = createCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Ground shadow & wide flagstone smithy floor apron
+  ctx.fillStyle = 'rgba(26, 48, 20, 0.25)';
+  ctx.fillRect(8, h - 10, w - 16, 10);
+  drawOutlineRect(ctx, 12, h - 20, w - 24, 14, '#A8A29E', '#44403C');
+  ctx.fillStyle = '#D6D3D1';
+  ctx.fillRect(14, h - 18, w - 28, 3);
+  for (let sx = 28; sx < w - 30; sx += 26) {
+    ctx.fillStyle = '#78716C';
+    ctx.fillRect(sx, h - 17, 2, 9);
+  }
+
+  // Workshop timber back wall & open smithy bay (x = 74..274, y = 72..158)
+  drawOutlineRect(ctx, 74, 72, 200, 86, '#DBC7A6', '#3B2010');
+  // Timber plank wainscot & vertical framing
+  ctx.fillStyle = '#8C5835';
+  ctx.fillRect(76, 124, 196, 32);
+  ctx.fillStyle = '#6B3D24';
+  ctx.fillRect(76, 122, 196, 3);
+  for (let px = 96; px < 268; px += 22) {
+    ctx.fillStyle = '#754629';
+    ctx.fillRect(px, 125, 1, 30);
+  }
+
+  // Tall mossy stone-brick chimney on left side (x = 22..76, y = 4..158)
+  drawOutlineRect(ctx, 24, 4, 48, 154, '#78716C', '#292524');
+  for (let by = 12; by < 154; by += 10) {
+    ctx.fillStyle = '#57534E';
+    ctx.fillRect(25, by, 46, 2);
+    const shift = ((by / 10) % 2) * 12;
+    ctx.fillRect(34 + shift, by - 8, 2, 8);
+    ctx.fillRect(54 - shift, by - 8, 2, 8);
+  }
+  ctx.fillStyle = '#6FA258';
+  ctx.fillRect(26, 28, 8, 4);
+  ctx.fillRect(58, 56, 7, 3);
+  drawOutlineRect(ctx, 20, 2, 56, 9, '#A8A29E', '#292524');
+
+  // Dedicated Fascia Beam & "LÒ RÈN" Signboard (y = 58..78) seated seamlessly beneath overhanging slate roof
+  drawOutlineRect(ctx, 18, 56, w - 36, 21, '#442616', '#29150A');
+
+  // Two-tier dark charcoal-slate smithy tile roof (y = 20..62) overlapping fascia top cleanly
+  drawCountrysideTileRoof(ctx, 14, 21, w - 28, 38, '#4B505B', '#1F232B', false);
+  drawCountrysideTileRoof(ctx, 84, 10, w - 110, 15, '#5B6270', '#1F232B', false);
+
+  // Re-draw upper chimney shaft cleanly in front of roof eaves
+  drawOutlineRect(ctx, 24, 4, 48, 54, '#78716C', '#292524');
+  for (let by = 12; by < 54; by += 10) {
+    ctx.fillStyle = '#57534E';
+    ctx.fillRect(25, by, 46, 2);
+    const shift = ((by / 10) % 2) * 12;
+    ctx.fillRect(34 + shift, by - 8, 2, 8);
+  }
+  drawOutlineRect(ctx, 20, 2, 56, 9, '#A8A29E', '#292524');
+  // Lucky iron horseshoe plaque mounted on chimney front
+  drawOutlineRect(ctx, 41, 34, 14, 13, '#3F3F46', '#18181B');
+  ctx.fillStyle = '#D4D4D8';
+  ctx.fillRect(43, 36, 3, 9);
+  ctx.fillRect(50, 36, 3, 9);
+  ctx.fillRect(45, 43, 6, 3);
+
+  drawWoodenFasciaSign(
+    ctx,
+    w / 2 + 16,
+    57,
+    126,
+    20,
+    'LÒ RÈN',
+    '#7C2D12',
+    '#29150A',
+    '#FEF08A',
+    12
+  );
+
+  // Heavy Timber Porch Pillars with stone plinths
+  drawWoodenPorchColumns(ctx, [76, 182, w - 28], 76, h - 18, '#6B3D24');
+
+  // Stone Brick Hearth Arch + Glowing Coal Bed (x = 22..82, y = 94..158)
+  drawOutlineRect(ctx, 22, 94, 58, 64, '#57534E', '#292524');
+  // Arched stone mantle
+  drawOutlineRect(ctx, 19, 90, 64, 7, '#A8A29E', '#292524');
+  drawOutlineRect(ctx, 30, 105, 42, 36, '#1C1917', '#0C0A09');
+  // Glowing charcoal embers
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(33, 130, 36, 9);
+  ctx.fillStyle = '#EA580C';
+  ctx.fillRect(36, 128, 30, 8);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(40, 131, 22, 4);
+
+  // Blacksmith Leather & Wood Bellows ("Bễ thổi gió") piped into hearth (x = 80..108, y = 118..148)
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(72, 134, 14, 4);
+  drawOutlineRect(ctx, 84, 120, 22, 18, '#92400E', '#3B2010');
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(86, 123, 18, 4);
+  ctx.fillRect(86, 131, 18, 4);
+  ctx.fillStyle = '#6B3D24';
+  ctx.fillRect(102, 126, 8, 3);
+
+  // Back Wall Weapon & Mining Tool Display Rack (x = 114..216, y = 82..112)
+  drawOutlineRect(ctx, 114, 84, 102, 24, '#6B3D24', '#2E180B');
+  ctx.fillStyle = '#8F5732';
+  ctx.fillRect(116, 86, 98, 20);
+  // 1) Steel Pickaxe
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(128, 89, 2, 15);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(122, 88, 14, 3);
+  // 2) Copper/Gold Pickaxe
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(150, 89, 2, 15);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(144, 88, 14, 3);
+  // 3) Forging Hammer
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(172, 91, 2, 13);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(168, 89, 10, 5);
+  // 4) Broadblade / Sword & Tongs
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(190, 88, 3, 14);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(188, 100, 7, 2);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(203, 88, 2, 15);
+  ctx.fillRect(206, 88, 2, 15);
+
+  // Heavy Oak Stump + Gleaming Iron Anvil ("Đe thợ rèn") (x = 118..168, y = 120..158)
+  drawOutlineRect(ctx, 128, 136, 34, 22, '#854D27', '#3B2010');
+  ctx.fillStyle = '#A1622F';
+  ctx.fillRect(132, 138, 8, 18);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(128, 144, 34, 2);
+  // Anvil body & horn
+  drawOutlineRect(ctx, 124, 128, 42, 9, '#334155', '#0F172A');
+  drawOutlineRect(ctx, 131, 119, 26, 10, '#475569', '#0F172A');
+  drawOutlineRect(ctx, 118, 118, 15, 6, '#64748B', '#0F172A');
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(132, 120, 24, 2);
+  // Glowing hot iron blade resting on anvil
+  ctx.fillStyle = '#FB923C';
+  ctx.fillRect(135, 117, 14, 2);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(138, 117, 7, 2);
+
+  // Steaming Oak Quenching Barrel (x = 186..214, y = 128..158)
+  drawOutlineRect(ctx, 186, 130, 28, 28, '#92400E', '#3B2010');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(186, 136, 28, 2);
+  ctx.fillRect(186, 149, 28, 2);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(189, 131, 22, 4);
+  ctx.fillStyle = '#BAE6FD';
+  ctx.fillRect(193, 132, 10, 2);
+
+  // Right Bay: Coal Bin, Ore Basket & Stacked Gold/Copper/Iron Ingots (x = 222..268)
+  // Wooden Coal & Ore Crate
+  drawOutlineRect(ctx, 224, 134, 26, 24, '#78350F', '#3B2010');
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(226, 128, 22, 7);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(229, 126, 7, 4);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(239, 129, 3, 3); // sparkling quartz chunk
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(231, 131, 3, 2); // gold fleck
+  // Ingot stack on stone bench
+  drawOutlineRect(ctx, 252, 146, 18, 10, '#EAB308', '#451A03');
+  drawOutlineRect(ctx, 254, 138, 15, 9, '#EA580C', '#451A03');
+  drawOutlineRect(ctx, 256, 131, 12, 8, '#CBD5E1', '#1E293B');
+
+  // Warm hanging smithy lanterns flanking bay
+  drawSoftPaperLantern(ctx, 88, 76, '#EA580C', '#FEF08A');
+  drawSoftPaperLantern(ctx, 260, 76, '#EA580C', '#FEF08A');
+
+  return c;
+}
+
+// =========================================================================
+// 2. TRẠM THÚ CƯNG + BIỂN HIỆU HÌNH MÈO + SÂN CHƠI THÚ CƯNG (424 x 192)
 // =========================================================================
 
 function buildPetStationProp(): HTMLCanvasElement {
@@ -533,41 +762,51 @@ function buildPetStationProp(): HTMLCanvasElement {
 
   // Main cottage base (x = 14..282)
   drawOutlineRect(ctx, 14, h - 16, 268, 11, '#D6CEBA', '#544B3C');
-  drawOutlineRect(ctx, 18, 96, 260, h - 112, '#F6ECD4', '#4A3121');
-  // Soft sage countryside wainscot
+  drawOutlineRect(ctx, 18, 96, 260, h - 112, '#F7EED8', '#4A3121');
+  // Soft sage countryside wainscot with carved trim
   ctx.fillStyle = '#BDD4B9';
   ctx.fillRect(20, h - 38, 256, 20);
   ctx.fillStyle = '#82A681';
   ctx.fillRect(20, h - 39, 256, 2);
+  ctx.fillStyle = '#9DC09B';
+  for (let bx = 28; bx < 268; bx += 22) {
+    ctx.fillRect(bx, h - 34, 14, 12);
+  }
 
   drawWoodenPorchColumns(ctx, [22, 98, 268], 96, h - 16, '#784A2C');
 
-  // Cozy teak cottage door (left)
+  // Cozy arched-window cottage door (left)
   drawOutlineRect(ctx, 44, 118, 44, 58, '#875332', '#3B2010');
-  drawOutlineRect(ctx, 51, 125, 30, 20, '#E0EEF0', '#3B2010');
+  drawOutlineRect(ctx, 51, 125, 30, 22, '#E0EEF0', '#3B2010');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(54, 128, 6, 12);
   ctx.fillStyle = '#D9B166';
   ctx.fillRect(80, 148, 4, 4);
 
-  // Mullioned display window showing woven basket & resting ginger cat (x = 114..254)
+  // Mullioned display window showing sleeping ginger cat, calico kitten & scratching tower (x = 114..254)
   drawOutlineRect(ctx, 114, 114, 138, 40, '#6E4226', '#3B2010');
-  ctx.fillStyle = '#E8F2EE';
+  ctx.fillStyle = '#ECF5F2';
   ctx.fillRect(118, 118, 130, 32);
-  // Window mullions
+  // Warm interior shelf & window mullions
   ctx.fillStyle = '#8C5835';
   ctx.fillRect(182, 118, 3, 32);
+  ctx.fillRect(118, 133, 130, 2);
   // Woven cat basket + curled ginger cat inside left pane
-  drawOutlineRect(ctx, 130, 137, 36, 11, '#C58D52', '#5A381A');
-  drawOutlineRect(ctx, 138, 131, 20, 9, '#DF8B4E', '#6B3418');
+  drawOutlineRect(ctx, 128, 137, 36, 11, '#C58D52', '#5A381A');
+  drawOutlineRect(ctx, 136, 131, 20, 9, '#DF8B4E', '#6B3418');
   ctx.fillStyle = '#DF8B4E';
-  ctx.fillRect(139, 128, 4, 4);
-  ctx.fillRect(146, 128, 4, 4);
-  // Wooden scratching perch inside right pane
+  ctx.fillRect(137, 128, 4, 4);
+  ctx.fillRect(144, 128, 4, 4);
+  // Pink yarn ball beside basket
+  drawPillCircle(ctx, 171, 144, 4, '#F472B6', '#831843');
+  // Wooden scratching perch + calico cat inside right pane
   drawOutlineRect(ctx, 204, 138, 28, 10, '#C7A266', '#5A3E1D');
   drawOutlineRect(ctx, 214, 124, 8, 15, '#D9B97E', '#5A3E1D');
   drawOutlineRect(ctx, 208, 121, 20, 5, '#C46A56', '#5A241A');
+  drawOutlineRect(ctx, 212, 115, 11, 7, '#F5EFE6', '#5A3E1D');
 
-  // Flower planter neatly beneath window sill (y=154..170)
-  drawTerracottaPlanterBox(ctx, 122, 155, 122, ['#E896A8', '#F4DE8A']);
+  // Flower planter neatly beneath window sill (y=155..170)
+  drawTerracottaPlanterBox(ctx, 122, 155, 122, ['#F28B9E', '#F7E28B']);
 
   // Cream puppy sitting patiently beside the porch step
   drawOutlineRect(ctx, 27, h - 30, 12, 12, '#DFAC68', '#4A2B16');
@@ -577,17 +816,16 @@ function buildPetStationProp(): HTMLCanvasElement {
   ctx.fillStyle = '#C95A4E';
   ctx.fillRect(29, h - 29, 9, 2);
 
-  // Pitched mossy-sage tiled roof (y = 22..74) + small wooden paw plaque ABOVE ridge (y = 4..20)
-  drawCountrysideTileRoof(ctx, 6, 24, 284, 52, '#558472', '#26453A');
-  drawOutlineRect(ctx, 134, 6, 28, 17, '#F4EAD0', '#385C4F');
+  // Dedicated Fascia Board (drawn first) + Pitched Mossy-Sage Tile Roof seated seamlessly OVER top edge
+  drawOutlineRect(ctx, 14, 72, 268, 21, '#3B6657', '#1E3A30');
+  drawCountrysideTileRoof(ctx, 6, 22, 284, 54, '#558472', '#26453A');
+  drawOutlineRect(ctx, 134, 5, 28, 17, '#F4EAD0', '#385C4F');
   ctx.fillStyle = '#C45B4D';
-  ctx.fillRect(144, 13, 8, 6);
-  ctx.fillRect(141, 9, 3, 3);
-  ctx.fillRect(147, 8, 3, 3);
-  ctx.fillRect(152, 9, 3, 3);
+  ctx.fillRect(144, 12, 8, 6);
+  ctx.fillRect(141, 8, 3, 3);
+  ctx.fillRect(147, 7, 3, 3);
+  ctx.fillRect(152, 8, 3, 3);
 
-  // Dedicated Fascia Board & Signboard (y = 74..92) + Cloth Valance (y = 92..102)
-  drawOutlineRect(ctx, 14, 74, 268, 18, '#3B6657', '#1E3A30');
   drawWoodenFasciaSign(
     ctx,
     148,
@@ -602,15 +840,72 @@ function buildPetStationProp(): HTMLCanvasElement {
   );
   drawClothAwning(ctx, 16, 92, 264, 10, '#5B8F7B', '#F7EFE0', '#24463A');
 
+  // Warm fairy bulbs under awning edge
+  for (let lx = 26; lx < 270; lx += 22) {
+    ctx.fillStyle = lx % 44 === 26 ? '#FEF08A' : '#FDE68A';
+    ctx.fillRect(lx, 102, 3, 3);
+  }
+
+  // ADORABLE HANGING CAT-SHAPED SIGNBOARD ("Biển hiệu hình mèo treo bên hông") on right wall (x=276..312, y=88..134)
+  // Wrought-iron scroll bracket arm
+  ctx.fillStyle = '#27272A';
+  ctx.fillRect(276, 94, 30, 3);
+  ctx.fillRect(276, 94, 4, 18);
+  ctx.fillRect(278, 103, 9, 3);
+  ctx.fillRect(284, 97, 3, 6);
+  // Hanging chain links
+  ctx.fillStyle = '#52525B';
+  ctx.fillRect(293, 97, 2, 5);
+  // Pointed wooden cat ears
+  ctx.fillStyle = '#3B2010';
+  ctx.fillRect(283, 100, 7, 7);
+  ctx.fillRect(298, 100, 7, 7);
+  ctx.fillStyle = '#F6D399';
+  ctx.fillRect(284, 101, 5, 6);
+  ctx.fillRect(299, 101, 5, 6);
+  ctx.fillStyle = '#F48FB1';
+  ctx.fillRect(285, 103, 3, 3);
+  ctx.fillRect(300, 103, 3, 3);
+  // Rounded wooden cat face badge
+  drawPillCircle(ctx, 294, 114, 12, '#F6D399', '#3B2010');
+  drawPillCircle(ctx, 294, 114, 10, '#FCE4B8', '#C6924E');
+  // Cute happy cat eyes, pink nose, whiskers & red bell collar
+  ctx.fillStyle = '#29170B';
+  ctx.fillRect(288, 112, 3, 2);
+  ctx.fillRect(297, 112, 3, 2);
+  ctx.fillStyle = '#F06292';
+  ctx.fillRect(293, 115, 2, 2);
+  ctx.fillStyle = '#784A2C';
+  ctx.fillRect(283, 114, 4, 1);
+  ctx.fillRect(283, 117, 4, 1);
+  ctx.fillRect(301, 114, 4, 1);
+  ctx.fillRect(301, 117, 4, 1);
+  // Red ribbon & golden cat bell
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(289, 123, 10, 3);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(293, 125, 3, 3);
+
   // Outdoor Fenced Grass Courtyard Playpen (x = 294..416)
   drawOutlineRect(ctx, 294, h - 18, 122, 12, '#7AB062', '#476E38');
-  // Pitched-roof rustic wooden doghouse inside pen
+  // Tiny blooming flowers along outer edge of pen
+  for (const [fx, fcol] of [
+    [304, '#F472B6'],
+    [362, '#FACC15'],
+    [406, '#FB7185'],
+  ] as const) {
+    ctx.fillStyle = fcol;
+    ctx.fillRect(fx, h - 16, 4, 4);
+  }
+  // Pitched-roof rustic wooden doghouse inside pen with tiny bone plaque
   drawOutlineRect(ctx, 314, h - 52, 42, 34, '#EFE0BE', '#4A2B1D');
   drawCountrysideTileRoof(ctx, 308, h - 68, 54, 19, '#C65A42', '#4A241A', false);
   drawOutlineRect(ctx, 327, h - 42, 16, 22, '#3D2212', '#28160C');
   ctx.fillStyle = '#54331C';
   ctx.fillRect(329, h - 40, 12, 20);
-  // Spotted puppy playing outside doghouse + ceramic water bowl & ball
+  ctx.fillStyle = '#FAF5E8';
+  ctx.fillRect(331, h - 49, 8, 3);
+  // Spotted puppy playing outside doghouse + ceramic water bowl & red play ball
   drawOutlineRect(ctx, 370, h - 30, 12, 10, '#F5F0E4', '#4A3624');
   ctx.fillStyle = '#7A5438';
   ctx.fillRect(373, h - 28, 4, 4);
@@ -649,13 +944,13 @@ function buildToyShopProp(): HTMLCanvasElement {
 
   drawWoodenPorchColumns(ctx, [22, w - 29], 98, h - 16, '#7A482B');
 
-  // Painted slate-blue wooden shop door (left)
+  // Painted slate-blue wooden shop door with playful toy-heart glass (left)
   drawOutlineRect(ctx, 36, 120, 44, 60, '#587E99', '#2B4254');
   drawOutlineRect(ctx, 43, 127, 30, 21, '#E6F1F5', '#2B4254');
   ctx.fillStyle = '#DFBA62';
   ctx.fillRect(72, 152, 4, 5);
 
-  // Framed glass display window (x = 94..220, cleanly separated from right basket!)
+  // Framed glass display window (x = 94..220)
   drawOutlineRect(ctx, 94, 116, 126, 46, '#784A2C', '#3B2010');
   ctx.fillStyle = '#EAF3F5';
   ctx.fillRect(98, 120, 118, 38);
@@ -680,7 +975,7 @@ function buildToyShopProp(): HTMLCanvasElement {
   ctx.fillRect(167, 136, 12, 3);
   ctx.fillStyle = '#E8C15A';
   ctx.fillRect(166, 144, 14, 2);
-  // 4) Vịt gỗ vàng
+  // 4) Vịt gỗ vàng & tàu hỏa gỗ mini
   drawPillCircle(ctx, 199, 145, 6, '#E2B84A', '#6B4A14');
   drawPillCircle(ctx, 198, 137, 4, '#E8C55A', '#6B4A14');
   ctx.fillStyle = '#D9753B';
@@ -694,20 +989,18 @@ function buildToyShopProp(): HTMLCanvasElement {
   ctx.fillStyle = '#8F642E';
   ctx.fillRect(234, 156, 20, 2);
   ctx.fillRect(234, 166, 20, 2);
-  // Bamboo pinwheel sticks rising clearly to y=120..124
   ctx.fillStyle = '#6E4A1E';
   ctx.fillRect(238, 122, 2, 26);
   ctx.fillRect(249, 120, 2, 28);
 
-  // Soft dusty-indigo countryside tile roof (y = 22..76) + wooden pinwheel emblem at crest (y=6..21)
-  drawCountrysideTileRoof(ctx, 8, 24, w - 16, 52, '#537A96', '#263D4E');
-  drawOutlineRect(ctx, w / 2 - 11, 7, 22, 15, '#E2B856', '#614216');
+  // Dedicated Fascia Board + Soft dusty-indigo tile roof seated seamlessly on top edge
+  drawOutlineRect(ctx, 16, 73, w - 32, 21, '#3B566E', '#1E2F3D');
+  drawCountrysideTileRoof(ctx, 8, 22, w - 16, 54, '#537A96', '#263D4E');
+  drawOutlineRect(ctx, w / 2 - 11, 6, 22, 15, '#E2B856', '#614216');
   ctx.fillStyle = '#C24D3B';
-  ctx.fillRect(w / 2 - 2, 8, 4, 13);
-  ctx.fillRect(w / 2 - 10, 13, 20, 3);
+  ctx.fillRect(w / 2 - 2, 7, 4, 13);
+  ctx.fillRect(w / 2 - 10, 12, 20, 3);
 
-  // Dedicated Fascia Board & Signboard (y = 75..94)
-  drawOutlineRect(ctx, 16, 75, w - 32, 18, '#3B566E', '#1E2F3D');
   drawWoodenFasciaSign(
     ctx,
     w / 2,
@@ -721,7 +1014,7 @@ function buildToyShopProp(): HTMLCanvasElement {
     11
   );
 
-  // Cream-and-terracotta awning (y = 94..105) + tiny pennant bunting strictly at y=105..111 (above window y=116!)
+  // Cream-and-terracotta awning + colorful bunting flags
   drawClothAwning(ctx, 16, 93, w - 32, 11, '#C45A42', '#FAF2DC', '#4A2418');
   const buntCols = ['#E2B856', '#6AA86E', '#75A3C4', '#DF858C'];
   for (let bx = 28, idx = 0; bx < w - 34; bx += 20, idx++) {
@@ -734,12 +1027,12 @@ function buildToyShopProp(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// 4. TIỆM TÓC CHỊ HAI — Vintage Countryside Salon (276 x 192)
+// 4. TIỆM TÓC CHỊ HAI — Larger Vintage Countryside Salon (324 x 204)
 // =========================================================================
 
 function buildHairSalonProp(): HTMLCanvasElement {
-  const w = 276;
-  const h = 192;
+  const w = 324;
+  const h = 204;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
@@ -747,77 +1040,157 @@ function buildHairSalonProp(): HTMLCanvasElement {
   ctx.fillStyle = 'rgba(26, 48, 20, 0.22)';
   ctx.fillRect(10, h - 9, w - 20, 9);
 
-  // Plinth & warm peach-ivory lime walls
+  // Sandstone plinth & warm peach-ivory lime walls (top connects cleanly under fascia at y=94)
   drawOutlineRect(ctx, 14, h - 16, w - 28, 11, '#DCD2BE', '#524436');
-  drawOutlineRect(ctx, 18, 96, w - 36, h - 112, '#F8EBDC', '#4A2B1D');
+  drawOutlineRect(ctx, 18, 94, w - 36, h - 110, '#FAF0E2', '#4A2B1D');
   ctx.fillStyle = '#E5B49D';
   ctx.fillRect(20, h - 38, w - 40, 20);
+  ctx.fillStyle = '#C98E76';
+  ctx.fillRect(20, h - 40, w - 40, 2);
 
-  // Porch pillars (left pillar carries the classic barber pole cleanly!)
-  drawWoodenPorchColumns(ctx, [23, w - 29], 96, h - 16, '#784A2C');
+  // Porch pillars (left pillar carries the classic rotating barber pole!)
+  drawWoodenPorchColumns(ctx, [23, 104, w - 29], 96, h - 16, '#784A2C');
 
-  // Dedicated vintage barber pole bracket mounted on left pillar (x=19..33, y=114..152)
-  drawOutlineRect(ctx, 20, 116, 13, 36, '#F4F2EC', '#3A434D');
-  drawOutlineRect(ctx, 19, 112, 15, 5, '#8A96A3', '#2B333B');
-  drawOutlineRect(ctx, 19, 151, 15, 5, '#8A96A3', '#2B333B');
+  // Dedicated vintage barber pole bracket mounted on left pillar (x=19..33, y=124..160)
+  drawOutlineRect(ctx, 20, 124, 13, 36, '#F4F2EC', '#3A434D');
+  drawOutlineRect(ctx, 19, 120, 15, 5, '#8A96A3', '#2B333B');
+  drawOutlineRect(ctx, 19, 159, 15, 5, '#8A96A3', '#2B333B');
 
-  // Salon glass-paneled teak door (x=46..90)
-  drawOutlineRect(ctx, 46, 118, 44, 60, '#7C4B2C', '#381D0E');
-  drawOutlineRect(ctx, 52, 124, 32, 36, '#E8F2F5', '#381D0E');
+  // Salon double glass-paneled teak door (x=45..95)
+  drawOutlineRect(ctx, 45, 122, 50, 66, '#7C4B2C', '#381D0E');
+  drawOutlineRect(ctx, 51, 128, 18, 40, '#E8F2F5', '#381D0E');
+  drawOutlineRect(ctx, 71, 128, 18, 40, '#E8F2F5', '#381D0E');
   ctx.fillStyle = '#D9B166';
-  ctx.fillRect(82, 146, 3, 5);
+  ctx.fillRect(66, 151, 3, 5);
+  ctx.fillRect(71, 151, 3, 5);
+  drawOutlineRect(ctx, 42, h - 8, 56, 6, '#EAE2D2', '#524436');
 
-  // Mullioned Salon Window showing 2 arched mirrors & vintage barber chairs (x=104..226)
-  drawOutlineRect(ctx, 104, 114, 122, 46, '#6E4226', '#3B2010');
-  ctx.fillStyle = '#F2F7F6';
-  ctx.fillRect(108, 118, 114, 38);
-  for (const mx of [136, 192]) {
-    drawOutlineRect(ctx, mx - 12, 122, 24, 20, '#DCE6EB', '#6E7F8C');
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(mx - 8, 125, 5, 11);
-    // Vintage barber chair & wooden vanity
-    drawOutlineRect(ctx, mx - 9, 143, 18, 11, '#C46868', '#5C2424');
-  }
+  // LARGE 3-BAY GLASS SHOWCASE DISPLAYING HAIR SALON WIG HEADS ("Trưng bày các mẫu tóc") (x=114..290, y=114..170)
+  drawOutlineRect(ctx, 114, 114, 176, 56, '#6E4226', '#3B2010');
+  ctx.fillStyle = '#F3F8F7';
+  ctx.fillRect(118, 118, 168, 48);
+  // Warm rose-cream interior backdrop & wooden display counter inside window
+  ctx.fillStyle = '#F7ECE6';
+  ctx.fillRect(118, 118, 168, 36);
+  ctx.fillStyle = '#B87A50';
+  ctx.fillRect(118, 154, 168, 12);
+  ctx.fillStyle = '#D49E72';
+  ctx.fillRect(118, 154, 168, 3);
+  // Mullion glass dividers & glass reflection glint
+  ctx.fillStyle = '#8C5835';
+  ctx.fillRect(174, 118, 3, 48);
+  ctx.fillRect(231, 118, 3, 48);
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.fillRect(122, 120, 14, 3);
+  ctx.fillRect(180, 120, 14, 3);
+  ctx.fillRect(237, 120, 14, 3);
 
-  // Terracotta pot with lush "cây lưỡi hổ" neatly on right step (x=234..254)
-  drawMiniCraftedPot(ctx, 244, h - 16, 16, 14, '#D9CFC0', '#E8E0D4', '#5A5248');
-  ctx.fillStyle = '#3E7A3D';
-  ctx.fillRect(239, h - 46, 3, 16);
-  ctx.fillRect(243, h - 50, 4, 20);
-  ctx.fillRect(248, h - 43, 3, 13);
-  ctx.fillStyle = '#DFCB70';
-  ctx.fillRect(239, h - 46, 1, 14);
-  ctx.fillRect(243, h - 50, 1, 18);
+  // --- Showcase Bay 1: Salon Mirror + Tóc Bob Uốn Cúp Nâu Hạt Dẻ (Mannequin 1) ---
+  drawOutlineRect(ctx, 127, 121, 38, 22, '#DCEAF0', '#7D6E65'); // arched wall mirror
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(131, 124, 5, 12);
+  // Mannequin pedestal & bust
+  drawOutlineRect(ctx, 141, 151, 12, 4, '#D9A748', '#5C3A16');
+  drawOutlineRect(ctx, 144, 146, 6, 5, '#FCE2CC', '#5A3825');
+  drawOutlineRect(ctx, 140, 134, 14, 13, '#FDE7D4', '#5A3825');
+  // Detailed Chestnut Bob Hairstyle with bangs & side curves
+  ctx.fillStyle = '#5C341E';
+  ctx.fillRect(138, 131, 18, 14);
+  ctx.fillRect(137, 136, 4, 12);
+  ctx.fillRect(153, 136, 4, 12);
+  ctx.fillStyle = '#8B5434';
+  ctx.fillRect(140, 132, 14, 5);
+  ctx.fillStyle = '#B87A52';
+  ctx.fillRect(142, 133, 6, 2);
+  // Pink hairclip accent
+  ctx.fillStyle = '#F472B6';
+  ctx.fillRect(151, 137, 3, 2);
 
-  // Soft dusty rose-terracotta countryside tile roof (y = 22..74)
-  drawCountrysideTileRoof(ctx, 8, 24, w - 16, 50, '#BC6256', '#4A1F1A');
+  // --- Showcase Bay 2: Tóc Dài Xoăn Sóng Vàng Mật Ong + Chai Dưỡng Tóc (Mannequin 2) ---
+  drawOutlineRect(ctx, 184, 121, 38, 22, '#DCEAF0', '#7D6E65');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(188, 124, 5, 12);
+  drawOutlineRect(ctx, 197, 151, 12, 4, '#D9A748', '#5C3A16');
+  drawOutlineRect(ctx, 200, 146, 6, 5, '#FCE2CC', '#5A3825');
+  drawOutlineRect(ctx, 196, 134, 14, 13, '#FDE7D4', '#5A3825');
+  // Flowing Honey-Blonde Wavy Long Hair + Red Bow
+  ctx.fillStyle = '#C98A28';
+  ctx.fillRect(193, 130, 20, 7);
+  ctx.fillRect(191, 135, 6, 17);
+  ctx.fillRect(209, 135, 6, 17);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(195, 131, 16, 4);
+  ctx.fillRect(192, 138, 4, 11);
+  ctx.fillRect(210, 138, 4, 11);
+  ctx.fillStyle = '#E11D48';
+  ctx.fillRect(200, 129, 6, 3);
+  // Tiny pastel shampoo bottles on side
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(220, 146, 4, 8);
+  ctx.fillStyle = '#F472B6';
+  ctx.fillRect(225, 148, 4, 6);
 
-  // Clean fascia signboard (y=74..93) & striped awning (y=93..104)
-  drawOutlineRect(ctx, 16, 74, w - 32, 18, '#7A3530', '#3E1714');
+  // --- Showcase Bay 3: Tóc Búi Cao Thanh Lịch Đen Tuyền Cài Trâm Ngọc (Mannequin 3) ---
+  drawOutlineRect(ctx, 241, 121, 38, 22, '#DCEAF0', '#7D6E65');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(245, 124, 5, 12);
+  drawOutlineRect(ctx, 254, 151, 12, 4, '#D9A748', '#5C3A16');
+  drawOutlineRect(ctx, 257, 146, 6, 5, '#FCE2CC', '#5A3825');
+  drawOutlineRect(ctx, 253, 134, 14, 13, '#FDE7D4', '#5A3825');
+  // Sleek High Bun Updo with Jade Hairpin
+  ctx.fillStyle = '#1E1B18';
+  ctx.fillRect(253, 125, 14, 6); // high bun
+  ctx.fillRect(251, 130, 18, 7); // crown & fringe
+  ctx.fillRect(251, 136, 3, 6);
+  ctx.fillRect(266, 136, 3, 6);
+  ctx.fillStyle = '#4B5563';
+  ctx.fillRect(256, 126, 6, 2);
+  // Jade hairpin stick + flower
+  ctx.fillStyle = '#10B981';
+  ctx.fillRect(249, 127, 20, 2);
+  ctx.fillStyle = '#FDE047';
+  ctx.fillRect(266, 126, 3, 3);
+
+  // Terracotta flower planters beneath salon windows
+  drawTerracottaPlanterBox(ctx, 122, 170, 156, ['#EC8FA4', '#FCE588']);
+
+  // Dedicated Fascia Board (drawn first) + Soft dusty rose-terracotta roof seated seamlessly ON TOP (y = 26..82)
+  drawOutlineRect(ctx, 16, 77, w - 32, 22, '#7A3530', '#3E1714');
+  drawCountrysideTileRoof(ctx, 8, 25, w - 16, 56, '#BC6256', '#4A1F1A');
+  drawOutlineRect(ctx, w / 2 - 18, 6, 36, 19, '#FAF0E2', '#5C2220');
+  // Golden scissors emblem inside gable plaque
+  ctx.fillStyle = '#D9A748';
+  ctx.fillRect(w / 2 - 7, 11, 14, 2);
+  ctx.fillRect(w / 2 - 6, 16, 12, 2);
+  drawPillCircle(ctx, w / 2 - 8, 12, 2, '#D9A748', '#7A482B');
+  drawPillCircle(ctx, w / 2 - 8, 17, 2, '#D9A748', '#7A482B');
+
   drawWoodenFasciaSign(
     ctx,
     w / 2,
-    73,
-    156,
-    19,
+    78,
+    172,
+    20,
     'TIỆM TÓC CHỊ HAI',
     '#8A3B36',
     '#471815',
     '#FCEFD0',
     11
   );
-  drawClothAwning(ctx, 16, 93, w - 32, 11, '#C86E68', '#FAF2EC', '#5C2220');
+  drawClothAwning(ctx, 16, 98, w - 32, 11, '#C86E68', '#FAF2EC', '#5C2220');
+  drawSoftPaperLantern(ctx, 36, 108, '#E07A74', '#FFF5E1');
+  drawSoftPaperLantern(ctx, w - 36, 108, '#E07A74', '#FFF5E1');
 
   return c;
 }
 
 // =========================================================================
-// 5. SÀI GÒN TÂN THỜI — 1960s Indochine Boutique (336 x 208)
+// 5. SÀI GÒN TÂN THỜI — Intricate 1960s Indochine Boutique (336 x 216)
 // =========================================================================
 
 function buildSaigonBoutiqueProp(): HTMLCanvasElement {
   const w = 336;
-  const h = 208;
+  const h = 216;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
@@ -825,204 +1198,341 @@ function buildSaigonBoutiqueProp(): HTMLCanvasElement {
   ctx.fillStyle = 'rgba(26, 48, 20, 0.22)';
   ctx.fillRect(10, h - 9, w - 20, 9);
 
-  // Indochine patterned encaustic tile plinth ("gạch bông")
-  drawOutlineRect(ctx, 14, h - 16, w - 28, 11, '#4F7A6D', '#244038');
-  for (let tx = 18; tx < w - 22; tx += 12) {
-    ctx.fillStyle = (tx / 12) % 2 === 0 ? '#F4E8C6' : '#8EB5A8';
-    ctx.fillRect(tx, h - 14, 8, 7);
+  // Indochine patterned encaustic tile plinth ("gạch bông") & wide granite step
+  drawOutlineRect(ctx, 14, h - 17, w - 28, 12, '#4F7A6D', '#244038');
+  for (let tx = 18; tx < w - 22; tx += 10) {
+    ctx.fillStyle = (tx / 10) % 2 === 0 ? '#F4E8C6' : '#8EB5A8';
+    ctx.fillRect(tx, h - 15, 7, 8);
+  }
+  drawOutlineRect(ctx, w / 2 - 30, h - 8, 60, 6, '#E6DEC8', '#524B3D');
+
+  // Tall 2-story Indochine butter-cream facade with architectural pilasters (y = 58..200)
+  drawOutlineRect(ctx, 18, 58, w - 36, h - 75, '#F5E7C0', '#4A3623');
+  // Carved plaster vertical pilasters & crown molding
+  for (const px of [20, 108, 222, w - 26]) {
+    ctx.fillStyle = '#E5D39E';
+    ctx.fillRect(px, 60, 6, h - 80);
+    ctx.fillStyle = '#FDF6E2';
+    ctx.fillRect(px + 1, 60, 2, h - 80);
   }
 
-  // Tall 2-story Indochine butter-yellow facade (y = 60..192)
-  drawOutlineRect(ctx, 18, 60, w - 36, h - 76, '#F4E6BC', '#4A3623');
+  // --- UPPER STORY (y = 63..114) WITH ARCHED TRANSOMS & WROUGHT-IRON FLOWER BALCONY ---
+  for (const wx of [44, 148, 252]) {
+    // Stained-glass fanlight transom above each French shuttered window
+    drawOutlineRect(ctx, wx + 4, 62, 32, 8, '#D9A748', '#2A4D42');
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(wx + 8, 64, 7, 4);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(wx + 16, 64, 8, 4);
+    ctx.fillStyle = '#FB7185';
+    ctx.fillRect(wx + 25, 64, 7, 4);
 
-  // --- UPPER STORY (y = 66..106) completely unobstructed! ---
-  for (const wx of [48, 151, 254]) {
-    drawOutlineRect(ctx, wx, 66, 34, 28, '#467868', '#1D3D33');
+    drawOutlineRect(ctx, wx, 69, 40, 30, '#467868', '#1D3D33');
     ctx.fillStyle = '#75A897';
-    ctx.fillRect(wx + 3, 69, 12, 22);
-    ctx.fillRect(wx + 19, 69, 12, 22);
-    // Louver slats
+    ctx.fillRect(wx + 3, 72, 15, 24);
+    ctx.fillRect(wx + 22, 72, 15, 24);
     ctx.fillStyle = '#335E50';
-    for (let sy = 72; sy <= 88; sy += 4) {
-      ctx.fillRect(wx + 4, sy, 10, 1);
-      ctx.fillRect(wx + 20, sy, 10, 1);
+    for (let sy = 75; sy <= 92; sy += 4) {
+      ctx.fillRect(wx + 5, sy, 11, 1);
+      ctx.fillRect(wx + 24, sy, 11, 1);
     }
   }
-  // Delicate wrought-iron balcony railing (y = 94..105)
-  ctx.fillStyle = '#2A353D';
-  ctx.fillRect(28, 95, w - 56, 2);
-  ctx.fillRect(28, 103, w - 56, 2);
-  for (let rx = 32; rx < w - 32; rx += 9) {
-    ctx.fillRect(rx, 95, 2, 10);
+  // Wrought-iron scroll balcony railing + balcony flower boxes
+  ctx.fillStyle = '#243038';
+  ctx.fillRect(26, 98, w - 52, 2);
+  ctx.fillRect(26, 108, w - 52, 2);
+  for (let rx = 30; rx < w - 30; rx += 8) {
+    ctx.fillRect(rx, 98, 2, 11);
   }
+  drawTerracottaPlanterBox(ctx, 42, 92, 44, ['#F472B6', '#FACC15']);
+  drawTerracottaPlanterBox(ctx, 250, 92, 44, ['#FACC15', '#F472B6']);
 
-  // --- CLEAN VERANDA MARQUEE & AWNING (y = 106..136) ---
-  drawOutlineRect(ctx, 16, 106, w - 32, 20, '#5E3220', '#33170D');
+  // --- GRAND VERANDA MARQUEE & AWNING (y = 112..142) ---
+  drawOutlineRect(ctx, 14, 112, w - 28, 21, '#5E3220', '#33170D');
   drawWoodenFasciaSign(
     ctx,
     w / 2,
-    106,
-    200,
-    20,
+    112,
+    210,
+    21,
     'SÀI GÒN TÂN THỜI',
     '#6E3824',
     '#38180C',
     '#FCE5A6',
     11
   );
-  // Warm brass wall lanterns flanking marquee cleanly
-  drawSoftPaperLantern(ctx, 42, 104, '#D9A748', '#FFF7D6');
-  drawSoftPaperLantern(ctx, w - 42, 104, '#D9A748', '#FFF7D6');
+  drawSoftPaperLantern(ctx, 38, 110, '#D9A748', '#FFF7D6');
+  drawSoftPaperLantern(ctx, w - 38, 110, '#D9A748', '#FFF7D6');
+  drawClothAwning(ctx, 16, 133, w - 32, 11, '#4C7E6E', '#F8EED2', '#234238');
 
-  drawClothAwning(ctx, 16, 126, w - 32, 11, '#4C7E6E', '#F8EED2', '#234238');
+  // --- GROUND FLOOR BOUTIQUE (y = 143..200) ---
+  drawWoodenPorchColumns(ctx, [22, w - 29], 143, h - 17, '#4C301E');
 
-  // --- GROUND FLOOR BOUTIQUE (y = 136..192) ---
-  drawWoodenPorchColumns(ctx, [22, w - 29], 136, h - 16, '#4C301E');
-
-  // Double glass teak boutique doors (center x = 143..193)
+  // Double carved mahogany & beveled glass boutique doors (center x = 143..193)
   const doorX = Math.round(w / 2 - 25);
-  drawOutlineRect(ctx, doorX, 140, 50, 52, '#5A3621', '#2B160B');
-  drawOutlineRect(ctx, doorX + 5, 145, 18, 36, '#E8F2EE', '#2B160B');
-  drawOutlineRect(ctx, doorX + 27, 145, 18, 36, '#E8F2EE', '#2B160B');
+  drawOutlineRect(ctx, doorX, 146, 50, 54, '#5A3621', '#2B160B');
+  drawOutlineRect(ctx, doorX + 5, 151, 18, 38, '#E8F2EE', '#2B160B');
+  drawOutlineRect(ctx, doorX + 27, 151, 18, 38, '#E8F2EE', '#2B160B');
   ctx.fillStyle = '#DFBA62';
-  ctx.fillRect(doorX + 22, 166, 2, 5);
-  ctx.fillRect(doorX + 26, 166, 2, 5);
+  ctx.fillRect(doorX + 22, 171, 2, 6);
+  ctx.fillRect(doorX + 26, 171, 2, 6);
 
-  // Twin Boutique Showcase Windows with graceful pixel Áo Dài mannequins (x=34..106 & x=230..302)
+  // Twin Boutique Showcase Windows with velvet curtains & Áo Dài mannequins (x=34..106 & x=230..302)
   for (const [winX, dressCol, trimCol] of [
     [34, '#D46B7A', '#FCE4E8'] as const, // Áo dài hồng sen dịu
     [230, '#629EB0', '#E8F3F7'] as const, // Áo dài xanh ngọc dịu
   ]) {
-    drawOutlineRect(ctx, winX, 140, 72, 44, '#4A6E62', '#243B34');
+    drawOutlineRect(ctx, winX, 146, 72, 46, '#4A6E62', '#243B34');
     ctx.fillStyle = '#FAF5E4';
-    ctx.fillRect(winX + 4, 144, 64, 36);
+    ctx.fillRect(winX + 4, 150, 64, 38);
+    // Velvet drapery framing upper corners
+    ctx.fillStyle = '#7A2E3A';
+    ctx.fillRect(winX + 4, 150, 10, 16);
+    ctx.fillRect(winX + 58, 150, 10, 16);
     // Mannequin 1 (graceful tapered Áo Dài silhouette)
     ctx.fillStyle = '#4A3A2C';
-    ctx.fillRect(winX + 23, 174, 2, 6);
+    ctx.fillRect(winX + 23, 180, 2, 7);
     ctx.fillStyle = '#DFC39D';
-    ctx.fillRect(winX + 22, 149, 4, 4);
+    ctx.fillRect(winX + 22, 155, 4, 4);
     ctx.fillStyle = dressCol;
-    ctx.fillRect(winX + 20, 153, 8, 8);
-    ctx.fillRect(winX + 18, 161, 12, 13);
+    ctx.fillRect(winX + 20, 159, 8, 8);
+    ctx.fillRect(winX + 18, 167, 12, 13);
     ctx.fillStyle = trimCol;
-    ctx.fillRect(winX + 21, 163, 6, 11);
+    ctx.fillRect(winX + 21, 169, 6, 11);
     // Mannequin 2 (vintage flared dress)
     ctx.fillStyle = '#4A3A2C';
-    ctx.fillRect(winX + 48, 174, 2, 6);
+    ctx.fillRect(winX + 48, 180, 2, 7);
     ctx.fillStyle = '#DFC39D';
-    ctx.fillRect(winX + 47, 150, 4, 4);
+    ctx.fillRect(winX + 47, 156, 4, 4);
     ctx.fillStyle = '#D99E4E';
-    ctx.fillRect(winX + 45, 154, 8, 7);
-    ctx.fillRect(winX + 42, 161, 14, 12);
+    ctx.fillRect(winX + 45, 160, 8, 7);
+    ctx.fillRect(winX + 42, 167, 14, 12);
   }
 
-  // Neat wooden outdoor clothing rack cleanly centered in gaps (between windows & doors)
-  drawOutlineRect(ctx, 114, 154, 22, 34, '#7A482B', '#3B2010');
+  // Outdoor fashion rack & ceramic blue-and-white flower urns flanking doors
+  drawOutlineRect(ctx, 114, 160, 22, 34, '#7A482B', '#3B2010');
   ctx.fillStyle = '#F7EFE0';
-  ctx.fillRect(116, 156, 18, 28);
+  ctx.fillRect(116, 162, 18, 28);
   ctx.fillStyle = '#D46B7A';
-  ctx.fillRect(118, 158, 5, 16);
+  ctx.fillRect(118, 164, 5, 16);
   ctx.fillStyle = '#629EB0';
-  ctx.fillRect(126, 158, 5, 16);
+  ctx.fillRect(126, 164, 5, 16);
+  // Blue-and-white ceramic floral urn on right gap
+  drawMiniCraftedPot(ctx, 211, h - 17, 16, 15, '#F0F5F9', '#4A7C9E', '#1E3A5F', 'sprout');
 
-  // Mossy emerald tile roof perched cleanly above 2nd story (y = 14..60)
-  drawCountrysideTileRoof(ctx, 8, 16, w - 16, 44, '#4A7A68', '#1F3B31');
+  // Mossy emerald tile roof perched seamlessly ON TOP of 2nd story (y = 14..60) with ornamental finial
+  drawCountrysideTileRoof(ctx, 8, 14, w - 16, 46, '#4A7A68', '#1F3B31');
+  drawOutlineRect(ctx, w / 2 - 8, 4, 16, 11, '#F4E8C6', '#1F3B31');
+  ctx.fillStyle = '#D9A748';
+  ctx.fillRect(w / 2 - 4, 6, 8, 7);
 
   return c;
 }
 
 // =========================================================================
-// 6. TRẠM Y TẾ XÓM CỦI + XE CỨU THƯƠNG MINI (326 x 198)
+// 6. TRẠM Y TẾ & VƯỜN THẢO DƯỢC XÓM CỦI (360 x 206, KHÔNG CÒN XE CỨU THƯƠNG)
 // =========================================================================
 
 function buildMedicalClinicProp(): HTMLCanvasElement {
-  const w = 326;
-  const h = 198;
+  const w = 360;
+  const h = 206;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
   ctx.fillStyle = 'rgba(26, 48, 20, 0.22)';
   ctx.fillRect(10, h - 9, 232, 9);
-  ctx.fillRect(250, h - 9, 68, 9);
+  ctx.fillRect(248, h - 9, 102, 9);
 
-  // Clinic base & ramp (x = 12..242)
-  drawOutlineRect(ctx, 12, h - 16, 228, 11, '#D2D9DE', '#525C66');
-  drawOutlineRect(ctx, 16, 96, 220, h - 112, '#F7F5EE', '#3B4A54');
-  ctx.fillStyle = '#CFE2EA';
-  ctx.fillRect(18, h - 38, 216, 20);
+  // Main Clinic Wing (x = 12..242) — wall top meets fascia cleanly at y=94
+  drawOutlineRect(ctx, 12, h - 16, 228, 11, '#D2DED8', '#4A5C56');
+  drawOutlineRect(ctx, 16, 92, 220, h - 108, '#FAF9F4', '#3B4A54');
+  // Gentle soothing mint-jade clinic wainscot
+  ctx.fillStyle = '#C9E4DB';
+  ctx.fillRect(18, h - 40, 216, 22);
+  ctx.fillStyle = '#7FB4A2';
+  ctx.fillRect(18, h - 41, 216, 2);
 
-  // Double clinic glass doors
-  drawOutlineRect(ctx, 102, 120, 48, 62, '#4E7D96', '#254252');
-  drawOutlineRect(ctx, 106, 125, 18, 44, '#E8F4F8', '#254252');
-  drawOutlineRect(ctx, 128, 125, 18, 44, '#E8F4F8', '#254252');
+  // Double welcoming clinic glass doors + smooth ramp step
+  drawOutlineRect(ctx, 102, 124, 48, 66, '#4E8278', '#25423E');
+  drawOutlineRect(ctx, 106, 129, 18, 46, '#E8F6F4', '#25423E');
+  drawOutlineRect(ctx, 128, 129, 18, 46, '#E8F6F4', '#25423E');
+  // Emerald wellness cross on door
+  ctx.fillStyle = '#10B981';
+  ctx.fillRect(113, 144, 4, 10);
+  ctx.fillRect(110, 147, 10, 4);
+  drawOutlineRect(ctx, 98, h - 8, 56, 7, '#E4ECE8', '#4A5C56');
 
-  // Symmetric clinic windows showing apothecary shelves
-  for (const wx of [30, 164]) {
-    drawOutlineRect(ctx, wx, 116, 56, 36, '#4E7D96', '#254252');
-    ctx.fillStyle = '#ECF6F8';
-    ctx.fillRect(wx + 4, 120, 48, 28);
+  // Bright clinic apothecary windows showing herb jars & wooden chest ("Tủ thuốc nam")
+  for (const wx of [28, 164]) {
+    drawOutlineRect(ctx, wx, 118, 58, 40, '#4E8278', '#25423E');
+    ctx.fillStyle = '#EEF8F6';
+    ctx.fillRect(wx + 4, 122, 50, 32);
     ctx.fillStyle = '#8F5B38';
-    ctx.fillRect(wx + 10, 134, 36, 2);
-    ctx.fillStyle = '#C9564E';
-    ctx.fillRect(wx + 14, 127, 6, 7);
-    ctx.fillStyle = '#629E88';
-    ctx.fillRect(wx + 24, 126, 6, 8);
-    ctx.fillStyle = '#D9B15E';
-    ctx.fillRect(wx + 34, 128, 5, 6);
+    ctx.fillRect(wx + 8, 138, 42, 2);
+    // Herbal tonic & flower essence jars
+    ctx.fillStyle = '#34D399';
+    ctx.fillRect(wx + 12, 129, 6, 9);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(wx + 22, 130, 6, 8);
+    ctx.fillStyle = '#F472B6';
+    ctx.fillRect(wx + 32, 128, 6, 10);
+    ctx.fillStyle = '#60A5FA';
+    ctx.fillRect(wx + 41, 130, 6, 8);
   }
-  drawTerracottaPlanterBox(ctx, 34, 155, 48, ['#FFFFFF', '#E28A8A']);
-  drawTerracottaPlanterBox(ctx, 168, 155, 48, ['#FFFFFF', '#E28A8A']);
+  drawTerracottaPlanterBox(ctx, 32, 161, 50, ['#FFFFFF', '#6EE7B7']);
+  drawTerracottaPlanterBox(ctx, 168, 161, 50, ['#FDE047', '#FFFFFF']);
 
-  // Slate-blue medical tile roof (y = 22..76) + gable cross plaque cleanly at peak (y = 4..21)
-  drawCountrysideTileRoof(ctx, 6, 24, 240, 52, '#538298', '#24414F');
-  drawOutlineRect(ctx, 113, 6, 26, 17, '#FFFFFF', '#24414F');
-  ctx.fillStyle = '#C8443E';
-  ctx.fillRect(124, 9, 4, 11);
-  ctx.fillRect(120, 13, 12, 3);
+  // Dedicated Fascia Beam (drawn first) + Teal-Jade Roof seated seamlessly OVER top edge (y = 24..80)
+  drawOutlineRect(ctx, 14, 76, 224, 21, '#34665C', '#1A3832');
+  drawCountrysideTileRoof(ctx, 6, 24, 240, 55, '#4C857A', '#21423B');
+  drawOutlineRect(ctx, 112, 5, 28, 19, '#FFFFFF', '#21423B');
+  ctx.fillStyle = '#10B981';
+  ctx.fillRect(124, 8, 4, 13);
+  ctx.fillRect(120, 13, 12, 4);
 
-  // Dedicated Fascia Signboard (y=75..94) + Awning (y=94..104)
-  drawOutlineRect(ctx, 14, 75, 224, 18, '#3B677D', '#1E3845');
   drawWoodenFasciaSign(
     ctx,
     126,
-    74,
-    114,
-    19,
+    77,
+    124,
+    20,
     'TRẠM Y TẾ',
-    '#2F5B70',
-    '#16303D',
+    '#275A50',
+    '#14302A',
     '#FFFFFF',
     11
   );
-  drawClothAwning(ctx, 14, 93, 224, 10, '#6295AD', '#F7F5EE', '#24414F');
+  drawClothAwning(ctx, 14, 96, 224, 10, '#589C8E', '#F8F7F2', '#21423B');
 
-  // Parked Vintage Mini Medical Van (cleanly spaced on gravel pad x = 250..318)
-  const ax = 252;
-  const ay = h - 54;
-  // Gravel parking pad
-  drawOutlineRect(ctx, 248, h - 16, 72, 10, '#C9C4B5', '#6E685C');
-  // Rounded van silhouette
-  ctx.fillStyle = '#2B3640';
-  ctx.fillRect(ax + 2, ay + 12, 42, 26);
-  ctx.fillRect(ax + 44, ay + 18, 18, 20);
-  ctx.fillStyle = '#F7F5EE';
-  ctx.fillRect(ax + 3, ay + 13, 40, 24);
-  ctx.fillRect(ax + 44, ay + 19, 17, 18);
-  // Windshield
-  drawOutlineRect(ctx, ax + 46, ay + 21, 11, 9, '#9AC8D9', '#254252');
-  // Soft coral-red medical stripe & cross
-  ctx.fillStyle = '#C84E48';
-  ctx.fillRect(ax + 4, ay + 28, 38, 3);
-  ctx.fillRect(ax + 21, ay + 16, 4, 10);
-  ctx.fillRect(ax + 18, ay + 19, 10, 4);
-  // Flashing siren housing on roof
-  drawOutlineRect(ctx, ax + 34, ay + 7, 10, 5, '#C84E48', '#2B3640');
-  // Real circular wheels
-  drawPillCircle(ctx, ax + 14, ay + 39, 6, '#3B4248', '#181E24');
-  drawPillCircle(ctx, ax + 14, ay + 39, 2, '#D4DCE2', '#3B4248');
-  drawPillCircle(ctx, ax + 46, ay + 39, 6, '#3B4248', '#181E24');
-  drawPillCircle(ctx, ax + 46, ay + 39, 2, '#D4DCE2', '#3B4248');
+  // PIXEL HD HEALING HERBAL PERGOLA & GARDEN ON RIGHT SIDE ("Vườn Thảo Dược Nghỉ Dưỡng")
+  // Crafted via 56x62 half-res PixelGrid -> 2x scaled (112x124) for crisp Desert-grade Pixel HD detail!
+  const pg = new PixelGrid(56, 62);
+  const stoneOut: RGB = [64, 76, 66];
+  const stoneDark: RGB = [138, 152, 138];
+  const stoneMid: RGB = [178, 192, 178];
+  const stoneHi: RGB = [214, 226, 212];
+  const woodOut: RGB = [52, 28, 14];
+  const woodDark: RGB = [104, 60, 32];
+  const woodMid: RGB = [148, 90, 48];
+  const woodHi: RGB = [186, 124, 72];
+  const leafOut: RGB = [28, 66, 30];
+  const leafDark: RGB = [48, 114, 46];
+  const leafMid: RGB = [78, 156, 62];
+  const leafHi: RGB = [122, 196, 86];
+
+  // 1. Flagstone garden patio floor with beveled slabs
+  pg.rect(2, 52, 52, 8, stoneOut);
+  pg.rect(3, 53, 50, 6, stoneDark);
+  pg.rect(3, 53, 50, 3, stoneMid);
+  pg.rect(4, 53, 48, 1, stoneHi);
+  for (let sx = 12; sx < 50; sx += 11) {
+    pg.rect(sx, 53, 1, 5, stoneOut);
+  }
+
+  // 2. Sturdy timber pergola columns with stone footings & arched corner braces
+  for (const px of [5, 47]) {
+    pg.rect(px - 1, 50, 6, 4, stoneOut);
+    pg.rect(px, 51, 4, 2, stoneHi);
+    pg.rect(px, 14, 4, 37, woodOut);
+    pg.rect(px + 1, 15, 2, 35, woodMid);
+    pg.rect(px + 1, 15, 1, 35, woodHi);
+  }
+  // Curved corner knee braces & rustic back lattice railing
+  pg.line(8, 24, 15, 16, woodOut, 3);
+  pg.line(8, 24, 15, 16, woodMid, 1);
+  pg.line(48, 24, 41, 16, woodOut, 3);
+  pg.line(48, 24, 41, 16, woodMid, 1);
+  pg.rect(9, 44, 38, 2, woodDark);
+  for (let lx = 13; lx < 45; lx += 8) {
+    pg.rect(lx, 36, 1, 15, woodDark);
+  }
+
+  // 3. Contoured wooden healing bench (left half) with sage cushion
+  pg.rect(10, 38, 21, 13, woodOut);
+  pg.rect(11, 39, 19, 5, woodMid); // backrest
+  pg.rect(12, 40, 17, 2, woodHi);
+  pg.rect(11, 45, 19, 3, [104, 174, 146]); // comfy sage cushion
+  pg.rect(12, 45, 17, 1, [156, 216, 188]);
+  pg.rect(11, 49, 3, 4, woodDark);
+  pg.rect(27, 49, 3, 4, woodDark);
+
+  // 4. Low cedar tea table (right half) + celadon herbal teapot & ceramic cups
+  pg.rect(33, 44, 12, 9, woodOut);
+  pg.rect(34, 45, 10, 2, woodHi);
+  pg.rect(35, 47, 8, 5, woodDark);
+  pg.rect(35, 39, 5, 5, [16, 122, 88]); // teapot
+  pg.rect(36, 40, 3, 3, [52, 211, 153]);
+  pg.px(37, 38, [236, 253, 245]); // teapot lid knob
+  pg.rect(42, 41, 3, 3, [226, 232, 240]); // teacup
+
+  // 5. Lush spiky Aloe Vera & Blooming Golden Chrysanthemum in terracotta pots
+  // Left Aloe Vera pot
+  pg.rect(3, 45, 7, 7, [74, 36, 22]);
+  pg.rect(4, 46, 5, 5, [196, 100, 62]);
+  pg.line(6, 45, 3, 38, leafOut, 2);
+  pg.line(6, 45, 3, 38, leafMid, 1);
+  pg.line(6, 45, 6, 36, leafHi, 1);
+  pg.line(6, 45, 9, 39, leafMid, 1);
+  // Right Chrysanthemum pot
+  pg.rect(46, 45, 7, 7, [74, 36, 22]);
+  pg.rect(47, 46, 5, 5, [196, 100, 62]);
+  pg.ellipse(49, 41, 4, 3, leafDark);
+  pg.rect(47, 38, 2, 2, [250, 204, 21]);
+  pg.rect(50, 39, 2, 2, [254, 240, 138]);
+
+  // 6. Overhead timber pergola rafters + organic hash2d dithered chamomile/jasmine vine canopy
+  pg.rect(2, 12, 52, 5, woodOut);
+  pg.rect(3, 13, 50, 3, woodMid);
+  for (let rx = 4; rx <= 50; rx += 6) {
+    pg.rect(rx, 10, 3, 3, woodHi);
+  }
+  const vMask = new Uint8Array(56 * 62);
+  const vTufts: Array<[number, number, number, number]> = [
+    [10, 9, 8, 5],
+    [22, 8, 9, 6],
+    [35, 8, 9, 6],
+    [46, 9, 8, 5],
+    [6, 16, 4, 7],
+    [50, 16, 4, 7],
+  ];
+  for (const [vx, vy, rx, ry] of vTufts) {
+    for (let y = Math.max(1, vy - ry - 1); y <= Math.min(58, vy + ry + 1); y++) {
+      for (let x = Math.max(1, vx - rx - 1); x <= Math.min(54, vx + rx + 1); x++) {
+        const d = Math.hypot((x - vx) / rx, (y - vy) / ry);
+        if (d <= 0.92 || (d <= 1.1 && hash2d(x, y) > 0.42)) vMask[y * 56 + x] = 1;
+      }
+    }
+  }
+  for (let y = 1; y < 59; y++) {
+    for (let x = 1; x < 55; x++) {
+      if (vMask[y * 56 + x]) {
+        const n = hash2d(x, y);
+        pg.px(x, y, y < 9 && n > 0.35 ? leafHi : n > 0.45 ? leafMid : leafDark);
+      } else if (
+        vMask[y * 56 + x - 1] ||
+        vMask[y * 56 + x + 1] ||
+        vMask[(y - 1) * 56 + x] ||
+        vMask[(y + 1) * 56 + x]
+      ) {
+        pg.px(x, y, leafOut);
+      }
+    }
+  }
+  // White chamomile blossoms & hanging bundled medicinal herbs
+  for (const [fx, fy] of [[9, 8], [18, 6], [28, 9], [38, 7], [46, 9], [6, 19], [50, 18]]) {
+    pg.rect(fx - 1, fy - 1, 3, 3, [255, 255, 255]);
+    pg.px(fx, fy, [250, 204, 21]);
+  }
+  for (const [hx, col] of [[15, [132, 204, 22]] as const, [23, [192, 132, 252]] as const, [39, [101, 163, 13]] as const]) {
+    pg.rect(hx, 15, 1, 3, woodOut);
+    pg.rect(hx - 1, 18, 3, 6, leafOut);
+    pg.rect(hx, 19, 1, 4, col);
+    pg.px(hx, 18, [217, 119, 6]);
+  }
+
+  const pergolaCanvas = pg.toScaledCanvas(2); // 112 x 124 crisp Pixel HD
+  ctx.drawImage(pergolaCanvas, 244, h - 124);
 
   return c;
 }
@@ -1759,83 +2269,174 @@ export function buildWoodenUtilityPoleProp(): HTMLCanvasElement {
 export function buildBloomingTreeProp(
   variant: 'phuong' | 'hoa_su' | 'mango' | 'willow'
 ): HTMLCanvasElement {
-  const g = new PixelGrid(160, 168);
-  g.ellipse(80, 156, 38, 9, [26, 58, 22], 65);
+  // True Desert-grade Pixel HD (86x90 native -> 2x 172x180) with organic dithered multi-tuft foliage & knotted bark!
+  const gw = 86;
+  const gh = 90;
+  const g = new PixelGrid(gw, gh);
+  const cx = 43;
+  const baseY = 82;
 
-  const trunkDark: RGB = [66, 40, 24];
-  const trunkMid: RGB = [118, 76, 46];
-  const trunkHi: RGB = [148, 100, 64];
+  g.ellipse(cx, baseY + 2, 22, 5, [24, 54, 20], 75);
 
-  for (let y = 76; y <= 156; y++) {
-    const t = (y - 76) / 80;
-    const hw = Math.round(7 + t * t * 7);
-    g.rect(80 - hw - 1, y, hw * 2 + 2, 1, trunkDark);
-    g.rect(80 - hw, y, hw * 2, 1, trunkMid);
-    g.rect(80 - hw + 2, y, Math.max(2, Math.round(hw * 0.45)), 1, trunkHi);
+  const barkOut: RGB = [52, 30, 18];
+  const barkDark: RGB = [94, 58, 34];
+  const barkMid: RGB = [132, 84, 48];
+  const barkHi: RGB = [168, 114, 68];
+
+  // Buttress roots & gnarled trunk
+  for (const [dx, col] of [[-7, barkHi], [-2, barkMid], [4, barkDark], [8, barkDark]] as const) {
+    g.line(cx + Math.round(dx * 0.4), baseY - 6, cx + dx, baseY + 2, barkOut, 3);
+    g.line(cx + Math.round(dx * 0.4), baseY - 6, cx + dx, baseY + 1, col, 2);
   }
+  for (let y = 38; y <= baseY; y++) {
+    const t = (y - 38) / (baseY - 38);
+    const hw = Math.round(3 + t * t * 3.5);
+    const curve = Math.round(Math.sin(t * Math.PI) * (variant === 'hoa_su' ? -2 : 1));
+    g.rect(cx + curve - hw - 1, y, hw * 2 + 3, 1, barkOut);
+    for (let x = cx + curve - hw; x <= cx + curve + hw; x++) {
+      const rel = (x - (cx + curve)) / Math.max(1, hw);
+      g.px(x, y, rel < -0.35 ? barkHi : rel < 0.35 ? barkMid : barkDark);
+    }
+  }
+  // Primary fork branches
+  g.line(cx, 44, cx - 15, 30, barkOut, 4);
+  g.line(cx, 44, cx - 15, 30, barkDark, 2);
+  g.line(cx, 43, cx + 16, 29, barkOut, 4);
+  g.line(cx, 43, cx + 16, 29, barkDark, 2);
 
   if (variant === 'willow') {
-    g.ellipse(80, 56, 52, 34, [42, 92, 46]);
-    g.ellipse(80, 50, 46, 28, [72, 138, 74]);
-    g.ellipse(76, 42, 34, 20, [104, 170, 96]);
-    for (let lx = 32; lx <= 128; lx += 7) {
-      const len = 34 + ((lx * 13) % 30);
-      const col: RGB = lx % 14 === 0 ? [98, 168, 90] : [76, 142, 74];
-      for (let fy = 58; fy < 58 + len; fy++) {
-        const sway = Math.round(Math.sin((fy - 58) * 0.12) * 2);
-        g.rect(lx + sway, fy, 3, 1, col);
+    const wMask = new Uint8Array(gw * gh);
+    const lobes: Array<[number, number, number, number]> = [
+      [cx - 18, 28, 14, 10],
+      [cx + 18, 28, 14, 10],
+      [cx, 20, 22, 13],
+      [cx, 30, 24, 12],
+    ];
+    for (const [tx, ty, rx, ry] of lobes) {
+      for (let y = Math.max(2, ty - ry - 2); y <= Math.min(gh - 12, ty + ry + 2); y++) {
+        for (let x = Math.max(2, tx - rx - 2); x <= Math.min(gw - 3, tx + rx + 2); x++) {
+          const d = Math.hypot((x - tx) / rx, (y - ty) / ry);
+          if (d <= 0.94 || (d <= 1.06 && hash2d(x, y) > 0.44)) wMask[y * gw + x] = 1;
+        }
       }
     }
-    return g.toCanvas();
+    for (let y = 2; y < gh - 10; y++) {
+      for (let x = 2; x < gw - 2; x++) {
+        if (wMask[y * gw + x]) {
+          const n = hash2d(x, y);
+          g.px(x, y, y < 22 && n > 0.35 ? [124, 194, 108] : n > 0.45 ? [82, 152, 76] : [52, 108, 52]);
+        } else if (
+          wMask[y * gw + x - 1] || wMask[y * gw + x + 1] || wMask[(y - 1) * gw + x] || wMask[(y + 1) * gw + x]
+        ) {
+          g.px(x, y, [32, 70, 34]);
+        }
+      }
+    }
+    // Cascading Pixel HD weeping willow strands
+    for (let lx = 15; lx <= 71; lx += 4) {
+      const len = 18 + ((lx * 11) % 20);
+      const col: RGB = lx % 8 === 0 ? [116, 186, 98] : [76, 144, 72];
+      for (let fy = 31; fy < 31 + len; fy++) {
+        const sway = Math.round(Math.sin((fy - 31) * 0.22 + lx) * 1.4);
+        g.px(lx + sway, fy, [38, 84, 38]);
+        g.px(lx + sway + 1, fy, col);
+      }
+    }
+    return g.toScaledCanvas(2);
   }
 
-  const leafOutline: RGB = [34, 78, 38];
-  const leafDark: RGB = [68, 128, 64];
-  const leafMid: RGB = [98, 162, 84];
-  const leafHi: RGB = [132, 194, 106];
+  const leafOut: RGB = [28, 66, 26];
+  const leafDark: RGB = [52, 112, 44];
+  const leafMid: RGB = [84, 152, 62];
+  const leafBright: RGB = [122, 188, 80];
+  const leafSun: RGB = [156, 212, 102];
 
-  const lobes: Array<[number, number, number, number]> = [
-    [48, 68, 30, 22],
-    [112, 68, 30, 22],
-    [80, 44, 42, 28],
-    [80, 72, 48, 25],
-  ];
+  const tufts: Array<[number, number, number, number]> =
+    variant === 'phuong'
+      ? [
+          [cx - 24, 31, 13, 9],
+          [cx + 24, 31, 13, 9],
+          [cx - 12, 22, 16, 11],
+          [cx + 12, 22, 16, 11],
+          [cx, 16, 18, 11],
+          [cx, 32, 23, 11],
+        ]
+      : [
+          [cx - 19, 32, 13, 10],
+          [cx + 19, 32, 13, 10],
+          [cx - 10, 21, 15, 11],
+          [cx + 10, 21, 15, 11],
+          [cx, 15, 16, 11],
+          [cx, 30, 19, 12],
+        ];
 
-  for (const [cx, cy, rx, ry] of lobes) g.ellipse(cx, cy + 2, rx + 3, ry + 3, leafOutline);
-  for (const [cx, cy, rx, ry] of lobes) g.ellipse(cx, cy, rx, ry, leafDark);
-  for (const [cx, cy, rx, ry] of lobes)
-    g.ellipse(cx - 2, cy - 4, Math.round(rx * 0.8), Math.round(ry * 0.78), leafMid);
-  for (const [cx, cy, rx, ry] of lobes)
-    g.ellipse(cx - 4, cy - 9, Math.round(rx * 0.5), Math.round(ry * 0.45), leafHi);
+  const cMask = new Uint8Array(gw * gh);
+  for (const [tx, ty, rx, ry] of tufts) {
+    for (let y = Math.max(2, ty - ry - 3); y <= Math.min(gh - 12, ty + ry + 3); y++) {
+      for (let x = Math.max(2, tx - rx - 3); x <= Math.min(gw - 3, tx + rx + 3); x++) {
+        const dx = (x - tx) / rx;
+        const dy = (y - ty) / ry;
+        const ang = Math.atan2(dy, dx);
+        const bumps = 1 + 0.13 * Math.sin(ang * 7 + tx) + 0.08 * Math.cos(ang * 11);
+        const d = Math.hypot(dx, dy) / bumps;
+        if (d <= 0.95 || (d <= 1.07 && hash2d(x, y) > 0.45)) cMask[y * gw + x] = 1;
+      }
+    }
+  }
+  for (let y = 1; y < gh - 10; y++) {
+    for (let x = 1; x < gw - 1; x++) {
+      if (cMask[y * gw + x]) {
+        const n = hash2d(x, y);
+        let bestTop = 9;
+        for (const [tx, ty, rx, ry] of tufts) {
+          const d = Math.hypot((x - tx) / rx, (y - ty) / ry);
+          if (d < 1.08) {
+            const score = ((y - ty) / ry) * 0.72 + ((x - tx) / rx) * 0.35 + d * 0.25;
+            if (score < bestTop) bestTop = score;
+          }
+        }
+        g.px(
+          x,
+          y,
+          bestTop < -0.16 && n > 0.24
+            ? n > 0.72 ? leafSun : leafBright
+            : bestTop < 0.24
+              ? n > 0.76 ? leafBright : leafMid
+              : bestTop < 0.56
+                ? n > 0.65 ? leafMid : leafDark
+                : leafDark
+        );
+      } else if (
+        cMask[y * gw + x - 1] || cMask[y * gw + x + 1] || cMask[(y - 1) * gw + x] || cMask[(y + 1) * gw + x]
+      ) {
+        g.px(x, y, leafOut);
+      }
+    }
+  }
 
   if (variant === 'phuong') {
-    const spots = [
-      [44, 56], [64, 34], [94, 42], [116, 62], [58, 72], [86, 66], [78, 26], [104, 48],
-    ];
-    for (const [fx, fy] of spots) {
-      g.ellipse(fx, fy, 6, 4, [196, 66, 58]);
-      g.ellipse(fx - 1, fy - 1, 4, 2, [232, 114, 102]);
-      g.px(fx, fy, [242, 214, 108]);
+    for (const [fx, fy] of [[21, 27], [32, 16], [44, 12], [55, 20], [64, 28], [30, 32], [49, 30], [38, 24]]) {
+      g.ellipse(fx, fy, 4, 3, [185, 32, 28]);
+      g.ellipse(fx - 1, fy - 1, 3, 2, [239, 68, 68]);
+      g.px(fx - 1, fy - 1, [252, 165, 165]);
+      g.px(fx + 1, fy, [250, 204, 21]);
     }
   } else if (variant === 'hoa_su') {
-    const spots = [
-      [48, 60], [66, 38], [94, 46], [112, 66], [78, 66], [56, 74],
-    ];
-    for (const [fx, fy] of spots) {
-      g.ellipse(fx, fy, 4, 3, [250, 246, 232]);
-      g.px(fx, fy, [232, 168, 178]);
+    for (const [fx, fy] of [[26, 29], [34, 19], [46, 16], [56, 25], [39, 31], [50, 32], [29, 23]]) {
+      g.rect(fx - 1, fy - 1, 3, 3, [244, 114, 182]);
+      g.px(fx, fy, [255, 251, 242]);
+      g.px(fx - 1, fy, [255, 251, 242]);
+      g.px(fx, fy - 1, [254, 240, 138]);
     }
   } else if (variant === 'mango') {
-    const spots = [
-      [48, 66], [70, 50], [98, 60], [82, 74], [110, 72],
-    ];
-    for (const [fx, fy] of spots) {
-      g.ellipse(fx, fy, 3, 4, [104, 72, 24]);
-      g.ellipse(fx, fy, 2, 3, [224, 186, 64]);
+    for (const [fx, fy] of [[27, 32], [35, 24], [49, 26], [42, 34], [57, 32], [44, 18]]) {
+      g.rect(fx - 1, fy - 1, 3, 4, [120, 68, 16]);
+      g.rect(fx - 1, fy, 2, 3, [234, 179, 8]);
+      g.px(fx - 1, fy, [254, 240, 138]);
     }
   }
 
-  return g.toCanvas();
+  return g.toScaledCanvas(2);
 }
 
 export function buildFlowerGardenBedProp(variant: 'sunflower' | 'mixed'): HTMLCanvasElement {
@@ -2086,6 +2687,11 @@ function drawAnimatedVillageOx(ctx: CanvasRenderingContext2D, tick: number) {
   ctx.imageSmoothingEnabled = prevSmooth;
 }
 
+const HAIR_SALON = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_toc_chi_hai')!;
+const TOY_SHOP = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_do_choi')!;
+const CLINIC_SHOP = XOM_CUI_SHOPS.find((s) => s.id === 'tram_y_te')!;
+const TACKLE_SHOP = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
+
 export function drawShopAnimatedAccent(
   ctx: CanvasRenderingContext2D,
   propId: string,
@@ -2094,8 +2700,8 @@ export function drawShopAnimatedAccent(
   if (propId === 'ox_cart') {
     drawAnimatedVillageOx(ctx, tick);
   } else if (propId === 'tiem_toc_chi_hai') {
-    const bx = 2368 + 21;
-    const by = 492 + 117;
+    const bx = HAIR_SALON.x + 21;
+    const by = HAIR_SALON.y + 125;
     const offset = Math.floor(tick / 120) % 12;
     for (let row = 0; row < 34; row += 3) {
       const band = Math.floor((row + offset) / 4) % 3;
@@ -2104,10 +2710,10 @@ export function drawShopAnimatedAccent(
       ctx.fillRect(bx, by + row, 11, 3);
     }
   } else if (propId === 'tiem_do_choi') {
-    const spin = Math.floor(tick / 160) % 2;
+    const spin = Math.floor(tick / 150) % 2;
     for (const [px, py] of [
-      [1114 + 239, 488 + 120],
-      [1114 + 250, 488 + 118],
+      [TOY_SHOP.x + 239, TOY_SHOP.y + 120],
+      [TOY_SHOP.x + 250, TOY_SHOP.y + 118],
     ]) {
       ctx.fillStyle = spin === 0 ? '#C84E48' : '#537A96';
       ctx.fillRect(px - 3, py - 2, 4, 3);
@@ -2116,21 +2722,74 @@ export function drawShopAnimatedAccent(
       ctx.fillRect(px + 1, py - 2, 4, 3);
       ctx.fillRect(px - 3, py + 1, 4, 3);
     }
+  } else if (propId === 'toy_pinwheels_right') {
+    const spin = Math.floor(tick / 140) % 2;
+    for (const [px, py, cA, cB] of [
+      [1396 + 20, 696 - 68, '#EF4444', '#FACC15'] as const,
+      [1396 + 38, 696 - 80, '#38BDF8', '#F472B6'] as const,
+      [1396 + 56, 696 - 64, '#22C55E', '#FB923C'] as const,
+    ]) {
+      ctx.fillStyle = spin === 0 ? cA : cB;
+      ctx.fillRect(px - 5, py - 4, 5, 4);
+      ctx.fillRect(px + 1, py + 1, 5, 4);
+      ctx.fillStyle = spin === 0 ? cB : cA;
+      ctx.fillRect(px + 1, py - 4, 5, 4);
+      ctx.fillRect(px - 5, py + 1, 5, 4);
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(px - 1, py - 1, 3, 3);
+    }
   } else if (propId === 'tram_y_te') {
-    const blink = Math.floor(tick / 420) % 2 === 0;
-    ctx.fillStyle = blink ? '#D9534F' : '#85B8D0';
-    ctx.fillRect(3282 + 287, 486 + 152, 8, 3);
+    // Gentle rising herbal tea steam wisps above healing pergola tea table
+    const tx = CLINIC_SHOP.x + 318;
+    const ty = CLINIC_SHOP.y + CLINIC_SHOP.h - 46;
+    for (let i = 0; i < 2; i++) {
+      const p = ((tick * 0.0007 + i * 0.5) % 1);
+      const sy = Math.round(ty - p * 16);
+      const sx = Math.round(tx + Math.sin(p * Math.PI * 2 + i) * 3);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - p) * 0.55);
+      ctx.fillStyle = '#ECFDF5';
+      ctx.fillRect(sx, sy, 3, 3);
+      ctx.restore();
+    }
   } else if (propId === 'quay_can_cau') {
     // Warm sunlit shimmer on lantern & lively splash glint in bait tub
     const pulse = 0.55 + 0.45 * Math.sin(tick * 0.005);
     ctx.save();
     ctx.globalAlpha = pulse * 0.45;
     ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(3748 + 25, 900 + 94, 12, 13);
+    ctx.fillRect(TACKLE_SHOP.x + 25, TACKLE_SHOP.y + 94, 12, 13);
     ctx.restore();
     // Subtle fish splash shimmer in the right-side aqua tub
-    const splashX = 3748 + 208 + Math.floor(tick / 260) % 10;
+    const splashX = TACKLE_SHOP.x + 208 + Math.floor(tick / 260) % 10;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.fillRect(splashX, 900 + 176 - 31, 4, 2);
+    ctx.fillRect(splashX, TACKLE_SHOP.y + TACKLE_SHOP.h - 31, 4, 2);
+  } else if (propId === 'forge_stall') {
+    // Flickering forge fire inside hearth arch + rising cozy chimney smoke + warm sparks
+    const fx = FORGE_STALL.x + 36;
+    const fy = FORGE_STALL.y + 114;
+    const flicker = Math.sin(tick * 0.012);
+    const flameH = flicker > 0.2 ? 15 : flicker < -0.2 ? 10 : 13;
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(fx, fy + (16 - flameH), 30, flameH);
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(fx + 5, fy + (16 - flameH + 3), 20, Math.max(4, flameH - 4));
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(fx + 9, fy + 10, 12, 5);
+
+    // Subtle rising chimney smoke puffs
+    const cx = FORGE_STALL.x + 48;
+    const cy = FORGE_STALL.y + 2;
+    for (let i = 0; i < 3; i++) {
+      const p = ((tick * 0.00055 + i * 0.33) % 1);
+      const puffY = Math.round(cy - p * 30);
+      const puffX = Math.round(cx + Math.sin(p * Math.PI * 2 + i) * 5 + p * 8);
+      const sz = Math.round(6 + p * 6);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, (1 - p) * 0.45);
+      ctx.fillStyle = '#E7E5E4';
+      ctx.fillRect(puffX - Math.floor(sz / 2), puffY - Math.floor(sz / 2), sz, sz);
+      ctx.restore();
+    }
   }
 }

@@ -391,6 +391,15 @@ function getBase2Anim(
     leftHandY = 58 + tug;
     rightHandX = rightExtended ? 69 : 64;
     rightHandY = 58 + tug;
+  } else if (action === 'mine') {
+    const phase = (tick % 440) / 440;
+    const strike = Math.sin(phase * Math.PI * 2);
+    bodyY = strike < -0.2 ? 1 : 0;
+    headY = bodyY;
+    leftHandX = leftExtended ? 26 + Math.round(strike * 3) : 33;
+    leftHandY = leftExtended ? 61 + Math.round(strike * 9) : 71;
+    rightHandX = rightExtended ? 69 - Math.round(strike * 3) : 62;
+    rightHandY = rightExtended ? 61 + Math.round(strike * 9) : 71;
   }
 
   return {
@@ -629,7 +638,9 @@ function drawHandItem(
   config: AvatarConfig,
   hx: number,
   hy: number,
-  isLeftSide: boolean
+  isLeftSide: boolean,
+  action: CharacterAction = 'idle',
+  tick = 0
 ) {
   if (config.handId === 'none') return;
   const skin = SKIN_PALETTES[config.skinTone];
@@ -753,6 +764,49 @@ function drawHandItem(
     b.fillCircle(bobX, bobY, 2.4, OUTLINE);
     b.rect(bobX - 1, bobY - 1, 2, 1, '#EF4444');
     b.rect(bobX - 1, bobY, 2, 1, '#FFFFFF');
+  } else if (config.handId === 'wooden_pickaxe') {
+    // Sturdy wooden-handle pickaxe with steel-curved head (swings when action === 'mine')
+    const swingAngle =
+      action === 'mine' ? Math.sin(((tick % 440) / 440) * Math.PI * 2) * 0.72 : 0;
+    const baseAngle = (isLeftSide ? -0.62 : 0.62) + swingAngle * dir;
+    const handleLen = 20;
+    const shaftDx = Math.sin(baseAngle);
+    const shaftDy = -Math.cos(baseAngle);
+
+    const gripX = hx - shaftDx * 4;
+    const gripY = hy - shaftDy * 4;
+    const headX = hx + shaftDx * handleLen;
+    const headY = hy + shaftDy * handleLen;
+
+    b.fillCapsule(gripX, gripY, headX, headY, 2.2, OUTLINE);
+    b.fillCapsule(gripX, gripY, headX, headY, 1.15, '#92400E');
+    b.fillCapsule(
+      hx + shaftDx * 2,
+      hy + shaftDy * 2,
+      headX - shaftDx * 2,
+      headY - shaftDy * 2,
+      0.55,
+      '#D97706'
+    );
+
+    // Perpendicular curved pickaxe head
+    const perpX = Math.cos(baseAngle);
+    const perpY = Math.sin(baseAngle);
+    const leftTipX = headX - perpX * 10 - shaftDx * 2.5;
+    const leftTipY = headY - perpY * 10 - shaftDy * 2.5;
+    const rightTipX = headX + perpX * 10 - shaftDx * 2.5;
+    const rightTipY = headY + perpY * 10 - shaftDy * 2.5;
+
+    b.fillCapsule(leftTipX, leftTipY, headX, headY, 2.3, OUTLINE);
+    b.fillCapsule(rightTipX, rightTipY, headX, headY, 2.3, OUTLINE);
+    b.fillCapsule(leftTipX, leftTipY, headX, headY, 1.25, '#94A3B8');
+    b.fillCapsule(rightTipX, rightTipY, headX, headY, 1.25, '#CBD5E1');
+    b.px(Math.round(leftTipX), Math.round(leftTipY), '#F8FAFC');
+    b.px(Math.round(rightTipX), Math.round(rightTipY), '#F8FAFC');
+
+    // Wooden collar joint
+    b.fillCircle(headX, headY, 2.5, OUTLINE);
+    b.fillCircle(headX, headY, 1.5, '#78350F');
   }
 
   b.fillCircle(hx, hy, 2.3, skin.base);
@@ -4033,10 +4087,10 @@ export function renderBase2ToCanvas(
     buf.fillCircle(bx, by, 2.3, SKIN_PALETTES[config.skinTone].base);
   } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
-      drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true);
+      drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true, action, tick);
     }
     if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
-      drawHandItem(buf, config, anim.rightHandX, anim.rightHandY, false);
+      drawHandItem(buf, config, anim.rightHandX, anim.rightHandY, false, action, tick);
     }
   }
 

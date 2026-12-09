@@ -1,0 +1,921 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { OreId, OreMeta } from '../data/miningCatalog';
+import { blitViewportSmooth } from '../engine/antiShimmerBlit';
+import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  BakedDesertWorld,
+  buildDesertWorld,
+  drawDesertOreNode,
+  drawOasisAnimatedWater,
+} from '../engine/desertRenderer';
+import {
+  DESERT_BASE_VIEW_H,
+  DESERT_H,
+  DESERT_ORE_NODES,
+  DESERT_SPAWN,
+  DESERT_W,
+  findDesertPath,
+  isDesertWalkable,
+  OreNodeSpec,
+} from '../engine/desertWorld';
+import {
+  playOreDropSound,
+  playPickaxeBreakSound,
+  playPickaxeStrikeSound,
+  unlockMiningAudio,
+} from '../engine/miningAudio';
+import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
+import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
+import { Point2D } from '../engine/xomCuiWorld';
+import { AvatarConfig, CharacterAction } from '../types/avatar';
+import {
+  BrokenPickaxePrompt,
+  MiningDropNotice,
+  MiningHudControl,
+} from './MiningHudControl';
+
+interface DesertCanvasProps {
+  config: AvatarConfig;
+  manualAction: CharacterAction | null;
+  onClearManualAction: () => void;
+  zoom: number;
+  onZoomChange: (nextZoom: number) => void;
+  coins: number;
+  ownsPickaxe: boolean;
+  pickaxeDurability: number;
+  onEquipPickaxe: () => void;
+  onRepairPickaxe: () => boolean;
+  onMineOreSuccess: (affinity?: OreId) => {
+    ore: OreMeta;
+    durabilityAfter: number;
+  } | null;
+  onGoToXomCui: () => void;
+}
+
+interface MineSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 2.5;
+const MINING_DURATION_MS = 1320; // 3 full pickaxe strikes (440ms each)
+const ORE_RESPAWN_MS = 12_000;
+
+export const DesertCanvas: React.FC<DesertCanvasProps> = ({
+  config,
+  manualAction,
+  onClearManualAction,
+  zoom,
+  onZoomChange,
+  coins,
+  ownsPickaxe,
+  pickaxeDurability,
+  onEquipPickaxe,
+  onRepairPickaxe,
+  onMineOreSuccess,
+  onGoToXomCui,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewBufRef = useRef<HTMLCanvasElement | null>(null);
+  const upBufRef = useRef<HTMLCanvasElement | null>(null);
+  const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const bakedRef = useRef<BakedDesertWorld | null>(null);
+
+  const [nearbyOreNode, setNearbyOreNode] = useState<OreNodeSpec | null>(null);
+  const [miningProgress, setMiningProgress] = useState<number>(0);
+  const [isMiningUi, setIsMiningUi] = useState(false);
+  const [dropNotice, setDropNotice] = useState<MiningDropNotice | null>(null);
+  const [prompt, setPrompt] = useState<BrokenPickaxePrompt | null>(null);
+
+  const configRef = useRef(config);
+  configRef.current = config;
+  const manualActionRef = useRef(manualAction);
+  manualActionRef.current = manualAction;
+  const onClearActionRef = useRef(onClearManualAction);
+  onClearActionRef.current = onClearManualAction;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const onZoomChangeRef = useRef(onZoomChange);
+  onZoomChangeRef.current = onZoomChange;
+  const ownsPickaxeRef = useRef(ownsPickaxe);
+  ownsPickaxeRef.current = ownsPickaxe;
+  const durabilityRef = useRef(pickaxeDurability);
+  durabilityRef.current = pickaxeDurability;
+  const onMineOreSuccessRef = useRef(onMineOreSuccess);
+  onMineOreSuccessRef.current = onMineOreSuccess;
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  );
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    lastMidX: number;
+    lastMidY: number;
+  } | null>(null);
+
+  const respawnMapRef = useRef<Map<string, number>>(new Map());
+  const sparksRef = useRef<MineSpark[]>([]);
+  const hoveredNodeIdRef = useRef<string | null>(null);
+  const nearbyNodeRef = useRef<OreNodeSpec | null>(null);
+
+  const miningRef = useRef<{
+    active: boolean;
+    node: OreNodeSpec | null;
+    startedAt: number;
+    lastHitIndex: number;
+  }>({
+    active: false,
+    node: null,
+    startedAt: 0,
+    lastHitIndex: -1,
+  });
+
+  const pendingTargetNodeRef = useRef<OreNodeSpec | null>(null);
+
+  const stateRef = useRef<{
+    x: number;
+    y: number;
+    view: AvatarConfig['view'];
+    dirX: number;
+    dirY: number;
+    waypoints: Point2D[];
+    keys: Set<string>;
+    clickMarker: { x: number; y: number; until: number } | null;
+    aspect: number;
+  }>({
+    x: DESERT_SPAWN.x,
+    y: DESERT_SPAWN.y,
+    view: config.view,
+    dirX: 0,
+    dirY: config.view === 'back' ? -1 : 1,
+    waypoints: [],
+    keys: new Set<string>(),
+    clickMarker: null,
+    aspect: 16 / 9,
+  });
+
+  const camRef = useRef({
+    focusX: DESERT_SPAWN.x,
+    focusY: DESERT_SPAWN.y - 36,
+    camX: 0,
+    camY: 0,
+    viewW: 1138,
+    viewH: DESERT_BASE_VIEW_H,
+  });
+
+  useEffect(() => {
+    stateRef.current.view = config.view;
+    stateRef.current.dirX = 0;
+    stateRef.current.dirY = config.view === 'back' ? -1 : 1;
+  }, [config.view]);
+
+  useEffect(() => {
+    playerCacheRef.current.clear();
+  }, [config]);
+
+  const spawnRockSparks = (node: OreNodeSpec) => {
+    const cx = node.x + node.w * 0.5;
+    const cy = node.y + node.h * 0.48;
+    const palette = ['#FDE047', '#FB923C', '#C084FC', '#38BDF8', '#E7E5E4'];
+    for (let i = 0; i < 8; i++) {
+      const ang = -Math.PI + Math.random() * Math.PI * 2;
+      const spd = 48 + Math.random() * 90;
+      sparksRef.current.push({
+        x: cx + (Math.random() - 0.5) * 18,
+        y: cy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.25,
+        color: palette[Math.floor(Math.random() * palette.length)],
+      });
+    }
+  };
+
+  const beginMiningNode = (node: OreNodeSpec) => {
+    unlockMiningAudio();
+    const now = performance.now();
+    const respawnAt = respawnMapRef.current.get(node.id) ?? 0;
+    if (respawnAt > now) return;
+
+    if (!ownsPickaxeRef.current) {
+      setPrompt({ mode: 'unowned' });
+      return;
+    }
+    if (durabilityRef.current <= 0) {
+      playPickaxeBreakSound();
+      setPrompt({ mode: 'broken' });
+      return;
+    }
+    if (configRef.current.handId !== 'wooden_pickaxe') {
+      setPrompt({ mode: 'unequipped' });
+      return;
+    }
+
+    // Face the ore rock cleanly
+    stateRef.current.view = node.groundY <= stateRef.current.y ? 'back' : 'front';
+    stateRef.current.waypoints = [];
+    if (manualActionRef.current) onClearActionRef.current();
+
+    miningRef.current = {
+      active: true,
+      node,
+      startedAt: now,
+      lastHitIndex: -1,
+    };
+    setIsMiningUi(true);
+    setMiningProgress(0);
+  };
+
+  const handleStartNearbyMining = () => {
+    const node = nearbyNodeRef.current;
+    if (!node || miningRef.current.active) return;
+    beginMiningNode(node);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        ['INPUT', 'TEXTAREA'].includes(
+          (e.target as HTMLElement | null)?.tagName ?? ''
+        )
+      ) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (
+        [
+          'w',
+          'a',
+          's',
+          'd',
+          'arrowup',
+          'arrowdown',
+          'arrowleft',
+          'arrowright',
+        ].includes(k)
+      ) {
+        stateRef.current.keys.add(k);
+        stateRef.current.waypoints = [];
+        pendingTargetNodeRef.current = null;
+        if (miningRef.current.active) {
+          miningRef.current.active = false;
+          miningRef.current.node = null;
+          setIsMiningUi(false);
+        }
+        if (manualActionRef.current) {
+          onClearActionRef.current();
+        }
+      } else if (k === ' ') {
+        if (nearbyNodeRef.current && !miningRef.current.active) {
+          e.preventDefault();
+          beginMiningNode(nearbyNodeRef.current);
+        }
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      stateRef.current.keys.delete(e.key.toLowerCase());
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (!viewBufRef.current) {
+      viewBufRef.current = document.createElement('canvas');
+    }
+    if (!upBufRef.current) {
+      upBufRef.current = document.createElement('canvas');
+    }
+    if (!bakedRef.current) {
+      bakedRef.current = buildDesertWorld();
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const startTime = lastTime;
+    let lastNearbyCheckId: string | null = null;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = Math.max(320, window.innerWidth);
+      const vh = Math.max(200, window.innerHeight);
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      stateRef.current.aspect = vw / vh;
+    };
+
+    const onOrientation = () => {
+      resize();
+      window.setTimeout(resize, 120);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', onOrientation);
+    window.visualViewport?.addEventListener('resize', resize);
+
+    const stepPhysics = (dt: number) => {
+      const s = stateRef.current;
+      const speed = 185;
+      let moving = false;
+
+      const left = s.keys.has('a') || s.keys.has('arrowleft');
+      const right = s.keys.has('d') || s.keys.has('arrowright');
+      const up = s.keys.has('w') || s.keys.has('arrowup');
+      const down = s.keys.has('s') || s.keys.has('arrowdown');
+
+      if (left || right || up || down) {
+        let vx = (right ? 1 : 0) - (left ? 1 : 0);
+        let vy = (down ? 1 : 0) - (up ? 1 : 0);
+        const len = Math.hypot(vx, vy) || 1;
+        vx = (vx / len) * speed * dt;
+        vy = (vy / len) * speed * dt;
+
+        if (isDesertWalkable(s.x + vx, s.y)) {
+          s.x += vx;
+          moving = true;
+        }
+        if (isDesertWalkable(s.x, s.y + vy)) {
+          s.y += vy;
+          moving = true;
+        }
+
+        const dirLen = Math.hypot(vx, vy);
+        if (dirLen > 0.001) {
+          s.dirX = vx / dirLen;
+          s.dirY = vy / dirLen;
+        }
+        if (vy < -0.05) {
+          s.view = 'back';
+        } else if (vy > 0.05) {
+          s.view = 'front';
+        }
+      } else if (s.waypoints.length > 0) {
+        const wp = s.waypoints[0];
+        const dx = wp.x - s.x;
+        const dy = wp.y - s.y;
+        const dist = Math.hypot(dx, dy);
+        const stepDist = speed * dt;
+
+        if (dist > 0.5) {
+          s.dirX = dx / dist;
+          s.dirY = dy / dist;
+        }
+        if (dist <= stepDist + 0.5) {
+          s.x = wp.x;
+          s.y = wp.y;
+          s.waypoints.shift();
+        } else {
+          s.x += (dx / dist) * stepDist;
+          s.y += (dy / dist) * stepDist;
+          if (dy < -0.5) {
+            s.view = 'back';
+          } else if (dy > 0.5) {
+            s.view = 'front';
+          }
+          moving = true;
+        }
+      }
+
+      return moving;
+    };
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const tick = now - startTime;
+
+      const moving = stepPhysics(dt);
+      const s = stateRef.current;
+      const baked = bakedRef.current!;
+
+      // Auto-trigger mining once player arrives at clicked ore rock
+      if (!moving && pendingTargetNodeRef.current && !miningRef.current.active) {
+        const targetNode = pendingTargetNodeRef.current;
+        pendingTargetNodeRef.current = null;
+        const d = Math.hypot(
+          s.x - targetNode.interactSpot.x,
+          s.y - targetNode.interactSpot.y
+        );
+        if (d < 54) {
+          beginMiningNode(targetNode);
+        }
+      }
+
+      // Advance active mining progress, swing SFX & particle bursts
+      if (miningRef.current.active && miningRef.current.node) {
+        const elapsed = now - miningRef.current.startedAt;
+        const progress = Math.min(1, elapsed / MINING_DURATION_MS);
+        setMiningProgress(progress);
+
+        const hitStep = Math.floor((elapsed - 200) / 440);
+        if (hitStep >= 0 && hitStep <= 2 && hitStep > miningRef.current.lastHitIndex) {
+          miningRef.current.lastHitIndex = hitStep;
+          playPickaxeStrikeSound(hitStep);
+          spawnRockSparks(miningRef.current.node);
+        }
+
+        if (elapsed >= MINING_DURATION_MS) {
+          const finishedNode = miningRef.current.node;
+          miningRef.current.active = false;
+          miningRef.current.node = null;
+          setIsMiningUi(false);
+          setMiningProgress(0);
+
+          respawnMapRef.current.set(finishedNode.id, now + ORE_RESPAWN_MS);
+          const outcome = onMineOreSuccessRef.current(finishedNode.affinity);
+          if (outcome) {
+            playOreDropSound(outcome.ore.rarity);
+            if (outcome.durabilityAfter <= 0) {
+              window.setTimeout(() => playPickaxeBreakSound(), 260);
+            }
+            const noticeId = Date.now();
+            setDropNotice({
+              id: noticeId,
+              ore: outcome.ore,
+              durabilityAfter: outcome.durabilityAfter,
+            });
+            window.setTimeout(() => {
+              setDropNotice((cur) => (cur?.id === noticeId ? null : cur));
+            }, 2600);
+          }
+        }
+      }
+
+      // Update spark particles
+      if (sparksRef.current.length > 0) {
+        sparksRef.current = sparksRef.current.filter((sp) => {
+          sp.life += dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.vy += 260 * dt;
+          return sp.life < sp.maxLife;
+        });
+      }
+
+      // Detect nearest available ore node for HUD button
+      let closest: OreNodeSpec | null = null;
+      let closestDist = 104;
+      if (!moving) {
+        for (const node of DESERT_ORE_NODES) {
+          if ((respawnMapRef.current.get(node.id) ?? 0) > now) continue;
+          const d = Math.hypot(
+            s.x - node.interactSpot.x,
+            s.y - node.interactSpot.y
+          );
+          if (d < closestDist) {
+            closestDist = d;
+            closest = node;
+          }
+        }
+      }
+      nearbyNodeRef.current = closest;
+      const closestId = closest?.id ?? null;
+      if (closestId !== lastNearbyCheckId) {
+        lastNearbyCheckId = closestId;
+        setNearbyOreNode(closest);
+      }
+
+      const activeAction: CharacterAction = moving
+        ? 'walk'
+        : miningRef.current.active
+          ? 'mine'
+          : manualActionRef.current ?? 'idle';
+
+      // Camera view sizing scaled cleanly with zoom and clamped to Desert bounds
+      const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
+      const baseViewH =
+        s.aspect < 1
+          ? Math.min(
+              920,
+              Math.round(DESERT_BASE_VIEW_H / Math.max(0.78, s.aspect * 1.02))
+            )
+          : DESERT_BASE_VIEW_H;
+      const rawViewH = baseViewH / z;
+      const rawViewW = rawViewH * s.aspect;
+      const fitScale = Math.max(1, rawViewW / DESERT_W, rawViewH / DESERT_H);
+      const cam = camRef.current;
+      cam.viewW = rawViewW / fitScale;
+      cam.viewH = rawViewH / fitScale;
+
+      if (!pinchRef.current) {
+        const targetFX = s.x;
+        const targetFY = s.y - 34;
+        cam.focusX += (targetFX - cam.focusX) * Math.min(1, dt * 8);
+        cam.focusY += (targetFY - cam.focusY) * Math.min(1, dt * 8);
+      }
+
+      cam.camX = Math.max(0, Math.min(DESERT_W - cam.viewW, cam.focusX - cam.viewW / 2));
+      cam.camY = Math.max(0, Math.min(DESERT_H - cam.viewH, cam.focusY - cam.viewH / 2));
+      cam.focusX = cam.camX + cam.viewW / 2;
+      cam.focusY = cam.camY + cam.viewH / 2;
+
+      const bufW = Math.max(1, Math.ceil(cam.viewW) + 2);
+      const bufH = Math.max(1, Math.ceil(cam.viewH) + 2);
+      const viewBuf = viewBufRef.current!;
+      if (viewBuf.width !== bufW || viewBuf.height !== bufH) {
+        viewBuf.width = bufW;
+        viewBuf.height = bufH;
+      }
+
+      const vCtx = viewBuf.getContext('2d');
+      const dispCtx = canvas.getContext('2d');
+
+      if (vCtx && dispCtx) {
+        vCtx.imageSmoothingEnabled = false;
+        const ixCamX = Math.floor(cam.camX);
+        const ixCamY = Math.floor(cam.camY);
+        const srcW = Math.min(bufW, DESERT_W - ixCamX);
+        const srcH = Math.min(bufH, DESERT_H - ixCamY);
+
+        for (const tile of baked.groundTiles) {
+          const tLeft = tile.x;
+          const tRight = tile.x + tile.canvas.width;
+          const visLeft = Math.max(ixCamX, tLeft);
+          const visRight = Math.min(ixCamX + srcW, tRight);
+          if (visRight <= visLeft) continue;
+          const sliceW = visRight - visLeft;
+          vCtx.drawImage(
+            tile.canvas,
+            visLeft - tLeft,
+            ixCamY,
+            sliceW,
+            srcH,
+            visLeft - ixCamX,
+            0,
+            sliceW,
+            srcH
+          );
+        }
+
+        vCtx.save();
+        vCtx.translate(-ixCamX, -ixCamY);
+
+        // Oasis animated water glints rendered on top of baked ground BEFORE Y-sorted characters/props
+        drawOasisAnimatedWater(vCtx, tick);
+
+        if (s.clickMarker && now < s.clickMarker.until) {
+          drawPixelTargetRing(vCtx, s.clickMarker.x, s.clickMarker.y, 10, 5, '#F59E0B');
+        }
+
+        const mineAnimTick = miningRef.current.active
+          ? now - miningRef.current.startedAt
+          : tick;
+
+        const pFrame =
+          activeAction === 'walk'
+            ? Math.floor(((tick % 640) / 640) * 6)
+            : activeAction === 'mine'
+              ? Math.floor(((mineAnimTick % 440) / 440) * 4)
+              : activeAction === 'wave'
+                ? Math.floor(((tick % 942) / 942) * 4)
+                : activeAction === 'jump'
+                  ? Math.floor(((tick % 680) / 680) * 5)
+                  : activeAction === 'cry'
+                    ? Math.floor(((tick % 840) / 840) * 4)
+                    : Math.floor(tick / 350) % 2;
+
+        const pSampleTick =
+          activeAction === 'walk'
+            ? pFrame * 107 + 30
+            : activeAction === 'mine'
+              ? pFrame * 110 + 40
+              : activeAction === 'wave'
+                ? pFrame * 235 + 40
+                : activeAction === 'jump'
+                  ? pFrame * 136 + 20
+                  : activeAction === 'cry'
+                    ? pFrame * 210 + 20
+                    : pFrame * 650 + 20;
+
+        const pKey = `${s.view}|${activeAction}|${pFrame}`;
+        let playerFrameCanvas = playerCacheRef.current.get(pKey);
+        if (!playerFrameCanvas) {
+          playerFrameCanvas = document.createElement('canvas');
+          renderBase2ToCanvas(
+            playerFrameCanvas,
+            { ...configRef.current, view: s.view },
+            1,
+            {
+              action: activeAction,
+              tick: pSampleTick,
+              skipEffects: true,
+            }
+          );
+          playerCacheRef.current.set(pKey, playerFrameCanvas);
+        }
+
+        const drawCharacter = () => {
+          const liveConfig = { ...configRef.current, view: s.view };
+          const drawX = Math.round(s.x - 48);
+          const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
+          vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
+          drawPremiumAvatarEffects(vCtx, liveConfig, drawX, drawY, tick, 1, activeAction);
+        };
+
+        const minX = ixCamX - 300;
+        const maxX = ixCamX + bufW + 300;
+        const minY = ixCamY - 260;
+        const maxY = ixCamY + bufH + 260;
+
+        type RenderEntry =
+          | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
+          | { kind: 'ore'; groundY: number; node: OreNodeSpec }
+          | { kind: 'player'; groundY: number };
+
+        const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+
+        for (const prop of baked.props) {
+          if (
+            prop.x + prop.canvas.width < minX ||
+            prop.x > maxX ||
+            prop.y + prop.canvas.height < minY ||
+            prop.y > maxY
+          ) {
+            continue;
+          }
+          renderList.push({ kind: 'prop', groundY: prop.groundY, prop });
+        }
+
+        for (const node of DESERT_ORE_NODES) {
+          if (
+            node.x + node.w < minX ||
+            node.x > maxX ||
+            node.y + node.h < minY ||
+            node.y > maxY
+          ) {
+            continue;
+          }
+          renderList.push({ kind: 'ore', groundY: node.groundY, node });
+        }
+
+        renderList.sort((a, b) => a.groundY - b.groundY);
+
+        for (const entry of renderList) {
+          if (entry.kind === 'prop') {
+            vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
+          } else if (entry.kind === 'ore') {
+            const respawnAt = respawnMapRef.current.get(entry.node.id) ?? 0;
+            const isMiningTarget =
+              miningRef.current.active && miningRef.current.node?.id === entry.node.id;
+            const isHovered = hoveredNodeIdRef.current === entry.node.id;
+            drawDesertOreNode(
+              vCtx,
+              entry.node,
+              baked,
+              tick,
+              now,
+              respawnAt,
+              isMiningTarget,
+              isHovered
+            );
+          } else {
+            drawCharacter();
+          }
+        }
+
+        // Crisp flying pickaxe sparks
+        for (const sp of sparksRef.current) {
+          vCtx.fillStyle = sp.color;
+          vCtx.fillRect(Math.round(sp.x), Math.round(sp.y), 3, 3);
+        }
+
+        vCtx.restore();
+
+        const subOffX = cam.camX - ixCamX;
+        const subOffY = cam.camY - ixCamY;
+        blitViewportSmooth(
+          dispCtx,
+          canvas.width,
+          canvas.height,
+          viewBuf,
+          subOffX,
+          subOffY,
+          cam.viewW,
+          cam.viewH,
+          upBufRef.current!
+        );
+      }
+
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', onOrientation);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  const pointerToWorld = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    const cam = camRef.current;
+    if (!canvas) return { wx: 0, wy: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      wx: cam.camX + ((clientX - rect.left) / rect.width) * cam.viewW,
+      wy: cam.camY + ((clientY - rect.top) / rect.height) * cam.viewH,
+    };
+  };
+
+  const findHitOreNode = (wx: number, wy: number): OreNodeSpec | null => {
+    for (const node of DESERT_ORE_NODES) {
+      if (
+        wx >= node.x - 10 &&
+        wx <= node.x + node.w + 10 &&
+        wy >= node.y - 10 &&
+        wy <= node.y + node.h + 10
+      ) {
+        return node;
+      }
+    }
+    return null;
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    const delta = e.deltaY < 0 ? 0.16 : -0.16;
+    const next = Math.max(
+      MIN_ZOOM,
+      Math.min(MAX_ZOOM, Number((zoomRef.current + delta).toFixed(2)))
+    );
+    if (next !== zoomRef.current) {
+      onZoomChangeRef.current(next);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    unlockMiningAudio();
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchRef.current = {
+        startDist: dist,
+        startZoom: zoomRef.current,
+        lastMidX: (pts[0].x + pts[1].x) / 2,
+        lastMidY: (pts[0].y + pts[1].y) / 2,
+      };
+      return;
+    }
+
+    const s = stateRef.current;
+    const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+
+    if (miningRef.current.active) {
+      miningRef.current.active = false;
+      miningRef.current.node = null;
+      setIsMiningUi(false);
+    }
+
+    const hitNode = findHitOreNode(wx, wy);
+    if (hitNode) {
+      const respawnAt = respawnMapRef.current.get(hitNode.id) ?? 0;
+      const now = performance.now();
+      if (respawnAt > now) {
+        // Still respawning: walk near it smoothly
+        const { target, waypoints } = findDesertPath(
+          s.x,
+          s.y,
+          hitNode.interactSpot.x,
+          hitNode.interactSpot.y
+        );
+        s.waypoints = waypoints;
+        s.clickMarker = { x: target.x, y: target.y, until: now + 700 };
+        return;
+      }
+
+      const distToSpot = Math.hypot(
+        s.x - hitNode.interactSpot.x,
+        s.y - hitNode.interactSpot.y
+      );
+      if (distToSpot < 54) {
+        beginMiningNode(hitNode);
+      } else {
+        const { target, waypoints } = findDesertPath(
+          s.x,
+          s.y,
+          hitNode.interactSpot.x,
+          hitNode.interactSpot.y
+        );
+        s.waypoints = waypoints;
+        s.clickMarker = { x: target.x, y: target.y, until: now + 800 };
+        pendingTargetNodeRef.current = hitNode;
+      }
+      if (manualActionRef.current) onClearActionRef.current();
+      return;
+    }
+
+    pendingTargetNodeRef.current = null;
+    const { target, waypoints } = findDesertPath(s.x, s.y, wx, wy);
+    s.waypoints = waypoints;
+    s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
+    if (manualActionRef.current) {
+      onClearActionRef.current();
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+
+    if (pinchRef.current && activePointersRef.current.size >= 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const ratio = dist / pinchRef.current.startDist;
+      const nextZoom = Math.max(
+        MIN_ZOOM,
+        Math.min(MAX_ZOOM, Number((pinchRef.current.startZoom * ratio).toFixed(2)))
+      );
+      if (nextZoom !== zoomRef.current) {
+        onZoomChangeRef.current(nextZoom);
+      }
+
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const cam = camRef.current;
+        cam.focusX -= ((midX - pinchRef.current.lastMidX) / rect.width) * cam.viewW;
+        cam.focusY -= ((midY - pinchRef.current.lastMidY) / rect.height) * cam.viewH;
+      }
+      pinchRef.current.lastMidX = midX;
+      pinchRef.current.lastMidY = midY;
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+      const hitNode = findHitOreNode(wx, wy);
+      hoveredNodeIdRef.current = hitNode?.id ?? null;
+      canvas.style.cursor = hitNode ? 'pointer' : 'default';
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
+    const canvas = canvasRef.current;
+    if (canvas && canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  return (
+    <>
+      <canvas
+        ref={canvasRef}
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className="block w-full h-full touch-none cursor-pointer"
+      />
+      <MiningHudControl
+        ownsPickaxe={ownsPickaxe}
+        isHoldingPickaxe={config.handId === 'wooden_pickaxe'}
+        pickaxeDurability={pickaxeDurability}
+        coins={coins}
+        nearbyOreLabel={nearbyOreNode?.label ?? null}
+        isMining={isMiningUi}
+        miningProgress={miningProgress}
+        dropNotice={dropNotice}
+        prompt={prompt}
+        onStartMining={handleStartNearbyMining}
+        onEquipPickaxe={onEquipPickaxe}
+        onRepairPickaxe={onRepairPickaxe}
+        onGoToXomCui={onGoToXomCui}
+        onDismissPrompt={() => setPrompt(null)}
+      />
+    </>
+  );
+};
