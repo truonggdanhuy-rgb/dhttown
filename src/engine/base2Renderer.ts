@@ -1,4 +1,8 @@
 import { MANNEQUIN_BASE_CONFIG } from '../data/catalog';
+import {
+  CROPPED_HAIR_SPRITES,
+  CroppedHairStyleId,
+} from '../data/croppedMaleHairs';
 import { SHEET_HAIR_SPRITES, SheetHairStyleId } from '../data/hairSprites';
 import {
   BEAR_SLIPPER_BACK_ROWS,
@@ -2906,6 +2910,13 @@ function drawHair(
   const mid = adjustColor(base, -16);
   const sh = adjustColor(base, -38);
   const hairOutline = '#4A2E1B';
+
+  if (config.hairStyle in CROPPED_HAIR_SPRITES) {
+    const spritePair = CROPPED_HAIR_SPRITES[config.hairStyle as CroppedHairStyleId];
+    const sprite = isBack ? spritePair.back : spritePair.front;
+    b.bitmap(sprite.ox, sprite.oy + hy, sprite.rows, sprite.palette);
+    return;
+  }
 
   if (config.hairStyle in SHEET_HAIR_SPRITES) {
     const spritePair = SHEET_HAIR_SPRITES[config.hairStyle as SheetHairStyleId];

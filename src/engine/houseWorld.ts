@@ -1,6 +1,8 @@
 import { FurnitureCatalogItem, PlacedFurnitureItem } from '../types/avatar';
 
 export const BASE_WORLD_H = 640;
+export const HOUSE_CELL_W = 36;
+export const HOUSE_CELL_H = 24;
 
 export type RoomId = 'living' | 'kitchen' | 'lounge' | 'bedroom' | 'bathroom';
 
@@ -69,22 +71,22 @@ const CHAR_FOOT_PAD_BOT = 4;
 export function buildHouseLayout(bufW: number, bufH: number): HouseLayout {
   const outerBorder = 12;
   const wallCapThick = 16;
-  const topWallFaceH = 56; // Tall top wall for wall decor
-  const midWallFaceH = 58; // Tall middle wall for wall decor
+  const topWallFaceH = 66; // Tall top wall for larger 1x1 & 2x1 wall decor
+  const midWallFaceH = 68; // Tall middle wall for larger 1x1 & 2x1 wall decor
 
   const topWallCapEnd = outerBorder;
   const topFloorTop = topWallCapEnd + topWallFaceH;
-  const midCapY1 = Math.round(bufH * 0.465);
+  const midCapY1 = Math.round(bufH * 0.475);
   const midCapY2 = midCapY1 + wallCapThick;
   const midFloorTopY = midCapY2 + midWallFaceH;
   const bottomCapY1 = bufH - outerBorder;
 
   const innerW = bufW - outerBorder * 2;
 
-  // Top row splits: Bedroom (35%), Kitchen small (24%), Lounge (41%)
-  const div1X1 = outerBorder + Math.round(innerW * 0.35);
+  // Top row splits: Bedroom (33%), Kitchen (26%), Lounge (41%)
+  const div1X1 = outerBorder + Math.round(innerW * 0.33);
   const div1X2 = div1X1 + wallCapThick;
-  const div2X1 = div1X2 + Math.round(innerW * 0.23);
+  const div2X1 = div1X2 + Math.round(innerW * 0.26);
   const div2X2 = div2X1 + wallCapThick;
 
   // Bottom row splits: Living wide (69%), Bathroom WC small (31%)
@@ -665,7 +667,7 @@ export function screenPosToPlacedRoomNorm(
   const halfW = Math.ceil(meta.widthPx / 2);
   const minX = targetRoom.x1 + halfW + 4;
   const maxX = Math.max(minX, targetRoom.x2 - halfW - 4);
-  const snapX = Math.round(rawX / 4) * 4;
+  const snapX = Math.round(rawX / 6) * 6;
   let clampedX = Math.max(minX, Math.min(maxX, snapX));
 
   if (meta.category === 'wall') {
@@ -673,7 +675,7 @@ export function screenPosToPlacedRoomNorm(
     const halfH = Math.ceil(meta.heightPx / 2);
     const minY = targetRoom.wallTopY + halfH + 4;
     const maxY = Math.max(minY, targetRoom.floorTopY - halfH - 7);
-    const snapY = Math.round(rawY / 2) * 2;
+    const snapY = Math.round(rawY / 3) * 3;
     const clampedY = Math.max(minY, Math.min(maxY, snapY));
     return {
       roomId: targetRoom.id,

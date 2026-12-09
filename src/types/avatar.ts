@@ -1,3 +1,4 @@
+import type { CroppedHairStyleId } from '../data/croppedMaleHairs';
 import type { SheetHairStyleId } from '../data/hairSprites';
 
 export type ViewDirection = 'front' | 'back';
@@ -53,7 +54,8 @@ export type HairStyleId =
   | 'tinh_khoi_hair_female'
   | 'ngay_hanh_phuc_hair_male'
   | 'ngay_hanh_phuc_hair_female'
-  | SheetHairStyleId;
+  | SheetHairStyleId
+  | CroppedHairStyleId;
 
 export type EyeStyleId =
   | 'sharp_cool'
@@ -244,20 +246,45 @@ export type FurnitureItemId =
   | 'wall_fairy_lights'
   | 'wall_corkboard_small'
   | 'wall_coat_rack'
+  | 'wall_utensil_rack'
+  | 'wall_cup_shelf'
   | 'wooden_chair'
   | 'wooden_table'
   | 'wooden_wardrobe'
   | 'small_bookshelf'
+  | 'chair_white'
+  | 'table_white_2x1'
+  | 'table_white_round_big'
+  | 'table_white_4x2'
+  | 'table_white_4x3'
+  | 'kitchen_counter_wood'
+  | 'kitchen_counter_white'
+  | 'kitchen_plate_cabinet'
+  | 'kitchen_dish_rack'
+  | 'kitchen_espresso_machine'
+  | 'kitchen_stand_mixer'
+  | 'kitchen_toaster_oven'
   | 'fruit_plate'
   | 'small_vase'
   | 'tea_set'
   | 'flower_pot'
   | 'decor_set_3x1'
+  | 'food_croissant_plate'
+  | 'food_iced_coffee'
+  | 'food_banh_mi_tray'
+  | 'food_pancake_stack'
+  | 'food_pho_bowl'
+  | 'food_strawberry_cake'
+  | 'food_sushi_boat'
+  | 'food_roast_chicken'
   | 'floor_file_box'
   | 'floor_leafy_tree_pot'
   | 'floor_twin_succulents'
   | 'floor_snake_plant'
   | 'floor_bonsai_pot'
+  | 'bonsai_linh_sam'
+  | 'bonsai_maple'
+  | 'bonsai_ancient_pine'
   | 'floor_standing_lamp'
   | 'floor_retro_tv'
   | 'floor_digital_nightstand'
@@ -286,14 +313,14 @@ export interface FurnitureCatalogItem {
   widthPx: number;
   heightPx: number;
   footprintH: number;
-  gridSpan?: 1 | 2 | 3;
+  gridSpan?: 1 | 2 | 3 | 4;
   isFlatRug?: boolean;
   sittable?: boolean;
   supportsStacking?: boolean;
   surfaceTopOffsetPx?: number;
   surfaceBottomOffsetPx?: number;
   surfacePadX?: number;
-  maxStackSpan?: 1 | 2 | 3;
+  maxStackSpan?: 1 | 2 | 3 | 4;
   stackable?: boolean;
   hint: string;
 }

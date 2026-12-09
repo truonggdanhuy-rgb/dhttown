@@ -230,8 +230,22 @@ class PixelLayer {
     cy: number,
     rx: number,
     ry: number,
-    seed = 1
+    seed = 1,
+    palette?: {
+      dark: string;
+      shade: string;
+      mid: string;
+      hi: string;
+      tip: string;
+    }
   ) {
+    const pal = palette ?? {
+      dark: LEAF_DARK,
+      shade: LEAF_SHADE,
+      mid: LEAF_MID,
+      hi: LEAF_HI,
+      tip: LEAF_TIP,
+    };
     const lobes = 7;
     const minX = Math.floor(cx - rx - 3);
     const maxX = Math.ceil(cx + rx + 3);
@@ -250,15 +264,15 @@ class PixelLayer {
         if (dist <= 1.0) {
           // Light comes from upper-left (-0.45, -0.5)
           const light = -dx * 0.55 - dy * 0.65;
-          const dither = ((x * 5 + y * 3 + seed) % 7 === 0) ? 0.14 : 0;
+          const dither = (x * 5 + y * 3 + seed) % 7 === 0 ? 0.14 : 0;
           const leafCluster = Math.sin(x * 0.75 + seed) * Math.cos(y * 0.75 - seed);
           const tone = light + dither + leafCluster * 0.18;
 
-          let col = LEAF_MID;
-          if (dy > 0.48 || dist > 0.88 && light < -0.1) col = LEAF_DARK;
-          else if (tone < -0.16) col = LEAF_SHADE;
-          else if (tone > 0.55) col = LEAF_TIP;
-          else if (tone > 0.22) col = LEAF_HI;
+          let col = pal.mid;
+          if (dy > 0.48 || (dist > 0.88 && light < -0.1)) col = pal.dark;
+          else if (tone < -0.16) col = pal.shade;
+          else if (tone > 0.55) col = pal.tip;
+          else if (tone > 0.22) col = pal.hi;
 
           this.px(x, y, col);
         }
@@ -360,6 +374,31 @@ class PixelLayer {
           this.px(px, py, WOOD_MID);
         } else if ((py % 6 === 0 && (px + py * 3) % 11 > 2) || (py % 9 === 0 && px % 15 < 8)) {
           this.px(px, py, WOOD_MID);
+        }
+      }
+    }
+  }
+
+  /** Draws crisp modern lacquered white furniture surface with bevel & soft edge shadow */
+  drawWhitePanel(x: number, y: number, w: number, h: number, r = 2) {
+    this.roundedRect(x, y, w, h, r, '#F8FAFC');
+    const x0 = Math.round(x);
+    const y0 = Math.round(y);
+    const w0 = Math.round(w);
+    const h0 = Math.round(h);
+    for (let py = y0; py < y0 + h0; py++) {
+      for (let px = x0; px < x0 + w0; px++) {
+        if (!this.get(px, py)) continue;
+        const dy = py - y0;
+        const dx = px - x0;
+        if (dy <= 1 || dx <= 1) {
+          this.px(px, py, '#FFFFFF');
+        } else if (dy >= h0 - 2) {
+          this.px(px, py, '#CBD5E1');
+        } else if (dy >= h0 - 4 || dx >= w0 - 2) {
+          this.px(px, py, '#E2E8F0');
+        } else if ((px + py * 2) % 19 === 0) {
+          this.px(px, py, '#F1F5F9');
         }
       }
     }
@@ -516,11 +555,18 @@ function drawWallCalendarSprite(): HTMLCanvasElement {
 }
 
 function drawWallBuntingSprite(): HTMLCanvasElement {
-  // 48x20 world -> 96x40 HD
+  // 48x20 world -> 96x40 HD (treo trên sợi dây thừng mảnh gọn, không còn thanh gỗ to)
   const s = new FurniturePixelSurface(96, 40);
-  s.rect(5, 11, 86, 6, 'rgba(34,20,10,0.14)');
 
-  // Pennant flags hanging on sagging string
+  // Subtle shadow behind cord and flags
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    const x = 6 + t * 84;
+    const y = 9 + Math.sin(t * Math.PI) * 7;
+    s.px(x + 1, y + 2, 'rgba(34,20,10,0.14)');
+  }
+
+  // Pennant flags hanging neatly along the sagging cord curve
   const flags = [
     { fill: '#2563EB', hi: '#60A5FA', shade: '#1D4ED8' },
     { fill: '#FACC15', hi: '#FEF08A', shade: '#CA8A04' },
@@ -532,24 +578,30 @@ function drawWallBuntingSprite(): HTMLCanvasElement {
   flags.forEach((f, idx) => {
     const fl = s.layer();
     const cx = 17 + idx * 15.5;
-    const topY = 12 + Math.round(Math.sin((idx / 4) * Math.PI) * 3);
-    for (let dy = 0; dy < 18; dy++) {
-      const hw = Math.max(0.5, 6 * (1 - dy / 18));
+    const t = (cx - 6) / 84;
+    const mt = 1 - t;
+    const cordY = Math.round(mt * mt * 8 + 2 * mt * t * 18 + t * t * 8);
+    const topY = cordY + 1;
+    for (let dy = 0; dy < 17; dy++) {
+      const hw = Math.max(0.5, 6 * (1 - dy / 17));
       for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) {
         const col = x < cx - 1 ? f.hi : x > cx + 2 ? f.shade : f.fill;
         fl.px(x, topY + dy, col);
       }
     }
+    // Tiny top stitch where flag loops onto string
+    fl.rect(Math.round(cx - 2), cordY, 4, 2, f.shade);
     fl.commit(OUTLINE);
   });
 
-  // Sagging cord & top wooden peg rod
-  const bar = s.layer();
-  bar.quadCurve(8, 11, 48, 18, 88, 11, () => '#784A26', () => 0.7);
-  bar.drawWoodBlock(3, 5, 90, 7, 2);
-  bar.circle(9, 8, 1.5, WOOD_DARK);
-  bar.circle(87, 8, 1.5, WOOD_DARK);
-  bar.commit(OUTLINE);
+  // Thin sagging twine cord + tiny brass wall pins at both ends
+  const cord = s.layer();
+  cord.quadCurve(6, 8, 48, 18, 90, 8, (t) => (Math.floor(t * 24) % 2 === 0 ? '#A67244' : '#7C4D25'), () => 0.65);
+  cord.circle(6, 8, 1.8, '#D97706');
+  cord.px(5, 7, '#FEF3C7');
+  cord.circle(90, 8, 1.8, '#D97706');
+  cord.px(89, 7, '#FEF3C7');
+  cord.commit('#472C19');
   return s.canvas;
 }
 
@@ -921,9 +973,8 @@ function drawWallLandscapePaintingSprite(): HTMLCanvasElement {
 }
 
 function drawWallFairyLightsSprite(): HTMLCanvasElement {
-  // 52x20 world -> 104x40 HD
+  // 52x20 world -> 104x40 HD (treo trên sợi dây điện mảnh gọn, không còn thanh gỗ to)
   const s = new FurniturePixelSurface(104, 40);
-  s.rect(4, 10, 96, 6, 'rgba(34,20,10,0.14)');
 
   const bulbs = [
     { fill: '#F59E0B', hi: '#FEF08A', halo: 'rgba(251, 191, 36, 0.28)' },
@@ -933,31 +984,152 @@ function drawWallFairyLightsSprite(): HTMLCanvasElement {
     { fill: '#FACC15', hi: '#FFFBEB', halo: 'rgba(250, 204, 21, 0.28)' },
   ];
 
-  // Soft glow halos behind bulbs
+  // Soft glow halos centered behind each bulb along sagging wire
   bulbs.forEach((b, i) => {
     const bx = 17 + i * 17.5;
-    for (let y = 16; y < 38; y++) {
+    const t = (bx - 6) / 92;
+    const mt = 1 - t;
+    const wireY = Math.round(mt * mt * 8 + 2 * mt * t * 17 + t * t * 8);
+    const by = wireY + 11;
+    for (let y = by - 9; y <= by + 9; y++) {
       for (let x = Math.round(bx - 9); x <= Math.round(bx + 9); x++) {
-        if (Math.hypot(x - bx, y - 26) <= 8) s.px(x, y, b.halo);
+        if (Math.hypot(x - bx, y - by) <= 8) s.px(x, y, b.halo);
       }
     }
   });
 
-  // Wooden top beam + cord
-  const bar = s.layer();
-  bar.drawWoodBlock(3, 5, 98, 7, 2);
-  bar.quadCurve(9, 12, 52, 17, 95, 12, () => '#52341F', () => 0.65);
-  bar.commit(OUTLINE);
+  // Thin sagging wire + tiny wall pins (no wooden beam!)
+  const wire = s.layer();
+  wire.quadCurve(6, 8, 52, 17, 98, 8, () => '#334155', () => 0.65);
+  wire.circle(6, 8, 1.8, '#94A3B8');
+  wire.px(5, 7, '#F8FAFC');
+  wire.circle(98, 8, 1.8, '#94A3B8');
+  wire.px(97, 7, '#F8FAFC');
+  wire.commit('#0F172A');
 
   bulbs.forEach((b, i) => {
     const bx = 17 + i * 17.5;
+    const t = (bx - 6) / 92;
+    const mt = 1 - t;
+    const wireY = Math.round(mt * mt * 8 + 2 * mt * t * 17 + t * t * 8);
     const bl = s.layer();
-    bl.rect(bx - 2, 14, 4, 4, '#64748B');
-    bl.circle(bx, 24, 5.2, b.fill);
-    bl.circle(bx - 1.5, 22.5, 2.4, b.hi);
-    bl.px(bx - 2, 22, '#FFFFFF');
+    bl.rect(bx - 2, wireY + 1, 4, 4, '#64748B');
+    bl.px(bx - 1, wireY + 2, '#CBD5E1');
+    bl.circle(bx, wireY + 11, 5.1, b.fill);
+    bl.circle(bx - 1.5, wireY + 9.5, 2.4, b.hi);
+    bl.px(bx - 2, wireY + 9, '#FFFFFF');
     bl.commit(OUTLINE);
   });
+
+  return s.canvas;
+}
+
+function drawWallUtensilRackSprite(): HTMLCanvasElement {
+  // 44x28 world -> 88x56 HD (giá treo dao, thớt gỗ & dụng cụ nấu ăn)
+  const s = new FurniturePixelSurface(88, 56);
+  s.rect(6, 12, 76, 4, 'rgba(34,20,10,0.14)');
+
+  // Hanging tools on hooks (cutting board, chef knife, spatula, ladle, whisk)
+  const tools = s.layer();
+  // Wooden cutting board on right
+  tools.roundedRect(62, 16, 16, 28, 3, WOOD_BASE);
+  tools.roundedRect(64, 18, 12, 24, 2, WOOD_HI);
+  tools.rect(67, 19, 6, 3, '#3B2414'); // cutout grip
+  tools.rect(69, 13, 2, 5, '#64748B'); // hook
+
+  // Chef knife
+  tools.rect(12, 13, 3, 9, '#334155');
+  tools.px(13, 15, '#94A3B8');
+  tools.rect(11, 22, 5, 19, '#CBD5E1');
+  tools.rect(11, 22, 2, 18, '#F8FAFC');
+  tools.rect(15, 23, 1, 16, '#94A3B8');
+
+  // Slotted spatula
+  tools.rect(25, 13, 3, 13, WOOD_DARK);
+  tools.roundedRect(23, 26, 7, 13, 1, '#94A3B8');
+  tools.rect(24, 27, 4, 10, '#E2E8F0');
+  tools.px(25, 30, '#64748B');
+  tools.px(25, 33, '#64748B');
+  tools.px(27, 30, '#64748B');
+  tools.px(27, 33, '#64748B');
+
+  // Soup ladle
+  tools.rect(38, 13, 3, 17, '#94A3B8');
+  tools.rect(38, 13, 1, 15, '#F8FAFC');
+  tools.circle(39.5, 33, 4.8, '#CBD5E1');
+  tools.circle(38.5, 32, 2.5, '#F8FAFC');
+
+  // Wire whisk
+  tools.rect(50, 13, 3, 12, WOOD_MID);
+  tools.ellipse(51.5, 31, 4.2, 6.5, '#CBD5E1');
+  tools.ellipse(51.5, 31, 2.5, 4.8, '#475569');
+  tools.line(51.5, 25, 51.5, 37, '#E2E8F0', 0.6);
+
+  tools.commit(OUTLINE);
+
+  // Horizontal brushed steel & walnut wall rail
+  const bar = s.layer();
+  bar.roundedRect(5, 7, 78, 6, 2, WOOD_DARK);
+  bar.rect(7, 8, 74, 2, WOOD_MID);
+  bar.rect(9, 12, 70, 2, '#94A3B8');
+  // Chrome hook knobs
+  for (const hx of [13, 26, 39, 51, 70]) {
+    bar.circle(hx, 13, 2, '#E2E8F0');
+    bar.px(hx - 1, 12, '#FFFFFF');
+  }
+  bar.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawWallCupShelfSprite(): HTMLCanvasElement {
+  // 44x26 world -> 88x52 HD (kệ treo tường trắng & cốc sứ, ly thủy tinh)
+  const s = new FurniturePixelSurface(88, 52);
+  s.rect(6, 33, 76, 5, 'rgba(34,20,10,0.14)');
+
+  // Items on upper shelf (cups, glass jar, tumblers)
+  const items = s.layer();
+  // Pastel mint mug
+  items.roundedRect(11, 14, 11, 14, 2, '#86EFAC');
+  items.rect(12, 15, 3, 11, '#DCFCE7');
+  items.roundedRect(21, 17, 4, 7, 1.5, '#4ADE80');
+  // Clear glass tumbler
+  items.roundedRect(28, 12, 9, 16, 1.5, '#BAE6FD');
+  items.rect(29, 13, 2, 13, '#F0F9FF');
+  items.rect(30, 19, 6, 7, '#E0F2FE');
+  // Glass cookie jar with cork lid
+  items.roundedRect(41, 10, 14, 18, 3, '#E0F2FE');
+  items.rect(43, 12, 3, 14, '#FFFFFF');
+  items.rect(43, 20, 10, 6, '#FDE68A'); // biscuits inside
+  items.roundedRect(43, 7, 10, 4, 1, WOOD_BASE);
+  // Warm cream teapot / pitcher
+  items.roundedRect(59, 13, 12, 15, 3, '#FEF3C7');
+  items.rect(61, 15, 3, 11, '#FFFFFF');
+  items.roundedRect(62, 10, 6, 3, 1, '#F59E0B');
+  items.roundedRect(70, 16, 4, 7, 1.5, '#FDE68A');
+  items.commit(OUTLINE);
+
+  // Hanging mugs beneath shelf
+  const hanging = s.layer();
+  const hangMugs = [
+    { x: 18, col: '#FCA5A5', hi: '#FEE2E2' },
+    { x: 40, col: '#FDE047', hi: '#FEF9C3' },
+    { x: 64, col: '#93C5FD', hi: '#DBEAFE' },
+  ];
+  for (const hm of hangMugs) {
+    hanging.rect(hm.x + 2, 34, 2, 4, '#94A3B8');
+    hanging.roundedRect(hm.x - 4, 37, 10, 10, 2, hm.col);
+    hanging.rect(hm.x - 3, 38, 3, 7, hm.hi);
+    hanging.roundedRect(hm.x + 5, 39, 3, 5, 1, hm.col);
+  }
+  hanging.commit(OUTLINE);
+
+  // Crisp white floating wall shelf + brackets
+  const shelf = s.layer();
+  shelf.drawWhitePanel(4, 27, 80, 7, 2);
+  shelf.roundedRect(10, 33, 5, 7, 1, '#CBD5E1');
+  shelf.roundedRect(73, 33, 5, 7, 1, '#CBD5E1');
+  shelf.commit(OUTLINE);
 
   return s.canvas;
 }
@@ -2024,6 +2196,945 @@ function drawFloorLampCredenzaSprite(): HTMLCanvasElement {
   return s.canvas;
 }
 
+/* ============================================================================
+ *  NEW BONSAI, WHITE DINING, KITCHEN & FOOD DECOR SPRITES (2x HD)
+ * ============================================================================ */
+
+function drawBonsaiLinhSamSprite(): HTMLCanvasElement {
+  // 42x46 world -> 84x92 HD (Bonsai Linh Sam nở hoa tím thanh nhã)
+  const s = new FurniturePixelSurface(84, 92);
+  s.shadowEllipse(42, 85, 28, 6, 0.24);
+
+  // Shallow celadon-glazed rectangular bonsai pot
+  const pot = s.layer();
+  pot.roundedRect(17, 68, 50, 14, 3, '#0F766E');
+  pot.rect(19, 69, 46, 3, '#2DD4BF');
+  pot.rect(20, 72, 24, 8, '#14B8A6');
+  pot.rect(22, 82, 8, 4, '#115E59');
+  pot.rect(54, 82, 8, 4, '#115E59');
+  pot.ellipse(42, 68, 22, 4, '#4E311E');
+  pot.ellipse(38, 67, 14, 2.5, '#15803D'); // moss cushion
+  pot.commit(OUTLINE);
+
+  // Twisted S-curved dark wood Linh Sam trunk & branches
+  const wood = s.layer();
+  wood.quadCurve(40, 68, 26, 52, 45, 34, (_t, dx) => (dx < 0 ? '#7C5338' : '#533522'), (t) => 5.2 * (1 - t * 0.45));
+  wood.quadCurve(36, 50, 24, 43, 18, 37, () => '#65432D', (t) => 2.8 * (1 - t * 0.4));
+  wood.quadCurve(42, 42, 56, 38, 65, 34, () => '#65432D', (t) => 2.8 * (1 - t * 0.4));
+  wood.quadCurve(44, 35, 42, 25, 43, 20, () => '#7C5338', (t) => 2.5 * (1 - t * 0.4));
+  wood.commit(OUTLINE);
+
+  // Lush deep-emerald foliage pads
+  const canopy = s.layer();
+  const linhSamPal = {
+    dark: '#064E3B',
+    shade: '#047857',
+    mid: '#10B981',
+    hi: '#34D399',
+    tip: '#6EE7B7',
+  };
+  canopy.foliagePad(19, 36, 13, 8, 2, linhSamPal);
+  canopy.foliagePad(64, 33, 14, 8, 5, linhSamPal);
+  canopy.foliagePad(43, 19, 17, 10, 7, linhSamPal);
+  canopy.foliagePad(32, 26, 11, 7, 9, linhSamPal);
+  canopy.commit(OUTLINE);
+
+  // Violet-purple Linh Sam blossoms clustered across canopy pads
+  const blooms = s.layer();
+  const blossomCoords: [number, number][] = [
+    [14, 33], [22, 31], [18, 38], [31, 22], [39, 14], [47, 13],
+    [42, 20], [51, 19], [60, 29], [68, 30], [63, 35],
+  ];
+  blossomCoords.forEach(([bx, by], idx) => {
+    const col = idx % 2 === 0 ? '#9333EA' : '#A855F7';
+    blooms.circle(bx, by, 2.3, col);
+    blooms.px(bx - 1, by - 1, '#E9D5FF');
+    blooms.px(bx, by, '#FEF08A');
+  });
+  // Two fallen purple petals on moss
+  blooms.px(31, 67, '#C084FC');
+  blooms.px(48, 68, '#A855F7');
+  blooms.commit(null);
+
+  return s.canvas;
+}
+
+function drawBonsaiMapleSprite(): HTMLCanvasElement {
+  // 46x48 world -> 92x96 HD (Bonsai Phong lá đỏ)
+  const s = new FurniturePixelSurface(92, 96);
+  s.shadowEllipse(46, 89, 30, 6, 0.24);
+
+  // Low dark stoneware basin + white accent stones
+  const pot = s.layer();
+  pot.roundedRect(17, 71, 58, 13, 4, '#334155');
+  pot.rect(19, 72, 54, 3, '#64748B');
+  pot.rect(20, 75, 22, 7, '#475569');
+  pot.rect(23, 84, 9, 4, '#1E293B');
+  pot.rect(60, 84, 9, 4, '#1E293B');
+  pot.ellipse(46, 71, 25, 4.2, '#4E311E');
+  pot.ellipse(44, 70, 15, 2.5, '#65A30D');
+  pot.circle(61, 70, 2.4, '#CBD5E1');
+  pot.commit(OUTLINE);
+
+  // Elegant twin-bough maple trunk
+  const wood = s.layer();
+  wood.quadCurve(46, 71, 41, 52, 34, 33, (_t, dx) => (dx < 0 ? '#8C6245' : '#5B3C27'), (t) => 5.4 * (1 - t * 0.45));
+  wood.quadCurve(43, 52, 56, 44, 67, 36, () => '#6E4932', (t) => 3.5 * (1 - t * 0.45));
+  wood.quadCurve(38, 42, 26, 36, 18, 32, () => '#6E4932', (t) => 2.8 * (1 - t * 0.45));
+  wood.commit(OUTLINE);
+
+  // Crimson & fiery-orange autumn maple leaf pads
+  const maplePal = {
+    dark: '#7F1D1D',
+    shade: '#B91C1C',
+    mid: '#EF4444',
+    hi: '#F97316',
+    tip: '#FDBA74',
+  };
+  const canopy = s.layer();
+  canopy.foliagePad(19, 31, 14, 9, 1, maplePal);
+  canopy.foliagePad(68, 35, 16, 9, 4, maplePal);
+  canopy.foliagePad(35, 22, 18, 11, 6, maplePal);
+  canopy.foliagePad(52, 26, 13, 8, 8, maplePal);
+  canopy.commit(OUTLINE);
+
+  // Fallen red leaves on pot surface
+  s.px(29, 71, '#EF4444');
+  s.px(30, 71, '#F97316');
+  s.px(55, 70, '#EF4444');
+
+  return s.canvas;
+}
+
+function drawBonsaiAncientPineSprite(): HTMLCanvasElement {
+  // 50x54 world -> 100x108 HD (Tùng La Hán đại thụ dáng hoành)
+  const s = new FurniturePixelSurface(100, 108);
+  s.shadowEllipse(50, 100, 34, 7, 0.25);
+
+  // Low dark mahogany display stand
+  const stand = s.layer();
+  stand.roundedRect(14, 91, 66, 6, 2, '#5C3419');
+  stand.rect(16, 92, 62, 2, '#854D27');
+  stand.rect(18, 97, 8, 5, '#45240F');
+  stand.rect(68, 97, 8, 5, '#45240F');
+  stand.commit(OUTLINE);
+
+  // Wide bronze-brown drum bonsai pot
+  const pot = s.layer();
+  pot.drawPot(47, 74, 52, 42, 14, 4, {
+    deep: '#451A03',
+    shade: '#78350F',
+    base: '#92400E',
+    hi: '#B45309',
+    rim: '#D97706',
+  });
+  pot.ellipse(45, 74, 16, 2.6, '#15803D');
+  pot.commit(OUTLINE);
+
+  // Gnarled wind-swept ancient pine trunk with exposed nebari roots
+  const wood = s.layer();
+  wood.quadCurve(45, 74, 34, 58, 49, 44, (_t, dx) => (dx < 0 ? '#85583B' : '#4E311E'), (t) => 6.4 * (1 - t * 0.42));
+  wood.quadCurve(46, 52, 68, 48, 82, 42, () => '#6E462C', (t) => 4.2 * (1 - t * 0.55));
+  wood.quadCurve(40, 56, 26, 48, 18, 43, () => '#6E462C', (t) => 3.5 * (1 - t * 0.45));
+  wood.quadCurve(49, 44, 44, 32, 47, 23, () => '#85583B', (t) => 3.6 * (1 - t * 0.45));
+  wood.commit(OUTLINE);
+
+  // Staggered dense deep-jade pine needle clouds
+  const pinePal = {
+    dark: '#064E3B',
+    shade: '#14532D',
+    mid: '#15803D',
+    hi: '#22C55E',
+    tip: '#86EFAC',
+  };
+  const pads = s.layer();
+  pads.foliagePad(18, 42, 13, 8, 2, pinePal);
+  pads.foliagePad(80, 41, 14, 8, 5, pinePal);
+  pads.foliagePad(62, 34, 13, 8, 9, pinePal);
+  pads.foliagePad(34, 30, 14, 8, 11, pinePal);
+  pads.foliagePad(48, 19, 19, 11, 4, pinePal);
+  pads.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawChairWhiteSprite(): HTMLCanvasElement {
+  // 32x34 world -> 64x68 HD (Ghế trắng tựa lưng hiện đại)
+  const s = new FurniturePixelSurface(64, 68);
+  s.shadowEllipse(32, 61, 18, 5, 0.22);
+
+  // Back legs + vertical slatted white backrest
+  const back = s.layer();
+  back.drawWhitePanel(15, 6, 5, 53, 1);
+  back.drawWhitePanel(44, 6, 5, 53, 1);
+  // Top arched crown rail
+  back.drawWhitePanel(14, 5, 36, 7, 2);
+  // Slats
+  back.drawWhitePanel(23, 12, 4, 24, 1);
+  back.drawWhitePanel(30, 12, 4, 24, 1);
+  back.drawWhitePanel(37, 12, 4, 24, 1);
+  back.commit(OUTLINE);
+
+  // Front legs
+  const legs = s.layer();
+  legs.drawWhitePanel(14, 42, 5, 19, 1);
+  legs.drawWhitePanel(45, 42, 5, 19, 1);
+  legs.drawWhitePanel(16, 48, 32, 4, 1);
+  legs.commit(OUTLINE);
+
+  // Plush warm cream cushion & white seat frame
+  const seat = s.layer();
+  seat.drawWhitePanel(12, 37, 40, 7, 2);
+  seat.roundedRect(14, 33, 36, 6, 2, '#E7E5E4');
+  seat.roundedRect(15, 33, 34, 4, 2, '#FAF8F5');
+  seat.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawWhiteDiningTableSurface(
+  widthWorld: number,
+  heightWorld: number,
+  topH: number,
+  isDeep = false
+): HTMLCanvasElement {
+  const w = widthWorld * 2;
+  const h = heightWorld * 2;
+  const s = new FurniturePixelSurface(w, h);
+  s.shadowEllipse(w / 2, h - 7, w / 2 - 8, isDeep ? 10 : 7, 0.22);
+
+  // 4 slender tapered white legs
+  const leg = s.layer();
+  const legW = 8;
+  const topBot = 10 + topH;
+  leg.drawWhitePanel(14, topBot - 2, legW, h - topBot - 8, 1);
+  leg.drawWhitePanel(w - 14 - legW, topBot - 2, legW, h - topBot - 8, 1);
+  leg.drawWhitePanel(22, topBot + 4, legW - 1, h - topBot - 16, 1);
+  leg.drawWhitePanel(w - 22 - (legW - 1), topBot + 4, legW - 1, h - topBot - 16, 1);
+  // Subtle recessed apron rail
+  leg.drawWhitePanel(18, topBot - 2, w - 36, 9, 1);
+  leg.commit(OUTLINE);
+
+  // Crisp beveled tabletop
+  const top = s.layer();
+  top.drawWhitePanel(6, 8, w - 12, topH, 4);
+  // Subtle molded inlay border on large tables
+  if (w >= 200) {
+    top.rect(16, 14, w - 32, 1, '#E2E8F0');
+    top.rect(16, 8 + topH - 7, w - 32, 1, '#E2E8F0');
+  }
+  top.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawTableWhite2x1Sprite(): HTMLCanvasElement {
+  // 76x40 world -> 152x80 HD
+  return drawWhiteDiningTableSurface(76, 40, 26, false);
+}
+
+function drawTableWhiteRoundBigSprite(): HTMLCanvasElement {
+  // 88x54 world -> 176x108 HD (Bàn tròn trắng lớn chân trụ cổ điển)
+  const s = new FurniturePixelSurface(176, 108);
+  s.shadowEllipse(88, 97, 62, 10, 0.24);
+
+  // Central sculpted white pedestal & 4 curved feet
+  const base = s.layer();
+  base.quadCurve(88, 84, 62, 92, 50, 96, () => '#E2E8F0', () => 3.5);
+  base.quadCurve(88, 84, 114, 92, 126, 96, () => '#CBD5E1', () => 3.5);
+  base.quadCurve(88, 86, 76, 95, 72, 99, () => '#F8FAFC', () => 3.2);
+  base.quadCurve(88, 86, 100, 95, 104, 99, () => '#E2E8F0', () => 3.2);
+  base.taperedColumn(88, 56, 88, 9, 13, (nx) =>
+    nx > 0.35 ? '#CBD5E1' : nx < -0.25 ? '#FFFFFF' : '#F1F5F9'
+  );
+  base.ellipse(88, 60, 15, 5, '#E2E8F0');
+  base.commit(OUTLINE);
+
+  // Grand elliptical round tabletop
+  const top = s.layer();
+  // Rim thickness edge
+  top.ellipse(88, 41, 78, 30, '#CBD5E1');
+  top.ellipse(88, 39, 78, 30, '#E2E8F0');
+  // Main crisp white tabletop
+  top.ellipse(88, 35, 78, 29, '#F8FAFC');
+  top.ellipse(84, 31, 68, 23, '#FFFFFF');
+  // Delicate subtle circular runner highlight ring
+  for (let a = 0; a < 180; a++) {
+    const rad = (a * 2 * Math.PI) / 180;
+    const rx = 88 + Math.cos(rad) * 58;
+    const ry = 35 + Math.sin(rad) * 20;
+    top.px(rx, ry, '#E2E8F0');
+  }
+  top.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawTableWhite4x2Sprite(): HTMLCanvasElement {
+  // 128x50 world -> 256x100 HD
+  return drawWhiteDiningTableSurface(128, 50, 38, true);
+}
+
+function drawTableWhite4x3Sprite(): HTMLCanvasElement {
+  // 136x64 world -> 272x128 HD
+  return drawWhiteDiningTableSurface(136, 64, 58, true);
+}
+
+function drawKitchenCounterWoodSprite(): HTMLCanvasElement {
+  // 68x40 world -> 136x80 HD (Tủ bếp gỗ ấm mặt đá thạch anh sáng)
+  const s = new FurniturePixelSurface(136, 80);
+  s.shadowEllipse(68, 74, 62, 6, 0.24);
+
+  // Oak cabinet body
+  const body = s.layer();
+  body.drawWoodBlock(8, 24, 120, 50, 2);
+  // Kickboard recessed base
+  body.rect(12, 68, 112, 6, '#5C3419');
+  // Two top drawers
+  body.roundedRect(14, 28, 51, 13, 1, WOOD_HI);
+  body.roundedRect(71, 28, 51, 13, 1, WOOD_HI);
+  body.rect(34, 33, 10, 3, '#D97706'); // brass pulls
+  body.rect(91, 33, 10, 3, '#D97706');
+  // Two lower shaker cabinet doors
+  body.roundedRect(14, 44, 51, 22, 1, WOOD_MID);
+  body.roundedRect(18, 47, 43, 16, 1, WOOD_BASE);
+  body.roundedRect(71, 44, 51, 22, 1, WOOD_MID);
+  body.roundedRect(75, 47, 43, 16, 1, WOOD_BASE);
+  body.circle(60, 53, 1.8, '#F59E0B');
+  body.circle(76, 53, 1.8, '#F59E0B');
+  body.commit(OUTLINE);
+
+  // Light quartz/marble countertop
+  const top = s.layer();
+  top.drawWhitePanel(5, 6, 126, 20, 2);
+  // Subtle natural marble veins
+  top.line(22, 12, 45, 18, '#E2E8F0', 0.6);
+  top.line(82, 10, 106, 16, '#E2E8F0', 0.6);
+  top.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenCounterWhiteSprite(): HTMLCanvasElement {
+  // 68x40 world -> 136x80 HD (Tủ bếp trắng hiện đại mặt gỗ sồi)
+  const s = new FurniturePixelSurface(136, 80);
+  s.shadowEllipse(68, 74, 62, 6, 0.24);
+
+  // Crisp white Shaker cabinet body
+  const body = s.layer();
+  body.drawWhitePanel(8, 24, 120, 50, 2);
+  body.rect(12, 68, 112, 6, '#94A3B8');
+  // Twin drawers
+  body.roundedRect(14, 28, 51, 13, 1, '#FFFFFF');
+  body.rect(14, 39, 51, 2, '#CBD5E1');
+  body.roundedRect(71, 28, 51, 13, 1, '#FFFFFF');
+  body.rect(71, 39, 51, 2, '#CBD5E1');
+  body.rect(34, 33, 10, 3, '#475569');
+  body.rect(91, 33, 10, 3, '#475569');
+  // Twin lower doors
+  body.roundedRect(14, 44, 51, 22, 1, '#E2E8F0');
+  body.roundedRect(18, 47, 43, 16, 1, '#FFFFFF');
+  body.roundedRect(71, 44, 51, 22, 1, '#E2E8F0');
+  body.roundedRect(75, 47, 43, 16, 1, '#FFFFFF');
+  body.circle(60, 53, 1.8, '#475569');
+  body.circle(76, 53, 1.8, '#475569');
+  body.commit(OUTLINE);
+
+  // Honey butcher-block oak countertop
+  const top = s.layer();
+  top.drawWoodBlock(5, 6, 126, 20, 2);
+  top.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenPlateCabinetSprite(): HTMLCanvasElement {
+  // 50x56 world -> 100x112 HD (Tủ kính đứng đựng chén bát dĩa sứ)
+  const s = new FurniturePixelSurface(100, 112);
+  s.shadowEllipse(50, 105, 42, 6, 0.24);
+
+  // Outer white/oak china hutch frame
+  const cab = s.layer();
+  cab.drawWoodBlock(8, 6, 84, 7, 2); // crown top molding
+  cab.drawWhitePanel(11, 13, 78, 92, 2);
+  cab.rect(15, 99, 70, 6, '#94A3B8'); // toe kick
+  // Lower drawers & cupboard
+  cab.roundedRect(17, 68, 66, 12, 1, '#FFFFFF');
+  cab.rect(17, 78, 66, 2, '#CBD5E1');
+  cab.rect(45, 72, 10, 3, '#D97706');
+  cab.roundedRect(17, 82, 31, 15, 1, '#E2E8F0');
+  cab.roundedRect(20, 84, 25, 11, 1, '#FFFFFF');
+  cab.roundedRect(52, 82, 31, 15, 1, '#E2E8F0');
+  cab.roundedRect(55, 84, 25, 11, 1, '#FFFFFF');
+  cab.commit(OUTLINE);
+
+  // Upper glass display bay showing neatly stacked dishes & bowls
+  const glass = s.layer();
+  glass.roundedRect(17, 17, 66, 48, 2, '#DBEAFE');
+  glass.rect(19, 19, 62, 44, '#EFF6FF');
+  // Shelves
+  glass.rect(18, 32, 64, 3, WOOD_MID);
+  glass.rect(18, 48, 64, 3, WOOD_MID);
+  // Top shelf: neat stacks of dinner plates + turquoise bowls
+  for (let i = 0; i < 4; i++) {
+    glass.ellipse(30, 29 - i * 2, 8, 2, '#FFFFFF');
+    glass.ellipse(30, 30 - i * 2, 8, 1.5, '#94A3B8');
+  }
+  glass.ellipse(53, 29, 8, 3, '#38BDF8');
+  glass.ellipse(53, 27, 7, 2, '#BAE6FD');
+  glass.ellipse(70, 29, 7, 3, '#FDE047');
+  glass.ellipse(70, 27, 6, 2, '#FEF9C3');
+  // Middle shelf: upright vertical decorative plates + teacups
+  glass.circle(27, 41, 6, '#FFFFFF');
+  glass.circle(27, 41, 3.5, '#93C5FD');
+  glass.circle(41, 41, 6, '#FFFFFF');
+  glass.circle(41, 41, 3.5, '#FDA4AF');
+  glass.roundedRect(56, 39, 9, 8, 2, '#86EFAC');
+  glass.roundedRect(68, 39, 9, 8, 2, '#FCA5A5');
+  // Bottom shelf: bowls & porcelain pitcher
+  glass.roundedRect(24, 53, 12, 10, 3, '#FFFFFF');
+  glass.roundedRect(43, 55, 14, 8, 2, '#FDE68A');
+  glass.roundedRect(64, 52, 11, 11, 2, '#CBD5E1');
+  // Glass mullion center bar + diagonal shine streak
+  glass.rect(49, 17, 2, 48, '#FFFFFF');
+  glass.line(23, 22, 34, 44, 'rgba(255,255,255,0.65)', 1);
+  glass.line(55, 22, 66, 44, 'rgba(255,255,255,0.65)', 1);
+  glass.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenDishRackSprite(): HTMLCanvasElement {
+  // 36x28 world -> 72x56 HD (Kệ úp chén dĩa hiện đại 2 tầng)
+  const s = new FurniturePixelSurface(72, 56);
+  s.shadowEllipse(36, 51, 31, 4, 0.22);
+
+  // Drain drip tray at base
+  const rack = s.layer();
+  rack.roundedRect(5, 44, 62, 7, 2, '#475569');
+  rack.rect(7, 45, 58, 2, '#94A3B8');
+  // Vertical matte black side support frames
+  rack.rect(7, 13, 3, 32, '#1E293B');
+  rack.rect(50, 13, 3, 32, '#1E293B');
+  rack.rect(7, 13, 46, 3, '#334155');
+  rack.rect(7, 29, 46, 3, '#334155');
+
+  // Top tier: neat vertical ceramic plates tilted slightly
+  for (let i = 0; i < 5; i++) {
+    const px = 13 + i * 7;
+    rack.ellipse(px, 18, 3.2, 8.5, '#FFFFFF');
+    rack.ellipse(px + 1, 18, 1.5, 6.5, '#CBD5E1');
+  }
+  // Bottom tier: stacked bowls & two mugs
+  rack.ellipse(17, 40, 7, 3.5, '#BAE6FD');
+  rack.ellipse(17, 37, 6.5, 3, '#FFFFFF');
+  rack.roundedRect(28, 35, 9, 8, 2, '#FDE047');
+  rack.roundedRect(40, 35, 9, 8, 2, '#FCA5A5');
+
+  // Side cutlery basket with spoons/chopsticks
+  rack.roundedRect(55, 29, 10, 15, 2, '#334155');
+  rack.rect(57, 18, 2, 12, '#CBD5E1');
+  rack.rect(61, 16, 2, 14, WOOD_BASE);
+  rack.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenEspressoMachineSprite(): HTMLCanvasElement {
+  // 30x34 world -> 60x68 HD (Máy pha cà phê Espresso barista cực chi tiết)
+  const s = new FurniturePixelSurface(60, 68);
+  s.shadowEllipse(30, 62, 23, 4.5, 0.24);
+
+  // Subtle rising steam wisps above cup
+  s.px(25, 45, 'rgba(255,255,255,0.65)');
+  s.px(26, 43, 'rgba(255,255,255,0.55)');
+
+  // Layer 1: Cup warmer cups sitting on top deck
+  const topCups = s.layer();
+  // Stacked white cup + sage cup on top warmer
+  topCups.roundedRect(14, 7, 10, 8, 2, '#FFFFFF');
+  topCups.rect(15, 8, 3, 6, '#F1F5F9');
+  topCups.roundedRect(23, 9, 3, 4, 1, '#CBD5E1');
+  topCups.roundedRect(36, 8, 10, 7, 2, '#A7F3D0');
+  topCups.rect(37, 9, 3, 5, '#ECFDF5');
+  topCups.roundedRect(45, 9, 3, 4, 1, '#6EE7B7');
+  topCups.commit(OUTLINE);
+
+  // Layer 2: Main Café Barista machine chassis & brushed steel drip base
+  const chassis = s.layer();
+  // Rubber feet
+  chassis.rect(12, 60, 5, 3, '#1E293B');
+  chassis.rect(43, 60, 5, 3, '#1E293B');
+  // Main sage-forest curved espresso housing
+  chassis.roundedRect(9, 16, 42, 40, 4, '#0F766E');
+  // Left highlight & right enamel shading
+  chassis.rect(11, 18, 14, 34, '#14B8A6');
+  chassis.rect(12, 18, 4, 32, '#2DD4BF');
+  chassis.rect(45, 19, 4, 33, '#115E59');
+  // Top chrome cup-warmer deck & safety rail
+  chassis.roundedRect(9, 13, 42, 5, 2, '#E2E8F0');
+  chassis.rect(11, 14, 38, 2, '#FFFFFF');
+  chassis.rect(12, 10, 2, 4, '#94A3B8');
+  chassis.rect(46, 10, 2, 4, '#94A3B8');
+  chassis.rect(12, 10, 36, 1, '#CBD5E1');
+
+  // Brushed stainless steel front fascia panel
+  chassis.roundedRect(15, 21, 30, 12, 2, '#E2E8F0');
+  chassis.rect(16, 22, 28, 3, '#FFFFFF');
+  chassis.rect(16, 31, 28, 2, '#94A3B8');
+
+  // Recessed brew cavity behind cup (dark slate metal backsplash)
+  chassis.rect(15, 33, 30, 21, '#334155');
+  chassis.rect(17, 34, 26, 19, '#1E293B');
+  chassis.rect(18, 35, 6, 17, '#334155'); // metallic reflection stripe
+
+  // Drip tray basin with perforated chrome grille
+  chassis.roundedRect(8, 52, 44, 9, 2, '#64748B');
+  chassis.rect(10, 52, 40, 3, '#CBD5E1');
+  for (let gx = 13; gx <= 45; gx += 4) {
+    chassis.rect(gx, 53, 2, 2, '#1E293B');
+  }
+  chassis.rect(10, 57, 40, 3, '#475569');
+  chassis.commit(OUTLINE);
+
+  // Layer 3: Analog pressure gauge, brew switches, steam wand & brass grouphead
+  const hardware = s.layer();
+  // Analog pressure dial in center
+  hardware.circle(30, 26.5, 4.5, '#94A3B8');
+  hardware.circle(30, 26.5, 3.5, '#FFFFFF');
+  hardware.px(28, 25, '#22C55E');
+  hardware.px(29, 24, '#22C55E');
+  hardware.px(31, 24, '#EF4444');
+  hardware.px(30, 26.5, '#0F172A');
+  hardware.px(31, 25.5, '#DC2626'); // gauge needle
+
+  // Left/right toggle switches & indicator LEDs
+  hardware.rect(18, 24, 4, 5, '#475569');
+  hardware.px(19, 25, '#FFFFFF');
+  hardware.px(23, 27, '#EF4444'); // power red glow
+  hardware.rect(38, 24, 4, 5, '#475569');
+  hardware.px(39, 25, '#FFFFFF');
+  hardware.px(36, 27, '#22C55E'); // ready green glow
+
+  // Left chrome steam knob & articulated steam wand
+  hardware.circle(13, 27, 2.5, '#1E293B');
+  hardware.quadCurve(13, 30, 12, 40, 15, 46, () => '#CBD5E1', () => 1.0);
+  hardware.rect(11, 35, 3, 4, '#1E293B'); // heat-proof black grip
+  hardware.px(15, 46, '#FFFFFF');
+
+  // Heavy chrome brew grouphead + portafilter + walnut handle
+  hardware.rect(24, 33, 12, 4, '#CBD5E1');
+  hardware.rect(25, 34, 4, 2, '#FFFFFF');
+  hardware.roundedRect(25, 36, 10, 5, 1.5, '#475569');
+  hardware.rect(29, 41, 2, 2, '#94A3B8'); // double spout
+  // Angled walnut wood portafilter handle extending to right
+  hardware.quadCurve(34, 38, 43, 39, 51, 41, (_t, dx) => (dx < 0 ? WOOD_HI : WOOD_MID), () => 1.8);
+  hardware.circle(51, 41, 2.0, '#D97706'); // brass cap
+  hardware.commit(OUTLINE);
+
+  // Layer 4: Pouring espresso stream, white cappuccino cup + milk frothing pitcher
+  const cups = s.layer();
+  // Rich espresso stream from spout into mug
+  cups.rect(29, 42, 2, 5, '#78350F');
+  cups.px(29, 44, '#D97706');
+
+  // White saucer + ceramic cappuccino mug
+  cups.ellipse(30, 53, 8, 2.2, '#E2E8F0');
+  cups.roundedRect(24, 45, 12, 8, 2, '#FFFFFF');
+  cups.rect(25, 46, 4, 6, '#F1F5F9');
+  cups.roundedRect(35, 47, 3, 4, 1, '#CBD5E1');
+  cups.ellipse(30, 45, 5, 1.8, '#92400E'); // crema top
+  cups.px(29, 45, '#FEF3C7'); // latte art dot
+
+  // Mini stainless milk frothing pitcher on right
+  cups.taperedColumn(43, 44, 53, 3.8, 4.4, (nx) =>
+    nx > 0.3 ? '#94A3B8' : nx < -0.2 ? '#FFFFFF' : '#CBD5E1'
+  );
+  cups.roundedRect(46, 46, 3, 5, 1, '#94A3B8');
+  cups.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenStandMixerSprite(): HTMLCanvasElement {
+  // 30x32 world -> 60x64 HD (Máy nhào bột làm bánh phong cách cổ điển cực chi tiết)
+  const s = new FurniturePixelSurface(60, 64);
+  s.shadowEllipse(30, 57, 23, 4.5, 0.24);
+
+  // Layer 1: Sculpted die-cast stand mixer body (base + curved rear neck + arched motor head)
+  const body = s.layer();
+  // Rounded heavy pedestal base
+  body.roundedRect(10, 48, 40, 10, 4, '#BE123C');
+  body.roundedRect(12, 47, 36, 7, 3, '#E11D48');
+  body.rect(14, 48, 22, 3, '#FB7185');
+  // Curved rear upright column spine
+  body.quadCurve(42, 50, 46, 36, 41, 21, (_t, dx) => (dx < 0 ? '#FB7185' : '#BE123C'), () => 6.2);
+  // Sculpted bullet-shaped tilt-head motor housing
+  body.roundedRect(10, 10, 38, 16, 6, '#E11D48');
+  body.roundedRect(12, 11, 33, 9, 4, '#F43F5E');
+  body.rect(15, 12, 22, 3, '#FDA4AF'); // glossy enamel top highlight
+  // Brushed chrome wrap-around trim band on motor head
+  body.rect(11, 18, 36, 3, '#CBD5E1');
+  body.rect(13, 18, 18, 2, '#FFFFFF');
+  // Chrome front attachment hub badge
+  body.circle(12, 18, 3.2, '#E2E8F0');
+  body.circle(12, 18, 1.5, '#64748B');
+  // Side speed-control lever + indicator plate
+  body.rect(31, 17, 10, 4, '#475569');
+  body.circle(36, 18, 2.2, '#F8FAFC');
+  body.px(35, 17, '#0F172A');
+  // Locking tilt latch lever on neck
+  body.rect(38, 32, 5, 3, '#CBD5E1');
+  body.commit(OUTLINE);
+
+  // Layer 2: Multi-wire stainless balloon whisk + creamy dough batter inside bowl rim
+  const whisk = s.layer();
+  // Planetary shaft hub descending from underside of mixer head
+  whisk.rect(19, 25, 5, 6, '#CBD5E1');
+  whisk.px(20, 26, '#FFFFFF');
+  // Balloon whisk interlocking wire loops
+  whisk.quadCurve(21, 30, 14, 37, 21, 42, () => '#CBD5E1', () => 0.65);
+  whisk.quadCurve(21, 30, 28, 37, 21, 42, () => '#94A3B8', () => 0.65);
+  whisk.quadCurve(21, 30, 18, 37, 21, 42, () => '#FFFFFF', () => 0.6);
+  whisk.line(21, 30, 21, 42, '#E2E8F0', 0.65);
+  // Creamy golden batter mound inside mixing bowl
+  whisk.ellipse(22, 36, 11, 3.5, '#FEF3C7');
+  whisk.ellipse(20, 35, 7, 2, '#FFFBEB');
+  whisk.commit(OUTLINE);
+
+  // Layer 3: Deep brushed stainless-steel mixing bowl with curved side handle & rolled rim
+  const bowl = s.layer();
+  // Ergonomic curved chrome handle on left side of bowl
+  bowl.quadCurve(11, 36, 4, 41, 13, 47, () => '#CBD5E1', () => 1.5);
+  // Bowl tapered metallic body
+  bowl.taperedColumn(22, 34, 51, 13, 9.5, (nx, ny) => {
+    if (ny < 0.14) return '#FFFFFF'; // bright rolled rim
+    if (nx > 0.45) return '#64748B';
+    if (nx > 0.18) return '#94A3B8';
+    if (nx < -0.15 && nx > -0.55) return '#FFFFFF'; // vertical mirror specular band
+    return '#CBD5E1';
+  });
+  // Clamping plate foot beneath bowl
+  bowl.ellipse(22, 51, 9.5, 2.2, '#94A3B8');
+  bowl.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawKitchenToasterOvenSprite(): HTMLCanvasElement {
+  // 30x26 world -> 60x52 HD (Lò nướng bánh mini mặt bếp)
+  const s = new FurniturePixelSurface(60, 52);
+  s.shadowEllipse(30, 47, 25, 4, 0.22);
+
+  const ov = s.layer();
+  // Retro cream & brushed steel oven chassis
+  ov.roundedRect(6, 12, 48, 33, 4, '#FDE68A');
+  ov.rect(8, 13, 44, 4, '#FEF9C3');
+  ov.rect(10, 45, 7, 3, '#64748B');
+  ov.rect(43, 45, 7, 3, '#64748B');
+
+  // Viewing window with warm glowing interior + baking croissants
+  ov.roundedRect(10, 18, 28, 22, 2, '#334155');
+  ov.roundedRect(12, 20, 24, 18, 1, '#F59E0B');
+  ov.rect(12, 20, 24, 7, '#FBBF24');
+  // Baked golden bread loaves inside glow
+  ov.ellipse(19, 32, 5, 3, '#92400E');
+  ov.ellipse(19, 31, 4, 2, '#D97706');
+  ov.ellipse(29, 32, 5, 3, '#92400E');
+  ov.ellipse(29, 31, 4, 2, '#D97706');
+  // Window handle + glass shine
+  ov.rect(15, 19, 18, 2, '#E2E8F0');
+  ov.line(14, 22, 20, 34, 'rgba(255,255,255,0.45)', 0.7);
+
+  // Right control panel dials
+  ov.rect(41, 18, 10, 22, '#E2E8F0');
+  ov.circle(46, 23, 2.5, '#475569');
+  ov.circle(46, 30, 2.5, '#475569');
+  ov.px(46, 36, '#EF4444');
+  ov.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodCroissantPlateSprite(): HTMLCanvasElement {
+  // 24x20 world -> 48x40 HD (Đĩa bánh sừng bò)
+  const s = new FurniturePixelSurface(48, 40);
+  s.shadowEllipse(24, 33, 18, 4, 0.22);
+
+  const pl = s.layer();
+  pl.ellipse(24, 27, 18, 8, '#CBD5E1');
+  pl.ellipse(24, 25, 18, 8, '#FFFFFF');
+  pl.ellipse(24, 25, 13, 5.5, '#F1F5F9');
+
+  // Two golden layered croissants
+  pl.ellipse(19, 22, 8, 4.5, '#D97706');
+  pl.ellipse(18, 21, 5.5, 3, '#FBBF24');
+  pl.px(16, 20, '#FEF3C7');
+  pl.ellipse(29, 25, 8, 4.5, '#B45309');
+  pl.ellipse(28, 24, 5.5, 3, '#F59E0B');
+  pl.px(27, 23, '#FDE68A');
+  pl.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodIcedCoffeeSprite(): HTMLCanvasElement {
+  // 22x26 world -> 44x52 HD (Ly cà phê sữa đá & bánh quy)
+  const s = new FurniturePixelSurface(44, 52);
+  s.shadowEllipse(22, 46, 15, 4, 0.22);
+
+  const cf = s.layer();
+  // Coaster + two cookies on right
+  cf.ellipse(17, 42, 11, 4, WOOD_MID);
+  cf.circle(32, 41, 4.5, '#D97706');
+  cf.px(31, 40, '#451A03');
+  cf.px(33, 42, '#451A03');
+  // Tall iced coffee glass
+  cf.taperedColumn(17, 17, 42, 7.5, 5.5, (nx, ny) => {
+    if (ny > 0.6) return nx < -0.2 ? '#FEF3C7' : '#D6A170'; // condensed milk swirl
+    if (ny < 0.25) return '#E0F2FE'; // foam/glass rim
+    return nx < -0.25 ? '#92400E' : '#5C2E11';
+  });
+  // Ice cubes + straw
+  cf.rect(13, 19, 4, 4, '#E0F2FE');
+  cf.rect(18, 20, 4, 4, '#BAE6FD');
+  cf.line(20, 20, 26, 7, '#EF4444', 1.1);
+  cf.px(23, 13, '#FFFFFF');
+  cf.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodBanhMiTraySprite(): HTMLCanvasElement {
+  // 28x22 world -> 56x44 HD (Chảo bánh mì ốp la)
+  const s = new FurniturePixelSurface(56, 44);
+  s.shadowEllipse(28, 36, 22, 5, 0.22);
+
+  const tray = s.layer();
+  // Cast-iron skillet pan + handle
+  tray.roundedRect(40, 22, 12, 4, 1, '#1E293B');
+  tray.ellipse(24, 27, 19, 10, '#1E293B');
+  tray.ellipse(24, 25, 16, 8, '#334155');
+  // Sunny-side-up fried egg
+  tray.ellipse(18, 25, 7, 5, '#FFFFFF');
+  tray.circle(18, 24, 2.8, '#FACC15');
+  // Crispy golden mini baguette + tomato & cucumber slices
+  tray.ellipse(30, 23, 8, 4, '#D97706');
+  tray.ellipse(29, 22, 6, 2.5, '#FBBF24');
+  tray.circle(25, 29, 2.5, '#EF4444');
+  tray.circle(31, 29, 2.5, '#22C55E');
+  tray.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodPancakeStackSprite(): HTMLCanvasElement {
+  // 24x26 world -> 48x52 HD (Đĩa pancake mật ong)
+  const s = new FurniturePixelSurface(48, 52);
+  s.shadowEllipse(24, 45, 17, 4, 0.22);
+
+  const pk = s.layer();
+  pk.ellipse(24, 40, 17, 6.5, '#93C5FD');
+  pk.ellipse(24, 38, 17, 6.5, '#FFFFFF');
+  // 3 stacked golden pancakes
+  for (let i = 0; i < 3; i++) {
+    const py = 36 - i * 5;
+    pk.ellipse(24, py, 12, 4.5, '#B45309');
+    pk.ellipse(24, py - 2, 12, 4.2, '#FBBF24');
+  }
+  // Dripping honey glaze + melting butter pat + strawberry
+  pk.ellipse(24, 24, 8, 3, '#F59E0B');
+  pk.rect(20, 25, 3, 6, '#F59E0B');
+  pk.rect(27, 25, 2, 4, '#F59E0B');
+  pk.rect(21, 19, 6, 4, '#FEF08A');
+  pk.circle(28, 20, 2.5, '#EF4444');
+  pk.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodPhoBowlSprite(): HTMLCanvasElement {
+  // 26x24 world -> 52x48 HD (Tô phở bò nóng hổi)
+  const s = new FurniturePixelSurface(52, 48);
+  s.shadowEllipse(26, 42, 16, 4, 0.22);
+
+  const ph = s.layer();
+  // Blue-and-white ceramic bowl
+  ph.taperedColumn(26, 23, 41, 17, 10, (nx, ny) => {
+    if (ny > 0.72) return '#2563EB';
+    if (nx > 0.4) return '#CBD5E1';
+    return '#FFFFFF';
+  });
+  ph.ellipse(26, 23, 17, 6.5, '#FFFFFF');
+  // Rich golden broth, noodles, beef slices & scallions
+  ph.ellipse(26, 23, 14, 5, '#D97706');
+  ph.ellipse(23, 24, 7, 2.5, '#FEF3C7');
+  ph.ellipse(30, 22, 5, 2.5, '#991B1B');
+  ph.px(21, 22, '#22C55E');
+  ph.px(27, 25, '#22C55E');
+  ph.px(32, 23, '#4ADE80');
+  // Chopsticks resting on bowl rim
+  ph.line(18, 17, 45, 22, WOOD_BASE, 0.8);
+  ph.line(19, 14, 46, 19, WOOD_HI, 0.8);
+  ph.commit(OUTLINE);
+
+  // Delicate rising steam curls
+  s.px(21, 12, 'rgba(255,255,255,0.85)');
+  s.px(22, 10, 'rgba(255,255,255,0.75)');
+  s.px(28, 11, 'rgba(255,255,255,0.85)');
+  s.px(27, 8, 'rgba(255,255,255,0.7)');
+
+  return s.canvas;
+}
+
+function drawFoodStrawberryCakeSprite(): HTMLCanvasElement {
+  // 26x26 world -> 52x52 HD (Bánh kem dâu tây trên chân đế sứ)
+  const s = new FurniturePixelSurface(52, 52);
+  s.shadowEllipse(26, 46, 15, 4, 0.22);
+
+  const ck = s.layer();
+  // Ceramic cake stand
+  ck.ellipse(26, 44, 12, 3.5, '#E2E8F0');
+  ck.rect(23, 36, 6, 8, '#CBD5E1');
+  ck.ellipse(26, 36, 18, 5.5, '#FFFFFF');
+  // Two-layer frosted strawberry shortcake
+  ck.roundedRect(13, 20, 26, 16, 3, '#FFF1F2');
+  ck.rect(13, 27, 26, 3, '#FDA4AF'); // strawberry jam middle layer
+  ck.ellipse(26, 20, 13, 4.5, '#FFFFFF');
+  // Whipped cream piping + bright red strawberries on top
+  for (const sx of [18, 26, 34]) {
+    ck.circle(sx, 17, 3.2, '#EF4444');
+    ck.px(sx - 1, 16, '#FCA5A5');
+  }
+  ck.px(26, 13, '#22C55E');
+  ck.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodSushiBoatSprite(): HTMLCanvasElement {
+  // 64x38 world -> 128x76 HD (Thuyền gỗ sushi thập cẩm cỡ 2x1 cực rõ nét)
+  const s = new FurniturePixelSurface(128, 76);
+  s.shadowEllipse(64, 66, 54, 8, 0.24);
+
+  // Layer 1: Carved Japanese Funamori wooden boat on geta bridge stilts
+  const hull = s.layer();
+  hull.roundedRect(34, 55, 11, 12, 2, WOOD_DARK);
+  hull.roundedRect(83, 55, 11, 12, 2, WOOD_DARK);
+  hull.rect(36, 57, 4, 8, WOOD_MID);
+  hull.rect(85, 57, 4, 8, WOOD_MID);
+
+  // Swept boat hull & raised bow/stern
+  hull.quadCurve(9, 28, 62, 60, 118, 26, () => WOOD_MID, () => 9.0);
+  hull.quadCurve(14, 27, 63, 53, 113, 25, () => WOOD_BASE, () => 7.0);
+  // Pointed curved prow (left) & raised stern bridge (right)
+  hull.roundedRect(5, 20, 11, 11, 3, WOOD_DARK);
+  hull.rect(7, 21, 5, 4, WOOD_HI);
+  hull.roundedRect(105, 18, 16, 14, 3, WOOD_DARK);
+  hull.rect(108, 20, 10, 4, WOOD_HI);
+
+  // Spacious cedar deck with plank seams
+  hull.ellipse(64, 35, 47, 14, WOOD_HI);
+  for (let px = 26; px <= 100; px += 11) {
+    hull.line(px, 24, px, 46, WOOD_MID, 0.7);
+  }
+  hull.quadCurve(16, 37, 64, 52, 111, 35, () => '#7C4D25', () => 1.4);
+  hull.commit(OUTLINE);
+
+  // Layer 2: Bamboo baran leaf beds + lacquer soy sauce saucer
+  const leaves = s.layer();
+  leaves.ellipse(42, 33, 18, 7, '#15803D');
+  leaves.ellipse(40, 32, 14, 5.5, '#22C55E');
+  leaves.px(34, 30, '#86EFAC');
+  leaves.ellipse(79, 34, 19, 7, '#15803D');
+  leaves.ellipse(78, 33, 15, 5.5, '#22C55E');
+  // Lacquer soy dish at stern
+  leaves.ellipse(106, 31, 8, 4.5, '#1E293B');
+  leaves.ellipse(106, 30, 5.4, 2.8, '#451A03');
+  leaves.px(104, 29, '#92400E');
+  leaves.commit(OUTLINE);
+
+  // Layer 3a: Two Salmon Nigiri (left)
+  const nigiriSalmon = s.layer();
+  for (const [nx, ny] of [[22, 26], [33, 33]]) {
+    nigiriSalmon.roundedRect(nx, ny + 4, 15, 7, 3, '#FFFFFF');
+    nigiriSalmon.roundedRect(nx - 1, ny, 17, 7, 3, '#F97316');
+    nigiriSalmon.line(nx + 2, ny + 2, nx + 5, ny + 4, '#FED7AA', 0.65);
+    nigiriSalmon.line(nx + 8, ny + 1, nx + 11, ny + 4, '#FED7AA', 0.65);
+  }
+  nigiriSalmon.commit(OUTLINE);
+
+  // Layer 3b: Red Tuna Nigiri & Golden Tamago with black nori strap
+  const nigiriMix = s.layer();
+  // Tuna nigiri
+  nigiriMix.roundedRect(44, 25, 15, 7, 3, '#FFFFFF');
+  nigiriMix.roundedRect(43, 21, 17, 7, 3, '#DC2626');
+  nigiriMix.rect(46, 22, 7, 2, '#F87171');
+  // Tamago omelette nigiri
+  nigiriMix.roundedRect(55, 34, 15, 7, 3, '#FFFFFF');
+  nigiriMix.roundedRect(54, 30, 17, 7, 3, '#FACC15');
+  nigiriMix.rect(56, 31, 6, 2, '#FEF08A');
+  nigiriMix.rect(61, 30, 3.5, 11, '#1E293B');
+  nigiriMix.commit(OUTLINE);
+
+  // Layer 3c: Four detailed cut Maki / California rolls
+  const makis = s.layer();
+  const makiList = [
+    { x: 70, y: 27, core: '#EF4444' },
+    { x: 83, y: 26, core: '#22C55E' },
+    { x: 76, y: 37, core: '#F97316' },
+    { x: 89, y: 36, core: '#FACC15' },
+  ];
+  for (const mk of makiList) {
+    makis.circle(mk.x, mk.y, 6.0, '#1E293B');
+    makis.circle(mk.x, mk.y, 4.2, '#FFFFFF');
+    makis.circle(mk.x, mk.y, 2.0, mk.core);
+    makis.px(mk.x - 1, mk.y - 1, '#FFFBEB');
+  }
+  makis.commit(OUTLINE);
+
+  // Layer 4: Pickled pink ginger, green wasabi & bamboo chopsticks
+  const sides = s.layer();
+  sides.circle(47, 39, 4.0, '#F472B6');
+  sides.circle(46, 38, 2.0, '#FCE7F3');
+  sides.circle(97, 35, 3.3, '#84CC16');
+  sides.px(96, 34, '#BEF264');
+  // Bamboo chopsticks along lower deck
+  sides.line(24, 48, 86, 44, '#EBC298', 1.1);
+  sides.line(26, 52, 88, 48, '#D6A170', 1.1);
+  sides.commit(OUTLINE);
+
+  return s.canvas;
+}
+
+function drawFoodRoastChickenSprite(): HTMLCanvasElement {
+  // 36x26 world -> 72x52 HD (Đĩa gà quay mật ong bàn đại tiệc)
+  const s = new FurniturePixelSurface(72, 52);
+  s.shadowEllipse(36, 44, 30, 6, 0.24);
+
+  const rc = s.layer();
+  // Oval porcelain serving platter
+  rc.ellipse(36, 34, 30, 11, '#CBD5E1');
+  rc.ellipse(36, 32, 30, 11, '#FFFFFF');
+  rc.ellipse(36, 32, 24, 8, '#F8FAFC');
+  // Lettuce & herb bed
+  rc.ellipse(22, 32, 6, 3, '#22C55E');
+  rc.ellipse(50, 32, 6, 3, '#22C55E');
+  // Golden-amber roast chicken + crispy drumsticks
+  rc.ellipse(36, 27, 14, 8.5, '#B45309');
+  rc.ellipse(34, 25, 11, 6, '#D97706');
+  rc.ellipse(32, 23, 6, 3, '#FBBF24');
+  rc.ellipse(48, 30, 5, 3, '#92400E');
+  rc.ellipse(53, 31, 2.5, 2, '#FEF3C7'); // drumstick tip
+  rc.ellipse(23, 30, 5, 3, '#92400E');
+  // Cherry tomatoes & golden potatoes
+  rc.circle(19, 34, 2.4, '#EF4444');
+  rc.circle(52, 34, 2.4, '#F59E0B');
+  rc.commit(OUTLINE);
+
+  return s.canvas;
+}
+
 function drawPaintBucketSprite(itemId: FurnitureItemId): HTMLCanvasElement {
   // 22x24 world -> 44x48 HD
   const s = new FurniturePixelSurface(44, 48);
@@ -2173,6 +3284,12 @@ export function getFurnitureSprite(id: FurnitureItemId): HTMLCanvasElement {
     case 'wall_fairy_lights':
       canvas = drawWallFairyLightsSprite();
       break;
+    case 'wall_utensil_rack':
+      canvas = drawWallUtensilRackSprite();
+      break;
+    case 'wall_cup_shelf':
+      canvas = drawWallCupShelfSprite();
+      break;
     case 'wooden_chair':
       canvas = drawWoodenChairSprite();
       break;
@@ -2241,6 +3358,75 @@ export function getFurnitureSprite(id: FurnitureItemId): HTMLCanvasElement {
       break;
     case 'floor_lamp_credenza':
       canvas = drawFloorLampCredenzaSprite();
+      break;
+    case 'bonsai_linh_sam':
+      canvas = drawBonsaiLinhSamSprite();
+      break;
+    case 'bonsai_maple':
+      canvas = drawBonsaiMapleSprite();
+      break;
+    case 'bonsai_ancient_pine':
+      canvas = drawBonsaiAncientPineSprite();
+      break;
+    case 'chair_white':
+      canvas = drawChairWhiteSprite();
+      break;
+    case 'table_white_2x1':
+      canvas = drawTableWhite2x1Sprite();
+      break;
+    case 'table_white_round_big':
+      canvas = drawTableWhiteRoundBigSprite();
+      break;
+    case 'table_white_4x2':
+      canvas = drawTableWhite4x2Sprite();
+      break;
+    case 'table_white_4x3':
+      canvas = drawTableWhite4x3Sprite();
+      break;
+    case 'kitchen_counter_wood':
+      canvas = drawKitchenCounterWoodSprite();
+      break;
+    case 'kitchen_counter_white':
+      canvas = drawKitchenCounterWhiteSprite();
+      break;
+    case 'kitchen_plate_cabinet':
+      canvas = drawKitchenPlateCabinetSprite();
+      break;
+    case 'kitchen_dish_rack':
+      canvas = drawKitchenDishRackSprite();
+      break;
+    case 'kitchen_espresso_machine':
+      canvas = drawKitchenEspressoMachineSprite();
+      break;
+    case 'kitchen_stand_mixer':
+      canvas = drawKitchenStandMixerSprite();
+      break;
+    case 'kitchen_toaster_oven':
+      canvas = drawKitchenToasterOvenSprite();
+      break;
+    case 'food_croissant_plate':
+      canvas = drawFoodCroissantPlateSprite();
+      break;
+    case 'food_iced_coffee':
+      canvas = drawFoodIcedCoffeeSprite();
+      break;
+    case 'food_banh_mi_tray':
+      canvas = drawFoodBanhMiTraySprite();
+      break;
+    case 'food_pancake_stack':
+      canvas = drawFoodPancakeStackSprite();
+      break;
+    case 'food_pho_bowl':
+      canvas = drawFoodPhoBowlSprite();
+      break;
+    case 'food_strawberry_cake':
+      canvas = drawFoodStrawberryCakeSprite();
+      break;
+    case 'food_sushi_boat':
+      canvas = drawFoodSushiBoatSprite();
+      break;
+    case 'food_roast_chicken':
+      canvas = drawFoodRoastChickenSprite();
       break;
     default:
       canvas = drawPaintBucketSprite(id);

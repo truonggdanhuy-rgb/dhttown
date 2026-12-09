@@ -9,6 +9,8 @@ import {
   buildPathToClick,
   canStackOnParent,
   getRoomIdAt,
+  HOUSE_CELL_H,
+  HOUSE_CELL_W,
   HouseLayout,
   isPointWalkable,
   Point2D,
@@ -519,6 +521,19 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 
         // 1. Base layer: rooms, tall walls, doorway cutouts, upper wall caps
         wCtx.drawImage(bakedRef.current.baked.layerBase, 0, 0);
+
+        // 1b. Subtle 1x1 house cell grid in Edit Mode
+        if (isEditModeRef.current) {
+          wCtx.fillStyle = 'rgba(71, 43, 22, 0.13)';
+          for (const r of s.layout.rooms) {
+            for (let gx = r.x1 + HOUSE_CELL_W; gx < r.x2; gx += HOUSE_CELL_W) {
+              wCtx.fillRect(gx, r.wallTopY + 2, 1, r.floorBottomY - r.wallTopY - 2);
+            }
+            for (let gy = r.floorTopY + HOUSE_CELL_H; gy < r.floorBottomY; gy += HOUSE_CELL_H) {
+              wCtx.fillRect(r.x1, gy, r.x2 - r.x1, 1);
+            }
+          }
+        }
 
         // 2. Resolve visible furniture items (including stacked items)
         type DrawableEntry = {
