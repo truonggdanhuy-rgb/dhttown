@@ -49,6 +49,10 @@ export type HairStyleId =
   | 'viet_xanh_hair_female'
   | 'viet_do_hair_male'
   | 'viet_do_hair_female'
+  | 'tinh_khoi_hair_male'
+  | 'tinh_khoi_hair_female'
+  | 'ngay_hanh_phuc_hair_male'
+  | 'ngay_hanh_phuc_hair_female'
   | SheetHairStyleId;
 
 export type EyeStyleId =
@@ -78,7 +82,11 @@ export type TopId =
   | 'viet_xanh_male_top'
   | 'viet_xanh_female_top'
   | 'viet_do_male_top'
-  | 'viet_do_female_top';
+  | 'viet_do_female_top'
+  | 'tinh_khoi_male_top'
+  | 'tinh_khoi_female_top'
+  | 'ngay_hanh_phuc_male_top'
+  | 'ngay_hanh_phuc_female_top';
 
 export type BottomId =
   | 'none'
@@ -95,7 +103,11 @@ export type BottomId =
   | 'viet_xanh_male_bottom'
   | 'viet_xanh_female_bottom'
   | 'viet_do_male_bottom'
-  | 'viet_do_female_bottom';
+  | 'viet_do_female_bottom'
+  | 'tinh_khoi_male_bottom'
+  | 'tinh_khoi_female_bottom'
+  | 'ngay_hanh_phuc_male_bottom'
+  | 'ngay_hanh_phuc_female_bottom';
 
 export type SetId =
   | 'none'
@@ -109,7 +121,11 @@ export type SetId =
   | 'viet_xanh_male'
   | 'viet_xanh_female'
   | 'viet_do_male'
-  | 'viet_do_female';
+  | 'viet_do_female'
+  | 'tinh_khoi_male'
+  | 'tinh_khoi_female'
+  | 'ngay_hanh_phuc_male'
+  | 'ngay_hanh_phuc_female';
 
 export type MascotId = 'none';
 

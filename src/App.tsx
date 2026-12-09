@@ -664,14 +664,26 @@ export default function App() {
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
   );
-  const [houseThemes, setHouseThemes] =
+  const [houseThemes] =
     useState<HouseThemeMap>(DEFAULT_HOUSE_THEMES);
   const [activeRoomId, setActiveRoomId] = useState<RoomDef['id']>('living');
 
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
 
-  const [coins, setCoins] = useState<number>(initialSaved.coins ?? 100);
+  const [coins, setCoins] = useState<number>(() => {
+    const base = initialSaved.coins ?? 20000;
+    try {
+      const grantKey = 'dhttown_test_grant_20k_v1';
+      if (!localStorage.getItem(grantKey)) {
+        localStorage.setItem(grantKey, '1');
+        return Math.max(base, 20000);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return base;
+  });
   const coinsRef = useRef<number>(coins);
   useEffect(() => {
     coinsRef.current = coins;
@@ -1042,19 +1054,6 @@ export default function App() {
   const handleSelectAction = (act: CharacterAction) => {
     setSittingInstanceId(null);
     setManualAction((prev) => (prev === act ? null : act));
-  };
-
-  const handleUpdateRoomTheme = (
-    roomId: RoomDef['id'],
-    patch: Partial<{ wallColor: string; wainscotColor: string; floorColor: string }>
-  ) => {
-    setHouseThemes((prev) => ({
-      ...prev,
-      [roomId]: {
-        ...prev[roomId],
-        ...patch,
-      },
-    }));
   };
 
   const handleBuyItem = (itemId: FurnitureItemId) => {
@@ -2177,8 +2176,8 @@ export default function App() {
         )}
       </div>
 
-      {/* Bottom-Right Compact HUD: Action + Phone */}
-      <div className="fixed bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 z-20 flex items-center gap-1.5">
+      {/* Top-Right Compact HUD: Action + Phone */}
+      <div className="fixed top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 flex items-center gap-1.5">
         <button
           type="button"
           aria-label="Hành động"
@@ -2468,11 +2467,7 @@ export default function App() {
         <PhoneOverlay
           config={config}
           onUpdateConfig={setConfig}
-          activeAction={manualAction}
-          onSelectAction={handleSelectAction}
-          houseThemes={effectiveHouseThemes}
-          onUpdateRoomTheme={handleUpdateRoomTheme}
-          initialRoomId={activeRoomId}
+          coins={coins}
           ownsBambooRod={ownsBambooRod}
           onToggleBambooRod={handleToggleBambooRod}
           fishInventory={fishInventory}

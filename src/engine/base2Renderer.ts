@@ -1135,6 +1135,72 @@ function drawBodyAndArms(
         b.px(52 + off, y, '#FFFBF7');
       }
     }
+  } else if (config.bottomId === 'tinh_khoi_female_bottom') {
+    // Relaxed wide-leg ivory-cream linen trousers
+    b.rect(38, 72 + by, 20, 6, '#F7F2E7');
+    b.rect(38, 72 + by, 20, 1, '#D5CCB9');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.8, '#F7F2E7');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.8, '#F7F2E7');
+    if (isSit) {
+      b.rect(38, 79 + by, 20, 2, '#DFD7C5');
+      b.rect(40, 82 + by, 2, 6, '#FFFFFF');
+      b.rect(53, 82 + by, 2, 6, '#FFFFFF');
+      b.rect(39, lLegBottom - 5, 5, 1, '#CFC4AC');
+      b.rect(51, rLegBottom - 5, 5, 1, '#CFC4AC');
+    } else {
+      b.rect(41, 78 + by, 2, 12, '#FFFFFF');
+      b.rect(52, 78 + by, 2, 12, '#FFFFFF');
+      b.rect(44, 79 + by, 1, 10, '#E2DAC9');
+      b.rect(50, 79 + by, 1, 10, '#E2DAC9');
+      b.rect(39, lLegBottom - 5, 7, 1, '#CFC4AC');
+      b.rect(49, rLegBottom - 5, 7, 1, '#CFC4AC');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'tinh_khoi_male_bottom') {
+    // Earthy choco-brown relaxed cotton trousers with subtle warm cuff accent
+    b.rect(38, 72 + by, 20, 6, '#8B6747');
+    b.rect(38, 72 + by, 20, 1, '#694B32');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.6, '#8B6747');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.6, '#8B6747');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#563C27');
+      b.rect(40, 82 + by, 2, 6, '#A6805E');
+      b.rect(53, 82 + by, 2, 6, '#A6805E');
+      b.rect(39, lLegBottom - 5, 5, 1, '#563C27');
+      b.rect(51, rLegBottom - 5, 5, 1, '#563C27');
+    } else {
+      b.rect(41, 78 + by, 2, 12, '#A6805E');
+      b.rect(52, 78 + by, 2, 12, '#A6805E');
+      b.rect(44, 79 + by, 1, 10, '#694B32');
+      b.rect(50, 79 + by, 1, 10, '#694B32');
+      // Subtle warm sketch mark near right cuff
+      b.px(53, rLegBottom - 8, '#D7BA95');
+      b.px(54, rLegBottom - 7, '#E8D5BA');
+      b.rect(39, lLegBottom - 5, 7, 1, '#563C27');
+      b.rect(49, rLegBottom - 5, 7, 1, '#563C27');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (
+    config.bottomId === 'ngay_hanh_phuc_male_bottom' ||
+    config.bottomId === 'ngay_hanh_phuc_female_bottom'
+  ) {
+    // Crisp ivory-white silk trousers worn under red brocade Áo dài cưới
+    b.rect(39, 73 + by, 18, 6, '#F8FAFC');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F8FAFC');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F8FAFC');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#CBD5E1');
+      b.rect(40, 82 + by, 2, 5, '#FFFFFF');
+      b.rect(53, 82 + by, 2, 5, '#FFFFFF');
+    } else {
+      b.rect(41, 79 + by, 2, 10, '#FFFFFF');
+      b.rect(52, 79 + by, 2, 10, '#FFFFFF');
+      b.rect(43, 82 + by, 1, 7, '#E2E8F0');
+      b.rect(51, 82 + by, 1, 7, '#E2E8F0');
+      b.rect(39, lLegBottom - 5, 6, 1, '#CBD5E1');
+      b.rect(50, rLegBottom - 5, 6, 1, '#CBD5E1');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
   }
 
   // PASS 3B: Standalone Shoes or Set-Bundled Shoes (auto-hidden if a standalone shoe is equipped)
@@ -1287,6 +1353,43 @@ function drawBodyAndArms(
         b.rect(sx + 1, legB - 3, 5, 2, '#B4282E');
         b.px(sx + 3, legB - 3, '#FACC15');
         b.rect(sx, legB - 1, 7, 1, '#7F1D1D');
+      }
+    } else if (
+      config.bottomId === 'tinh_khoi_male_bottom' ||
+      config.bottomId === 'tinh_khoi_female_bottom'
+    ) {
+      // Cozy choco slide sandals with cream insole
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 1, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 1, '#5C4030');
+        b.px(sx + 3, legB - 3, '#7C5740');
+        b.rect(sx + 1, legB - 2, 5, 1, '#E8D3B8');
+        b.rect(sx, legB - 1, 7, 1, '#231710');
+      }
+    } else if (config.bottomId === 'ngay_hanh_phuc_male_bottom') {
+      // Hài cưới da nâu đen cổ điển cho chú rể
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 2, '#29201B');
+        b.rect(sx + 2, legB - 3, 3, 1, '#57483F');
+        b.rect(sx, legB - 1, 7, 1, '#140F0D');
+      }
+    } else if (config.bottomId === 'ngay_hanh_phuc_female_bottom') {
+      // Hài lụa trắng ngọc trai cho cô dâu
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 2, '#F8FAFC');
+        b.rect(sx + 2, legB - 3, 3, 1, '#FFFFFF');
+        b.rect(sx, legB - 1, 7, 1, '#94A3B8');
       }
     }
   }
@@ -1636,6 +1739,143 @@ function drawBodyAndArms(
       by,
       (_absX, absY) => isBaBa || absY <= 70
     );
+  } else if (
+    config.topId === 'tinh_khoi_male_top' ||
+    config.topId === 'tinh_khoi_female_top'
+  ) {
+    // HD Cream Linen Tee with dynamic articulated short sleeves + sketch print + crossbody strap
+    const isFemale = config.topId === 'tinh_khoi_female_top';
+    const lxMid = lShoulderX + (anim.leftHandX - lShoulderX) * 0.46;
+    const lyMid = shoulderY + (anim.leftHandY - shoulderY) * 0.46;
+    const rxMid = rShoulderX + (anim.rightHandX - rShoulderX) * 0.46;
+    const ryMid = shoulderY + (anim.rightHandY - shoulderY) * 0.46;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxMid, lyMid, 3.6, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxMid, ryMid, 3.6, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxMid, lyMid, 2.7, '#E5DEC9');
+    b.fillCapsule(rShoulderX, shoulderY, rxMid, ryMid, 2.7, '#E5DEC9');
+    b.fillCapsule(lShoulderX - 0.3, shoulderY - 0.4, lxMid - 0.2, lyMid - 0.4, 2.1, '#F7F2E7');
+    b.fillCapsule(rShoulderX + 0.3, shoulderY - 0.4, rxMid + 0.2, ryMid - 0.4, 2.1, '#F7F2E7');
+    b.fillCircle(lxMid, lyMid, 2.3, '#CFC4AC');
+    b.fillCircle(rxMid, ryMid, 2.3, '#CFC4AC');
+    b.fillCircle(lxMid, lyMid - 0.5, 1.8, '#FAF6EC');
+    b.fillCircle(rxMid, ryMid - 0.5, 1.8, '#FAF6EC');
+
+    // Oversized cozy cream linen tee body
+    b.fillRoundedRect(38, 52 + by, 20, 22, 3, '#F7F2E7');
+    b.rect(38, 67 + by, 20, 7, '#F7F2E7');
+    b.rect(39, 53 + by, 18, 2, '#FFFFFF');
+    b.rect(38, 55 + by, 1, 17, '#E5DEC9');
+    b.rect(57, 55 + by, 1, 17, '#E5DEC9');
+    b.rect(38, 72 + by, 20, 2, '#DDD4C2');
+    b.rect(39, 73 + by, 18, 1, '#C4B9A5');
+
+    // Rounded cream crew collar + subtle seam
+    b.rect(43, 52 + by, 10, 2, '#DDD4C2');
+    b.rect(44, 52 + by, 8, 1, '#FAF6EC');
+    b.rect(44, 53 + by, 8, 1, '#CFC4AC');
+
+    // Cute warm-choco sketch motif on tee (bear/flower sketch)
+    if (!isBack) {
+      b.rect(45, 58 + by, 5, 4, '#EFE6D5');
+      b.px(46, 58 + by, '#B98763');
+      b.px(49, 58 + by, '#B98763');
+      b.rect(46, 59 + by, 4, 2, '#D9AF8B');
+      b.px(47, 60 + by, '#9C6B49');
+      b.px(49, 60 + by, '#E69F9E');
+    } else if (isFemale) {
+      b.rect(46, 59 + by, 4, 3, '#EFE6D5');
+      b.px(47, 60 + by, '#C89572');
+      b.px(48, 61 + by, '#B98763');
+    } else {
+      // Subtle lower-back motif on male tee
+      b.rect(51, 64 + by, 4, 4, '#EFE6D5');
+      b.px(52, 65 + by, '#B98763');
+      b.px(53, 66 + by, '#9C6B49');
+      b.px(52, 67 + by, '#D9AF8B');
+    }
+
+    // Crossbody strap (integrated into Tinh Khôi set!)
+    // Female front: L shoulder -> R hip; Female back: R shoulder -> L hip
+    // Male front: R shoulder -> L hip; Male back: L shoulder -> R hip
+    const strapLeftToRight = (isFemale && !isBack) || (!isFemale && isBack);
+    const sx0 = strapLeftToRight ? 40.5 : 54.5;
+    const sy0 = 52 + by;
+    const sx1 = strapLeftToRight ? 54.5 : 40.5;
+    const sy1 = (isSit ? 67 : 70) + by;
+    b.fillCapsule(sx0, sy0, sx1, sy1, 1.45, '#5A3C26');
+    b.fillCapsule(sx0, sy0, sx1, sy1, 0.75, '#C89B6E');
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 6;
+      const dx = Math.round(sx0 + (sx1 - sx0) * t);
+      const dy = Math.round(sy0 + (sy1 - sy0) * t);
+      b.px(dx, dy, i % 2 === 0 ? '#E5C79E' : '#9C6B49');
+    }
+  } else if (
+    config.topId === 'ngay_hanh_phuc_male_top' ||
+    config.topId === 'ngay_hanh_phuc_female_top'
+  ) {
+    // HD Wedding Crimson Brocade Áo Dài ("Ngày hạnh phúc") with delicate embroidered gold cuffs & pixel-by-pixel torso
+    const outfitId: TraditionalOutfitId =
+      config.topId === 'ngay_hanh_phuc_female_top'
+        ? 'ngay_hanh_phuc_female'
+        : 'ngay_hanh_phuc_male';
+
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+
+    const lxBand = lShoulderX + (anim.leftHandX - lShoulderX) * 0.67;
+    const lyBand = shoulderY + (anim.leftHandY - shoulderY) * 0.67;
+    const rxBand = rShoulderX + (anim.rightHandX - rShoulderX) * 0.67;
+    const ryBand = shoulderY + (anim.rightHandY - shoulderY) * 0.67;
+
+    const lxSleeve = lShoulderX + (anim.leftHandX - lShoulderX) * 0.61;
+    const lySleeve = shoulderY + (anim.leftHandY - shoulderY) * 0.61;
+    const rxSleeve = rShoulderX + (anim.rightHandX - rShoulderX) * 0.61;
+    const rySleeve = shoulderY + (anim.rightHandY - shoulderY) * 0.61;
+
+    // Articulated sleeves + crisp crimson sleeve edge + delicate embroidered gold cuff band (no wrist blobs)
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.6, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.6, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 2.7, '#7B1418');
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 2.7, '#7B1418');
+
+    b.fillCapsule(lShoulderX, shoulderY, lxBand, lyBand, 2.75, '#D97706');
+    b.fillCapsule(rShoulderX, shoulderY, rxBand, ryBand, 2.75, '#D97706');
+    const lbX = Math.round(lxBand);
+    const lbY = Math.round(lyBand);
+    const rbX = Math.round(rxBand);
+    const rbY = Math.round(ryBand);
+    b.rect(lbX - 2, lbY, 5, 1, '#FACC15');
+    b.px(lbX - 1, lbY - 1, '#FEF9C3');
+    b.px(lbX + 1, lbY - 1, '#FEF9C3');
+    b.px(lbX, lbY + 1, '#B45309');
+    b.rect(rbX - 2, rbY, 5, 1, '#FACC15');
+    b.px(rbX - 1, rbY - 1, '#FEF9C3');
+    b.px(rbX + 1, rbY - 1, '#FEF9C3');
+    b.px(rbX, rbY + 1, '#B45309');
+
+    b.fillCapsule(lShoulderX, shoulderY, lxSleeve, lySleeve, 2.75, '#9E1C20');
+    b.fillCapsule(rShoulderX, shoulderY, rxSleeve, rySleeve, 2.75, '#9E1C20');
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.3, lxSleeve, lySleeve - 0.3, 2.2, '#BC2428');
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.3, rxSleeve, rySleeve - 0.3, 2.2, '#BC2428');
+    b.fillCapsule(lShoulderX - 0.4, shoulderY - 0.7, lxSleeve - 0.2, lySleeve - 0.7, 0.9, '#EA4C49');
+    b.fillCapsule(rShoulderX + 0.4, shoulderY - 0.7, rxSleeve + 0.2, rySleeve - 0.7, 0.9, '#EA4C49');
+
+    const torsoSet = TRADITIONAL_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmapFiltered(
+      sprite.ox,
+      sprite.oy,
+      sprite.rows,
+      pal,
+      0,
+      by,
+      (_absX, absY) => absY <= 70
+    );
   }
 
   // PASS 4: Clean underarm / side-torso separation (starts at armpit y=60, NOT at shoulder!)
@@ -1646,7 +1886,9 @@ function drawBodyAndArms(
     config.topId === 'viet_xanh_male_top' ||
     config.topId === 'viet_xanh_female_top' ||
     config.topId === 'viet_do_male_top' ||
-    config.topId === 'viet_do_female_top';
+    config.topId === 'viet_do_female_top' ||
+    config.topId === 'ngay_hanh_phuc_male_top' ||
+    config.topId === 'ngay_hanh_phuc_female_top';
   const isBaBaTop =
     config.topId === 'ba_ba_male_top' || config.topId === 'ba_ba_female_top';
   const torsoSideBottom = (hasSkirt ? 71 : isBaBaTop ? 74 : 76) + by;
@@ -1782,6 +2024,65 @@ function drawBodyAndArms(
       b.rect(44, 52 + by, 8, 5, '#FFFFFF');
       b.rect(46, 53 + by, 4, 4, '#DC2626');
       b.rect(47, 54 + by, 2, 2, '#FACC15');
+    }
+  }
+
+  // Woven rattan crossbody satchel pouch rendered cleanly over side hem (túi đeo chéo đi kèm set Tinh Khôi)
+  if (
+    config.topId === 'tinh_khoi_male_top' ||
+    config.topId === 'tinh_khoi_female_top'
+  ) {
+    const isFemale = config.topId === 'tinh_khoi_female_top';
+    const bagOnRight = (isFemale && !isBack) || (!isFemale && isBack);
+    const bagX = bagOnRight ? 51 : 36;
+    const bagY = (isSit ? 64 : 67) + by;
+    const bagW = isFemale ? 9 : 10;
+    const bagH = isFemale ? 9 : 10;
+
+    b.fillRoundedRect(bagX, bagY, bagW, bagH, 3, '#4A2E1B');
+    b.fillRoundedRect(bagX + 1, bagY + 1, bagW - 2, bagH - 2, 2, '#C89B6E');
+    // Top flap highlight + woven rattan basketweave texture
+    b.rect(bagX + 1, bagY + 1, bagW - 2, 2, '#E5C79E');
+    b.rect(bagX + 1, bagY + 3, bagW - 2, 1, '#9C6B49');
+    for (let row = 4; row < bagH - 1; row++) {
+      for (let col = 1; col < bagW - 1; col++) {
+        b.px(
+          bagX + col,
+          bagY + row,
+          (row + col) % 2 === 0 ? '#A67B51' : '#D9B282'
+        );
+      }
+    }
+    // Cute wooden toggle button + cozy cream charm peek on flap
+    const midCol = bagX + Math.floor(bagW / 2);
+    b.px(midCol, bagY + 3, '#5A3C26');
+    b.px(bagOnRight ? bagX + 2 : bagX + bagW - 3, bagY + 1, '#FFFFFF');
+    b.rect(bagX + 2, bagY + bagH - 2, bagW - 4, 1, '#7C4D30');
+  }
+
+  // Flowing lower Áo dài cưới panels + pearl white jade tassel ("Ngày hạnh phúc")
+  if (
+    config.topId === 'ngay_hanh_phuc_male_top' ||
+    config.topId === 'ngay_hanh_phuc_female_top'
+  ) {
+    const outfitId: TraditionalOutfitId =
+      config.topId === 'ngay_hanh_phuc_female_top'
+        ? 'ngay_hanh_phuc_female'
+        : 'ngay_hanh_phuc_male';
+    const torsoSet = TRADITIONAL_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmapFiltered(
+      sprite.ox,
+      sprite.oy,
+      sprite.rows,
+      pal,
+      0,
+      by,
+      (_absX, absY) => absY >= 71 && (!isSit || absY <= 78)
+    );
+    if (isSit) {
+      b.rect(36, 79 + by, outfitId === 'ngay_hanh_phuc_female' ? 25 : 24, 1, OUTLINE);
     }
   }
 }
@@ -2333,6 +2634,13 @@ function drawHairBehind(
       G: '#F3D47A',
       Q: '#D9A74A',
       W: '#FEF3C7',
+      N: '#FFFFFF',
+      L: '#E2E8F0',
+      P: '#FADADD',
+      A: '#F497A9',
+      C: '#7C4D30',
+      D: '#52301B',
+      T: '#C99E72',
     });
     return;
   }
@@ -2404,6 +2712,13 @@ function drawHair(
       G: '#F3D47A',
       Q: '#D9A74A',
       W: '#FEF3C7',
+      N: '#FFFFFF',
+      L: '#E2E8F0',
+      P: '#FADADD',
+      A: '#F497A9',
+      C: '#7C4D30',
+      D: '#52301B',
+      T: '#C99E72',
     };
     b.bitmap(sprite.ox, sprite.oy + hy, sprite.rows, vnPal);
     return;

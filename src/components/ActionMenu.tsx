@@ -23,12 +23,12 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-30 flex items-end justify-end p-2 sm:p-3"
+      className="fixed inset-0 z-30 flex items-start justify-end p-2 sm:p-3"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="mb-11 mr-0.5 w-[min(86vw,300px)] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2"
+        className="mt-11 mr-0.5 w-[min(86vw,300px)] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2"
       >
         <div className="grid grid-cols-4 gap-1.5">
           {ACTION_OPTIONS.map((act) => {
