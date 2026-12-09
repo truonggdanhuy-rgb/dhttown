@@ -21,8 +21,8 @@ import { AvatarConfig, CharacterAction, SkinToneId } from '../types/avatar';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
+  getHoaThanLevelFromHandId,
   getHoaThanStaffGeometry,
-  HOA_THAN_CAST_DURATION_MS,
 } from './upgradeVfx';
 
 export const BASE2_WIDTH = 96;
@@ -406,7 +406,8 @@ function getBase2Anim(
     rightHandX = rightExtended ? 69 - Math.round(strike * 3) : 62;
     rightHandY = rightExtended ? 61 + Math.round(strike * 9) : 71;
   } else if (action === 'hoa_than_cast') {
-    const m = getHoaThanCastPoseMetrics(tick % HOA_THAN_CAST_DURATION_MS);
+    const scepterLv = getHoaThanLevelFromHandId(config.handId);
+    const m = getHoaThanCastPoseMetrics(tick, scepterLv);
     bodyY = m.bodyY;
     headY = m.headY;
     leftHandX = leftExtended ? 28 + m.handShiftX : 33;
@@ -820,8 +821,12 @@ function drawHandItem(
     // Wooden collar joint
     b.fillCircle(headX, headY, 2.5, OUTLINE);
     b.fillCircle(headX, headY, 1.5, '#78350F');
-  } else if (config.handId === 'hoa_than_lv1' || config.handId === 'hoa_than_lv2') {
-    const level: 1 | 2 = config.handId === 'hoa_than_lv2' ? 2 : 1;
+  } else if (
+    config.handId === 'hoa_than_lv1' ||
+    config.handId === 'hoa_than_lv2' ||
+    config.handId === 'hoa_than_lv3'
+  ) {
+    const level = getHoaThanLevelFromHandId(config.handId);
     const geom = getHoaThanStaffGeometry(hx, hy, isLeftSide, level, action, tick);
 
     const pt = (u: number, v: number): [number, number] => [
@@ -829,7 +834,7 @@ function drawHandItem(
       geom.crownY + geom.perpY * u + geom.shaftDy * v,
     ];
 
-    // 1. Sleek obsidian-black shaft (pommel -> crown) with subtle metallic highlight & mid-collar
+    // 1. Sleek obsidian-black shaft (pommel -> crown) with subtle metallic highlight & gold rings
     b.fillCapsule(
       geom.pommelX,
       geom.pommelY,
@@ -858,11 +863,19 @@ function drawHandItem(
     const [midL_X, midL_Y] = pt(-1.6, -15.5);
     const [midR_X, midR_Y] = pt(1.6, -15.5);
     b.fillCapsule(midL_X, midL_Y, midR_X, midR_Y, 0.75, '#C8B07C');
+    if (level === 3) {
+      // Extra lower ruby-gold band on longer Lv3 shaft
+      const [lowL_X, lowL_Y] = pt(-1.8, -26.5);
+      const [lowR_X, lowR_Y] = pt(1.8, -26.5);
+      b.fillCapsule(lowL_X, lowL_Y, lowR_X, lowR_Y, 0.85, '#E7D6A8');
+      const [gemX, gemY] = pt(0, -26.5);
+      b.px(gemX, gemY, '#EF4444');
+    }
 
     // 2. Bottom pointed champagne-gold pommel cap
     const [pomTipX, pomTipY] = [
-      geom.pommelX - geom.shaftDx * 4.2,
-      geom.pommelY - geom.shaftDy * 4.2,
+      geom.pommelX - geom.shaftDx * (level === 3 ? 4.8 : 4.2),
+      geom.pommelY - geom.shaftDy * (level === 3 ? 4.8 : 4.2),
     ];
     const [pomBaseX, pomBaseY] = [
       geom.pommelX + geom.shaftDx * 1.6,
@@ -899,8 +912,8 @@ function drawHandItem(
     }
 
     // 4. Symmetrical curving champagne-gold winged crossguard & tall central gold spire
-    const wingSpan = level === 2 ? 6.4 : 5.4;
-    const wingDrop = level === 2 ? -3.3 : -2.7;
+    const wingSpan = level === 3 ? 7.2 : level === 2 ? 6.4 : 5.4;
+    const wingDrop = level === 3 ? -3.6 : level === 2 ? -3.3 : -2.7;
     const [wMidLX, wMidLY] = pt(-wingSpan * 0.58, 1.0);
     const [wMidRX, wMidRY] = pt(wingSpan * 0.58, 1.0);
     const [wTipLX, wTipLY] = pt(-wingSpan, wingDrop);
@@ -922,17 +935,17 @@ function drawHandItem(
 
     // Central gold guard spine rising into blade base
     const [spireLoX, spireLoY] = pt(0, -1.4);
-    const [spireHiX, spireHiY] = pt(0, 4.2);
+    const [spireHiX, spireHiY] = pt(0, level === 3 ? 4.8 : 4.2);
     b.fillCapsule(spireLoX, spireLoY, spireHiX, spireHiY, 1.55, OUTLINE);
     b.fillCapsule(spireLoX, spireLoY, spireHiX, spireHiY, 0.85, '#E7D6A8');
 
     // 5. Larger, Finer Twin Crimson-Scarlet Flame-Spear Blades
-    const headLen = level === 2 ? 16.8 : 13.8;
-    const bellyW = level === 2 ? 5.4 : 4.5;
-    const waistW = level === 2 ? 3.2 : 2.6;
+    const headLen = level === 3 ? 19.8 : level === 2 ? 16.8 : 13.8;
+    const bellyW = level === 3 ? 6.0 : level === 2 ? 5.4 : 4.5;
+    const waistW = level === 3 ? 3.5 : level === 2 ? 3.2 : 2.6;
     const [bBaseX, bBaseY] = pt(0, 1.7);
-    const [bBellyLX, bBellyLY] = pt(-bellyW, 5.2);
-    const [bBellyRX, bBellyRY] = pt(bellyW, 5.2);
+    const [bBellyLX, bBellyLY] = pt(-bellyW, 5.5);
+    const [bBellyRX, bBellyRY] = pt(bellyW, 5.5);
     const [bWaistLX, bWaistLY] = pt(-waistW, headLen * 0.58);
     const [bWaistRX, bWaistRY] = pt(waistW, headLen * 0.58);
     const [bTipX, bTipY] = pt(0, headLen);
@@ -954,8 +967,8 @@ function drawHandItem(
     b.fillCapsule(bWaistRX, bWaistRY, bTipX, bTipY, 0.9, '#EF4444');
 
     // Inner bright salmon-pink flame highlights & jagged edge serrations
-    const [hiLX, hiLY] = pt(-bellyW * 0.72, 6.2);
-    const [hiRX, hiRY] = pt(bellyW * 0.72, 6.2);
+    const [hiLX, hiLY] = pt(-bellyW * 0.72, 6.4);
+    const [hiRX, hiRY] = pt(bellyW * 0.72, 6.4);
     b.fillCapsule(hiLX, hiLY, bWaistLX, bWaistLY, 0.65, '#FCA5A5');
     b.fillCapsule(hiRX, hiRY, bWaistRX, bWaistRY, 0.65, '#FCA5A5');
 
@@ -965,18 +978,28 @@ function drawHandItem(
     b.px(jagLX, jagLY, '#EF4444');
     b.px(jagRX, jagRY, '#EF4444');
     b.px(bTipX, bTipY, '#FECACA');
-    if (level === 2) {
+    if (level >= 2) {
       b.px(bTipX, bTipY - 1, '#FFFFFF');
     }
 
     // 6. Crisp Dark Obsidian Teardrop Hollow ("Eye") & Glowing 4-Point Star Core
-    const [eyeLoX, eyeLoY] = pt(0, 5.2);
-    const [eyeHiX, eyeHiY] = pt(0, level === 2 ? 9.0 : 7.8);
-    b.fillCircle(eyeLoX, eyeLoY, level === 2 ? 2.55 : 2.15, '#0F0D10');
-    b.fillCapsule(eyeLoX, eyeLoY, eyeHiX, eyeHiY, level === 2 ? 1.25 : 1.0, '#0F0D10');
+    const [eyeLoX, eyeLoY] = pt(0, level === 3 ? 5.8 : 5.2);
+    const [eyeHiX, eyeHiY] = pt(
+      0,
+      level === 3 ? 10.2 : level === 2 ? 9.0 : 7.8
+    );
+    b.fillCircle(eyeLoX, eyeLoY, level >= 2 ? 2.55 : 2.15, '#0F0D10');
+    b.fillCapsule(
+      eyeLoX,
+      eyeLoY,
+      eyeHiX,
+      eyeHiY,
+      level >= 2 ? 1.25 : 1.0,
+      '#0F0D10'
+    );
 
     // Glowing white star core with scarlet rim inside teardrop hollow
-    const [coreX, coreY] = pt(0, 5.4);
+    const [coreX, coreY] = pt(0, level === 3 ? 6.0 : 5.4);
     b.px(coreX - 1, coreY, '#F87171');
     b.px(coreX + 1, coreY, '#F87171');
     b.px(coreX, coreY - 1, '#FECACA');
@@ -4270,7 +4293,16 @@ export function renderBase2ToCanvas(
   }
 
   if (!options.skipEffects) {
-    drawPremiumAvatarEffects(buf.ctx, config, 0, 0, tick, 1, action);
+    drawPremiumAvatarEffects(
+      buf.ctx,
+      config,
+      0,
+      0,
+      tick,
+      1,
+      action,
+      action === 'hoa_than_cast' ? tick : undefined
+    );
   }
 
   targetCanvas.width = BASE2_WIDTH * scale;

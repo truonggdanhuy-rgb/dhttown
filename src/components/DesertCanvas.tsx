@@ -20,6 +20,7 @@ import {
 } from '../engine/desertWorld';
 import {
   playHoaThanBurstSound,
+  playHoaThanFireballLaunchSound,
   playOreDropSound,
   playPickaxeBreakSound,
   playPickaxeStrikeSound,
@@ -29,14 +30,18 @@ import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   computeHoaThanCastFrame,
-  computeHoaThanFrontSpot,
+  computeHoaThanMultiSpots,
   drawHoaThanGroundFire,
-  HOA_THAN_CAST_DURATION_MS,
+  getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
+  HOA_THAN_LV3_CHARGE_MS,
   HoaThanCastState,
+  HoaThanFireball,
   HoaThanGroundFire,
   HoaThanTrailEmber,
+  spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
 } from '../engine/upgradeVfx';
 import { Point2D } from '../engine/xomCuiWorld';
@@ -63,7 +68,7 @@ interface DesertCanvasProps {
     durabilityAfter: number;
   } | null;
   onGoToXomCui: () => void;
-  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
 }
 
 interface MineSpark {
@@ -132,6 +137,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
     impactSpawned: false,
   });
   const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanFireballsRef = useRef<HoaThanFireball[]>([]);
+  const fireballBurstStampRef = useRef<number>(0);
   const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
   const lastTrailAtRef = useRef<number>(0);
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
@@ -533,30 +540,65 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       const hoaCast = hoaThanCastRef.current;
       if (hoaCast.active) {
         const castElapsed = now - hoaCast.startedAt;
-        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
-          hoaCast.impactSpawned = true;
-          playHoaThanBurstSound(hoaCast.tier);
-          const spot = computeHoaThanFrontSpot(s.x, s.y, s.dirX, s.dirY, s.view);
-          hoaThanFiresRef.current.push({
-            id: now + Math.random(),
-            x: spot.x,
-            y: spot.y,
-            level: hoaCast.tier,
-            createdAt: now,
-            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
-          });
-        }
-        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
-          hoaCast.active = false;
+        if (hoaCast.tier === 3) {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_LV3_CHARGE_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanFireballLaunchSound();
+            const spawned = spawnHoaThanFireballs(
+              s.x,
+              s.y,
+              s.dirX,
+              s.dirY,
+              s.view,
+              now
+            );
+            hoaThanFireballsRef.current.push(...spawned);
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(3)) {
+            hoaCast.active = false;
+          }
+        } else {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanBurstSound(hoaCast.tier);
+            const spots = computeHoaThanMultiSpots(
+              s.x,
+              s.y,
+              s.dirX,
+              s.dirY,
+              s.view,
+              hoaCast.tier === 2 ? 2 : 1
+            );
+            const dur = hoaCast.tier === 2 ? 5000 : 3000;
+            for (const spot of spots) {
+              hoaThanFiresRef.current.push({
+                id: now + Math.random(),
+                x: spot.x,
+                y: spot.y,
+                level: hoaCast.tier,
+                createdAt: now,
+                expiresAt: now + dur,
+              });
+            }
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(hoaCast.tier)) {
+            hoaCast.active = false;
+          }
         }
       }
       if (hoaThanFiresRef.current.length > 0) {
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
-      if (moving && configRef.current.handId === 'hoa_than_lv2') {
-        if (now - lastTrailAtRef.current >= 90) {
+      const handId = configRef.current.handId;
+      if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+        if (now - lastTrailAtRef.current >= 65) {
           lastTrailAtRef.current = now;
-          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+          spawnHoaThanTrailEmber(
+            hoaThanTrailRef.current,
+            s.x,
+            s.y,
+            handId === 'hoa_than_lv3' ? 3 : 2
+          );
         }
       }
 
@@ -648,8 +690,9 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           ? now - miningRef.current.startedAt
           : tick;
 
+        const castElapsedNow = hoaCast.active ? now - hoaCast.startedAt : undefined;
         const castFrameInfo = hoaCast.active
-          ? computeHoaThanCastFrame(now - hoaCast.startedAt)
+          ? computeHoaThanCastFrame(castElapsedNow!, hoaCast.tier)
           : null;
 
         const pFrame =
@@ -704,7 +747,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           const drawX = Math.round(s.x - 48);
           const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
-          drawPremiumAvatarEffects(vCtx, liveConfig, drawX, drawY, tick, 1, activeAction);
+          drawPremiumAvatarEffects(
+            vCtx,
+            liveConfig,
+            drawX,
+            drawY,
+            tick,
+            1,
+            activeAction,
+            castElapsedNow
+          );
         };
 
         const minX = ixCamX - 300;
@@ -780,6 +832,27 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             drawCharacter();
           }
         }
+
+        hoaThanFireballsRef.current = updateAndDrawHoaThanFireballs(
+          vCtx,
+          hoaThanFireballsRef.current,
+          now,
+          tick,
+          (fb) => {
+            if (now - fireballBurstStampRef.current > 250) {
+              fireballBurstStampRef.current = now;
+              playHoaThanBurstSound(3);
+            }
+            hoaThanFiresRef.current.push({
+              id: now + Math.random(),
+              x: fb.tx,
+              y: fb.ty,
+              level: 3,
+              createdAt: now,
+              expiresAt: now + 6000,
+            });
+          }
+        );
 
         // Crisp flying pickaxe sparks
         for (const sp of sparksRef.current) {

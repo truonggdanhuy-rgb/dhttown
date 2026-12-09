@@ -192,7 +192,8 @@ export type HandId =
   | 'bamboo_rod'
   | 'wooden_pickaxe'
   | 'hoa_than_lv1'
-  | 'hoa_than_lv2';
+  | 'hoa_than_lv2'
+  | 'hoa_than_lv3';
 
 export type BackId =
   | 'none'

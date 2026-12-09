@@ -24,16 +24,23 @@ import {
   buildOrthogonalPixelHouse,
   drawPixelTargetRing,
 } from '../engine/pixelHouseRenderer';
-import { playHoaThanBurstSound } from '../engine/miningAudio';
 import {
-  computeHoaThanFrontSpot,
+  playHoaThanBurstSound,
+  playHoaThanFireballLaunchSound,
+} from '../engine/miningAudio';
+import {
+  computeHoaThanMultiSpots,
   drawHoaThanGroundFire,
-  HOA_THAN_CAST_DURATION_MS,
+  getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
+  HOA_THAN_LV3_CHARGE_MS,
   HoaThanCastState,
+  HoaThanFireball,
   HoaThanGroundFire,
   HoaThanTrailEmber,
+  spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
 } from '../engine/upgradeVfx';
 import {
@@ -65,7 +72,7 @@ interface HouseGameplayCanvasProps {
   onSitOnChair: (instanceId: string | null) => void;
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
-  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
 }
 
 const WORLD_HD_SCALE = 2;
@@ -169,6 +176,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     impactSpawned: false,
   });
   const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanFireballsRef = useRef<HoaThanFireball[]>([]);
+  const fireballBurstStampRef = useRef<number>(0);
   const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
   const lastTrailAtRef = useRef<number>(0);
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
@@ -549,36 +558,66 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const hoaCast = hoaThanCastRef.current;
       if (hoaCast.active) {
         const castElapsed = now - hoaCast.startedAt;
-        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
-          hoaCast.impactSpawned = true;
-          playHoaThanBurstSound(hoaCast.tier);
-          const spot = computeHoaThanFrontSpot(
-            s.x,
-            s.y,
-            0,
-            s.view === 'back' ? -1 : 1,
-            s.view
-          );
-          hoaThanFiresRef.current.push({
-            id: now + Math.random(),
-            x: spot.x,
-            y: spot.y,
-            level: hoaCast.tier,
-            createdAt: now,
-            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
-          });
-        }
-        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
-          hoaCast.active = false;
+        const faceDirY = s.view === 'back' ? -1 : 1;
+        if (hoaCast.tier === 3) {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_LV3_CHARGE_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanFireballLaunchSound();
+            const spawned = spawnHoaThanFireballs(
+              s.x,
+              s.y,
+              0,
+              faceDirY,
+              s.view,
+              now
+            );
+            hoaThanFireballsRef.current.push(...spawned);
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(3)) {
+            hoaCast.active = false;
+          }
+        } else {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanBurstSound(hoaCast.tier);
+            const spots = computeHoaThanMultiSpots(
+              s.x,
+              s.y,
+              0,
+              faceDirY,
+              s.view,
+              hoaCast.tier === 2 ? 2 : 1
+            );
+            const dur = hoaCast.tier === 2 ? 5000 : 3000;
+            for (const spot of spots) {
+              hoaThanFiresRef.current.push({
+                id: now + Math.random(),
+                x: spot.x,
+                y: spot.y,
+                level: hoaCast.tier,
+                createdAt: now,
+                expiresAt: now + dur,
+              });
+            }
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(hoaCast.tier)) {
+            hoaCast.active = false;
+          }
         }
       }
       if (hoaThanFiresRef.current.length > 0) {
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
-      if (!isEditModeRef.current && moving && configRef.current.handId === 'hoa_than_lv2') {
-        if (now - lastTrailAtRef.current >= 90) {
+      const handId = configRef.current.handId;
+      if (!isEditModeRef.current && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+        if (now - lastTrailAtRef.current >= 65) {
           lastTrailAtRef.current = now;
-          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+          spawnHoaThanTrailEmber(
+            hoaThanTrailRef.current,
+            s.x,
+            s.y,
+            handId === 'hoa_than_lv3' ? 3 : 2
+          );
         }
       }
 
@@ -662,7 +701,13 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 
         // 4. Prepare Base 2 sprite at 1:1 native pixel ratio (96 x 144 with +32 headroom)
         const spriteTick = hoaCast.active
-          ? Math.max(0, Math.min(HOA_THAN_CAST_DURATION_MS - 1, Math.floor(now - hoaCast.startedAt)))
+          ? Math.max(
+              0,
+              Math.min(
+                getHoaThanCastDurationMs(hoaCast.tier) - 1,
+                Math.floor(now - hoaCast.startedAt)
+              )
+            )
           : tick;
         renderBase2ToCanvas(
           spriteCanvas,
@@ -827,6 +872,27 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         wCtx.drawImage(bakedRef.current.baked.layerMidCaps, 0, 0);
         drawRugs(botRugs);
         drawFloorGroup(botSolids, botFires, !playerInTop);
+
+        hoaThanFireballsRef.current = updateAndDrawHoaThanFireballs(
+          wCtx,
+          hoaThanFireballsRef.current,
+          now,
+          tick,
+          (fb) => {
+            if (now - fireballBurstStampRef.current > 250) {
+              fireballBurstStampRef.current = now;
+              playHoaThanBurstSound(3);
+            }
+            hoaThanFiresRef.current.push({
+              id: now + Math.random(),
+              x: fb.tx,
+              y: fb.ty,
+              level: 3,
+              createdAt: now,
+              expiresAt: now + 6000,
+            });
+          }
+        );
 
         // 6. Bottom foreground brown border cap
         wCtx.drawImage(bakedRef.current.baked.layerBottomCaps, 0, 0);

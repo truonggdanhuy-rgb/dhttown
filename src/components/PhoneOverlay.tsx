@@ -1930,12 +1930,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       const itemLevel = getItemLevel(item.id);
                       const isEquipped =
                         item.id === 'hoa_than_scepter' && isHoaThanEquipped;
-                      const tierSpec = getScepterTierSpec(
-                        itemLevel >= 2 ? 2 : 1
-                      );
-                      const itemThumb = getScepterThumbUrl(
-                        itemLevel >= 2 ? 2 : 1
-                      );
+                      const displayLv: 1 | 2 | 3 =
+                        itemLevel >= 3 ? 3 : itemLevel === 2 ? 2 : 1;
+                      const tierSpec = getScepterTierSpec(displayLv);
+                      const itemThumb = getScepterThumbUrl(displayLv);
 
                       if (itemLevel === 0) {
                         return (
@@ -2005,12 +2003,18 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               </h3>
                               <span
                                 className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
-                                  itemLevel >= 2
-                                    ? 'bg-red-600 text-white'
-                                    : 'bg-orange-100 text-orange-800 border border-orange-300'
+                                  itemLevel >= 3
+                                    ? 'bg-gradient-to-r from-red-700 to-amber-600 text-white'
+                                    : itemLevel === 2
+                                      ? 'bg-red-600 text-white'
+                                      : 'bg-orange-100 text-orange-800 border border-orange-300'
                                 }`}
                               >
-                                {itemLevel >= 2 ? 'Cấp 2 · Vĩnh viễn' : 'Cấp 1 (Base)'}
+                                {itemLevel >= 3
+                                  ? 'Cấp 3 · Tối thượng'
+                                  : itemLevel === 2
+                                    ? 'Cấp 2 · Vĩnh viễn'
+                                    : 'Cấp 1 (Base)'}
                               </span>
                               {isEquipped && (
                                 <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1">
@@ -2052,7 +2056,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               <span className="text-[11px] font-bold text-[#7D5D40]">
                                 {itemLevel === 1
                                   ? 'Nâng cấp Cấp 2 vĩnh viễn tại Quầy Nâng Cấp (Lô số 5).'
-                                  : 'Cấp 3: Coming Soon'}
+                                  : itemLevel === 2
+                                    ? 'Có thể đột phá Cấp 3 tại Quầy Nâng Cấp (Lô số 5).'
+                                    : 'Đã đạt cấp tối đa · Tuyệt kỹ Tối thượng!'}
                               </span>
                             </div>
                           </div>

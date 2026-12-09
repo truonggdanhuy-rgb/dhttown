@@ -120,6 +120,7 @@ import {
 } from './data/upgradeCatalog';
 import {
   playForgeHammerSound,
+  playHoaThanChargeSound,
   playHoaThanSwingSound,
   playUpgradeSuccessSound,
   unlockMiningAudio,
@@ -210,7 +211,7 @@ function loadSavedUpgradesState(): PlayerUpgradesState {
     const parsed = JSON.parse(raw);
     const lvRaw = parsed?.hoaThanLevel;
     const hoaThanLevel: ScepterLevel =
-      lvRaw === 2 ? 2 : lvRaw === 1 ? 1 : 0;
+      lvRaw === 3 ? 3 : lvRaw === 2 ? 2 : lvRaw === 1 ? 1 : 0;
     const equippedUpgradeId =
       hoaThanLevel > 0 && parsed?.equippedUpgradeId === 'hoa_than_scepter'
         ? 'hoa_than_scepter'
@@ -989,7 +990,7 @@ export default function App() {
   );
   const [hoaThanCastTrigger, setHoaThanCastTrigger] = useState<{
     seq: number;
-    tier: 1 | 2;
+    tier: 1 | 2 | 3;
   } | null>(null);
   const hoaThanCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
@@ -1380,7 +1381,12 @@ export default function App() {
     if (!isHoaThanEquipped) return config;
     return {
       ...config,
-      handId: upgradeState.hoaThanLevel >= 2 ? 'hoa_than_lv2' : 'hoa_than_lv1',
+      handId:
+        upgradeState.hoaThanLevel >= 3
+          ? 'hoa_than_lv3'
+          : upgradeState.hoaThanLevel === 2
+            ? 'hoa_than_lv2'
+            : 'hoa_than_lv1',
     };
   }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel]);
 
@@ -1404,13 +1410,23 @@ export default function App() {
   const handleCastHoaThan = () => {
     if (!isHoaThanEquipped) return;
     unlockMiningAudio();
-    playHoaThanSwingSound();
+    const tier: 1 | 2 | 3 =
+      upgradeState.hoaThanLevel >= 3
+        ? 3
+        : upgradeState.hoaThanLevel === 2
+          ? 2
+          : 1;
+    if (tier === 3) {
+      playHoaThanChargeSound();
+    } else {
+      playHoaThanSwingSound();
+    }
     setSittingInstanceId(null);
     setManualAction(null);
     hoaThanCastSeqRef.current += 1;
     setHoaThanCastTrigger({
       seq: hoaThanCastSeqRef.current,
-      tier: upgradeState.hoaThanLevel >= 2 ? 2 : 1,
+      tier,
     });
   };
 
@@ -1485,6 +1501,37 @@ export default function App() {
     });
     playUpgradeSuccessSound();
     gainExp(50);
+  };
+
+  const handleUpgradeHoaThanLevel3 = () => {
+    if (upgradeState.hoaThanLevel !== 2) return;
+    const tier3 = getScepterTierSpec(3);
+    if (
+      !canAffordUpgradeTier(
+        tier3,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    const nextCoins = coinsRef.current - tier3.coins;
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier3.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState({
+      hoaThanLevel: 3,
+      equippedUpgradeId: 'hoa_than_scepter',
+    });
+    playUpgradeSuccessSound();
+    gainExp(100);
   };
 
   const handleBuyItem = (itemId: FurnitureItemId) => {
@@ -2932,7 +2979,13 @@ export default function App() {
           activeAction={manualAction}
           onSelectAction={handleSelectAction}
           hasHoaThanEquipped={isHoaThanEquipped}
-          hoaThanLevel={upgradeState.hoaThanLevel >= 2 ? 2 : 1}
+          hoaThanLevel={
+            upgradeState.hoaThanLevel >= 3
+              ? 3
+              : upgradeState.hoaThanLevel === 2
+                ? 2
+                : 1
+          }
           onCastHoaThan={handleCastHoaThan}
           onClose={() => setActionMenuOpen(false)}
         />
@@ -2975,6 +3028,7 @@ export default function App() {
           isHoaThanEquipped={isHoaThanEquipped}
           onBuyLevel1={handleBuyHoaThanLevel1}
           onUpgradeLevel2={handleUpgradeHoaThanLevel2}
+          onUpgradeLevel3={handleUpgradeHoaThanLevel3}
           onToggleEquip={handleToggleHoaThanEquip}
           onClose={() => setUpgradeStallOpen(false)}
         />

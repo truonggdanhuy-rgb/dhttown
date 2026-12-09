@@ -1,8 +1,9 @@
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import {
   getHoaThanCastPoseMetrics,
+  getHoaThanLevelFromHandId,
   getHoaThanTipSpriteCoords,
-  HOA_THAN_CAST_DURATION_MS,
+  HOA_THAN_LV3_CHARGE_MS,
 } from './upgradeVfx';
 
 const TOP_PAD = 32;
@@ -67,7 +68,12 @@ const RED_HEART_MOTES = [
   { x: 62, y: 64, riseY: 18, period: 2700, phase: 0.58 },
 ] as const;
 
-function getBodyAndHeadOffset(action: CharacterAction, tick: number): { bodyY: number; headY: number } {
+function getBodyAndHeadOffset(
+  action: CharacterAction,
+  tick: number,
+  scepterTier: 1 | 2 | 3 = 1,
+  castElapsedMs?: number
+): { bodyY: number; headY: number } {
   const breath = Math.floor(tick / 650) % 2;
   if (action === 'idle' || action === 'feed' || action === 'fish_wait') {
     return { bodyY: 0, headY: breath === 1 ? 1 : 0 };
@@ -100,7 +106,7 @@ function getBodyAndHeadOffset(action: CharacterAction, tick: number): { bodyY: n
     return { bodyY: -1, headY: -1 + tug };
   }
   if (action === 'hoa_than_cast') {
-    const m = getHoaThanCastPoseMetrics(tick % HOA_THAN_CAST_DURATION_MS);
+    const m = getHoaThanCastPoseMetrics(castElapsedMs ?? tick, scepterTier);
     return { bodyY: m.bodyY, headY: m.headY };
   }
   return { bodyY: 0, headY: 0 };
@@ -223,7 +229,8 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_female' ||
     config.handId === 'hoa_than_lv1' ||
-    config.handId === 'hoa_than_lv2'
+    config.handId === 'hoa_than_lv2' ||
+    config.handId === 'hoa_than_lv3'
   );
 }
 
@@ -238,7 +245,8 @@ export function drawPremiumAvatarEffects(
   originY: number,
   tick: number,
   scale = 1,
-  action: CharacterAction = 'idle'
+  action: CharacterAction = 'idle',
+  castElapsedMs?: number
 ): void {
   if (!hasPremiumVisualEffect(config)) return;
 
@@ -266,7 +274,13 @@ export function drawPremiumAvatarEffects(
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_female';
 
-  const { bodyY, headY } = getBodyAndHeadOffset(action, tick);
+  const scepterTier = getHoaThanLevelFromHandId(config.handId);
+  const { bodyY, headY } = getBodyAndHeadOffset(
+    action,
+    tick,
+    scepterTier,
+    castElapsedMs
+  );
 
   ctx.save();
   ctx.translate(originX, originY);
@@ -368,16 +382,18 @@ export function drawPremiumAvatarEffects(
     }
   }
 
-  // 5. Quyền trượng Hỏa Thần (Staff of Homa) live 60fps Pixel HD flame & Lv2 orbiting wisps
+  // 5. Quyền trượng Hỏa Thần (Staff of Homa) live Pixel HD flame, orbiting embers & Lv3 fire-mist
   const scepterTip =
     action !== 'cry' && action !== 'feed' && action !== 'fish_wait' && action !== 'fish_bite'
-      ? getHoaThanTipSpriteCoords(config, action, tick)
+      ? getHoaThanTipSpriteCoords(config, action, tick, castElapsedMs)
       : null;
   if (scepterTip) {
     const tx = Math.round(scepterTip.tipX);
     const ty = Math.round(scepterTip.tipY) + TOP_PAD;
     const cx = Math.round(scepterTip.crownX);
     const cy = Math.round(scepterTip.crownY) + TOP_PAD;
+    const px = scepterTip.pommelX;
+    const py = scepterTip.pommelY + TOP_PAD;
     const eyeX = Math.round(scepterTip.crownX + (scepterTip.tipX - scepterTip.crownX) * 0.34);
     const eyeY = Math.round(scepterTip.crownY + (scepterTip.tipY - scepterTip.crownY) * 0.34) + TOP_PAD;
 
@@ -388,7 +404,6 @@ export function drawPremiumAvatarEffects(
       ctx.globalAlpha = 0.85 * pulse;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(eyeX, eyeY, 1, 1);
-      // Soft cycling 4-point sparkle near spearhead tip
       const sx = tx + (twinklePhase === 0 ? -3 : 3);
       const sy = ty + (twinklePhase === 0 ? 2 : 5);
       ctx.fillStyle = '#FECACA';
@@ -397,10 +412,46 @@ export function drawPremiumAvatarEffects(
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(sx, sy, 1, 1);
       ctx.fillRect(tx, ty - 1, 1, 2);
-    } else if (config.handId === 'hoa_than_lv2') {
-      // Lv2: Vivid roaring crimson-salmon spearhead flame + pulsing star eye + 4 orbiting fire wisps
+    } else {
+      // Lv2 & Lv3: Vivid crimson-amber spearhead flame + pulsing star eye + crisp orbiting embers
+      const isLv3 = config.handId === 'hoa_than_lv3';
       const flick = Math.floor(tick / 90) % 3;
-      const eyePulse = 0.65 + 0.35 * Math.sin(tick * 0.012);
+      const eyePulse = 0.72 + 0.28 * Math.sin(tick * 0.012);
+
+      // Lv3 Exclusive: Sinuous red fire-mist shroud coiling around the longer shaft
+      if (isLv3) {
+        const dx = cx - px;
+        const dy = cy - py;
+        const len = Math.hypot(dx, dy) || 1;
+        const perpX = -dy / len;
+        const perpY = dx / len;
+        for (let i = 0; i < 8; i++) {
+          const t = 0.08 + i * 0.115;
+          const wave1 = Math.sin(t * Math.PI * 3.2 - tick * 0.005) * 3.4;
+          const wave2 = Math.sin(t * Math.PI * 3.2 - tick * 0.005 + Math.PI) * 3.2;
+          const mx1 = Math.round(px + dx * t + perpX * wave1);
+          const my1 = Math.round(py + dy * t + perpY * wave1);
+          const mx2 = Math.round(px + dx * t + perpX * wave2);
+          const my2 = Math.round(py + dy * t + perpY * wave2);
+
+          // Soft crimson outer fire-mist + bright scarlet inner ribbon
+          ctx.globalAlpha = 0.42;
+          ctx.fillStyle = '#991B1B';
+          ctx.fillRect(mx1 - 2, my1 - 1, 5, 3);
+          ctx.fillRect(mx2 - 1, my2 - 1, 4, 3);
+
+          ctx.globalAlpha = 0.68;
+          ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#F87171';
+          ctx.fillRect(mx1 - 1, my1, 3, 2);
+          ctx.fillRect(mx2, my2, 2, 2);
+
+          if (i % 3 === 1) {
+            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = '#FEF08A';
+            ctx.fillRect(mx1, my1, 1, 1);
+          }
+        }
+      }
 
       // Pulsing 4-point star sparkle at Staff of Homa eye
       ctx.globalAlpha = eyePulse;
@@ -412,26 +463,77 @@ export function drawPremiumAvatarEffects(
       ctx.fillRect(eyeX, eyeY - 1, 1, 3);
 
       // Live flickering flame plume leaping from crimson spear tip
-      ctx.globalAlpha = 0.92;
+      ctx.globalAlpha = 0.94;
       ctx.fillStyle = '#DC2626';
-      ctx.fillRect(tx - 1, ty - 4 - (flick === 1 ? 1 : 0), 3, 4);
-      ctx.fillStyle = '#F87171';
-      ctx.fillRect(tx - 1, ty - 3 - (flick === 2 ? 1 : 0), 2, 3);
-      ctx.fillStyle = '#FECACA';
-      ctx.fillRect(tx, ty - 3 - (flick === 0 ? 1 : 0), 1, 3);
+      ctx.fillRect(tx - 1, ty - (isLv3 ? 6 : 4) - (flick === 1 ? 1 : 0), 3, isLv3 ? 6 : 4);
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(tx - 1, ty - (isLv3 ? 4 : 3) - (flick === 2 ? 1 : 0), 2, isLv3 ? 4 : 3);
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(tx, ty - (isLv3 ? 4 : 3) - (flick === 0 ? 1 : 0), 1, isLv3 ? 4 : 3);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(tx, ty - 1, 1, 1);
 
-      // Orbiting crimson & golden-pink ember wisps circling Homa crown
-      for (let i = 0; i < 4; i++) {
-        const ang = tick * 0.0048 + (i * Math.PI) / 2;
-        const ox = Math.round(cx + Math.cos(ang) * 7.8);
-        const oy = Math.round(cy + Math.sin(ang) * 4.8 - 4);
-        ctx.globalAlpha = 0.88;
-        ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#FCA5A5';
+      // Clearer, crisp layered orbiting fire embers circling the spearhead/crown
+      const orbitCount = isLv3 ? 5 : 4;
+      const orbitRx = isLv3 ? 10.5 : 9.2;
+      const orbitRy = isLv3 ? 6.2 : 5.4;
+      for (let i = 0; i < orbitCount; i++) {
+        const ang = tick * 0.0052 + (i * Math.PI * 2) / orbitCount;
+        const ox = Math.round(cx + Math.cos(ang) * orbitRx);
+        const oy = Math.round(cy + Math.sin(ang) * orbitRy - 5);
+        // Trailing spark slightly behind orbit
+        const tailAng = ang - 0.35;
+        const tailX = Math.round(cx + Math.cos(tailAng) * orbitRx);
+        const tailY = Math.round(cy + Math.sin(tailAng) * orbitRy - 5);
+
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(tailX, tailY, 2, 2);
+
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = '#450A0A';
+        ctx.fillRect(ox - 1, oy - 1, 4, 4);
+        ctx.fillStyle = i % 2 === 0 ? '#F97316' : '#EF4444';
         ctx.fillRect(ox, oy, 2, 2);
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#FEF9C3';
         ctx.fillRect(ox, oy, 1, 1);
+      }
+
+      // Lv3 3-Second Overhead Charge Blazing Fire Aura on Spear Tip!
+      if (isLv3 && action === 'hoa_than_cast') {
+        const elapsed = castElapsedMs ?? 0;
+        if (elapsed < HOA_THAN_LV3_CHARGE_MS) {
+          const chargeRatio = Math.min(1, elapsed / HOA_THAN_LV3_CHARGE_MS);
+          const flameR = Math.round(4 + chargeRatio * 9 + (flick === 1 ? 2 : 0));
+
+          // Expanding blazing inferno orb at raised tip
+          ctx.globalAlpha = 0.55 + chargeRatio * 0.4;
+          ctx.fillStyle = '#DC2626';
+          ctx.fillRect(tx - flameR, ty - flameR - 2, flameR * 2, flameR * 2);
+
+          const midR = Math.max(2, Math.round(flameR * 0.68));
+          ctx.globalAlpha = 0.88;
+          ctx.fillStyle = '#F97316';
+          ctx.fillRect(tx - midR, ty - midR - 2, midR * 2, midR * 2);
+
+          const coreR = Math.max(1, Math.round(flameR * 0.36));
+          ctx.fillStyle = '#FACC15';
+          ctx.fillRect(tx - coreR, ty - coreR - 2, coreR * 2, coreR * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(tx - 1, ty - 3, 2, 2);
+
+          // Converging charge embers spiraling inward toward tip
+          for (let i = 0; i < 4; i++) {
+            const p = ((tick / 420 + i * 0.25) % 1 + 1) % 1;
+            const dist = (1 - p) * (10 + chargeRatio * 10);
+            const ang = tick * 0.008 + i * (Math.PI / 2);
+            const ex = Math.round(tx + Math.cos(ang) * dist);
+            const ey = Math.round(ty - 2 + Math.sin(ang) * dist * 0.7);
+            ctx.globalAlpha = 0.85 * Math.sin(p * Math.PI);
+            ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#EF4444';
+            ctx.fillRect(ex, ey, 2, 2);
+          }
+        }
       }
     }
   }

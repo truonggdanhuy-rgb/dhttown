@@ -1,7 +1,7 @@
 import { OreId } from './miningCatalog';
 
 export type UpgradeItemId = 'hoa_than_scepter';
-export type ScepterLevel = 0 | 1 | 2;
+export type ScepterLevel = 0 | 1 | 2 | 3;
 
 export interface UpgradeIngredient {
   oreId: OreId;
@@ -75,21 +75,31 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
       ],
       fireDurationMs: 5000,
       summary:
-        'Nâng cấp vĩnh viễn quyền trượng với vầng lửa rực cháy quanh đỉnh trượng và uy lực vượt trội.',
+        'Nâng cấp vĩnh viễn quyền trượng với tàn lửa xoay quanh rực rỡ và 2 đóm lửa song song.',
       highlights: [
-        'Hiệu ứng lửa xoay rực rỡ ngay trên đỉnh quyền trượng',
-        'Chiêu "Hỏa Thần" tạo cụm lửa lớn & dày hơn, tồn tại 5 giây',
-        'Khi bước đi sẽ để lại vệt tàn lửa nhẹ phía sau nhân vật',
+        'Hiệu ứng lửa & tàn lửa xoay rõ nét ngay quanh đỉnh quyền trượng',
+        'Chiêu "Hỏa Thần" tạo 2 đóm lửa lớn song song tồn tại 5 giây',
+        'Khi bước đi sẽ để lại vệt tàn lửa rực cháy dưới chân nhân vật',
       ],
     },
     {
       level: 3,
       label: 'Cấp 3 (Tối Thượng)',
-      comingSoon: true,
-      coins: 0,
-      ingredients: [],
-      summary: 'Sức mạnh tối thượng đang được các nghệ nhân rèn giũa...',
-      highlights: ['Coming Soon — Sẽ mở khóa ở bản cập nhật tiếp theo'],
+      coins: 3000,
+      ingredients: [
+        { oreId: 'manh_dong', qty: 70 },
+        { oreId: 'manh_vang', qty: 70 },
+        { oreId: 'manh_thach_anh', qty: 10 },
+        { oreId: 'manh_kim_cuong', qty: 5 },
+      ],
+      fireDurationMs: 6000,
+      summary:
+        'Quyền trượng dài uy nghi hơn với lớp sương lửa đỏ uốn lượn quanh thân; tụ lực 3 giây phóng 3 cầu lửa.',
+      highlights: [
+        'Gậy dài hơn & có lớp khói đỏ sương lửa uốn lượn quanh thân gậy',
+        'Tụ lực 3 giây trên cao: đầu gậy bốc cháy rồi phóng 3 quả cầu lửa',
+        '3 quả cầu chạm đất bùng cháy thành 3 đóm lửa lớn (6 giây)',
+      ],
     },
   ],
 };

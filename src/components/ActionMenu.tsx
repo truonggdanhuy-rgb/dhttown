@@ -8,7 +8,7 @@ interface ActionMenuProps {
   activeAction: CharacterAction | null;
   onSelectAction: (action: CharacterAction) => void;
   hasHoaThanEquipped?: boolean;
-  hoaThanLevel?: 1 | 2;
+  hoaThanLevel?: 1 | 2 | 3;
   onCastHoaThan?: () => void;
   onClose: () => void;
 }
@@ -81,9 +81,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
             >
               <span className="text-red-600 relative inline-flex items-center justify-center">
                 <Flame className="w-5 h-5 fill-orange-400 text-red-600" />
-                {hoaThanLevel === 2 && (
-                  <span className=" -top-1.5 -right-2.5 absolute px-1 rounded bg-red-600 text-[8px] font-black text-white leading-tight">
-                    2
+                {hoaThanLevel >= 2 && (
+                  <span className="-top-1.5 -right-2.5 absolute px-1 rounded bg-red-600 text-[8px] font-black text-white leading-tight">
+                    {hoaThanLevel}
                   </span>
                 )}
               </span>

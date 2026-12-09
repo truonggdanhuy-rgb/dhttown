@@ -44,17 +44,24 @@ import {
   XOM_CUI_SPAWN,
   XOM_CUI_W,
 } from '../engine/xomCuiWorld';
-import { playHoaThanBurstSound } from '../engine/miningAudio';
+import {
+  playHoaThanBurstSound,
+  playHoaThanFireballLaunchSound,
+} from '../engine/miningAudio';
 import {
   computeHoaThanCastFrame,
-  computeHoaThanFrontSpot,
+  computeHoaThanMultiSpots,
   drawHoaThanGroundFire,
-  HOA_THAN_CAST_DURATION_MS,
+  getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
+  HOA_THAN_LV3_CHARGE_MS,
   HoaThanCastState,
+  HoaThanFireball,
   HoaThanGroundFire,
   HoaThanTrailEmber,
+  spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
 } from '../engine/upgradeVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
@@ -78,7 +85,7 @@ interface XomCuiCanvasProps {
   fishingStamina: number;
   fishingStaminaUpdatedAt: number;
   onSpendFishingStamina: () => void;
-  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 } | null;
+  hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
 }
 
 const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
@@ -158,6 +165,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     impactSpawned: false,
   });
   const hoaThanFiresRef = useRef<HoaThanGroundFire[]>([]);
+  const hoaThanFireballsRef = useRef<HoaThanFireball[]>([]);
+  const fireballBurstStampRef = useRef<number>(0);
   const hoaThanTrailRef = useRef<HoaThanTrailEmber[]>([]);
   const lastTrailAtRef = useRef<number>(0);
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
@@ -492,30 +501,65 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const hoaCast = hoaThanCastRef.current;
       if (hoaCast.active) {
         const castElapsed = now - hoaCast.startedAt;
-        if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
-          hoaCast.impactSpawned = true;
-          playHoaThanBurstSound(hoaCast.tier);
-          const spot = computeHoaThanFrontSpot(s.x, s.y, s.dirX, s.dirY, s.view);
-          hoaThanFiresRef.current.push({
-            id: now + Math.random(),
-            x: spot.x,
-            y: spot.y,
-            level: hoaCast.tier,
-            createdAt: now,
-            expiresAt: now + (hoaCast.tier === 2 ? 5000 : 3000),
-          });
-        }
-        if (castElapsed >= HOA_THAN_CAST_DURATION_MS) {
-          hoaCast.active = false;
+        if (hoaCast.tier === 3) {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_LV3_CHARGE_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanFireballLaunchSound();
+            const spawned = spawnHoaThanFireballs(
+              s.x,
+              s.y,
+              s.dirX,
+              s.dirY,
+              s.view,
+              now
+            );
+            hoaThanFireballsRef.current.push(...spawned);
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(3)) {
+            hoaCast.active = false;
+          }
+        } else {
+          if (!hoaCast.impactSpawned && castElapsed >= HOA_THAN_IMPACT_MS) {
+            hoaCast.impactSpawned = true;
+            playHoaThanBurstSound(hoaCast.tier);
+            const spots = computeHoaThanMultiSpots(
+              s.x,
+              s.y,
+              s.dirX,
+              s.dirY,
+              s.view,
+              hoaCast.tier === 2 ? 2 : 1
+            );
+            const dur = hoaCast.tier === 2 ? 5000 : 3000;
+            for (const spot of spots) {
+              hoaThanFiresRef.current.push({
+                id: now + Math.random(),
+                x: spot.x,
+                y: spot.y,
+                level: hoaCast.tier,
+                createdAt: now,
+                expiresAt: now + dur,
+              });
+            }
+          }
+          if (castElapsed >= getHoaThanCastDurationMs(hoaCast.tier)) {
+            hoaCast.active = false;
+          }
         }
       }
       if (hoaThanFiresRef.current.length > 0) {
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
-      if (moving && configRef.current.handId === 'hoa_than_lv2') {
-        if (now - lastTrailAtRef.current >= 90) {
+      const handId = configRef.current.handId;
+      if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+        if (now - lastTrailAtRef.current >= 65) {
           lastTrailAtRef.current = now;
-          spawnHoaThanTrailEmber(hoaThanTrailRef.current, s.x, s.y);
+          spawnHoaThanTrailEmber(
+            hoaThanTrailRef.current,
+            s.x,
+            s.y,
+            handId === 'hoa_than_lv3' ? 3 : 2
+          );
         }
       }
 
@@ -645,8 +689,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           fishSess.phase === 'biting' ||
           fishSess.phase === 'caught';
 
+        const castElapsedNow = hoaCast.active ? now - hoaCast.startedAt : undefined;
         const castFrameInfo = hoaCast.active
-          ? computeHoaThanCastFrame(now - hoaCast.startedAt)
+          ? computeHoaThanCastFrame(castElapsedNow!, hoaCast.tier)
           : null;
 
         const pFrame =
@@ -715,7 +760,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               -(98 + BASE2_TOP_PAD) - 1,
               tick,
               1,
-              activeAction
+              activeAction,
+              castElapsedNow
             );
             vCtx.restore();
           } else {
@@ -729,7 +775,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               drawY,
               tick,
               1,
-              activeAction
+              activeAction,
+              castElapsedNow
             );
           }
         };
@@ -797,6 +844,28 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawCharacter();
           }
         }
+
+        // Airborne Level 3 fireballs arcing toward landing spots -> burst into 3 ground fires
+        hoaThanFireballsRef.current = updateAndDrawHoaThanFireballs(
+          vCtx,
+          hoaThanFireballsRef.current,
+          now,
+          tick,
+          (fb) => {
+            if (now - fireballBurstStampRef.current > 250) {
+              fireballBurstStampRef.current = now;
+              playHoaThanBurstSound(3);
+            }
+            hoaThanFiresRef.current.push({
+              id: now + Math.random(),
+              x: fb.tx,
+              y: fb.ty,
+              level: 3,
+              createdAt: now,
+              expiresAt: now + 6000,
+            });
+          }
+        );
 
         // Draw active fishing rod bend, line, bobber, fish shadows & leaping catch
         drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);

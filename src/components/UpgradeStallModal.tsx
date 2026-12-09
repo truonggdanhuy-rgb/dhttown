@@ -31,6 +31,7 @@ interface UpgradeStallModalProps {
   isHoaThanEquipped: boolean;
   onBuyLevel1: () => void;
   onUpgradeLevel2: () => void;
+  onUpgradeLevel3: () => void;
   onToggleEquip: () => void;
   onClose: () => void;
 }
@@ -42,6 +43,7 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
   isHoaThanEquipped,
   onBuyLevel1,
   onUpgradeLevel2,
+  onUpgradeLevel3,
   onToggleEquip,
   onClose,
 }) => {
@@ -53,13 +55,16 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
   const tier2 = getScepterTierSpec(2);
   const tier3 = getScepterTierSpec(3);
 
-  const previewLv: 1 | 2 = hoaThanLevel >= 2 ? 2 : 1;
+  const previewLv: 1 | 2 | 3 =
+    hoaThanLevel >= 3 ? 3 : hoaThanLevel === 2 ? 2 : 1;
   const scepterThumb = getScepterThumbUrl(previewLv);
   const scepterLv1Thumb = getScepterThumbUrl(1);
   const scepterLv2Thumb = getScepterThumbUrl(2);
+  const scepterLv3Thumb = getScepterThumbUrl(3);
 
   const canBuyLv1 = hoaThanLevel === 0 && canAffordUpgradeTier(tier1, coins, oreInventory);
   const canUpgradeLv2 = hoaThanLevel === 1 && canAffordUpgradeTier(tier2, coins, oreInventory);
+  const canUpgradeLv3 = hoaThanLevel === 2 && canAffordUpgradeTier(tier3, coins, oreInventory);
 
   const activeInfoSpec =
     infoTier === 1 ? tier1 : infoTier === 2 ? tier2 : infoTier === 3 ? tier3 : null;
@@ -81,6 +86,12 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
     if (!canUpgradeLv2) return;
     onUpgradeLevel2();
     showNotice('Nâng cấp vĩnh viễn thành công lên Cấp 2 · Hỏa Thần Thức Tỉnh!');
+  };
+
+  const handleUpgradeLv3 = () => {
+    if (!canUpgradeLv3) return;
+    onUpgradeLevel3();
+    showNotice('Đột phá tối thượng! Quyền trượng Hỏa Thần đã lên Cấp 3!');
   };
 
   const toggleInfo = (lv: 1 | 2 | 3) => {
@@ -183,10 +194,15 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                     <span className="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-800 border border-orange-300 text-[11px] font-extrabold">
                       Cấp 1 (Base)
                     </span>
-                  ) : (
+                  ) : hoaThanLevel === 2 ? (
                     <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1">
                       <Sparkles className="w-3 h-3" />
                       Cấp 2 · Vĩnh viễn
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-lg bg-gradient-to-r from-red-700 to-amber-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-sm">
+                      <Sparkles className="w-3 h-3" />
+                      Cấp 3 · Tối thượng
                     </span>
                   )}
                 </div>
@@ -499,11 +515,19 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                   )}
                 </div>
 
-                {/* Tier 3: Coming Soon */}
-                <div className="rounded-2xl border-2 border-dashed border-stone-300 bg-stone-100/75 p-2 sm:p-3 flex flex-col justify-between gap-2 opacity-90">
+                {/* Tier 3: Supreme */}
+                <div
+                  className={`rounded-2xl border-2 p-2 sm:p-3 flex flex-col justify-between gap-2 ${
+                    hoaThanLevel >= 3
+                      ? 'border-amber-500 bg-gradient-to-b from-amber-50 via-rose-50/70 to-red-50'
+                      : canUpgradeLv3
+                        ? 'border-amber-500 bg-white shadow-sm'
+                        : 'border-stone-200 bg-white'
+                  }`}
+                >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="px-1.5 py-0.5 rounded-md bg-stone-700 text-white text-[10px] sm:text-[11px] font-black">
+                      <span className="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-red-800 to-amber-600 text-white text-[10px] sm:text-[11px] font-black">
                         Cấp 3
                       </span>
                       <button
@@ -513,7 +537,7 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                         className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
                           infoTier === 3
                             ? 'bg-amber-500 border-amber-600 text-white'
-                            : 'bg-white hover:bg-amber-100 border-stone-300 text-stone-700'
+                            : 'bg-stone-100 hover:bg-amber-100 border-stone-300 text-stone-700'
                         }`}
                       >
                         <Info className="w-3.5 h-3.5" />
@@ -521,19 +545,78 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-stone-200 border border-stone-300 flex items-center justify-center shrink-0">
-                        <Lock className="w-4 h-4 text-stone-500" />
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border border-amber-400 flex items-center justify-center p-1 shrink-0">
+                        <img
+                          src={scepterLv3Thumb}
+                          alt={tier3.label}
+                          className="w-full h-full object-contain [image-rendering:pixelated]"
+                        />
                       </div>
-                      <div className="text-[11px] sm:text-xs font-extrabold text-stone-800 leading-tight">
+                      <div className="text-[11px] sm:text-xs font-extrabold text-stone-900 leading-tight">
                         {tier3.label}
                       </div>
                     </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      <span
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold tabular-nums ${
+                          coins >= tier3.coins
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-700'
+                        }`}
+                      >
+                        <Coins className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                        {tier3.coins.toLocaleString()}
+                      </span>
+                      {tier3.ingredients.map((req) => {
+                        const ore = ORE_BY_ID[req.oreId];
+                        const have = oreInventory[req.oreId] ?? 0;
+                        const enough = have >= req.qty;
+                        return (
+                          <span
+                            key={req.oreId}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold tabular-nums ${
+                              enough
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                : 'bg-rose-50 border-rose-200 text-rose-700'
+                            }`}
+                          >
+                            <img
+                              src={getOreThumbUrl(req.oreId)}
+                              alt={ore.name}
+                              className="w-3 h-3 object-contain [image-rendering:pixelated] shrink-0"
+                            />
+                            {have}/{req.qty}
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="w-full min-h-[34px] px-2 py-1.5 rounded-xl bg-stone-200 text-stone-600 text-[10px] sm:text-[11px] font-black uppercase tracking-wide flex items-center justify-center gap-1">
-                    <Sparkles className="w-3 h-3 shrink-0" />
-                    <span>Coming Soon</span>
-                  </div>
+                  {hoaThanLevel < 2 ? (
+                    <div className="w-full min-h-[34px] px-2 py-1.5 rounded-xl bg-stone-100 text-stone-500 text-[10px] sm:text-[11px] font-bold flex items-center justify-center gap-1">
+                      <Lock className="w-3 h-3 shrink-0" />
+                      <span>Cần Cấp 2</span>
+                    </div>
+                  ) : hoaThanLevel === 2 ? (
+                    <button
+                      type="button"
+                      disabled={!canUpgradeLv3}
+                      onClick={handleUpgradeLv3}
+                      className={`w-full min-h-[34px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition-transform active:scale-95 ${
+                        canUpgradeLv3
+                          ? 'bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-800 hover:to-amber-700 text-white shadow-sm'
+                          : 'bg-stone-200 text-stone-400 cursor-not-allowed'
+                      }`}
+                    >
+                      Nâng Cấp 3
+                    </button>
+                  ) : (
+                    <div className="w-full min-h-[34px] px-2 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1">
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span>Đã tối thượng</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
