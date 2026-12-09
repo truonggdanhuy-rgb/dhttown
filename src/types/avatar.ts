@@ -86,7 +86,11 @@ export type TopId =
   | 'tinh_khoi_male_top'
   | 'tinh_khoi_female_top'
   | 'ngay_hanh_phuc_male_top'
-  | 'ngay_hanh_phuc_female_top';
+  | 'ngay_hanh_phuc_female_top'
+  | 'cong_so_male_top'
+  | 'cong_so_female_top'
+  | 'gau_nau_male_top'
+  | 'gau_nau_female_top';
 
 export type BottomId =
   | 'none'
@@ -107,7 +111,11 @@ export type BottomId =
   | 'tinh_khoi_male_bottom'
   | 'tinh_khoi_female_bottom'
   | 'ngay_hanh_phuc_male_bottom'
-  | 'ngay_hanh_phuc_female_bottom';
+  | 'ngay_hanh_phuc_female_bottom'
+  | 'cong_so_male_bottom'
+  | 'cong_so_female_bottom'
+  | 'gau_nau_male_bottom'
+  | 'gau_nau_female_bottom';
 
 export type SetId =
   | 'none'
@@ -125,7 +133,11 @@ export type SetId =
   | 'tinh_khoi_male'
   | 'tinh_khoi_female'
   | 'ngay_hanh_phuc_male'
-  | 'ngay_hanh_phuc_female';
+  | 'ngay_hanh_phuc_female'
+  | 'cong_so_male'
+  | 'cong_so_female'
+  | 'gau_nau_male'
+  | 'gau_nau_female';
 
 export type MascotId = 'none';
 

@@ -154,7 +154,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             {visiblePresets.map((item) => {
               const active =
                 config.setId === item.apply.setId &&
-                config.hairStyle === item.apply.hairStyle &&
+                (!item.apply.hairStyle ||
+                  config.hairStyle === item.apply.hairStyle) &&
                 config.headwearId === item.apply.headwearId &&
                 config.backId === item.apply.backId;
               const isPremium = item.tier === 'premium';

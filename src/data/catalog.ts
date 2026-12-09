@@ -360,6 +360,46 @@ export const SET_OPTIONS: {
       shoesId: 'none',
     },
   },
+  {
+    id: 'cong_so_male',
+    label: 'Công sở (Nam)',
+    apply: {
+      setId: 'cong_so_male',
+      topId: 'cong_so_male_top',
+      bottomId: 'cong_so_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'cong_so_female',
+    label: 'Công sở (Nữ)',
+    apply: {
+      setId: 'cong_so_female',
+      topId: 'cong_so_female_top',
+      bottomId: 'cong_so_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'gau_nau_male',
+    label: 'Gấu nâu (Nam)',
+    apply: {
+      setId: 'gau_nau_male',
+      topId: 'gau_nau_male_top',
+      bottomId: 'gau_nau_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'gau_nau_female',
+    label: 'Gấu nâu (Nữ)',
+    apply: {
+      setId: 'gau_nau_female',
+      topId: 'gau_nau_female_top',
+      bottomId: 'gau_nau_female_bottom',
+      shoesId: 'none',
+    },
+  },
 ];
 
 export type OutfitTier = 'basic' | 'premium';
@@ -374,12 +414,11 @@ export interface OutfitPresetOption {
     | 'topId'
     | 'bottomId'
     | 'shoesId'
-    | 'hairStyle'
-    | 'hairColor'
     | 'headwearId'
     | 'backId'
     | 'handId'
-  >;
+  > &
+    Partial<Pick<AvatarConfig, 'hairStyle' | 'hairColor'>>;
 }
 
 export const PRESET_OPTIONS: OutfitPresetOption[] = [
@@ -562,7 +601,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_tinh_khoi_male',
     label: 'Tinh khôi (Nam)',
-    tier: 'premium',
+    tier: 'basic',
     apply: {
       setId: 'tinh_khoi_male',
       topId: 'tinh_khoi_male_top',
@@ -578,7 +617,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   {
     id: 'preset_tinh_khoi_female',
     label: 'Tinh khôi (Nữ)',
-    tier: 'premium',
+    tier: 'basic',
     apply: {
       setId: 'tinh_khoi_female',
       topId: 'tinh_khoi_female_top',
@@ -586,6 +625,62 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'tinh_khoi_hair_female',
       hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_cong_so_male',
+    label: 'Công sở (Nam)',
+    tier: 'basic',
+    apply: {
+      setId: 'cong_so_male',
+      topId: 'cong_so_male_top',
+      bottomId: 'cong_so_male_bottom',
+      shoesId: 'none',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_cong_so_female',
+    label: 'Công sở (Nữ)',
+    tier: 'basic',
+    apply: {
+      setId: 'cong_so_female',
+      topId: 'cong_so_female_top',
+      bottomId: 'cong_so_female_bottom',
+      shoesId: 'none',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_gau_nau_male',
+    label: 'Gấu nâu (Nam)',
+    tier: 'basic',
+    apply: {
+      setId: 'gau_nau_male',
+      topId: 'gau_nau_male_top',
+      bottomId: 'gau_nau_male_bottom',
+      shoesId: 'none',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_gau_nau_female',
+    label: 'Gấu nâu (Nữ)',
+    tier: 'basic',
+    apply: {
+      setId: 'gau_nau_female',
+      topId: 'gau_nau_female_top',
+      bottomId: 'gau_nau_female_bottom',
+      shoesId: 'none',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -968,8 +1063,6 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'snow_prince',
   'viet_do_male',
   'viet_do_female',
-  'tinh_khoi_male',
-  'tinh_khoi_female',
   'ngay_hanh_phuc_male',
   'ngay_hanh_phuc_female',
 ]);
@@ -991,6 +1084,34 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     apply: PRESET_BY_ID['preset_ba_ba_female_non_la'].apply,
   },
   {
+    presetId: 'preset_cong_so_male',
+    label: 'Công sở (Nam)',
+    tier: 'basic',
+    price: 950,
+    apply: PRESET_BY_ID['preset_cong_so_male'].apply,
+  },
+  {
+    presetId: 'preset_cong_so_female',
+    label: 'Công sở (Nữ)',
+    tier: 'basic',
+    price: 1000,
+    apply: PRESET_BY_ID['preset_cong_so_female'].apply,
+  },
+  {
+    presetId: 'preset_gau_nau_male',
+    label: 'Gấu nâu (Nam)',
+    tier: 'basic',
+    price: 1250,
+    apply: PRESET_BY_ID['preset_gau_nau_male'].apply,
+  },
+  {
+    presetId: 'preset_gau_nau_female',
+    label: 'Gấu nâu (Nữ)',
+    tier: 'basic',
+    price: 1300,
+    apply: PRESET_BY_ID['preset_gau_nau_female'].apply,
+  },
+  {
     presetId: 'preset_academy_male',
     label: 'Học viện (Nam)',
     tier: 'basic',
@@ -1003,6 +1124,20 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     tier: 'basic',
     price: 1450,
     apply: PRESET_BY_ID['preset_academy_female'].apply,
+  },
+  {
+    presetId: 'preset_tinh_khoi_male',
+    label: 'Tinh khôi (Nam)',
+    tier: 'basic',
+    price: 1600,
+    apply: PRESET_BY_ID['preset_tinh_khoi_male'].apply,
+  },
+  {
+    presetId: 'preset_tinh_khoi_female',
+    label: 'Tinh khôi (Nữ)',
+    tier: 'basic',
+    price: 1700,
+    apply: PRESET_BY_ID['preset_tinh_khoi_female'].apply,
   },
   {
     presetId: 'preset_viet_xanh_male',
@@ -1032,20 +1167,6 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     tier: 'premium',
     price: 2500,
     apply: PRESET_BY_ID['preset_viet_do_female'].apply,
-  },
-  {
-    presetId: 'preset_tinh_khoi_male',
-    label: 'Tinh khôi (Nam)',
-    tier: 'premium',
-    price: 3200,
-    apply: PRESET_BY_ID['preset_tinh_khoi_male'].apply,
-  },
-  {
-    presetId: 'preset_tinh_khoi_female',
-    label: 'Tinh khôi (Nữ)',
-    tier: 'premium',
-    price: 3400,
-    apply: PRESET_BY_ID['preset_tinh_khoi_female'].apply,
   },
   {
     presetId: 'preset_ngay_hanh_phuc_male',
@@ -1138,7 +1259,9 @@ export function getUnlockedFashionParts(
     const preset = PRESET_BY_ID[presetId];
     if (!preset) continue;
     ownedSetIds.add(preset.apply.setId);
-    ownedHairSet.add(preset.apply.hairStyle);
+    if (preset.apply.hairStyle) {
+      ownedHairSet.add(preset.apply.hairStyle);
+    }
     if (preset.apply.headwearId !== 'none') {
       ownedHeadwearIds.add(preset.apply.headwearId);
     }

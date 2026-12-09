@@ -48,7 +48,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
     const isEquipped =
       isOwned &&
       currentSetId === bundle.apply.setId &&
-      currentHairStyle === bundle.apply.hairStyle;
+      (!bundle.apply.hairStyle || currentHairStyle === bundle.apply.hairStyle);
     const canAfford = coins >= bundle.price;
     const isPremium = bundle.tier === 'premium';
 

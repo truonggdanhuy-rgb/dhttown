@@ -1094,11 +1094,12 @@ export default function App() {
     setOwnedPresets((prev) =>
       prev.includes(bundle.presetId) ? prev : [...prev, bundle.presetId]
     );
-    setOwnedHairs((prev) =>
-      prev.includes(bundle.apply.hairStyle)
-        ? prev
-        : [...prev, bundle.apply.hairStyle]
-    );
+    const bundledHair = bundle.apply.hairStyle;
+    if (bundledHair) {
+      setOwnedHairs((prev) =>
+        prev.includes(bundledHair) ? prev : [...prev, bundledHair]
+      );
+    }
     setConfig((prev) => ({ ...prev, ...bundle.apply }));
   };
 

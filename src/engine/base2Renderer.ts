@@ -1,6 +1,13 @@
 import { MANNEQUIN_BASE_CONFIG } from '../data/catalog';
 import { SHEET_HAIR_SPRITES, SheetHairStyleId } from '../data/hairSprites';
 import {
+  BEAR_SLIPPER_BACK_ROWS,
+  BEAR_SLIPPER_FRONT_ROWS,
+  BEAR_SLIPPER_PALETTE,
+  HD_OUTFIT_TORSO_SPRITES,
+  HdOutfitSpriteId,
+} from '../data/outfitSprites';
+import {
   TRADITIONAL_HAIR_SPRITES,
   TRADITIONAL_TORSO_SPRITES,
   TraditionalHairId,
@@ -1201,6 +1208,120 @@ function drawBodyAndArms(
       b.rect(50, rLegBottom - 5, 6, 1, '#CBD5E1');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'cong_so_male_bottom') {
+    // Tailored dark charcoal dress trousers with leather belt & silver buckle
+    b.rect(39, 72 + by, 18, 7, '#272B30');
+    b.rect(38, 72 + by, 20, 2, '#111827');
+    b.px(40, 72 + by, '#090D16');
+    b.px(44, 72 + by, '#090D16');
+    b.px(51, 72 + by, '#090D16');
+    b.px(55, 72 + by, '#090D16');
+    if (!isBack) {
+      b.rect(46, 72 + by, 4, 2, '#CBD5E1');
+      b.rect(47, 72 + by, 2, 2, '#475569');
+      b.px(46, 72 + by, '#FFFFFF');
+    } else {
+      b.rect(41, 75 + by, 4, 1, '#3F4652');
+      b.rect(51, 75 + by, 4, 1, '#3F4652');
+    }
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.45, '#272B30');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.45, '#272B30');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#181B20');
+      b.rect(41, 82 + by, 1, 5, '#3B414C');
+      b.rect(54, 82 + by, 1, 5, '#3B414C');
+      b.rect(39, lLegBottom - 5, 5, 1, '#111827');
+      b.rect(51, rLegBottom - 5, 5, 1, '#111827');
+    } else {
+      b.rect(41, 78 + by, 1, 10, '#3B414C');
+      b.rect(53, 78 + by, 1, 10, '#3B414C');
+      b.rect(39, lLegBottom - 6, 6, 2, '#1E2228');
+      b.rect(50, rLegBottom - 6, 6, 2, '#1E2228');
+      b.rect(39, lLegBottom - 5, 6, 1, '#111827');
+      b.rect(50, rLegBottom - 5, 6, 1, '#111827');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'cong_so_female_bottom') {
+    // Sleek high-waisted charcoal-black A-line office mini skirt
+    b.rect(39, 73 + by, 18, 4, '#0F172A');
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
+    const maxSkirtRow = isSit ? 7 : 10;
+    for (let row = 0; row <= maxSkirtRow; row++) {
+      const y = 70 + by + row;
+      const spread = Math.floor(row / 3.5);
+      const xL = 37 - spread;
+      const xR = 58 + spread;
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row === maxSkirtRow) continue;
+      if (row <= 1) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#181B20');
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, '#272B30');
+        b.px(42, y, '#3B414C');
+        b.px(53, y, '#3B414C');
+        b.px(45, y, '#1E2228');
+        b.px(50, y, '#1E2228');
+      }
+    }
+  } else if (config.bottomId === 'gau_nau_male_bottom') {
+    // Cozy full-length chocolate brown pajama pants with cream ankle cuffs & bear paw / bear face print
+    b.rect(38, 72 + by, 20, 6, '#6E4328');
+    b.rect(38, 72 + by, 20, 1, '#4A2B18');
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.6, '#6E4328');
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.6, '#6E4328');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#4A2B18');
+      b.rect(40, 81 + by, 2, 2, '#D9BD98');
+      b.px(41, 80 + by, '#E9D7BE');
+      b.rect(52, 81 + by, 2, 2, '#D9BD98');
+      b.px(53, 80 + by, '#E9D7BE');
+      b.rect(39, lLegBottom - 6, 5, 2, '#E9D7BE');
+      b.rect(51, rLegBottom - 6, 5, 2, '#E9D7BE');
+    } else {
+      // Subtle seam folds
+      b.rect(44, 78 + by, 1, 6, '#53301B');
+      b.rect(50, 78 + by, 1, 6, '#53301B');
+      // Cute tan bear paw print on upper left leg
+      b.rect(40, 78 + by, 2, 2, '#D9BD98');
+      b.px(40, 77 + by, '#E9D7BE');
+      b.px(42, 77 + by, '#E9D7BE');
+      // Cute tiny bear head print on mid-right leg
+      b.px(52, 79 + by, '#D9BD98');
+      b.px(54, 79 + by, '#D9BD98');
+      b.rect(52, 80 + by, 3, 2, '#E9D7BE');
+      b.px(53, 81 + by, '#4A2B18');
+      // Lower left bear paw accent
+      b.rect(41, 82 + by, 2, 1, '#E9D7BE');
+      b.px(40, 81 + by, '#D9BD98');
+      b.px(42, 81 + by, '#D9BD98');
+      // Crisp cream ankle cuff bands above bear slippers
+      b.rect(39, lLegBottom - 7, 6, 1, '#F9EFE1');
+      b.rect(39, lLegBottom - 6, 6, 1, '#D9BD98');
+      b.rect(50, rLegBottom - 7, 6, 1, '#F9EFE1');
+      b.rect(50, rLegBottom - 6, 6, 1, '#D9BD98');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'gau_nau_female_bottom') {
+    // Cute chocolate brown pajama shorts with cream hem trim & bear paw prints
+    b.rect(38, 72 + by, 20, 6, '#6E4328');
+    b.rect(38, 72 + by, 20, 1, '#4A2B18');
+    const legH = isSit ? 2 : 4;
+    b.rect(39, 78 + by, 7, legH, '#6E4328');
+    b.rect(50, 78 + by, 7, legH, '#6E4328');
+    // Subtle bear paw print on each pajama short leg
+    b.rect(41, 76 + by, 2, 2, '#E9D7BE');
+    b.px(40, 75 + by, '#D9BD98');
+    b.px(42, 75 + by, '#D9BD98');
+    b.rect(52, 76 + by, 2, 2, '#E9D7BE');
+    b.px(52, 75 + by, '#D9BD98');
+    b.px(54, 75 + by, '#D9BD98');
+    // Cream pajama shorts hem trim
+    const trimY = (isSit ? 78 : 80) + by;
+    b.rect(39, trimY, 7, 1, '#F9EFE1');
+    b.rect(50, trimY, 7, 1, '#F9EFE1');
+    b.rect(39, trimY + 1, 7, 1, '#D9BD98');
+    b.rect(50, trimY + 1, 7, 1, '#D9BD98');
+    b.rect(47, 77 + by, 2, 5, OUTLINE);
   }
 
   // PASS 3B: Standalone Shoes or Set-Bundled Shoes (auto-hidden if a standalone shoe is equipped)
@@ -1223,12 +1344,14 @@ function drawBodyAndArms(
     b.rect(sxR + 2, rLegBottom - 3, 3, 1, '#D97706');
     b.rect(sxR, rLegBottom - 1, 7, 1, '#451A03');
   } else if (config.shoesId === 'bear_slippers') {
-    b.rect(sxL - 1, lLegBottom - 4, 8, 4, '#F59E0B');
-    b.rect(sxL + 1, lLegBottom - 3, 4, 2, '#FEF3C7');
-    b.rect(sxL - 1, lLegBottom - 1, 8, 1, '#B45309');
-    b.rect(sxR, rLegBottom - 4, 8, 4, '#F59E0B');
-    b.rect(sxR + 2, rLegBottom - 3, 4, 2, '#FEF3C7');
-    b.rect(sxR, rLegBottom - 1, 8, 1, '#B45309');
+    const slipRows = isBack ? BEAR_SLIPPER_BACK_ROWS : BEAR_SLIPPER_FRONT_ROWS;
+    b.bitmap(
+      isSit ? sxL - 1 : sxL - 2,
+      lLegBottom - 5,
+      slipRows,
+      BEAR_SLIPPER_PALETTE
+    );
+    b.bitmap(sxR - 1, rLegBottom - 5, slipRows, BEAR_SLIPPER_PALETTE);
   } else if (config.shoesId === 'red_high_tops') {
     b.rect(sxL, lLegBottom - 6, 7, 4, '#DC2626');
     b.rect(sxL + 1, lLegBottom - 6, 5, 1, '#EF4444');
@@ -1391,6 +1514,45 @@ function drawBodyAndArms(
         b.rect(sx + 2, legB - 3, 3, 1, '#FFFFFF');
         b.rect(sx, legB - 1, 7, 1, '#94A3B8');
       }
+    } else if (config.bottomId === 'cong_so_male_bottom') {
+      // Giày tây da đen bóng công sở Nam
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 2, '#1E2228');
+        b.rect(sx + 2, legB - 3, 3, 1, '#475569');
+        b.rect(sx, legB - 1, 7, 1, '#090D16');
+      }
+    } else if (config.bottomId === 'cong_so_female_bottom') {
+      // Giày búp bê da đen công sở Nữ (lộ mu bàn chân thanh lịch)
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 2, '#1E2228');
+        if (!isBack) {
+          b.rect(sx + 2, legB - 4, 3, 1, skin.base);
+        }
+        b.px(sx + 1, legB - 3, '#475569');
+        b.px(sx + 5, legB - 3, '#475569');
+        b.rect(sx, legB - 1, 7, 1, '#090D16');
+      }
+    } else if (
+      config.bottomId === 'gau_nau_male_bottom' ||
+      config.bottomId === 'gau_nau_female_bottom'
+    ) {
+      // Dép thú gấu nâu to nhẹ (plush bear slippers)
+      const slipRows = isBack ? BEAR_SLIPPER_BACK_ROWS : BEAR_SLIPPER_FRONT_ROWS;
+      b.bitmap(
+        isSit ? sxL - 1 : sxL - 2,
+        lLegBottom - 5,
+        slipRows,
+        BEAR_SLIPPER_PALETTE
+      );
+      b.bitmap(sxR - 1, rLegBottom - 5, slipRows, BEAR_SLIPPER_PALETTE);
     }
   }
 
@@ -1876,6 +2038,76 @@ function drawBodyAndArms(
       by,
       (_absX, absY) => absY <= 70
     );
+  } else if (
+    config.topId === 'cong_so_male_top' ||
+    config.topId === 'cong_so_female_top'
+  ) {
+    // Crisp white tailored dress shirt / blouse with articulated cuffed sleeves + HD torso sprite
+    const outfitId: HdOutfitSpriteId =
+      config.topId === 'cong_so_female_top' ? 'cong_so_female' : 'cong_so_male';
+
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.69;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.69;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.69;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.69;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.55, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.55, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 2.65, '#FFFFFF');
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 2.65, '#FFFFFF');
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff + (lxWrist - lxCuff) * 0.25, lyCuff + (lyWrist - lyCuff) * 0.25, 2.6, '#CBD5E1');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff + (rxWrist - rxCuff) * 0.25, ryCuff + (ryWrist - ryCuff) * 0.25, 2.6, '#CBD5E1');
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 2.65, '#E2E8F0');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 2.65, '#E2E8F0');
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.3, lxCuff, lyCuff - 0.3, 2.15, '#F8FAFC');
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.3, rxCuff, ryCuff - 0.3, 2.15, '#F8FAFC');
+    b.fillCapsule(lShoulderX - 0.4, shoulderY - 0.7, lxCuff - 0.2, lyCuff - 0.7, 0.9, '#FFFFFF');
+    b.fillCapsule(rShoulderX + 0.4, shoulderY - 0.7, rxCuff + 0.2, ryCuff - 0.7, 0.9, '#FFFFFF');
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (
+    config.topId === 'gau_nau_male_top' ||
+    config.topId === 'gau_nau_female_top'
+  ) {
+    // Cozy chocolate brown Bear Pajama top with articulated cream-cuffed sleeves + ultra-detailed bear patch
+    const outfitId: HdOutfitSpriteId =
+      config.topId === 'gau_nau_female_top' ? 'gau_nau_female' : 'gau_nau_male';
+
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.66;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.66;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.66;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.66;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.7, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.7, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 2.8, '#E9D7BE');
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 2.8, '#E9D7BE');
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.2, lxWrist - 0.2, lyWrist - 0.2, 2.1, '#F9EFE1');
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.2, rxWrist + 0.2, ryWrist - 0.2, 2.1, '#F9EFE1');
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff + (lxWrist - lxCuff) * 0.22, lyCuff + (lyWrist - lyCuff) * 0.22, 2.75, '#4A2B18');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff + (rxWrist - rxCuff) * 0.22, ryCuff + (ryWrist - ryCuff) * 0.22, 2.75, '#4A2B18');
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 2.75, '#6E4328');
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 2.75, '#6E4328');
+    b.fillCapsule(lShoulderX - 0.4, shoulderY - 0.6, lxCuff - 0.2, lyCuff - 0.6, 1.0, '#845435');
+    b.fillCapsule(rShoulderX + 0.4, shoulderY - 0.6, rxCuff + 0.2, ryCuff - 0.6, 1.0, '#845435');
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[outfitId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
   }
 
   // PASS 4: Clean underarm / side-torso separation (starts at armpit y=60, NOT at shoulder!)
@@ -1883,6 +2115,7 @@ function drawBodyAndArms(
   const hasSkirt =
     config.bottomId === 'winter_gala_skirt' ||
     config.bottomId === 'academy_skirt' ||
+    config.bottomId === 'cong_so_female_bottom' ||
     config.topId === 'viet_xanh_male_top' ||
     config.topId === 'viet_xanh_female_top' ||
     config.topId === 'viet_do_male_top' ||
@@ -1890,7 +2123,10 @@ function drawBodyAndArms(
     config.topId === 'ngay_hanh_phuc_male_top' ||
     config.topId === 'ngay_hanh_phuc_female_top';
   const isBaBaTop =
-    config.topId === 'ba_ba_male_top' || config.topId === 'ba_ba_female_top';
+    config.topId === 'ba_ba_male_top' ||
+    config.topId === 'ba_ba_female_top' ||
+    config.topId === 'gau_nau_male_top' ||
+    config.topId === 'gau_nau_female_top';
   const torsoSideBottom = (hasSkirt ? 71 : isBaBaTop ? 74 : 76) + by;
   const isCoat = config.topId === 'winter_gala_coat';
   const isBlouse = config.topId === 'winter_gala_blouse';

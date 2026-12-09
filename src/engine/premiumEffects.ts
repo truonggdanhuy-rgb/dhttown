@@ -48,28 +48,6 @@ const VIET_DO_SILK_MOTES = [
   { x: 60, y: 76, phase: 0.62, period: 2600 },
 ] as const;
 
-const TINH_KHOI_FEMALE_EAR_BLINGS = [
-  { x: 32, y: -2, phase: 0.05 },
-  { x: 63, y: 0, phase: 0.52 },
-] as const;
-
-const TINH_KHOI_MALE_EAR_BLINGS = [
-  { x: 29, y: 8, phase: 0.12 },
-  { x: 66, y: 9, phase: 0.58 },
-] as const;
-
-const TINH_KHOI_CHOCO_BLINGS = [
-  { x: 34, y: 65, phase: 0.08, period: 2000 },
-  { x: 60, y: 69, phase: 0.37, period: 2200 },
-  { x: 40, y: 75, phase: 0.61, period: 1900 },
-  { x: 56, y: 58, phase: 0.84, period: 2300 },
-] as const;
-
-const TINH_KHOI_CHOCO_MOTES = [
-  { x: 37, y: 82, phase: 0.2, period: 2600 },
-  { x: 58, y: 78, phase: 0.68, period: 2800 },
-] as const;
-
 const FLOATING_RED_HEART_SPECS = [
   { baseX: 25, startY: 74, riseY: 44, period: 3600, phase: 0.04, ampX: 2.0, large: true },
   { baseX: 70, startY: 72, riseY: 46, period: 3850, phase: 0.31, ampX: 1.9, large: false },
@@ -180,35 +158,6 @@ function drawGentleGoldSparkle(
   }
 }
 
-function drawChocoBlingSparkle(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  tick: number,
-  period: number,
-  phaseOffset: number,
-  maxAlpha = 0.84
-) {
-  const p = (((tick / period) + phaseOffset) % 1 + 1) % 1;
-  if (p > 0.54) return;
-  const local = p / 0.54;
-  const intensity = Math.sin(local * Math.PI);
-  const alpha = intensity * maxAlpha;
-  if (alpha <= 0.08) return;
-
-  ctx.globalAlpha = alpha;
-  if (intensity > 0.58) {
-    ctx.fillStyle = '#C89B6E';
-    ctx.fillRect(x - 1, y, 3, 1);
-    ctx.fillRect(x, y - 1, 1, 3);
-    ctx.fillStyle = '#FFF5E4';
-    ctx.fillRect(x, y, 1, 1);
-  } else {
-    ctx.fillStyle = '#A67B51';
-    ctx.fillRect(x, y, 1, 1);
-  }
-}
-
 function drawTranslucentRedHeart(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -258,12 +207,6 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.topId === 'viet_do_female_top' ||
     config.hairStyle === 'viet_do_hair_male' ||
     config.hairStyle === 'viet_do_hair_female' ||
-    config.setId === 'tinh_khoi_male' ||
-    config.setId === 'tinh_khoi_female' ||
-    config.topId === 'tinh_khoi_male_top' ||
-    config.topId === 'tinh_khoi_female_top' ||
-    config.hairStyle === 'tinh_khoi_hair_male' ||
-    config.hairStyle === 'tinh_khoi_hair_female' ||
     config.setId === 'ngay_hanh_phuc_male' ||
     config.setId === 'ngay_hanh_phuc_female' ||
     config.topId === 'ngay_hanh_phuc_male_top' ||
@@ -303,14 +246,6 @@ export function drawPremiumAvatarEffects(
     config.setId === 'viet_do_female' ||
     config.topId === 'viet_do_male_top' ||
     config.topId === 'viet_do_female_top';
-
-  const isTinhKhoiMaleEar = config.hairStyle === 'tinh_khoi_hair_male';
-  const isTinhKhoiFemaleEar = config.hairStyle === 'tinh_khoi_hair_female';
-  const isTinhKhoiOutfit =
-    config.setId === 'tinh_khoi_male' ||
-    config.setId === 'tinh_khoi_female' ||
-    config.topId === 'tinh_khoi_male_top' ||
-    config.topId === 'tinh_khoi_female_top';
 
   const isNgayHanhPhucOutfit =
     config.setId === 'ngay_hanh_phuc_male' ||
@@ -399,53 +334,7 @@ export function drawPremiumAvatarEffects(
     }
   }
 
-  // 4. Tinh Khôi (Đồng Dao) Subtle Bling on Ears (Bling nhẹ trên lỗ tai thỏ / tai gấu)
-  if (isTinhKhoiMaleEar || isTinhKhoiFemaleEar) {
-    const earPts = isTinhKhoiFemaleEar
-      ? TINH_KHOI_FEMALE_EAR_BLINGS
-      : TINH_KHOI_MALE_EAR_BLINGS;
-    for (let i = 0; i < earPts.length; i++) {
-      const pt = earPts[i];
-      drawChocoBlingSparkle(
-        ctx,
-        pt.x,
-        pt.y + headY + TOP_PAD,
-        tick,
-        1950,
-        pt.phase,
-        0.74
-      );
-    }
-  }
-
-  // 5. Tinh Khôi Choco Bling-Bling Aura around outfit & woven crossbody satchel
-  if (isTinhKhoiOutfit) {
-    for (let i = 0; i < TINH_KHOI_CHOCO_BLINGS.length; i++) {
-      const pt = TINH_KHOI_CHOCO_BLINGS[i];
-      drawChocoBlingSparkle(
-        ctx,
-        pt.x,
-        pt.y + bodyY + TOP_PAD,
-        tick,
-        pt.period,
-        pt.phase,
-        0.82
-      );
-    }
-
-    for (let i = 0; i < TINH_KHOI_CHOCO_MOTES.length; i++) {
-      const m = TINH_KHOI_CHOCO_MOTES[i];
-      const p = (((tick / m.period) + m.phase) % 1 + 1) % 1;
-      const alpha = Math.sin(p * Math.PI) * 0.62;
-      if (alpha > 0.08) {
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = i % 2 === 0 ? '#C89B6E' : '#F3D9B1';
-        ctx.fillRect(m.x, Math.round(m.y - p * 4 + bodyY + TOP_PAD), 1, 1);
-      }
-    }
-  }
-
-  // 6. Ngày Hạnh Phúc: Translucent floating red hearts gently rising upward
+  // 4. Ngày Hạnh Phúc: Translucent floating red hearts gently rising upward
   if (isNgayHanhPhucOutfit) {
     for (let i = 0; i < FLOATING_RED_HEART_SPECS.length; i++) {
       const sp = FLOATING_RED_HEART_SPECS[i];
