@@ -75,10 +75,7 @@ import {
   subscribePotSheetReady,
 } from '../engine/potSpriteLoader';
 import { Point2D } from '../engine/xomCuiWorld';
-import {
-  playHoaThanBurstSound,
-  playHoaThanSwingSound,
-} from '../engine/miningAudio';
+import { playHoaThanBurstSound } from '../engine/miningAudio';
 import {
   computeHoaThanCastFrame,
   computeHoaThanFrontSpot,
@@ -326,7 +323,6 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       tier: hoaThanCastTrigger.tier,
       impactSpawned: false,
     };
-    playHoaThanSwingSound();
   }, [hoaThanCastTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(

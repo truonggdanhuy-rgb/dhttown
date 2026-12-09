@@ -320,10 +320,12 @@ const MineralsAppIcon: React.FC = () => (
   </svg>
 );
 
-const UpgradesAppIcon: React.FC = () => (
+const UpgradesAppIcon: React.FC<{ className?: string }> = ({
+  className = 'w-11 h-11 drop-shadow-[0_2px_3px_rgba(127,29,29,0.24)]',
+}) => (
   <svg
     viewBox="0 0 64 64"
-    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(127,29,29,0.24)]"
+    className={className}
     aria-hidden="true"
   >
     {/* Obsidian shaft */}
@@ -1915,7 +1917,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 <div className="space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3.5 py-2">
                     <div className="flex items-center gap-2">
-                      <Flame className="w-4 h-4 text-red-600" />
+                      <UpgradesAppIcon className="w-6 h-6 shrink-0" />
                       <span className="text-xs font-extrabold text-[#3D2818]">
                         Vật Phẩm Nâng Cấp Theo Mùa
                       </span>

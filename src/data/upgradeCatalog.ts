@@ -67,11 +67,11 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
     {
       level: 2,
       label: 'Cấp 2 (Hỏa Thần Thức Tỉnh)',
-      coins: 600,
+      coins: 1200,
       ingredients: [
-        { oreId: 'manh_dong', qty: 12 },
-        { oreId: 'manh_vang', qty: 8 },
-        { oreId: 'manh_thach_anh', qty: 3 },
+        { oreId: 'manh_dong', qty: 50 },
+        { oreId: 'manh_vang', qty: 50 },
+        { oreId: 'manh_thach_anh', qty: 10 },
       ],
       fireDurationMs: 5000,
       summary:

@@ -24,10 +24,7 @@ import {
   buildOrthogonalPixelHouse,
   drawPixelTargetRing,
 } from '../engine/pixelHouseRenderer';
-import {
-  playHoaThanBurstSound,
-  playHoaThanSwingSound,
-} from '../engine/miningAudio';
+import { playHoaThanBurstSound } from '../engine/miningAudio';
 import {
   computeHoaThanFrontSpot,
   drawHoaThanGroundFire,
@@ -191,7 +188,6 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       tier: hoaThanCastTrigger.tier,
       impactSpawned: false,
     };
-    playHoaThanSwingSound();
   }, [hoaThanCastTrigger]);
 
   const dragRef = useRef<{

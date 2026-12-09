@@ -142,75 +142,151 @@ export function playForgeHammerSound() {
   });
 }
 
+let cachedFireNoiseBuffer: AudioBuffer | null = null;
+let cachedCrackleNoiseBuffer: AudioBuffer | null = null;
+
+function getFireNoiseBuffers(ctx: AudioContext): {
+  blaze: AudioBuffer;
+  crackle: AudioBuffer;
+} {
+  if (!cachedFireNoiseBuffer || cachedFireNoiseBuffer.sampleRate !== ctx.sampleRate) {
+    const len = Math.floor(ctx.sampleRate * 2.0);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      // Smooth brown-ish roaring noise blended with flicker modulation
+      last = (last + 0.08 * white) / 1.08;
+      const flutter = 0.72 + 0.28 * Math.sin(i * 0.0045) * Math.cos(i * 0.0017);
+      ch[i] = Math.max(-1, Math.min(1, last * 4.2 * flutter));
+    }
+    cachedFireNoiseBuffer = buf;
+  }
+
+  if (!cachedCrackleNoiseBuffer || cachedCrackleNoiseBuffer.sampleRate !== ctx.sampleRate) {
+    const len = Math.floor(ctx.sampleRate * 2.0);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      // Sparse crisp ember pops & fire crackles
+      const pop = Math.random() > 0.9962 ? (Math.random() * 2 - 1) * 1.0 : 0;
+      const hiss = (Math.random() * 2 - 1) * 0.08;
+      ch[i] = pop + hiss;
+    }
+    cachedCrackleNoiseBuffer = buf;
+  }
+
+  return { blaze: cachedFireNoiseBuffer, crackle: cachedCrackleNoiseBuffer };
+}
+
 export function playHoaThanSwingSound() {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
 
-  // Mystic staff raise & slam whoosh
+  // 1. Crisp fiery air-slash noise whoosh
+  const { blaze } = getFireNoiseBuffers(ctx);
+  const whoosh = ctx.createBufferSource();
+  whoosh.buffer = blaze;
+  whoosh.loop = false;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(360, now);
+  filter.frequency.exponentialRampToValueAtTime(1450, now + 0.16);
+  filter.frequency.exponentialRampToValueAtTime(280, now + 0.34);
+  filter.Q.value = 1.1;
+
+  const whooshGain = ctx.createGain();
+  whooshGain.gain.setValueAtTime(0.001, now);
+  whooshGain.gain.linearRampToValueAtTime(0.28, now + 0.06);
+  whooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+  whoosh.connect(filter);
+  filter.connect(whooshGain);
+  whooshGain.connect(ctx.destination);
+  whoosh.start(now, 0.1, 0.35);
+
+  // 2. Arcane resonance sweep
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(220, now);
-  osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-  osc.frequency.exponentialRampToValueAtTime(140, now + 0.34);
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(240, now);
+  osc.frequency.exponentialRampToValueAtTime(620, now + 0.15);
+  osc.frequency.exponentialRampToValueAtTime(175, now + 0.33);
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+  gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
-  osc.stop(now + 0.36);
+  osc.stop(now + 0.35);
 }
 
 export function playHoaThanBurstSound(level: 1 | 2) {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime;
+  const burnDuration = level === 2 ? 4.8 : 2.85;
+  const { blaze, crackle } = getFireNoiseBuffers(ctx);
 
-  // Filtered noise fire ignition whoosh + crackle
-  const dur = level === 2 ? 0.82 : 0.55;
-  const sampleCount = Math.floor(ctx.sampleRate * dur);
-  const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < sampleCount; i++) {
-    const env = Math.pow(1 - i / sampleCount, 1.35);
-    const crackle = i % 190 < 22 ? 1.45 : 0.85;
-    data[i] = (Math.random() * 2 - 1) * env * crackle;
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(level === 2 ? 420 : 540, now);
-  filter.frequency.exponentialRampToValueAtTime(160, now + dur);
-  filter.Q.value = 1.25;
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(level === 2 ? 0.24 : 0.16, now + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-  noise.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  noise.start(now);
-  noise.stop(now + dur + 0.02);
-
-  // Warm low ember thump on staff slam
+  // 1. Heroic Deep Flame Slam Impact Thump
   const thump = ctx.createOscillator();
   const thumpGain = ctx.createGain();
   thump.type = 'triangle';
-  thump.frequency.setValueAtTime(level === 2 ? 175 : 210, now);
-  thump.frequency.exponentialRampToValueAtTime(48, now + 0.28);
-  thumpGain.gain.setValueAtTime(level === 2 ? 0.22 : 0.15, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+  thump.frequency.setValueAtTime(level === 2 ? 165 : 190, now);
+  thump.frequency.exponentialRampToValueAtTime(42, now + 0.32);
+  thumpGain.gain.setValueAtTime(level === 2 ? 0.34 : 0.25, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
   thump.connect(thumpGain);
   thumpGain.connect(ctx.destination);
   thump.start(now);
-  thump.stop(now + 0.31);
+  thump.stop(now + 0.37);
+
+  // 2. Initial Ignition Blaze Eruption Whoosh
+  const burstSrc = ctx.createBufferSource();
+  burstSrc.buffer = blaze;
+  burstSrc.loop = true;
+
+  const burstFilter = ctx.createBiquadFilter();
+  burstFilter.type = 'lowpass';
+  burstFilter.frequency.setValueAtTime(level === 2 ? 2200 : 1700, now);
+  burstFilter.frequency.exponentialRampToValueAtTime(520, now + 0.55);
+
+  const burstGain = ctx.createGain();
+  burstGain.gain.setValueAtTime(0.001, now);
+  burstGain.gain.linearRampToValueAtTime(level === 2 ? 0.38 : 0.28, now + 0.035);
+  burstGain.gain.exponentialRampToValueAtTime(level === 2 ? 0.16 : 0.11, now + 0.65);
+  burstGain.gain.setValueAtTime(level === 2 ? 0.16 : 0.11, now + burnDuration - 0.55);
+  burstGain.gain.exponentialRampToValueAtTime(0.001, now + burnDuration);
+
+  burstSrc.connect(burstFilter);
+  burstFilter.connect(burstGain);
+  burstGain.connect(ctx.destination);
+  burstSrc.start(now);
+  burstSrc.stop(now + burnDuration + 0.05);
+
+  // 3. Crisp Sustained Firewood / Red-Ember Crackle Loop across full fire life
+  const crackleSrc = ctx.createBufferSource();
+  crackleSrc.buffer = crackle;
+  crackleSrc.loop = true;
+
+  const crackleFilter = ctx.createBiquadFilter();
+  crackleFilter.type = 'highpass';
+  crackleFilter.frequency.setValueAtTime(1350, now);
+
+  const crackleGain = ctx.createGain();
+  crackleGain.gain.setValueAtTime(0.001, now);
+  crackleGain.gain.linearRampToValueAtTime(level === 2 ? 0.28 : 0.22, now + 0.12);
+  crackleGain.gain.setValueAtTime(level === 2 ? 0.24 : 0.18, now + burnDuration - 0.5);
+  crackleGain.gain.exponentialRampToValueAtTime(0.001, now + burnDuration);
+
+  crackleSrc.connect(crackleFilter);
+  crackleFilter.connect(crackleGain);
+  crackleGain.connect(ctx.destination);
+  crackleSrc.start(now);
+  crackleSrc.stop(now + burnDuration + 0.05);
 }
 
 export function playUpgradeSuccessSound() {

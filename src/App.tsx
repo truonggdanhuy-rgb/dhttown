@@ -120,7 +120,9 @@ import {
 } from './data/upgradeCatalog';
 import {
   playForgeHammerSound,
+  playHoaThanSwingSound,
   playUpgradeSuccessSound,
+  unlockMiningAudio,
 } from './engine/miningAudio';
 import {
   canDeliverWholeVillageOrder,
@@ -895,6 +897,16 @@ export default function App() {
       parts.push(`+${entry.coins.toLocaleString()} Xu`);
     }
 
+    if (entry.allOresBonus && entry.allOresBonus > 0) {
+      const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+      for (const ore of ORE_CATALOG) {
+        nextOres[ore.id] = (nextOres[ore.id] ?? 0) + entry.allOresBonus;
+      }
+      oreInventoryRef.current = nextOres;
+      setOreInventory(nextOres);
+      parts.push(`+${entry.allOresBonus} mỗi mảnh quặng`);
+    }
+
     const baseProgress: PlayerProgressState = {
       ...playerProgressRef.current,
       redeemedCodes: [...playerProgressRef.current.redeemedCodes, entry.code],
@@ -1391,6 +1403,8 @@ export default function App() {
 
   const handleCastHoaThan = () => {
     if (!isHoaThanEquipped) return;
+    unlockMiningAudio();
+    playHoaThanSwingSound();
     setSittingInstanceId(null);
     setManualAction(null);
     hoaThanCastSeqRef.current += 1;

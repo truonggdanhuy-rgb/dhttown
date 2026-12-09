@@ -46,6 +46,7 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
   onClose,
 }) => {
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedRelic, setSelectedRelic] = useState(false);
 
   const tier1 = getScepterTierSpec(1);
   const tier2 = getScepterTierSpec(2);
@@ -87,7 +88,7 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
         className="w-full max-w-[94vw] sm:max-w-4xl max-h-[88dvh] rounded-3xl border-4 border-stone-900 bg-[#FFF8F0] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Crimson & Gold Seasonal Header */}
+        {/* Season 1 Header */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-[#450A0A] via-[#7F1D1D] to-[#B45309] text-white border-b-2 border-stone-900">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
@@ -96,14 +97,11 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm sm:text-base font-extrabold leading-tight truncate">
-                  Quầy Nâng Cấp
+                  Season {HOA_THAN_SCEPTER_META.seasonNumber} · {HOA_THAN_SCEPTER_META.name}
                 </h2>
-                <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-stone-950 text-[10px] font-black uppercase tracking-wide shrink-0">
-                  Season {HOA_THAN_SCEPTER_META.seasonNumber}
-                </span>
               </div>
               <p className="text-[11px] text-amber-100/85 truncate">
-                {HOA_THAN_SCEPTER_META.seasonTitle} · Lô số 5 Xóm Củi
+                {HOA_THAN_SCEPTER_META.subtitle} · Lô số 5 Xóm Củi
               </p>
             </div>
           </div>
@@ -160,74 +158,140 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
             </div>
           )}
 
-          {/* Featured Season 1 Relic Hero Card */}
-          <div className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400/80 flex items-center justify-center p-2.5 shadow-inner relative">
-              <img
-                src={scepterThumb}
-                alt={HOA_THAN_SCEPTER_META.name}
-                className="w-full h-full object-contain [image-rendering:pixelated]"
-              />
-              {hoaThanLevel > 0 && (
-                <span className="absolute -bottom-2 px-2 py-0.5 rounded-lg bg-amber-400 border border-stone-900 text-stone-950 text-[10px] font-black shadow">
-                  Lv.{hoaThanLevel}
-                </span>
-              )}
-            </div>
-
-            <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <h3 className="text-base sm:text-lg font-black text-stone-900">
-                  {HOA_THAN_SCEPTER_META.name}
-                </h3>
-                {hoaThanLevel === 0 ? (
-                  <span className="px-2 py-0.5 rounded-lg bg-stone-200 text-stone-700 text-[11px] font-extrabold">
-                    Chưa sở hữu
-                  </span>
-                ) : hoaThanLevel === 1 ? (
-                  <span className="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-800 border border-orange-300 text-[11px] font-extrabold">
-                    Đang ở Cấp 1 (Base)
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
-                    Cấp 2 · Vĩnh viễn
+          {!selectedRelic ? (
+            /* Step 1: Clickable Season 1 Quyền trượng Hỏa Thần Panel */
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setSelectedRelic(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedRelic(true);
+                }
+              }}
+              className="group cursor-pointer rounded-2xl border-2 border-red-300 hover:border-red-500 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 shadow-sm hover:shadow-md transition-all"
+            >
+              <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400/80 flex items-center justify-center p-2.5 shadow-inner relative">
+                <img
+                  src={scepterThumb}
+                  alt={HOA_THAN_SCEPTER_META.name}
+                  className="w-full h-full object-contain [image-rendering:pixelated] group-hover:scale-105 transition-transform"
+                />
+                {hoaThanLevel > 0 && (
+                  <span className="absolute -bottom-2 px-2 py-0.5 rounded-lg bg-amber-400 border border-stone-900 text-stone-950 text-[10px] font-black shadow">
+                    Lv.{hoaThanLevel}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-stone-700 leading-relaxed">
-                {HOA_THAN_SCEPTER_META.subtitle}
-              </p>
-              <p className="text-[11px] font-semibold text-red-800/90">
-                Khi trang bị sẽ tạm ẩn đồ cầm tay khác và mở khóa hành động "{HOA_THAN_SCEPTER_META.actionName}".
-              </p>
+              <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span className="px-2 py-0.5 rounded-lg bg-red-700 text-white text-[10px] font-black uppercase tracking-wide">
+                    Season {HOA_THAN_SCEPTER_META.seasonNumber}
+                  </span>
+                  <h3 className="text-base sm:text-lg font-black text-stone-900">
+                    {HOA_THAN_SCEPTER_META.name}
+                  </h3>
+                  {hoaThanLevel === 0 ? (
+                    <span className="px-2 py-0.5 rounded-lg bg-stone-200 text-stone-700 text-[11px] font-extrabold">
+                      Chưa sở hữu
+                    </span>
+                  ) : hoaThanLevel === 1 ? (
+                    <span className="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-800 border border-orange-300 text-[11px] font-extrabold">
+                      Đang ở Cấp 1 (Base)
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[11px] font-extrabold inline-flex items-center gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      Cấp 2 · Vĩnh viễn
+                    </span>
+                  )}
+                </div>
 
-              {hoaThanLevel > 0 && (
-                <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+                  {HOA_THAN_SCEPTER_META.subtitle}
+                </p>
+                <p className="text-[11px] font-semibold text-red-800/90">
+                  Khi trang bị sẽ tạm ẩn đồ cầm tay khác và mở khóa hành động "{HOA_THAN_SCEPTER_META.actionName}".
+                </p>
+
+                <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <span className="min-h-[40px] px-4 py-2 rounded-xl bg-red-700 group-hover:bg-red-800 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-colors">
+                    <Flame className="w-4 h-4 text-amber-300" />
+                    <span>Bấm vào để xem các cấp & nâng cấp</span>
+                  </span>
+
+                  {hoaThanLevel > 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleEquip();
+                      }}
+                      className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                        isHoaThanEquipped
+                          ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+                          : 'bg-stone-800 hover:bg-stone-900 text-white shadow-sm'
+                      }`}
+                    >
+                      <Wand2 className="w-4 h-4" />
+                      <span>
+                        {isHoaThanEquipped
+                          ? 'Đang trang bị (Cất)'
+                          : 'Trang bị lên tay'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Step 2: Detailed Tiers View after clicking the scepter panel */
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-red-200 px-3.5 py-2.5 shadow-sm">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRelic(false)}
+                    className="min-h-[36px] px-3 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold transition-colors shrink-0"
+                  >
+                    ← Quay lại
+                  </button>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img
+                      src={scepterThumb}
+                      alt={HOA_THAN_SCEPTER_META.name}
+                      className="w-7 h-7 object-contain [image-rendering:pixelated] shrink-0"
+                    />
+                    <span className="text-sm font-black text-stone-900 truncate">
+                      {HOA_THAN_SCEPTER_META.name}
+                    </span>
+                  </div>
+                </div>
+
+                {hoaThanLevel > 0 && (
                   <button
                     type="button"
                     onClick={onToggleEquip}
-                    className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
+                    className={`min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
                       isHoaThanEquipped
-                        ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                        : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                        : 'bg-red-700 hover:bg-red-800 text-white'
                     }`}
                   >
-                    <Wand2 className="w-4 h-4" />
+                    <Wand2 className="w-3.5 h-3.5" />
                     <span>
                       {isHoaThanEquipped
                         ? 'Đang trang bị (Cất khỏi tay)'
                         : 'Trang bị lên tay'}
                     </span>
                   </button>
-                </div>
-              )}
-            </div>
-          </div>
+                )}
+              </div>
 
-          {/* Progression Tier Cards: Level 1 -> Level 2 -> Level 3 Coming Soon */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {/* Progression Tier Cards: Level 1 -> Level 2 -> Level 3 Coming Soon */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Tier 1 */}
             <div
               className={`rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-3 ${
@@ -490,7 +554,9 @@ export const UpgradeStallModal: React.FC<UpgradeStallModalProps> = ({
                 <span>Coming Soon</span>
               </div>
             </div>
-          </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

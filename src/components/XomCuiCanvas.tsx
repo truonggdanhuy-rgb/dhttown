@@ -44,10 +44,7 @@ import {
   XOM_CUI_SPAWN,
   XOM_CUI_W,
 } from '../engine/xomCuiWorld';
-import {
-  playHoaThanBurstSound,
-  playHoaThanSwingSound,
-} from '../engine/miningAudio';
+import { playHoaThanBurstSound } from '../engine/miningAudio';
 import {
   computeHoaThanCastFrame,
   computeHoaThanFrontSpot,
@@ -176,7 +173,6 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       tier: hoaThanCastTrigger.tier,
       impactSpawned: false,
     };
-    playHoaThanSwingSound();
   }, [hoaThanCastTrigger]);
   const onOpenOrderBoardRef = useRef(onOpenOrderBoard);
   onOpenOrderBoardRef.current = onOpenOrderBoard;

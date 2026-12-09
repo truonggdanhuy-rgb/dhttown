@@ -20,7 +20,6 @@ import {
 } from '../engine/desertWorld';
 import {
   playHoaThanBurstSound,
-  playHoaThanSwingSound,
   playOreDropSound,
   playPickaxeBreakSound,
   playPickaxeStrikeSound,
@@ -147,7 +146,6 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       tier: hoaThanCastTrigger.tier,
       impactSpawned: false,
     };
-    playHoaThanSwingSound();
   }, [hoaThanCastTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(

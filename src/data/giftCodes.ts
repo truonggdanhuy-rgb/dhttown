@@ -3,6 +3,7 @@ export interface GiftCodeReward {
   label: string;
   coins?: number;
   exp?: number;
+  allOresBonus?: number;
 }
 
 export const GIFT_CODES: GiftCodeReward[] = [
@@ -27,6 +28,7 @@ export const GIFT_CODES: GiftCodeReward[] = [
     code: 'HUYHUY03',
     label: 'Quà đặc biệt huyhuy03',
     coins: 50000,
+    allOresBonus: 200,
   },
 ];
 

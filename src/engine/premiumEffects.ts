@@ -382,12 +382,20 @@ export function drawPremiumAvatarEffects(
     const eyeY = Math.round(scepterTip.crownY + (scepterTip.tipY - scepterTip.crownY) * 0.34) + TOP_PAD;
 
     if (config.handId === 'hoa_than_lv1') {
-      // Lv1: Subtle crimson-white twinkle on inner hollow eye + tiny tip ember
-      const pulse = 0.45 + 0.55 * Math.sin(tick * 0.009);
-      ctx.globalAlpha = 0.72 * pulse;
+      // Lv1: Gentle sparkling light shimmer around the spearhead & hollow eye
+      const pulse = 0.4 + 0.6 * Math.sin(tick * 0.0085);
+      const twinklePhase = Math.floor(tick / 360) % 2;
+      ctx.globalAlpha = 0.85 * pulse;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(eyeX, eyeY, 1, 1);
-      ctx.fillStyle = '#FCA5A5';
+      // Soft cycling 4-point sparkle near spearhead tip
+      const sx = tx + (twinklePhase === 0 ? -3 : 3);
+      const sy = ty + (twinklePhase === 0 ? 2 : 5);
+      ctx.fillStyle = '#FECACA';
+      ctx.fillRect(sx - 1, sy, 3, 1);
+      ctx.fillRect(sx, sy - 1, 1, 3);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(sx, sy, 1, 1);
       ctx.fillRect(tx, ty - 1, 1, 2);
     } else if (config.handId === 'hoa_than_lv2') {
       // Lv2: Vivid roaring crimson-salmon spearhead flame + pulsing star eye + 4 orbiting fire wisps

@@ -127,15 +127,15 @@ export function getHoaThanStaffGeometry(
   const perpX = Math.cos(angle);
   const perpY = Math.sin(angle);
 
-  const upperLen = level === 2 ? 22 : 19;
-  const lowerLen = level === 2 ? 7 : 5.5;
+  const upperLen = level === 2 ? 25 : 23;
+  const lowerLen = level === 2 ? 8 : 7;
 
   const pommelX = hx - shaftDx * lowerLen;
   const pommelY = hy - shaftDy * lowerLen;
   const crownX = hx + shaftDx * upperLen;
   const crownY = hy + shaftDy * upperLen;
-  const tipX = crownX + shaftDx * (level === 2 ? 14 : 10.5);
-  const tipY = crownY + shaftDy * (level === 2 ? 14 : 10.5);
+  const tipX = crownX + shaftDx * (level === 2 ? 16.5 : 13.5);
+  const tipY = crownY + shaftDy * (level === 2 ? 16.5 : 13.5);
 
   return {
     angle,
@@ -271,6 +271,7 @@ export function updateAndDrawHoaThanTrail(
 ): HoaThanTrailEmber[] {
   if (trail.length === 0) return trail;
   const kept: HoaThanTrailEmber[] = [];
+  ctx.save();
   for (const p of trail) {
     p.life += dt;
     if (p.life >= p.maxLife) continue;
@@ -279,14 +280,15 @@ export function updateAndDrawHoaThanTrail(
     kept.push(p);
 
     const alpha = Math.max(0, (1 - p.life / p.maxLife) * 0.72);
-    ctx.save();
+    const px = Math.round(p.x);
+    const py = Math.round(p.y);
     ctx.globalAlpha = alpha;
     ctx.fillStyle = '#450A0A';
-    ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, p.size + 2, p.size + 2);
+    ctx.fillRect(px - 1, py - 1, p.size + 2, p.size + 2);
     ctx.fillStyle = p.color;
-    ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
-    ctx.restore();
+    ctx.fillRect(px, py, p.size, p.size);
   }
+  ctx.restore();
   return kept;
 }
 
@@ -311,33 +313,33 @@ export function drawHoaThanGroundFire(
   ctx.save();
   ctx.globalAlpha = fadeOut;
 
-  // 1. Charred ember ground scorch ring + glowing ash bed
-  const rx = isLv2 ? 19 : 11;
-  const ry = isLv2 ? 7 : 4.5;
-  ctx.fillStyle = 'rgba(40, 12, 8, 0.55)';
+  // 1. Charred ember ground scorch ring + glowing ash bed (wider on both Lv1 & Lv2)
+  const rx = isLv2 ? 23 : 16;
+  const ry = isLv2 ? 8.5 : 6.2;
+  ctx.fillStyle = 'rgba(40, 12, 8, 0.52)';
   ctx.beginPath();
   ctx.ellipse(fx, fy, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = isLv2 ? 'rgba(234, 88, 12, 0.42)' : 'rgba(249, 115, 22, 0.32)';
+  ctx.fillStyle = isLv2 ? 'rgba(234, 88, 12, 0.45)' : 'rgba(220, 38, 38, 0.38)';
   ctx.beginPath();
   ctx.ellipse(fx, fy - 1, rx - 3, ry - 1.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Crisp glowing ember pebbles around base
+  // Crisp glowing red-amber ember coals around base
   const pebbleOffsets = isLv2
-    ? [-14, -8, -3, 4, 10, 14]
-    : [-7, -2, 3, 7];
+    ? [-17, -11, -5, 0, 6, 12, 17]
+    : [-12, -6, 0, 6, 12];
   for (let i = 0; i < pebbleOffsets.length; i++) {
     const px = fx + pebbleOffsets[i];
     const py = fy + ((i % 2 === 0) ? 1 : -2);
     ctx.fillStyle = '#450A0A';
     ctx.fillRect(px - 1, py - 1, 4, 3);
-    ctx.fillStyle = (step + i) % 2 === 0 ? '#FB923C' : '#FACC15';
+    ctx.fillStyle = (step + i) % 2 === 0 ? '#EF4444' : '#FB923C';
     ctx.fillRect(px, py, 2, 1);
   }
 
-  // 2. Pixel HD Layered Flame Tongues (anchored around (fx, fy))
+  // 2. Zero-lag Pixel HD Stepped Flame Columns (2px crisp steps cut draw calls >50%)
   const drawFlameColumn = (
     cx: number,
     baseY: number,
@@ -346,73 +348,83 @@ export function drawHoaThanGroundFire(
     phaseIdx: number
   ) => {
     const flick = Math.sin(tick * 0.015 + phaseIdx * 1.9);
-    const sway = Math.round(Math.cos(tick * 0.011 + phaseIdx * 2.3) * 1.6);
-    const actualH = Math.max(8, Math.round((h + flick * 3.2) * spawnPop));
+    const sway = Math.round(Math.cos(tick * 0.011 + phaseIdx * 2.3) * 1.8);
+    const actualH = Math.max(10, Math.round((h + flick * 3.4) * spawnPop));
     const halfW = Math.max(2, Math.floor(w / 2));
 
-    // Dark crimson outline silhouette
-    for (let row = 0; row < actualH; row++) {
+    // Pass A: Deep crimson outline silhouette
+    ctx.fillStyle = '#450A0A';
+    for (let row = 0; row < actualH; row += 2) {
       const t = row / actualH;
-      const rowHW = Math.max(1, Math.round(halfW * (1 - t * 0.88) + Math.sin(t * Math.PI) * 1.4));
+      const rowHW = Math.max(1, Math.round(halfW * (1 - t * 0.86) + Math.sin(t * Math.PI) * 1.6));
       const rowShift = Math.round(sway * t * t);
-      const ryPos = baseY - row;
-      ctx.fillStyle = '#450A0A';
-      ctx.fillRect(cx - rowHW - 1 + rowShift, ryPos, rowHW * 2 + 3, 1);
+      ctx.fillRect(cx - rowHW - 1 + rowShift, baseY - row - 1, rowHW * 2 + 3, 2);
     }
 
-    // Crimson outer flame -> Orange mid flame -> Yellow inner core -> White-hot heart
-    for (let row = 1; row < actualH - 1; row++) {
+    // Pass B: Outer scarlet flame
+    for (let row = 1; row < actualH - 1; row += 2) {
       const t = row / actualH;
-      const rowHW = Math.max(1, Math.round(halfW * (1 - t * 0.88) + Math.sin(t * Math.PI) * 1.2));
+      const rowHW = Math.max(1, Math.round(halfW * (1 - t * 0.86) + Math.sin(t * Math.PI) * 1.3));
       const rowShift = Math.round(sway * t * t);
-      const ryPos = baseY - row;
+      const ryPos = baseY - row - 1;
 
-      ctx.fillStyle = t > 0.72 ? '#DC2626' : '#B91C1C';
-      ctx.fillRect(cx - rowHW + rowShift, ryPos, rowHW * 2 + 1, 1);
+      ctx.fillStyle = t > 0.68 ? '#EF4444' : '#DC2626';
+      ctx.fillRect(cx - rowHW + rowShift, ryPos, rowHW * 2 + 1, 2);
 
       if (t < 0.82 && rowHW >= 2) {
         const innerHW = Math.max(1, Math.round(rowHW * 0.72));
         ctx.fillStyle = '#F97316';
-        ctx.fillRect(cx - innerHW + rowShift, ryPos, innerHW * 2 + 1, 1);
+        ctx.fillRect(cx - innerHW + rowShift, ryPos, innerHW * 2 + 1, 2);
       }
       if (t < 0.56 && rowHW >= 3) {
         const goldHW = Math.max(1, Math.round(rowHW * 0.45));
         ctx.fillStyle = '#FACC15';
-        ctx.fillRect(cx - goldHW + rowShift, ryPos, goldHW * 2 + 1, 1);
+        ctx.fillRect(cx - goldHW + rowShift, ryPos, goldHW * 2 + 1, 2);
       }
       if (t < 0.28 && rowHW >= 3) {
         ctx.fillStyle = '#FEF9C3';
-        ctx.fillRect(cx - 1 + rowShift, ryPos, 3, 1);
+        ctx.fillRect(cx - 1 + rowShift, ryPos, 3, 2);
       }
     }
   };
 
   if (!isLv2) {
-    // Level 1: Compact single central spell fire + two tiny side licks (3s duration)
-    drawFlameColumn(fx - 5, fy - 1, 8, 15, 1);
-    drawFlameColumn(fx + 5, fy - 1, 8, 14, 2);
-    drawFlameColumn(fx, fy, 14, 24, 0);
+    // Level 1: Lush, wider & prettier crimson-gold fire cluster (3s duration)
+    drawFlameColumn(fx - 11, fy - 2, 10, 17, 1);
+    drawFlameColumn(fx + 11, fy - 2, 10, 16, 2);
+    drawFlameColumn(fx - 6, fy - 1, 14, 24, 3);
+    drawFlameColumn(fx + 6, fy - 1, 14, 23, 4);
+    drawFlameColumn(fx, fy, 20, 32, 0);
   } else {
-    // Level 2: Grand multi-layered inferno blaze (wider, taller, denser, 5s duration)
-    drawFlameColumn(fx - 13, fy - 2, 10, 22, 1);
-    drawFlameColumn(fx + 13, fy - 2, 10, 21, 2);
-    drawFlameColumn(fx - 7, fy - 1, 14, 30, 3);
-    drawFlameColumn(fx + 7, fy - 1, 14, 29, 4);
-    drawFlameColumn(fx, fy, 20, 38, 0);
+    // Level 2: Grand multi-layered inferno blaze (5s duration)
+    drawFlameColumn(fx - 16, fy - 2, 12, 24, 1);
+    drawFlameColumn(fx + 16, fy - 2, 12, 23, 2);
+    drawFlameColumn(fx - 9, fy - 1, 16, 33, 3);
+    drawFlameColumn(fx + 9, fy - 1, 16, 32, 4);
+    drawFlameColumn(fx, fy, 24, 43, 0);
   }
 
-  // 3. Rising Pixel HD Embers
-  const sparkCount = isLv2 ? 7 : 3;
+  // 3. Rising Pixel HD Red/Scarlet Embers ("than đỏ bay trên đóm lửa")
+  const sparkCount = isLv2 ? 12 : 7;
   for (let i = 0; i < sparkCount; i++) {
-    const period = isLv2 ? 950 : 1100;
+    const period = isLv2 ? 950 : 1050;
     const sp = ((tick / period + i * (1 / sparkCount)) % 1 + 1) % 1;
     const sx = Math.round(
-      fx + Math.sin(sp * Math.PI * 2 + i * 2.1) * (isLv2 ? 14 : 7)
+      fx + Math.sin(sp * Math.PI * 2 + i * 2.15) * (isLv2 ? 18 : 13)
     );
-    const sy = Math.round(fy - 10 - sp * (isLv2 ? 40 : 24));
-    ctx.globalAlpha = fadeOut * Math.sin(sp * Math.PI) * 0.9;
-    ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FB923C';
-    ctx.fillRect(sx, sy, isLv2 && i % 3 === 0 ? 3 : 2, isLv2 && i % 3 === 0 ? 3 : 2);
+    const sy = Math.round(fy - 10 - sp * (isLv2 ? 48 : 34));
+    const emberSize = i % 3 === 0 ? 3 : 2;
+    ctx.globalAlpha = fadeOut * Math.sin(sp * Math.PI) * 0.94;
+    // Deep shadow edge + vivid glowing red coal core
+    ctx.fillStyle = '#450A0A';
+    ctx.fillRect(sx - 1, sy - 1, emberSize + 2, emberSize + 2);
+    ctx.fillStyle =
+      i % 3 === 0 ? '#EF4444' : i % 3 === 1 ? '#FB923C' : '#F87171';
+    ctx.fillRect(sx, sy, emberSize, emberSize);
+    if (i % 2 === 0) {
+      ctx.fillStyle = '#FECACA';
+      ctx.fillRect(sx, sy, 1, 1);
+    }
   }
 
   ctx.restore();
