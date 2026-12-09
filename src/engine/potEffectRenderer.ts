@@ -5,6 +5,7 @@ import { getPotDrawRect, POT_WORLD_H, POT_WORLD_W } from './potSpriteLoader';
 const glowStampCache = new Map<string, HTMLCanvasElement>();
 const mistStampCache = new Map<string, HTMLCanvasElement>();
 const ringStampCache = new Map<string, HTMLCanvasElement>();
+const starburstStampCache = new Map<string, HTMLCanvasElement>();
 
 function getGlowStamp(rgb: string, size: number): HTMLCanvasElement {
   const key = `${rgb}|${size}`;
@@ -18,8 +19,8 @@ function getGlowStamp(rgb: string, size: number): HTMLCanvasElement {
   const r = size / 2;
   const grad = ctx.createRadialGradient(r, r, 0, r, r, r);
   grad.addColorStop(0, `rgba(${rgb}, 1)`);
-  grad.addColorStop(0.32, `rgba(${rgb}, 0.68)`);
-  grad.addColorStop(0.68, `rgba(${rgb}, 0.22)`);
+  grad.addColorStop(0.32, `rgba(${rgb}, 0.72)`);
+  grad.addColorStop(0.68, `rgba(${rgb}, 0.25)`);
   grad.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -38,12 +39,49 @@ function getMistStamp(rgb: string, size: number): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   const r = size / 2;
   const grad = ctx.createRadialGradient(r, r, r * 0.1, r, r, r);
-  grad.addColorStop(0, `rgba(${rgb}, 0.62)`);
-  grad.addColorStop(0.55, `rgba(${rgb}, 0.28)`);
+  grad.addColorStop(0, `rgba(${rgb}, 0.65)`);
+  grad.addColorStop(0.55, `rgba(${rgb}, 0.3)`);
   grad.addColorStop(1, `rgba(${rgb}, 0)`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   mistStampCache.set(key, c);
+  return c;
+}
+
+function getStarburstStamp(rgb: string, size: number): HTMLCanvasElement {
+  const key = `${rgb}|${size}`;
+  const hit = starburstStampCache.get(key);
+  if (hit) return hit;
+
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  const cx = size / 2;
+  const cy = size / 2;
+  const maxR = size * 0.48;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  for (let i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 4);
+    const len = i % 2 === 0 ? maxR : maxR * 0.74;
+    const grad = ctx.createLinearGradient(0, 0, len, 0);
+    grad.addColorStop(0, `rgba(${rgb}, 0.88)`);
+    grad.addColorStop(0.45, `rgba(${rgb}, 0.34)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, -3.5);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  starburstStampCache.set(key, c);
   return c;
 }
 
@@ -69,15 +107,13 @@ function getMagicRingStamp(
   ctx.translate(cx, cy);
   ctx.scale(1, h / w);
 
-  // Outer luminous ring
   ctx.beginPath();
   ctx.arc(0, 0, w * 0.44, 0, Math.PI * 2);
   ctx.strokeStyle = outerHex;
-  ctx.lineWidth = doubleRing ? 3 : 2;
+  ctx.lineWidth = doubleRing ? 3 : 1.75;
   ctx.stroke();
 
   if (doubleRing) {
-    // Inner 3D pedestal ring + cardinal rune dots
     ctx.beginPath();
     ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
     ctx.strokeStyle = innerHex;
@@ -126,6 +162,47 @@ function drawStarFlare(
   ctx.fillRect(ix, iy, 1, 1);
 }
 
+/**
+ * Crisp 4-point diamond prism glint + diagonal facet rays for dazzling Rank S shimmer
+ */
+function drawDiamondSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  arm: number,
+  rayColor: string,
+  haloRgb: string,
+  haloSize = 18
+) {
+  const ix = Math.round(x);
+  const iy = Math.round(y);
+  const glow = getGlowStamp(haloRgb, haloSize);
+  ctx.drawImage(
+    glow,
+    Math.round(ix - haloSize / 2),
+    Math.round(iy - haloSize / 2)
+  );
+
+  // Outer long cross rays
+  ctx.fillStyle = rayColor;
+  ctx.fillRect(ix - arm, iy, arm * 2 + 1, 1);
+  ctx.fillRect(ix, iy - arm, 1, arm * 2 + 1);
+
+  // Subtle diagonal crystal facets when arm >= 3
+  if (arm >= 3) {
+    ctx.fillRect(ix - 1, iy - 1, 3, 3);
+    ctx.fillRect(ix - 2, iy - 2, 1, 1);
+    ctx.fillRect(ix + 2, iy - 2, 1, 1);
+    ctx.fillRect(ix - 2, iy + 2, 1, 1);
+    ctx.fillRect(ix + 2, iy + 2, 1, 1);
+  }
+
+  // Hot white star core
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(ix - Math.max(1, arm - 2), iy, Math.max(1, arm - 2) * 2 + 1, 1);
+  ctx.fillRect(ix, iy - Math.max(1, arm - 2), 1, Math.max(1, arm - 2) * 2 + 1);
+}
+
 function drawRisingMistPuff(
   ctx: CanvasRenderingContext2D,
   rgb: string,
@@ -156,9 +233,9 @@ function drawRisingMistPuff(
 
 /**
  * Rendered directly BEHIND the pot sprite:
- * - Rank B: zero overhead
- * - Rank A: luminous ground magic ring + vivid back halo matching pot theme
- * - Rank S: bold 3D elevated pedestal base + double rune ring + vibrant dual aura + rising back mist
+ * - Rank B: zero effect
+ * - Rank A: gentle luminous back glow + soft floor ring ("hiệu ứng chút xíu")
+ * - Rank S: blazing radiant starburst + rotating rune pedestal + dual mythic aura + shimmering mist
  */
 export function drawPotBackEffect(
   ctx: CanvasRenderingContext2D,
@@ -174,7 +251,7 @@ export function drawPotBackEffect(
   const cx = drawX + POT_WORLD_W / 2;
   const cy = drawY + POT_WORLD_H / 2 + 4;
   const baseY = drawY + POT_WORLD_H - 4;
-  const pulse = 0.5 + 0.5 * Math.sin(tick * 0.0036 + seed * 1.7);
+  const pulse = 0.5 + 0.5 * Math.sin(tick * 0.0038 + seed * 1.7);
 
   if (meta.rank === 'A') {
     let rgb = '244, 114, 182';
@@ -196,87 +273,112 @@ export function drawPotBackEffect(
       ringHex = '#7DD3FC';
     }
 
-    const backGlow = getGlowStamp(rgb, 78);
-    const ring = getMagicRingStamp(ringHex, '#FFFFFF', 64, 20, false);
+    const backGlow = getGlowStamp(rgb, 72);
+    const ring = getMagicRingStamp(ringHex, '#FFFFFF', 58, 18, false);
 
     ctx.save();
-    // Luminous magic aura behind pot
-    ctx.globalAlpha = 0.36 + pulse * 0.22;
-    ctx.drawImage(backGlow, Math.round(cx - 39), Math.round(cy - 39));
-    // Crisp glowing ground circle under pot
-    ctx.globalAlpha = 0.42 + pulse * 0.3;
-    ctx.drawImage(ring, Math.round(cx - 32), Math.round(baseY - 10));
+    ctx.globalAlpha = 0.24 + pulse * 0.16;
+    ctx.drawImage(backGlow, Math.round(cx - 36), Math.round(cy - 36));
+    ctx.globalAlpha = 0.28 + pulse * 0.2;
+    ctx.drawImage(ring, Math.round(cx - 29), Math.round(baseY - 9));
     ctx.restore();
     return;
   }
 
-  // ======================== RANK S: 3D PEDESTAL + DOUBLE RUNE RING + BACK MIST ========================
+  // ======================== RANK S: MYTHIC RADIANCE + ROTATING RUNE MANDALA ========================
   let outerRgb = '236, 72, 153';
   let innerRgb = '250, 204, 21';
+  let rayRgb = '253, 224, 71';
   let mistRgb = '253, 224, 246';
   let outerRingHex = '#F472B6';
   let innerRingHex = '#FDE047';
+  let runeHex = '#FEF08A';
 
   if (potId === 'tinh_van_co_nguyet') {
     outerRgb = '99, 102, 241';
     innerRgb = '56, 189, 248';
+    rayRgb = '125, 211, 252';
     mistRgb = '186, 230, 253';
     outerRingHex = '#818CF8';
     innerRingHex = '#7DD3FC';
+    runeHex = '#E0F2FE';
   } else if (potId === 'xich_long_de_vuong') {
     outerRgb = '239, 68, 68';
     innerRgb = '251, 191, 36';
+    rayRgb = '253, 224, 71';
     mistRgb = '254, 215, 170';
     outerRingHex = '#EF4444';
     innerRingHex = '#FDE047';
+    runeHex = '#FEF08A';
   }
 
-  const outerStamp = getGlowStamp(outerRgb, 96);
-  const innerStamp = getGlowStamp(innerRgb, 68);
+  const outerStamp = getGlowStamp(outerRgb, 108);
+  const innerStamp = getGlowStamp(innerRgb, 76);
+  const starburst = getStarburstStamp(rayRgb, 94);
   const pedestalRing = getMagicRingStamp(
     outerRingHex,
     innerRingHex,
-    74,
-    24,
+    78,
+    25,
     true
   );
 
   ctx.save();
-  // 1) 3D Ground Drop-Shadow + Radiant Magic Pedestal ("nổi khối")
-  ctx.fillStyle = 'rgba(12, 18, 12, 0.34)';
-  ctx.fillRect(Math.round(cx - 25), Math.round(baseY), 50, 5);
-  ctx.fillRect(Math.round(cx - 19), Math.round(baseY + 5), 38, 2);
+  // 1) Crisp pedestal shadow + pulsing base radiance + double rune ring
+  ctx.fillStyle = 'rgba(12, 18, 12, 0.36)';
+  ctx.fillRect(Math.round(cx - 26), Math.round(baseY), 52, 5);
+  ctx.fillRect(Math.round(cx - 20), Math.round(baseY + 5), 40, 2);
 
-  ctx.globalAlpha = 0.5 + pulse * 0.28;
+  ctx.globalAlpha = 0.62 + pulse * 0.28;
   ctx.drawImage(
     innerStamp,
-    Math.round(cx - 34),
-    Math.round(baseY - 14),
-    68,
-    24
+    Math.round(cx - 38),
+    Math.round(baseY - 15),
+    76,
+    26
   );
 
-  ctx.globalAlpha = 0.68 + pulse * 0.28;
-  ctx.drawImage(pedestalRing, Math.round(cx - 37), Math.round(baseY - 11));
+  ctx.globalAlpha = 0.78 + pulse * 0.22;
+  ctx.drawImage(pedestalRing, Math.round(cx - 39), Math.round(baseY - 12));
 
-  // 2) Vivid Dual-Tone Mythic Back Aura
-  ctx.globalAlpha = 0.54 + pulse * 0.26;
-  ctx.drawImage(outerStamp, Math.round(cx - 48), Math.round(cy - 48));
-  ctx.globalAlpha = 0.42 + pulse * 0.24;
-  ctx.drawImage(innerStamp, Math.round(cx - 34), Math.round(cy - 36));
+  // Orbiting floor rune sparks gliding along the base mandala
+  for (let i = 0; i < 6; i++) {
+    const ang = tick * 0.0022 + seed + (i * Math.PI * 2) / 6;
+    const rx = cx + Math.cos(ang) * 32;
+    const ry = baseY + Math.sin(ang) * 9.5;
+    const gPulse = 0.55 + 0.45 * Math.sin(tick * 0.006 + i * 1.3);
+    ctx.globalAlpha = gPulse;
+    ctx.fillStyle = runeHex;
+    ctx.fillRect(Math.round(rx - 1), Math.round(ry - 1), 3, 3);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(Math.round(rx), Math.round(ry), 1, 1);
+  }
 
-  // 3) Soft drifting back mist plumes rising behind rim ("khói nhẹ")
-  const tSmoke = tick * 0.00042 + seed * 0.29;
-  drawRisingMistPuff(ctx, mistRgb, cx - 16, drawY + 18, tSmoke, 28, 5, 28, 0.52);
-  drawRisingMistPuff(ctx, mistRgb, cx + 16, drawY + 16, tSmoke + 0.48, 30, 6, 28, 0.5);
+  // 2) Dual-Tone Mythic Back Aura + Slowly Rotating 8-Ray Halo Starburst
+  ctx.globalAlpha = 0.62 + pulse * 0.28;
+  ctx.drawImage(outerStamp, Math.round(cx - 54), Math.round(cy - 54));
+  ctx.globalAlpha = 0.5 + pulse * 0.28;
+  ctx.drawImage(innerStamp, Math.round(cx - 38), Math.round(cy - 40));
+
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy - 2));
+  ctx.rotate(tick * 0.00045 + seed);
+  ctx.globalAlpha = 0.34 + pulse * 0.24;
+  ctx.drawImage(starburst, -47, -47);
+  ctx.restore();
+
+  // 3) Luminous drifting mythic mist plumes rising behind rim
+  const tSmoke = tick * 0.00048 + seed * 0.29;
+  drawRisingMistPuff(ctx, mistRgb, cx - 18, drawY + 18, tSmoke, 30, 6, 30, 0.58);
+  drawRisingMistPuff(ctx, mistRgb, cx + 18, drawY + 16, tSmoke + 0.48, 32, 6, 30, 0.55);
   ctx.restore();
 }
 
 /**
  * Rendered directly IN FRONT of the pot sprite:
- * - Rank B: zero overhead
- * - Rank A: bold, clear themed sparkles, fireflies, wind ribbons, cherry blossoms, or crystal prism bursts
- * - Rank S: mythic flowing mist wisps, orbiting light orbs, neon gems, and blazing NEON dragon eye
+ * - Rank B: zero effect
+ * - Rank A: delicate, charming themed glints ("hiệu ứng chút xíu")
+ * - Rank S: dazzling diamond sparkles, shimmering stardust trails, radiant orbs, mist, and neon focal points
  */
 export function drawPotFrontEffect(
   ctx: CanvasRenderingContext2D,
@@ -297,142 +399,99 @@ export function drawPotFrontEffect(
   ctx.save();
 
   if (meta.rank === 'A') {
-    const t = tick * 0.0026 + seed * 1.43;
+    const t = tick * 0.0024 + seed * 1.43;
 
     if (potId === 'lien_hoa_tien_canh') {
-      // Twin jade tassel star flares + rising glowing pink-gold lotus petals
       for (let i = 0; i < 2; i++) {
-        const p = 0.45 + 0.55 * Math.sin(tick * 0.0046 + seed + i * Math.PI);
-        ctx.globalAlpha = p * 0.95;
+        const p = 0.4 + 0.6 * Math.sin(tick * 0.0044 + seed + i * Math.PI);
+        ctx.globalAlpha = p * 0.85;
         drawStarFlare(
           ctx,
-          sx + (i === 0 ? dw * 0.07 : dw * 0.93),
-          sy + dh * 0.68,
-          p > 0.72 ? 3 : 2,
+          sx + (i === 0 ? dw * 0.09 : dw * 0.91),
+          sy + dh * 0.66,
+          2,
           '#5EEAD4',
           '45, 212, 191',
-          16
+          14
         );
       }
-      for (let i = 0; i < 3; i++) {
-        const loop = ((tick * 0.015 + seed * 9 + i * 11) % 34) / 34;
-        const px = cx + Math.sin(loop * Math.PI * 2 + i * 2.1) * 18;
-        const py = sy + dh * 0.78 - loop * 38;
-        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.9;
-        ctx.fillStyle = i === 1 ? '#FDE047' : '#F9A8D4';
-        ctx.fillRect(Math.round(px - 1), Math.round(py), 3, 2);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+      for (let i = 0; i < 2; i++) {
+        const loop = ((tick * 0.013 + seed * 9 + i * 15) % 36) / 36;
+        const px = cx + Math.sin(loop * Math.PI * 2 + i * 2.4) * 16;
+        const py = sy + dh * 0.78 - loop * 34;
+        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.8;
+        ctx.fillStyle = '#F9A8D4';
+        ctx.fillRect(Math.round(px - 1), Math.round(py), 2, 2);
       }
     } else if (potId === 'nguyet_than') {
-      // Orbiting celestial golden stars + violet stardust glow
-      for (let i = 0; i < 4; i++) {
-        const ang = t * 0.85 + (i * Math.PI) / 2;
-        const bx = cx + Math.cos(ang) * (dw * 0.46);
-        const by = sy + dh * 0.5 + Math.sin(ang) * 15;
-        const twinkle = 0.5 + 0.5 * Math.sin(tick * 0.0055 + i * 1.7);
-        ctx.globalAlpha = 0.45 + twinkle * 0.55;
+      for (let i = 0; i < 3; i++) {
+        const ang = t * 0.8 + (i * Math.PI * 2) / 3;
+        const bx = cx + Math.cos(ang) * (dw * 0.44);
+        const by = sy + dh * 0.5 + Math.sin(ang) * 13;
+        const twinkle = 0.45 + 0.55 * Math.sin(tick * 0.0052 + i * 1.7);
+        ctx.globalAlpha = twinkle * 0.9;
         drawStarFlare(
           ctx,
           bx,
           by,
-          twinkle > 0.7 ? 3 : 2,
+          2,
           i % 2 === 0 ? '#FDE047' : '#7DD3FC',
           i % 2 === 0 ? '250, 204, 21' : '56, 189, 248',
-          14
+          12
         );
       }
-      // Subtle center star gem glint
-      const cp = 0.5 + 0.5 * Math.sin(tick * 0.0048 + seed);
-      ctx.globalAlpha = 0.4 + cp * 0.55;
-      drawStarFlare(ctx, cx, sy + dh * 0.34, 3, '#BAE6FD', '56, 189, 248', 18);
     } else if (potId === 'rung_co_thu') {
-      // 5 glowing magical forest fireflies with luminous halos
-      const fireflyGlow = getGlowStamp('163, 230, 53', 16);
-      for (let i = 0; i < 5; i++) {
-        const p = tick * 0.0022 + seed * 1.9 + i * 1.26;
-        const fx = cx + Math.cos(p * 1.15 + i) * (16 + (i % 3) * 6);
-        const fy = sy + dh * 0.45 + Math.sin(p * 1.45 + i * 0.8) * 16;
-        const glow = 0.48 + 0.52 * Math.sin(tick * 0.0052 + i * 1.9);
-        ctx.globalAlpha = glow * 0.92;
-        ctx.drawImage(fireflyGlow, Math.round(fx - 8), Math.round(fy - 8));
+      const fireflyGlow = getGlowStamp('163, 230, 53', 14);
+      for (let i = 0; i < 3; i++) {
+        const p = tick * 0.002 + seed * 1.9 + i * 2.1;
+        const fx = cx + Math.cos(p * 1.1 + i) * (15 + i * 4);
+        const fy = sy + dh * 0.46 + Math.sin(p * 1.4 + i) * 14;
+        const glow = 0.45 + 0.55 * Math.sin(tick * 0.005 + i * 1.9);
+        ctx.globalAlpha = glow * 0.85;
+        ctx.drawImage(fireflyGlow, Math.round(fx - 7), Math.round(fy - 7));
         ctx.fillStyle = '#BEF264';
-        ctx.fillRect(Math.round(fx - 1), Math.round(fy - 1), 3, 3);
+        ctx.fillRect(Math.round(fx - 1), Math.round(fy - 1), 2, 2);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(Math.round(fx), Math.round(fy), 1, 1);
       }
     } else if (potId === 'truc_thanh_phong') {
-      // Flowing emerald wind ribbons + drifting bamboo leaves & jade glints
       for (let i = 0; i < 2; i++) {
-        const loop = ((tick * 0.018 + seed * 11 + i * 18) % 44) / 44;
-        const wx = sx + dw - 2 - loop * (dw + 8);
-        const wy = sy + dh * (0.35 + i * 0.32) + Math.sin(loop * 6.28 + i) * 5;
-        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.72;
+        const loop = ((tick * 0.016 + seed * 11 + i * 20) % 44) / 44;
+        const wx = sx + dw - 2 - loop * (dw + 6);
+        const wy = sy + dh * (0.36 + i * 0.3) + Math.sin(loop * 6.28 + i) * 4;
+        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.65;
         ctx.fillStyle = '#A7F3D0';
-        ctx.fillRect(Math.round(wx), Math.round(wy), 10, 1);
-        ctx.fillRect(Math.round(wx + 3), Math.round(wy - 1), 6, 1);
-        // Bamboo leaf tip
-        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.95;
+        ctx.fillRect(Math.round(wx), Math.round(wy), 8, 1);
         ctx.fillStyle = '#4ADE80';
-        ctx.fillRect(Math.round(wx - 2), Math.round(wy + 1), 4, 2);
+        ctx.fillRect(Math.round(wx - 2), Math.round(wy + 1), 3, 2);
       }
-      const p = 0.5 + 0.5 * Math.sin(tick * 0.0044 + seed);
-      ctx.globalAlpha = 0.4 + p * 0.55;
-      drawStarFlare(ctx, sx + dw * 0.22, sy + dh * 0.26, 3, '#6EE7B7', '52, 211, 153', 16);
-      drawStarFlare(ctx, sx + dw * 0.8, sy + dh * 0.58, 2, '#A7F3D0', '52, 211, 153', 14);
+      const p = 0.45 + 0.55 * Math.sin(tick * 0.0045 + seed);
+      ctx.globalAlpha = p * 0.85;
+      drawStarFlare(ctx, sx + dw * 0.24, sy + dh * 0.3, 2, '#6EE7B7', '52, 211, 153', 13);
     } else if (potId === 'ho_ly_hy_su') {
-      // Swirling sakura petals + blazing golden glints on both fox bells
-      for (let i = 0; i < 4; i++) {
-        const loop = ((tick * 0.014 + seed * 13 + i * 11) % 38) / 38;
-        const px = sx + 6 + ((i * 15 + loop * 24) % (dw - 8));
+      for (let i = 0; i < 3; i++) {
+        const loop = ((tick * 0.013 + seed * 13 + i * 12) % 38) / 38;
+        const px = sx + 6 + ((i * 17 + loop * 22) % (dw - 8));
         const py = sy + 2 + loop * (dh - 4);
-        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.92;
+        ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.82;
         ctx.fillStyle = i % 2 === 0 ? '#F9A8D4' : '#FCE7F3';
-        ctx.fillRect(Math.round(px), Math.round(py), 3, 2);
-        ctx.fillStyle = '#F472B6';
-        ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+        ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
       }
-      const bellPulse = 0.48 + 0.52 * Math.sin(tick * 0.005 + seed);
-      ctx.globalAlpha = 0.45 + bellPulse * 0.55;
-      drawStarFlare(
-        ctx,
-        sx + dw * 0.14,
-        sy + dh * 0.52,
-        bellPulse > 0.72 ? 3 : 2,
-        '#FDE047',
-        '250, 204, 21',
-        16
-      );
-      drawStarFlare(
-        ctx,
-        sx + dw * 0.86,
-        sy + dh * 0.52,
-        bellPulse > 0.72 ? 3 : 2,
-        '#FDE047',
-        '250, 204, 21',
-        16
-      );
+      const bellPulse = 0.45 + 0.55 * Math.sin(tick * 0.0048 + seed);
+      ctx.globalAlpha = bellPulse * 0.9;
+      drawStarFlare(ctx, sx + dw * 0.14, sy + dh * 0.52, 2, '#FDE047', '250, 204, 21', 13);
+      drawStarFlare(ctx, sx + dw * 0.86, sy + dh * 0.52, 2, '#FDE047', '250, 204, 21', 13);
     } else if (potId === 'thuy_tinh_huyen_bi') {
-      // Vivid electric cyan-violet crystal prism bursts
       const spots: Array<[number, number, string, string]> = [
-        [sx + dw * 0.17, sy + dh * 0.25, '#7DD3FC', '56, 189, 248'],
-        [cx, sy + dh * 0.47, '#E0F2FE', '56, 189, 248'],
-        [sx + dw * 0.85, sy + dh * 0.36, '#DDD6FE', '167, 139, 250'],
-        [sx + dw * 0.2, sy + dh * 0.8, '#BAE6FD', '56, 189, 248'],
+        [sx + dw * 0.19, sy + dh * 0.28, '#7DD3FC', '56, 189, 248'],
+        [cx, sy + dh * 0.48, '#E0F2FE', '56, 189, 248'],
+        [sx + dw * 0.84, sy + dh * 0.38, '#DDD6FE', '167, 139, 250'],
       ];
       for (let i = 0; i < spots.length; i++) {
-        const p = 0.5 + 0.5 * Math.sin(tick * 0.0052 + seed + i * 1.6);
-        if (p < 0.22) continue;
-        ctx.globalAlpha = p * 0.96;
-        drawStarFlare(
-          ctx,
-          spots[i][0],
-          spots[i][1],
-          p > 0.7 ? 3 : 2,
-          spots[i][2],
-          spots[i][3],
-          16
-        );
+        const p = 0.45 + 0.55 * Math.sin(tick * 0.005 + seed + i * 1.9);
+        if (p < 0.25) continue;
+        ctx.globalAlpha = p * 0.88;
+        drawStarFlare(ctx, spots[i][0], spots[i][1], 2, spots[i][2], spots[i][3], 13);
       }
     }
 
@@ -440,139 +499,265 @@ export function drawPotFrontEffect(
     return;
   }
 
-  // ======================== RANK S: MYTHIC MIST + ORBS + NEON GEMS & EYES ========================
-  const tMist = tick * 0.00052 + seed * 0.37;
+  // ======================== RANK S: DAZZLING DIAMOND SPARKLES + MYTHIC ORBS ========================
+  const tMist = tick * 0.00056 + seed * 0.37;
+
+  // Shared 8-point popping glitter diamond bursts across the pot silhouette
+  const glitterAnchors: Array<[number, number]> = [
+    [0.14, 0.22],
+    [0.86, 0.24],
+    [0.26, 0.56],
+    [0.74, 0.54],
+    [0.12, 0.78],
+    [0.88, 0.76],
+    [0.36, 0.3],
+    [0.65, 0.84],
+  ];
 
   if (potId === 'cuu_lien_ngoc_hoang') {
-    // 1) Soft luminous rose-gold incense vapor drifting up around lotus rim ("khói nhẹ")
-    drawRisingMistPuff(ctx, '251, 207, 232', cx - 12, sy + 14, tMist, 24, 5, 22, 0.55);
-    drawRisingMistPuff(ctx, '254, 240, 138', cx + 12, sy + 16, tMist + 0.52, 26, 5, 20, 0.5);
+    // 1) Radiant rose-gold lotus vapor + drifting golden-pink blossom petals
+    drawRisingMistPuff(ctx, '251, 207, 232', cx - 13, sy + 14, tMist, 26, 5, 24, 0.6);
+    drawRisingMistPuff(ctx, '254, 240, 138', cx + 13, sy + 16, tMist + 0.52, 28, 5, 22, 0.55);
 
-    // 2) Three blazing NEON Amethyst gem flares (top, bottom, and side pearls)
-    const gemPulse = 0.55 + 0.45 * Math.sin(tick * 0.0055 + seed);
-    ctx.globalAlpha = 0.55 + gemPulse * 0.45;
-    drawStarFlare(ctx, sx + dw * 0.48, sy + dh * 0.391, 4, '#F5D0FE', '232, 121, 249', 24);
-    drawStarFlare(ctx, sx + dw * 0.48, sy + dh * 0.76, 3, '#F0ABFC', '217, 70, 239', 18);
-    ctx.globalAlpha = 0.4 + gemPulse * 0.45;
-    drawStarFlare(ctx, sx + dw * 0.145, sy + dh * 0.43, 2, '#FBCFE8', '244, 114, 182', 14);
-    drawStarFlare(ctx, sx + dw * 0.845, sy + dh * 0.43, 2, '#FBCFE8', '244, 114, 182', 14);
+    for (let i = 0; i < 4; i++) {
+      const loop = ((tick * 0.015 + seed * 7 + i * 9) % 36) / 36;
+      const px = cx + Math.sin(loop * Math.PI * 2 + i * 1.6) * 24;
+      const py = sy + dh * 0.82 - loop * 46;
+      ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.95;
+      ctx.fillStyle = i % 2 === 0 ? '#F9A8D4' : '#FEF08A';
+      ctx.fillRect(Math.round(px - 1), Math.round(py), 3, 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(px), Math.round(py), 1, 1);
+    }
 
-    // 3) 5 orbiting radiant gold & pink lotus orbs circling the pot
-    for (let i = 0; i < 5; i++) {
-      const ang = tick * 0.0022 + seed + (i * Math.PI * 2) / 5;
-      const bx = cx + Math.cos(ang) * (dw * 0.48);
-      const by = sy + dh * 0.48 + Math.sin(ang) * 18;
-      const twinkle = 0.55 + 0.45 * Math.sin(tick * 0.0062 + i * 1.5);
+    // 2) Twin blazing amethyst diamond prism flares + side lotus pearl flares
+    const gemPulse = 0.55 + 0.45 * Math.sin(tick * 0.0062 + seed);
+    ctx.globalAlpha = 0.65 + gemPulse * 0.35;
+    drawDiamondSparkle(
+      ctx,
+      sx + dw * 0.48,
+      sy + dh * 0.391,
+      gemPulse > 0.6 ? 5 : 4,
+      '#F5D0FE',
+      '232, 121, 249',
+      28
+    );
+    drawDiamondSparkle(
+      ctx,
+      sx + dw * 0.48,
+      sy + dh * 0.76,
+      4,
+      '#F0ABFC',
+      '217, 70, 239',
+      22
+    );
+    drawDiamondSparkle(ctx, sx + dw * 0.145, sy + dh * 0.43, 3, '#FBCFE8', '244, 114, 182', 18);
+    drawDiamondSparkle(ctx, sx + dw * 0.845, sy + dh * 0.43, 3, '#FBCFE8', '244, 114, 182', 18);
+
+    // 3) 6 orbiting gold & pink mythic stardust orbs with shimmering trails
+    for (let i = 0; i < 6; i++) {
+      const ang = tick * 0.0024 + seed + (i * Math.PI * 2) / 6;
+      const bx = cx + Math.cos(ang) * (dw * 0.5);
+      const by = sy + dh * 0.48 + Math.sin(ang) * 19;
+      const tx = cx + Math.cos(ang - 0.18) * (dw * 0.5);
+      const ty = sy + dh * 0.48 + Math.sin(ang - 0.18) * 19;
+      const twinkle = 0.55 + 0.45 * Math.sin(tick * 0.007 + i * 1.4);
+      ctx.globalAlpha = twinkle * 0.65;
+      ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FBCFE8';
+      ctx.fillRect(Math.round(tx), Math.round(ty), 2, 2);
+
       ctx.globalAlpha = twinkle;
-      drawStarFlare(
+      drawDiamondSparkle(
         ctx,
         bx,
         by,
-        twinkle > 0.75 ? 3 : 2,
+        twinkle > 0.68 ? 4 : 3,
         i % 2 === 0 ? '#FDE047' : '#F9A8D4',
+        i % 2 === 0 ? '250, 204, 21' : '244, 114, 182',
+        18
+      );
+    }
+
+    // 4) Popping diamond micro-sparkles over pot facets
+    for (let i = 0; i < glitterAnchors.length; i++) {
+      const raw = Math.sin(tick * 0.0085 + seed * 2.1 + i * 1.85);
+      if (raw < 0.2) continue;
+      const gx = sx + dw * glitterAnchors[i][0];
+      const gy = sy + dh * glitterAnchors[i][1];
+      ctx.globalAlpha = raw;
+      drawDiamondSparkle(
+        ctx,
+        gx,
+        gy,
+        raw > 0.72 ? 3 : 2,
+        i % 2 === 0 ? '#FEF08A' : '#FBCFE8',
         i % 2 === 0 ? '250, 204, 21' : '244, 114, 182',
         14
       );
     }
   } else if (potId === 'tinh_van_co_nguyet') {
-    // 1) Celestial nebula mist billowing around clouds ("khói nhẹ")
-    drawRisingMistPuff(ctx, '125, 211, 252', cx - 14, sy + dh * 0.72, tMist, 26, 6, 24, 0.58);
-    drawRisingMistPuff(ctx, '196, 181, 253', cx + 14, sy + dh * 0.68, tMist + 0.46, 28, 6, 24, 0.55);
+    // 1) Celestial cosmic nebula mist billowing around clouds
+    drawRisingMistPuff(ctx, '125, 211, 252', cx - 14, sy + dh * 0.72, tMist, 28, 6, 26, 0.64);
+    drawRisingMistPuff(ctx, '196, 181, 253', cx + 14, sy + dh * 0.68, tMist + 0.46, 30, 6, 26, 0.6);
 
-    // 2) Neon glowing crescent moon aura + 4 electric sapphire gem flares
-    const pulse = 0.55 + 0.45 * Math.sin(tick * 0.0056 + seed);
-    const moonGlow = getGlowStamp('253, 224, 71', 26);
-    ctx.globalAlpha = 0.32 + pulse * 0.25;
+    // 2) Luminous crescent moon halo + dazzling electric sapphire diamond bursts
+    const pulse = 0.55 + 0.45 * Math.sin(tick * 0.0062 + seed);
+    const moonGlow = getGlowStamp('253, 224, 71', 32);
+    ctx.globalAlpha = 0.42 + pulse * 0.3;
     ctx.drawImage(
       moonGlow,
-      Math.round(sx + dw * 0.43 - 13),
-      Math.round(sy + dh * 0.57 - 13)
+      Math.round(sx + dw * 0.43 - 16),
+      Math.round(sy + dh * 0.57 - 16)
     );
 
-    ctx.globalAlpha = 0.55 + pulse * 0.45;
-    drawStarFlare(ctx, sx + dw * 0.515, sy + dh * 0.361, 4, '#E0F2FE', '56, 189, 248', 24);
-    drawStarFlare(ctx, sx + dw * 0.515, sy + dh * 0.761, 3, '#7DD3FC', '56, 189, 248', 18);
-    // Hanging diamond crystals neon flares
-    drawStarFlare(ctx, sx + dw * 0.105, sy + dh * 0.72, 3, '#BAE6FD', '56, 189, 248', 18);
-    drawStarFlare(ctx, sx + dw * 0.905, sy + dh * 0.72, 3, '#BAE6FD', '56, 189, 248', 18);
+    ctx.globalAlpha = 0.65 + pulse * 0.35;
+    drawDiamondSparkle(
+      ctx,
+      sx + dw * 0.515,
+      sy + dh * 0.361,
+      pulse > 0.6 ? 5 : 4,
+      '#E0F2FE',
+      '56, 189, 248',
+      28
+    );
+    drawDiamondSparkle(ctx, sx + dw * 0.515, sy + dh * 0.761, 4, '#7DD3FC', '56, 189, 248', 22);
+    drawDiamondSparkle(ctx, sx + dw * 0.105, sy + dh * 0.72, 4, '#BAE6FD', '56, 189, 248', 20);
+    drawDiamondSparkle(ctx, sx + dw * 0.905, sy + dh * 0.72, 4, '#BAE6FD', '56, 189, 248', 20);
 
-    // 3) 5 orbiting cosmic gold & cyan stars
-    for (let i = 0; i < 5; i++) {
-      const ang = -tick * 0.002 + seed + (i * Math.PI * 2) / 5;
-      const bx = cx + Math.cos(ang) * (dw * 0.48);
-      const by = sy + dh * 0.5 + Math.sin(ang) * 18;
-      const twinkle = 0.55 + 0.45 * Math.sin(tick * 0.0068 + i * 1.7);
+    // 3) 6 orbiting cosmic stardust orbs with luminous tails
+    for (let i = 0; i < 6; i++) {
+      const ang = -tick * 0.0023 + seed + (i * Math.PI * 2) / 6;
+      const bx = cx + Math.cos(ang) * (dw * 0.5);
+      const by = sy + dh * 0.5 + Math.sin(ang) * 19;
+      const tx = cx + Math.cos(ang + 0.18) * (dw * 0.5);
+      const ty = sy + dh * 0.5 + Math.sin(ang + 0.18) * 19;
+      const twinkle = 0.55 + 0.45 * Math.sin(tick * 0.0074 + i * 1.5);
+      ctx.globalAlpha = twinkle * 0.68;
+      ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#BAE6FD';
+      ctx.fillRect(Math.round(tx), Math.round(ty), 2, 2);
+
       ctx.globalAlpha = twinkle;
-      drawStarFlare(
+      drawDiamondSparkle(
         ctx,
         bx,
         by,
-        twinkle > 0.75 ? 3 : 2,
+        twinkle > 0.68 ? 4 : 3,
         i % 2 === 0 ? '#FDE047' : '#7DD3FC',
         i % 2 === 0 ? '250, 204, 21' : '56, 189, 248',
+        18
+      );
+    }
+
+    // 4) Crystal constellation micro-sparkles across pot surface
+    for (let i = 0; i < glitterAnchors.length; i++) {
+      const raw = Math.sin(tick * 0.0088 + seed * 1.7 + i * 2.05);
+      if (raw < 0.2) continue;
+      const gx = sx + dw * glitterAnchors[i][0];
+      const gy = sy + dh * glitterAnchors[i][1];
+      ctx.globalAlpha = raw;
+      drawDiamondSparkle(
+        ctx,
+        gx,
+        gy,
+        raw > 0.72 ? 3 : 2,
+        i % 2 === 0 ? '#E0F2FE' : '#DDD6FE',
+        i % 2 === 0 ? '56, 189, 248' : '167, 139, 250',
         14
       );
     }
   } else if (potId === 'xich_long_de_vuong') {
-    // 1) Imperial dragon mist + snout vapor breath + 6 blazing rising golden embers
-    drawRisingMistPuff(ctx, '253, 224, 71', cx - 10, sy + dh * 0.45, tMist, 26, 5, 22, 0.52);
-    // Dragon breath curling softly from dragon snout
+    // 1) Imperial golden-crimson dragon mist + breath vapor + 8 rising bright golden sparks
+    drawRisingMistPuff(ctx, '253, 224, 71', cx - 10, sy + dh * 0.45, tMist, 28, 5, 24, 0.58);
     drawRisingMistPuff(
       ctx,
       '254, 215, 170',
       sx + dw * 0.66,
       sy + dh * 0.5,
       tMist * 1.35 + 0.3,
-      18,
+      20,
       4,
-      16,
-      0.56
+      18,
+      0.6
     );
 
-    const emberGlow = getGlowStamp('251, 146, 60', 12);
-    for (let i = 0; i < 6; i++) {
-      const loop = ((tick * 0.02 + seed * 11 + i * 9) % 42) / 42;
-      const ex = cx - 26 + ((i * 11 + Math.sin(loop * 6.28 + i) * 6));
-      const ey = sy + dh * 0.8 - loop * 46;
-      ctx.globalAlpha = Math.sin(loop * Math.PI) * 0.95;
-      ctx.drawImage(emberGlow, Math.round(ex - 6), Math.round(ey - 6));
+    const emberGlow = getGlowStamp('251, 146, 60', 14);
+    for (let i = 0; i < 8; i++) {
+      const loop = ((tick * 0.022 + seed * 11 + i * 7) % 42) / 42;
+      const ex = cx - 28 + ((i * 9 + Math.sin(loop * 6.28 + i) * 7));
+      const ey = sy + dh * 0.84 - loop * 50;
+      ctx.globalAlpha = Math.sin(loop * Math.PI);
+      ctx.drawImage(emberGlow, Math.round(ex - 7), Math.round(ey - 7));
       ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FB923C';
-      ctx.fillRect(Math.round(ex - 1), Math.round(ey - 1), 2, 2);
+      ctx.fillRect(Math.round(ex - 1), Math.round(ey - 1), 3, 3);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(Math.round(ex), Math.round(ey), 1, 1);
     }
 
-    // 2) BLAZING NEON DRAGON EYE ("neon mắt của sinh vật")
-    const eyePulse = 0.62 + 0.38 * Math.sin(tick * 0.0072 + seed);
+    // 2) BLAZING NEON DRAGON EYE
+    const eyePulse = 0.62 + 0.38 * Math.sin(tick * 0.0076 + seed);
     const eyeX = sx + dw * 0.744;
     const eyeY = sy + dh * 0.416;
-    const neonEyeHalo = getGlowStamp('255, 45, 32', 22);
-    ctx.globalAlpha = 0.65 + eyePulse * 0.35;
-    ctx.drawImage(neonEyeHalo, Math.round(eyeX - 11), Math.round(eyeY - 11));
-    // Sharp horizontal neon dragon eye glint + glowing golden pupil
-    ctx.globalAlpha = 0.98;
+    const neonEyeHalo = getGlowStamp('255, 45, 32', 26);
+    ctx.globalAlpha = 0.72 + eyePulse * 0.28;
+    ctx.drawImage(neonEyeHalo, Math.round(eyeX - 13), Math.round(eyeY - 13));
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#FF1E42';
-    ctx.fillRect(Math.round(eyeX - 4), Math.round(eyeY), 9, 1);
+    ctx.fillRect(Math.round(eyeX - 5), Math.round(eyeY), 11, 1);
     ctx.fillRect(Math.round(eyeX - 1), Math.round(eyeY - 1), 3, 3);
     ctx.fillStyle = '#FEF08A';
     ctx.fillRect(Math.round(eyeX - 1), Math.round(eyeY), 3, 1);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(Math.round(eyeX), Math.round(eyeY), 1, 1);
 
-    // 3) Neon crimson chest & bottom ruby gem flares + golden dragon crest sparkles
+    // 3) Crimson ruby prism diamond flares + orbiting imperial golden dragon orbs
     const rx = sx + dw * 0.488;
-    ctx.globalAlpha = 0.55 + eyePulse * 0.45;
-    drawStarFlare(ctx, rx, sy + dh * 0.402, 4, '#FECDD3', '244, 63, 94', 22);
-    drawStarFlare(ctx, rx, sy + dh * 0.771, 3, '#FDA4AF', '244, 63, 94', 18);
-    drawStarFlare(
+    ctx.globalAlpha = 0.68 + eyePulse * 0.32;
+    drawDiamondSparkle(
       ctx,
-      sx + dw * 0.88,
-      sy + dh * 0.24,
-      eyePulse > 0.75 ? 3 : 2,
-      '#FDE047',
-      '250, 204, 21',
-      14
+      rx,
+      sy + dh * 0.402,
+      eyePulse > 0.65 ? 5 : 4,
+      '#FECDD3',
+      '244, 63, 94',
+      26
     );
+    drawDiamondSparkle(ctx, rx, sy + dh * 0.771, 4, '#FDA4AF', '244, 63, 94', 22);
+    drawDiamondSparkle(ctx, sx + dw * 0.88, sy + dh * 0.24, 4, '#FDE047', '250, 204, 21', 18);
+
+    for (let i = 0; i < 6; i++) {
+      const ang = tick * 0.0025 + seed + (i * Math.PI * 2) / 6;
+      const bx = cx + Math.cos(ang) * (dw * 0.5);
+      const by = sy + dh * 0.48 + Math.sin(ang) * 19;
+      const twinkle = 0.55 + 0.45 * Math.sin(tick * 0.0072 + i * 1.6);
+      ctx.globalAlpha = twinkle;
+      drawDiamondSparkle(
+        ctx,
+        bx,
+        by,
+        twinkle > 0.68 ? 4 : 3,
+        i % 2 === 0 ? '#FEF08A' : '#FDA4AF',
+        i % 2 === 0 ? '250, 204, 21' : '244, 63, 94',
+        18
+      );
+    }
+
+    // 4) Popping golden-ruby scale glints across body
+    for (let i = 0; i < glitterAnchors.length; i++) {
+      const raw = Math.sin(tick * 0.009 + seed * 2.3 + i * 1.9);
+      if (raw < 0.2) continue;
+      const gx = sx + dw * glitterAnchors[i][0];
+      const gy = sy + dh * glitterAnchors[i][1];
+      ctx.globalAlpha = raw;
+      drawDiamondSparkle(
+        ctx,
+        gx,
+        gy,
+        raw > 0.72 ? 3 : 2,
+        i % 2 === 0 ? '#FEF08A' : '#FECDD3',
+        i % 2 === 0 ? '250, 204, 21' : '244, 63, 94',
+        14
+      );
+    }
   }
 
   ctx.restore();

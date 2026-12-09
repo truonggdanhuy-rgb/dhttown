@@ -10,7 +10,7 @@ import {
   PLANT_BY_ID,
   PlantedCropState,
 } from '../data/plantCatalog';
-import { PotId } from '../data/potCatalog';
+import { getEffectiveGrowMs, PotId } from '../data/potCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
@@ -1115,11 +1115,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             const planted = plants[entry.slotIndex];
             if (planted) {
               const plantMeta = PLANT_BY_ID[planted.plantId];
+              const effectiveGrowMs = getEffectiveGrowMs(plantMeta.growMs, potId);
               const elapsed = Math.max(0, wallClockNow - planted.plantedAt);
-              const isMature = elapsed >= plantMeta.growMs;
+              const isMature = elapsed >= effectiveGrowMs;
               const plantCanvas = isMature
                 ? getMaturePlantSprite(planted.plantId)
-                : getSproutSprite(elapsed < plantMeta.growMs * 0.5 ? 'baby' : 'mid');
+                : getSproutSprite(elapsed < effectiveGrowMs * 0.5 ? 'baby' : 'mid');
               const potRect = getPotDrawRect(potId);
               const soilScreenY = drawY + potRect.soilY;
               const px = Math.round(slot.cx - PLANT_SPRITE_W / 2);

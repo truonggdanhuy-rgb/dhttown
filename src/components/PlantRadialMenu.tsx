@@ -6,6 +6,7 @@ import {
   PlantedCropState,
   PlantId,
 } from '../data/plantCatalog';
+import { getEffectiveGrowMs, PotId } from '../data/potCatalog';
 import { getPlantThumbUrl, warmPlantSprites } from '../engine/plantSpriteRenderer';
 
 export type GardenDragTool =
@@ -68,6 +69,7 @@ export const SickleSvg: React.FC<{ className?: string }> = ({
 
 interface PlantRadialMenuProps {
   slotIndex: number;
+  currentPotId?: PotId;
   anchorX: number;
   anchorY: number;
   coins: number;
@@ -82,6 +84,7 @@ interface PlantRadialMenuProps {
 
 export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   slotIndex,
+  currentPotId = 'dat_nung',
   anchorX,
   anchorY,
   coins,
@@ -265,9 +268,10 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
   // Occupied pot: either Hay Day Sickle (when mature) or Countdown + Remove (when growing)
   if (plantedCrop) {
     const meta = PLANT_BY_ID[plantedCrop.plantId];
+    const effectiveGrowMs = getEffectiveGrowMs(meta.growMs, currentPotId);
     const elapsed = Math.max(0, now - plantedCrop.plantedAt);
-    const remainingSec = Math.max(0, Math.ceil((meta.growMs - elapsed) / 1000));
-    const isMature = elapsed >= meta.growMs;
+    const remainingSec = Math.max(0, Math.ceil((effectiveGrowMs - elapsed) / 1000));
+    const isMature = elapsed >= effectiveGrowMs;
     const dy = flipDown ? 64 : -68;
     const panelTop = Math.max(48, Math.min(vh - 48, cy + dy));
 
@@ -388,7 +392,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
             </p>
             <p className="text-[9px] font-bold text-slate-300 leading-tight">
               {hoverCanAfford
-                ? `Chín ${Math.round(activeHoverMeta.growMs / 1000)}s • Bán thô +${activeHoverMeta.sellPrice} Xu`
+                ? `Chín ${Math.round(getEffectiveGrowMs(activeHoverMeta.growMs, currentPotId) / 1000)}s • Bán thô +${activeHoverMeta.sellPrice} Xu`
                 : 'Hết xu! Không đủ để gieo hạt này'}
             </p>
           </div>
@@ -405,7 +409,7 @@ export const PlantRadialMenu: React.FC<PlantRadialMenuProps> = ({
           <button
             key={plant.id}
             type="button"
-            title={`${plant.name} • Hạt ${plant.seedPrice} Xu • Chín ${Math.round(plant.growMs / 1000)}s • Bán thô +${plant.sellPrice} Xu`}
+            title={`${plant.name} • Hạt ${plant.seedPrice} Xu • Chín ${Math.round(getEffectiveGrowMs(plant.growMs, currentPotId) / 1000)}s • Bán thô +${plant.sellPrice} Xu`}
             aria-label={`${plant.name} (${plant.seedPrice} Xu)`}
             onMouseEnter={() => setHoveredPlant(plant.id)}
             onMouseLeave={() => setHoveredPlant(null)}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Coins, ShoppingBag, Sparkles, Store, X } from 'lucide-react';
-import { POT_CATALOG, PotId, PotRank } from '../data/potCatalog';
+import { POT_CATALOG, POT_RANK_STATS, PotId, PotRank } from '../data/potCatalog';
 import { getPotThumbUrl, subscribePotSheetReady } from '../engine/potSpriteLoader';
 
 interface PotShopModalProps {
@@ -95,25 +95,33 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
         </div>
 
         {/* Rank Filter Tabs */}
-        <div className="px-3.5 sm:px-5 pt-3 flex items-center gap-1.5">
-          {(['ALL', 'B', 'A', 'S'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setRankFilter(tab)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
-                rankFilter === tab
-                  ? tab === 'S'
-                    ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow'
-                    : tab === 'A'
-                      ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow'
-                      : 'bg-amber-800 text-white shadow'
-                  : 'bg-amber-100/70 text-amber-950 hover:bg-amber-200/70'
-              }`}
-            >
-              {tab === 'ALL' ? 'Tất cả (15)' : `Bậc ${tab}`}
-            </button>
-          ))}
+        <div className="px-3.5 sm:px-5 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {(['ALL', 'B', 'A', 'S'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setRankFilter(tab)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+                  rankFilter === tab
+                    ? tab === 'S'
+                      ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow'
+                      : tab === 'A'
+                        ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow'
+                        : 'bg-amber-800 text-white shadow'
+                    : 'bg-amber-100/70 text-amber-950 hover:bg-amber-200/70'
+                }`}
+              >
+                {tab === 'ALL' ? 'Tất cả (15)' : `Bậc ${tab}`}
+              </button>
+            ))}
+          </div>
+
+          <span className="text-[11px] font-bold text-amber-900/80">
+            {rankFilter === 'ALL'
+              ? 'B: Thường · A: -15% chín · S: -30% chín & tỉ lệ +1~3 EXP'
+              : POT_RANK_STATS[rankFilter].shortPerk}
+          </span>
         </div>
 
         {/* 6 Items Per Row Pots Grid */}
@@ -123,6 +131,7 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
               const owned = potInventory[pot.id] ?? 0;
               const thumbUrl = getPotThumbUrl(pot.id);
               const canAfford = coins >= pot.price;
+              const stats = POT_RANK_STATS[pot.rank];
 
               return (
                 <div
@@ -132,24 +141,35 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
                   <div
                     className={`w-full aspect-square rounded-xl border flex items-center justify-center relative overflow-hidden ${getPreviewBgClass(pot.rank)}`}
                   >
+                    {pot.rank === 'S' && (
+                      <>
+                        <div className="absolute inset-1 rounded-full bg-gradient-to-br from-amber-300/50 via-rose-300/25 to-transparent blur-[2px] animate-pulse pointer-events-none" />
+                        <Sparkles className="absolute bottom-1 left-1 w-3 h-3 text-amber-500 animate-pulse pointer-events-none" />
+                        <Sparkles className="absolute top-6 right-1.5 w-2.5 h-2.5 text-rose-500 animate-ping pointer-events-none" />
+                      </>
+                    )}
+                    {pot.rank === 'A' && (
+                      <div className="absolute inset-2 rounded-full bg-gradient-to-br from-violet-300/30 to-transparent blur-[2px] pointer-events-none" />
+                    )}
+
                     {thumbUrl ? (
                       <img
                         src={thumbUrl}
                         alt={pot.name}
-                        className="max-w-[78%] max-h-[78%] object-contain"
+                        className="relative z-10 max-w-[78%] max-h-[78%] object-contain"
                       />
                     ) : (
                       <div className="w-8 h-8 rounded-lg bg-amber-200/60 animate-pulse" />
                     )}
 
                     <span
-                      className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[9px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pot.rank)}`}
+                      className={`absolute top-1 left-1 z-20 px-1 py-0.5 rounded text-[9px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pot.rank)}`}
                     >
                       {pot.rank === 'S' && <Sparkles className="w-2.5 h-2.5" />}
                       {pot.rank}
                     </span>
 
-                    <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold tabular-nums">
+                    <span className="absolute top-1 right-1 z-20 px-1 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-bold tabular-nums">
                       {owned}
                     </span>
                   </div>
@@ -159,6 +179,22 @@ export const PotShopModal: React.FC<PotShopModalProps> = ({
                     className="mt-1.5 text-[11px] font-extrabold text-slate-800 truncate w-full text-center"
                   >
                     {pot.name}
+                  </p>
+                  <p
+                    title={stats.shortPerk}
+                    className={`text-[9px] font-bold truncate w-full text-center ${
+                      pot.rank === 'S'
+                        ? 'text-rose-600'
+                        : pot.rank === 'A'
+                          ? 'text-violet-700'
+                          : 'text-slate-400'
+                    }`}
+                  >
+                    {pot.rank === 'S'
+                      ? '-30% chín · +1~3 EXP'
+                      : pot.rank === 'A'
+                        ? '-15% thời gian chín'
+                        : 'Chậu thường'}
                   </p>
 
                   <button

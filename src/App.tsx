@@ -115,8 +115,10 @@ import {
   createInitialGardenPots,
   EMPTY_POT_INVENTORY,
   GARDEN_POT_COUNT,
+  getEffectiveGrowMs,
   POT_BY_ID,
   PotId,
+  rollPotHarvestBonusExp,
 } from './data/potCatalog';
 import {
   FarmBuildingId,
@@ -738,6 +740,18 @@ export default function App() {
     }, 3200);
   };
 
+  const [expBonusNotice, setExpBonusNotice] = useState<string | null>(null);
+  const expBonusTimerRef = useRef<number | null>(null);
+  const showExpBonusNotice = (amount: number) => {
+    setExpBonusNotice(`Chậu S tỏa sáng: +${amount} EXP!`);
+    if (expBonusTimerRef.current) {
+      window.clearTimeout(expBonusTimerRef.current);
+    }
+    expBonusTimerRef.current = window.setTimeout(() => {
+      setExpBonusNotice(null);
+    }, 2200);
+  };
+
   const gainExp = (amount: number) => {
     if (amount <= 0) return;
     const { nextState, levelsGained } = applyExpGain(
@@ -828,6 +842,10 @@ export default function App() {
   const [gardenPots, setGardenPots] = useState<PotId[]>(
     () => initialSaved.gardenPots ?? createInitialGardenPots()
   );
+  const gardenPotsRef = useRef<PotId[]>(gardenPots);
+  useEffect(() => {
+    gardenPotsRef.current = gardenPots;
+  }, [gardenPots]);
   const [gardenPlants, setGardenPlants] = useState<(PlantedCropState | null)[]>(
     () => initialSaved.gardenPlants ?? createEmptyGardenPlants()
   );
@@ -1524,6 +1542,12 @@ export default function App() {
         },
       }));
       restoreFishingStamina(1);
+      const potId = gardenPotsRef.current[slotIndex] ?? 'dat_nung';
+      const bonusExp = rollPotHarvestBonusExp(potId);
+      if (bonusExp > 0) {
+        gainExp(bonusExp);
+        showExpBonusNotice(bonusExp);
+      }
     }
     setActiveGardenSlot(null);
   };
@@ -1557,7 +1581,9 @@ export default function App() {
       const crop = gardenPlantsRef.current[slotIndex];
       if (!crop) return;
       const plantMeta = PLANT_BY_ID[crop.plantId];
-      if (Date.now() - crop.plantedAt < plantMeta.growMs) return;
+      const potId = gardenPotsRef.current[slotIndex] ?? 'dat_nung';
+      const effectiveGrowMs = getEffectiveGrowMs(plantMeta.growMs, potId);
+      if (Date.now() - crop.plantedAt < effectiveGrowMs) return;
       const next = gardenPlantsRef.current.slice();
       next[slotIndex] = null;
       gardenPlantsRef.current = next;
@@ -1570,6 +1596,11 @@ export default function App() {
         },
       }));
       restoreFishingStamina(1);
+      const bonusExp = rollPotHarvestBonusExp(potId);
+      if (bonusExp > 0) {
+        gainExp(bonusExp);
+        showExpBonusNotice(bonusExp);
+      }
     }
   };
 
@@ -2450,6 +2481,11 @@ export default function App() {
             slotIndex={
               activeGardenSlot?.slotIndex ?? dragTool?.originSlotIndex ?? 0
             }
+            currentPotId={
+              gardenPots[
+                activeGardenSlot?.slotIndex ?? dragTool?.originSlotIndex ?? 0
+              ] ?? 'dat_nung'
+            }
             anchorX={activeGardenSlot?.anchorX ?? 0}
             anchorY={activeGardenSlot?.anchorY ?? 0}
             coins={coins}
@@ -2602,11 +2638,18 @@ export default function App() {
         />
       )}
 
-      {/* Level-Up Toast Banner */}
+      {/* Level-Up & Rank S Bonus EXP Toast Banners */}
       {levelUpNotice && (
         <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
           <div className="px-4 py-2 rounded-2xl bg-amber-500/95 text-white border-2 border-amber-200 shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-extrabold">
             <span>{levelUpNotice}</span>
+          </div>
+        </div>
+      )}
+      {!levelUpNotice && expBonusNotice && (
+        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+          <div className="px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 text-white border-2 border-amber-200 shadow-2xl flex items-center gap-1.5 text-xs font-extrabold">
+            <span>{expBonusNotice}</span>
           </div>
         </div>
       )}

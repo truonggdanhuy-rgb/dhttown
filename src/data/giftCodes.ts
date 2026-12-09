@@ -23,6 +23,11 @@ export const GIFT_CODES: GiftCodeReward[] = [
     label: 'Quà Tân Thủ',
     coins: 1000,
   },
+  {
+    code: 'HUYHUY03',
+    label: 'Quà đặc biệt huyhuy03',
+    coins: 50000,
+  },
 ];
 
 export function normalizeGiftCode(input: string): string {

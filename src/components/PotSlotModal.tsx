@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, Sprout, Store, X } from 'lucide-react';
-import { POT_BY_ID, POT_CATALOG, PotId, PotRank } from '../data/potCatalog';
+import {
+  getPotStats,
+  POT_BY_ID,
+  POT_CATALOG,
+  POT_RANK_STATS,
+  PotId,
+  PotRank,
+} from '../data/potCatalog';
 import { getPotThumbUrl, subscribePotSheetReady } from '../engine/potSpriteLoader';
 
 function getRankBadgeClass(rank: PotRank): string {
@@ -165,6 +172,17 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
                   {currentPot.name}
                 </p>
               </div>
+              <p
+                className={`mt-0.5 text-[11px] font-bold ${
+                  currentPot.rank === 'S'
+                    ? 'text-rose-600'
+                    : currentPot.rank === 'A'
+                      ? 'text-violet-700'
+                      : 'text-slate-500'
+                }`}
+              >
+                {getPotStats(currentPotId).shortPerk}
+              </p>
             </div>
 
             <button
@@ -241,6 +259,21 @@ export const PotSlotModal: React.FC<PotSlotModalProps> = ({
                         </div>
                         <span className="mt-1.5 text-[11px] font-extrabold text-slate-800 truncate w-full text-center">
                           {pot.name}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold truncate w-full text-center ${
+                            pot.rank === 'S'
+                              ? 'text-rose-600'
+                              : pot.rank === 'A'
+                                ? 'text-violet-700'
+                                : 'text-slate-400'
+                          }`}
+                        >
+                          {POT_RANK_STATS[pot.rank].rank === 'S'
+                            ? '-30% · +1~3 EXP'
+                            : POT_RANK_STATS[pot.rank].rank === 'A'
+                              ? '-15% chín'
+                              : 'Thường'}
                         </span>
                       </button>
                     );

@@ -39,6 +39,44 @@ export interface PotCatalogItem {
   rimOffsetFromTop: number;
 }
 
+export interface PotRankStats {
+  rank: PotRank;
+  /** Fraction of crop growth duration reduced (e.g. 0.15 = 15% faster) */
+  growReductionRatio: number;
+  /** Probability [0..1] on each mature harvest to grant bonus EXP */
+  expBonusChance: number;
+  expMin: number;
+  expMax: number;
+  shortPerk: string;
+}
+
+export const POT_RANK_STATS: Record<PotRank, PotRankStats> = {
+  B: {
+    rank: 'B',
+    growReductionRatio: 0,
+    expBonusChance: 0,
+    expMin: 0,
+    expMax: 0,
+    shortPerk: 'Chậu thường • Không chỉ số',
+  },
+  A: {
+    rank: 'A',
+    growReductionRatio: 0.15,
+    expBonusChance: 0,
+    expMin: 0,
+    expMax: 0,
+    shortPerk: 'Giảm 15% thời gian chín',
+  },
+  S: {
+    rank: 'S',
+    growReductionRatio: 0.3,
+    expBonusChance: 0.45,
+    expMin: 1,
+    expMax: 3,
+    shortPerk: 'Giảm 30% thời gian • Tỉ lệ +1~3 EXP/cây',
+  },
+};
+
 export const POT_SHEET_URLS: Record<PotRank, string> = {
   B: './assets/aistudio/6_ch_u_3716c62d.png',
   A: './assets/aistudio/6_ch_u_b_c_A_cb972953.png',
@@ -106,12 +144,12 @@ export const POT_CATALOG: PotCatalogItem[] = [
     rimOffsetFromTop: 44,
   },
 
-  // ======================== RANK A (6) ========================
+  // ======================== RANK A (6) — Giá đồng đều 350 Xu ========================
   {
     id: 'lien_hoa_tien_canh',
     name: 'Liên Hoa Tiên Cảnh',
     rank: 'A',
-    price: 260,
+    price: 350,
     crop: { sx: 55, sy: 114, sw: 425, sh: 346 },
     rimFromBottom: 281,
     rimOffsetFromTop: 62,
@@ -120,7 +158,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'nguyet_than',
     name: 'Nguyệt Thần',
     rank: 'A',
-    price: 300,
+    price: 350,
     crop: { sx: 546, sy: 114, sw: 446, sh: 350 },
     rimFromBottom: 256,
     rimOffsetFromTop: 91,
@@ -129,7 +167,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'rung_co_thu',
     name: 'Rừng Cổ Thụ',
     rank: 'A',
-    price: 220,
+    price: 350,
     crop: { sx: 1078, sy: 91, sw: 417, sh: 377 },
     rimFromBottom: 277,
     rimOffsetFromTop: 97,
@@ -138,7 +176,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'truc_thanh_phong',
     name: 'Trúc Thanh Phong',
     rank: 'A',
-    price: 180,
+    price: 350,
     crop: { sx: 56, sy: 551, sw: 443, sh: 410 },
     rimFromBottom: 296,
     rimOffsetFromTop: 111,
@@ -147,7 +185,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'ho_ly_hy_su',
     name: 'Hồ Ly Hỷ Sự',
     rank: 'A',
-    price: 340,
+    price: 350,
     crop: { sx: 543, sy: 597, sw: 444, sh: 349 },
     rimFromBottom: 287,
     rimOffsetFromTop: 60,
@@ -156,18 +194,18 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'thuy_tinh_huyen_bi',
     name: 'Thủy Tinh Huyền Bí',
     rank: 'A',
-    price: 390,
+    price: 350,
     crop: { sx: 1069, sy: 585, sw: 425, sh: 370 },
     rimFromBottom: 305,
     rimOffsetFromTop: 62,
   },
 
-  // ======================== RANK S (3) ========================
+  // ======================== RANK S (3) — Trên 1000 Xu ========================
   {
     id: 'cuu_lien_ngoc_hoang',
     name: 'Cửu Liên Ngọc Hoàng',
     rank: 'S',
-    price: 750,
+    price: 1200,
     crop: { sx: 36, sy: 308, sw: 475, sh: 430 },
     rimFromBottom: 347,
     rimOffsetFromTop: 76,
@@ -176,7 +214,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'tinh_van_co_nguyet',
     name: 'Tinh Vân Cổ Nguyệt',
     rank: 'S',
-    price: 950,
+    price: 1350,
     crop: { sx: 540, sy: 310, sw: 460, sh: 418 },
     rimFromBottom: 307,
     rimOffsetFromTop: 106,
@@ -185,7 +223,7 @@ export const POT_CATALOG: PotCatalogItem[] = [
     id: 'xich_long_de_vuong',
     name: 'Xích Long Đế Vương',
     rank: 'S',
-    price: 1200,
+    price: 1500,
     crop: { sx: 1039, sy: 305, sw: 480, sh: 428 },
     rimFromBottom: 313,
     rimOffsetFromTop: 107,
@@ -202,4 +240,22 @@ export const EMPTY_POT_INVENTORY: Record<PotId, number> = Object.fromEntries(
 
 export function createInitialGardenPots(): PotId[] {
   return Array.from({ length: GARDEN_POT_COUNT }, () => 'dat_nung');
+}
+
+export function getPotStats(potId: PotId): PotRankStats {
+  const rank = POT_BY_ID[potId]?.rank ?? 'B';
+  return POT_RANK_STATS[rank];
+}
+
+export function getEffectiveGrowMs(baseGrowMs: number, potId: PotId): number {
+  const ratio = getPotStats(potId).growReductionRatio;
+  if (ratio <= 0) return baseGrowMs;
+  return Math.max(1000, Math.round(baseGrowMs * (1 - ratio)));
+}
+
+export function rollPotHarvestBonusExp(potId: PotId): number {
+  const stats = getPotStats(potId);
+  if (stats.expBonusChance <= 0 || stats.expMax <= 0) return 0;
+  if (Math.random() >= stats.expBonusChance) return 0;
+  return stats.expMin + Math.floor(Math.random() * (stats.expMax - stats.expMin + 1));
 }
