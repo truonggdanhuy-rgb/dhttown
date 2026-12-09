@@ -92,7 +92,17 @@ export type TopId =
   | 'cong_so_male_top'
   | 'cong_so_female_top'
   | 'gau_nau_male_top'
-  | 'gau_nau_female_top';
+  | 'gau_nau_female_top'
+  | 'hoodie_m_male_top'
+  | 'len_gau_nau_male_top'
+  | 'be_hoa_female_top'
+  | 'catshirt_male_top'
+  | 'xuong_pho_male_top'
+  | 'cardigan_tri_thuc_male_top'
+  | 'tuoi_tre_male_top'
+  | 'tuoi_tre_female_top'
+  | 'genz_street_male_top'
+  | 'genz_y2k_female_top';
 
 export type BottomId =
   | 'none'
@@ -117,7 +127,17 @@ export type BottomId =
   | 'cong_so_male_bottom'
   | 'cong_so_female_bottom'
   | 'gau_nau_male_bottom'
-  | 'gau_nau_female_bottom';
+  | 'gau_nau_female_bottom'
+  | 'hoodie_m_male_bottom'
+  | 'len_gau_nau_male_bottom'
+  | 'be_hoa_female_bottom'
+  | 'catshirt_male_bottom'
+  | 'xuong_pho_male_bottom'
+  | 'cardigan_tri_thuc_male_bottom'
+  | 'tuoi_tre_male_bottom'
+  | 'tuoi_tre_female_bottom'
+  | 'genz_street_male_bottom'
+  | 'genz_y2k_female_bottom';
 
 export type SetId =
   | 'none'
@@ -139,7 +159,17 @@ export type SetId =
   | 'cong_so_male'
   | 'cong_so_female'
   | 'gau_nau_male'
-  | 'gau_nau_female';
+  | 'gau_nau_female'
+  | 'hoodie_m_male'
+  | 'len_gau_nau_male'
+  | 'be_hoa_female'
+  | 'catshirt_male'
+  | 'xuong_pho_male'
+  | 'cardigan_tri_thuc_male'
+  | 'tuoi_tre_male'
+  | 'tuoi_tre_female'
+  | 'genz_street_male'
+  | 'genz_y2k_female';
 
 export type MascotId = 'none';
 

@@ -80,7 +80,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             className="w-full h-full object-contain"
           />
 
-          {isPremium && (
+          {isPremium ? (
             <span
               title="Premium"
               aria-label="Premium"
@@ -88,6 +88,15 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             >
               <Crown className="w-3 h-3" />
             </span>
+          ) : (
+            bundle.apply.hairStyle && (
+              <span
+                title="Bán kèm tóc (tách riêng trong túi)"
+                className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-rose-500/90 text-white text-[8px] font-extrabold leading-none shadow-sm"
+              >
+                Kèm tóc
+              </span>
+            )
           )}
 
           {isOwned && (
