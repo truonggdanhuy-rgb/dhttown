@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { FURNITURE_CATALOG } from '../data/catalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
-import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import { getFurnitureSprite } from '../engine/furnitureRenderer';
 import {
   BASE_WORLD_H,
@@ -31,10 +31,13 @@ import {
 import {
   computeHoaThanMultiSpots,
   createHoaThanIdleAuraState,
+  createHoaThanSpiritFlyState,
   createHoaThanSpiritState,
   drawHoaThanGroundFire,
+  drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
   HOA_THAN_LV3_CHARGE_MS,
@@ -42,14 +45,17 @@ import {
   HoaThanFireball,
   HoaThanGroundFire,
   HoaThanIdleAuraState,
+  HoaThanSpiritFlyState,
   HoaThanSpiritState,
   HoaThanTrailEmber,
   spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  startHoaThanSpiritFly,
   updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
   updateHoaThanIdleAura,
   updateHoaThanSpirit,
+  updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
 import {
   AvatarConfig,
@@ -81,6 +87,7 @@ interface HouseGameplayCanvasProps {
   zoom: number;
   onZoomChange: (nextZoom: number) => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
+  hoaThanSpiritFlyTrigger?: { seq: number } | null;
 }
 
 const WORLD_HD_SCALE = 2;
@@ -141,6 +148,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   zoom,
   onZoomChange,
   hoaThanCastTrigger = null,
+  hoaThanSpiritFlyTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -190,17 +198,30 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   const lastTrailAtRef = useRef<number>(0);
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
+  const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+  const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!manualAction || manualAction === 'idle') return;
+    if (sittingIdRef.current) {
+      onSitRef.current(null);
+    }
+    pendingSitChairRef.current = null;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+  }, [manualAction]);
 
   useEffect(() => {
     if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
-    if (isEditModeRef.current) return;
     lastCastSeqRef.current = hoaThanCastTrigger.seq;
     if (sittingIdRef.current) {
       onSitRef.current(null);
     }
     pendingSitChairRef.current = null;
     stateRef.current.waypoints = [];
+    hoaThanSpiritFlyRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -208,6 +229,32 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       impactSpawned: false,
     };
   }, [hoaThanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !hoaThanSpiritFlyTrigger ||
+      hoaThanSpiritFlyTrigger.seq === lastSpiritFlySeqRef.current
+    ) {
+      return;
+    }
+    lastSpiritFlySeqRef.current = hoaThanSpiritFlyTrigger.seq;
+    if (sittingIdRef.current) {
+      onSitRef.current(null);
+    }
+    pendingSitChairRef.current = null;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanIdleAuraRef.current.stillMs = Math.max(
+      hoaThanIdleAuraRef.current.stillMs,
+      2000
+    );
+    startHoaThanSpiritFly(
+      hoaThanSpiritFlyRef.current,
+      hoaThanSpiritRef.current.x,
+      hoaThanSpiritRef.current.y,
+      performance.now()
+    );
+  }, [hoaThanSpiritFlyTrigger]);
 
   const dragRef = useRef<{
     instanceId: string;
@@ -638,13 +685,27 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
       }
 
+      const flyRes = updateHoaThanSpiritFly(
+        hoaThanSpiritFlyRef.current,
+        dt,
+        now,
+        handId === 'hoa_than_lv3',
+        isEditModeRef.current ||
+          moving ||
+          hoaCast.active ||
+          Boolean(sittingChairPos) ||
+          (manualActionRef.current !== null && manualActionRef.current !== 'idle')
+      );
+
       const activeAction: CharacterAction = hoaCast.active
         ? 'hoa_than_cast'
-        : moving
-          ? 'walk'
-          : sittingChairPos
-            ? 'sit'
-            : manualActionRef.current ?? 'idle';
+        : flyRes.isRaising
+          ? 'hoa_than_spirit_fly'
+          : moving
+            ? 'walk'
+            : sittingChairPos
+              ? 'sit'
+              : manualActionRef.current ?? 'idle';
 
       const isStandingStill =
         !isEditModeRef.current &&
@@ -656,7 +717,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         hoaThanIdleAuraRef.current,
         dt,
         handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
-        isStandingStill
+        !isEditModeRef.current && !moving && (isStandingStill || flyRes.isLevitating)
       );
       const anchorX = sittingChairPos ? sittingChairPos.cx : s.x;
       const anchorY = sittingChairPos ? sittingChairPos.groundY + 2 : s.y;
@@ -667,7 +728,12 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         anchorY,
         s.view,
         handId === 'hoa_than_lv3',
-        isStandingStill
+        isStandingStill,
+        {
+          active: flyRes.isLevitating,
+          mergeProgress: flyRes.mergeProgress,
+          liftY: flyRes.liftY,
+        }
       );
 
       const worldBuf = worldBufRef.current!;
@@ -754,12 +820,13 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           spriteCanvas,
           { ...configRef.current, view: s.view },
           1,
-          { action: activeAction, tick: spriteTick }
+          { action: activeAction, tick: spriteTick, hideShadow: flyRes.liftY > 0.5 }
         );
 
         const drawCharacter = () => {
           const drawX = sittingChairPos ? sittingChairPos.cx : s.x;
           const drawY = sittingChairPos ? sittingChairPos.groundY + 2 : s.y;
+          const charLift = Math.round(flyRes.liftY);
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
               wCtx,
@@ -771,11 +838,36 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               scepterAuraLevel
             );
           }
+          if (flyRes.liftY > 0.5) {
+            drawHoaThanGroundShadow(wCtx, drawX, drawY, flyRes.liftY);
+          }
+          if (flyRes.mistAlpha > 0.04) {
+            drawHoaThanSpiritMistAura(
+              wCtx,
+              drawX,
+              drawY,
+              flyRes.liftY,
+              tick,
+              flyRes.mistAlpha,
+              'back'
+            );
+          }
           wCtx.drawImage(
             spriteCanvas,
-            Math.round(drawX - 48),
-            Math.round(drawY - (98 + BASE2_TOP_PAD))
+            Math.round(drawX - BASE2_CENTER_X),
+            Math.round(drawY - charLift - (98 + BASE2_TOP_PAD))
           );
+          if (flyRes.mistAlpha > 0.04) {
+            drawHoaThanSpiritMistAura(
+              wCtx,
+              drawX,
+              drawY,
+              flyRes.liftY,
+              tick,
+              flyRes.mistAlpha,
+              'front'
+            );
+          }
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
               wCtx,

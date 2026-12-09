@@ -15,7 +15,14 @@ export type CharacterAction =
   | 'fish_wait'
   | 'fish_bite'
   | 'mine'
-  | 'hoa_than_cast';
+  | 'hoa_than_cast'
+  | 'hoa_than_spirit_fly';
+
+export const BASE2_SIDE_PAD = 44;
+export const BASE2_TOP_PAD = 64;
+export const BASE2_CENTER_X = 48 + BASE2_SIDE_PAD;
+export const BASE2_WIDTH = 96 + BASE2_SIDE_PAD * 2;
+export const BASE2_HEIGHT = 112 + BASE2_TOP_PAD;
 
 export type ArmPoseId = 'relaxed' | 'hold_left' | 'hold_right' | 'hold_both';
 

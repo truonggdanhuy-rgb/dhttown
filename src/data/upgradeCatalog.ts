@@ -94,11 +94,11 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
       ],
       fireDurationMs: 6000,
       summary:
-        'Quyền trượng dài tinh xảo tối thượng; triệu hồi Tinh linh lửa bay theo khi đứng yên và tụ lực 3 giây phóng 3 cầu lửa.',
+        'Quyền trượng dài tinh xảo tối thượng; triệu hồi Tinh linh lửa bay theo, mở khóa hành động "Tinh linh lửa" bay lơ lửng và tụ lực 3 giây phóng 3 cầu lửa.',
       highlights: [
         'Tinh linh lửa bay đi theo và nhún nhẹ trên không mỗi khi nhân vật đứng yên',
-        'Đứng yên trên 2 giây hiện vòng tròn phép thuật kép rực sáng dưới chân',
-        'Tụ lực 3 giây trên cao phóng 3 quả cầu lửa bùng 3 đóm lửa lớn (6 giây)',
+        'Hành động "Tinh linh lửa": hợp nhất tinh linh vào gậy, bay lơ lửng giữa sương lửa cho đến khi di chuyển',
+        'Đứng yên trên 2 giây hiện vòng tròn sương lửa đỏ cam dưới chân; tụ lực 3 giây phóng 3 cầu lửa (6 giây)',
       ],
     },
   ],

@@ -17,7 +17,16 @@ import {
   TraditionalHairId,
   TraditionalOutfitId,
 } from '../data/traditionalSprites';
-import { AvatarConfig, CharacterAction, SkinToneId } from '../types/avatar';
+import {
+  AvatarConfig,
+  BASE2_CENTER_X,
+  BASE2_HEIGHT,
+  BASE2_SIDE_PAD,
+  BASE2_TOP_PAD,
+  BASE2_WIDTH,
+  CharacterAction,
+  SkinToneId,
+} from '../types/avatar';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
@@ -25,9 +34,13 @@ import {
   getHoaThanStaffGeometry,
 } from './upgradeVfx';
 
-export const BASE2_WIDTH = 96;
-export const BASE2_TOP_PAD = 32;
-export const BASE2_HEIGHT = 112 + BASE2_TOP_PAD;
+export {
+  BASE2_CENTER_X,
+  BASE2_HEIGHT,
+  BASE2_SIDE_PAD,
+  BASE2_TOP_PAD,
+  BASE2_WIDTH,
+};
 
 const OUTLINE = '#1B120E';
 
@@ -118,7 +131,7 @@ class CrispPixelBuffer {
   }
 
   px(x: number, y: number, color: string) {
-    const ix = Math.round(x);
+    const ix = Math.round(x) + BASE2_SIDE_PAD;
     const iy = Math.round(y) + BASE2_TOP_PAD;
     if (ix < 0 || iy < 0 || ix >= BASE2_WIDTH || iy >= BASE2_HEIGHT) return;
     this.ctx.fillStyle = color;
@@ -128,7 +141,7 @@ class CrispPixelBuffer {
   rect(x: number, y: number, w: number, h: number, color: string) {
     this.ctx.fillStyle = color;
     this.ctx.fillRect(
-      Math.round(x),
+      Math.round(x) + BASE2_SIDE_PAD,
       Math.round(y) + BASE2_TOP_PAD,
       Math.round(w),
       Math.round(h)
@@ -414,6 +427,14 @@ function getBase2Anim(
     leftHandY = leftExtended ? 71 + m.handShiftY : 73 + m.bodyY;
     rightHandX = rightExtended ? 67 - m.handShiftX : 62;
     rightHandY = rightExtended ? 71 + m.handShiftY : 73 + m.bodyY;
+  } else if (action === 'hoa_than_spirit_fly') {
+    const sway = Math.round(Math.sin(tick * 0.008) * 1);
+    bodyY = -2;
+    headY = -2;
+    leftHandX = leftExtended ? 26 : 31;
+    leftHandY = leftExtended ? 34 + sway : 68;
+    rightHandX = rightExtended ? 69 : 64;
+    rightHandY = rightExtended ? 34 + sway : 68;
   }
 
   return {
@@ -4274,6 +4295,7 @@ export function renderBase2ToCanvas(
     tick?: number;
     hideHandItem?: boolean;
     skipEffects?: boolean;
+    hideShadow?: boolean;
   } = {}
 ) {
   const action = options.action ?? 'idle';
@@ -4283,7 +4305,9 @@ export function renderBase2ToCanvas(
   const buf = new CrispPixelBuffer(offscreen);
   const anim = getBase2Anim(action, tick, config);
 
-  drawShadow(buf, action, anim.bodyY);
+  if (!options.hideShadow) {
+    drawShadow(buf, action, anim.bodyY);
+  }
   drawBackAccessory(buf, config, anim, 'behind', tick, action);
   drawHairBehind(buf, config, anim);
   drawBodyAndArms(buf, config, anim, action);
@@ -4366,24 +4390,26 @@ export function renderMannequinPreview(
     skipEffects: true,
   });
 
-  // Crop excess upper jump headroom so mannequin fills thumbnail card cleanly while preserving horns
-  const cropTopPx = 14 * 2;
-  const outH = (BASE2_HEIGHT - 16) * 2;
+  // Crop excess side/top padding so mannequin fills thumbnail card cleanly while preserving horns
+  const cropLeftPx = BASE2_SIDE_PAD * 2;
+  const cropTopPx = (BASE2_TOP_PAD - 18) * 2;
+  const outW = 96 * 2;
+  const outH = 128 * 2;
   const outCanvas = document.createElement('canvas');
-  outCanvas.width = BASE2_WIDTH * 2;
+  outCanvas.width = outW;
   outCanvas.height = outH;
   const outCtx = outCanvas.getContext('2d');
   if (outCtx) {
     outCtx.imageSmoothingEnabled = false;
     outCtx.drawImage(
       fullCanvas,
-      0,
+      cropLeftPx,
       cropTopPx,
-      BASE2_WIDTH * 2,
+      outW,
       outH,
       0,
       0,
-      BASE2_WIDTH * 2,
+      outW,
       outH
     );
   }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { OreId, OreMeta } from '../data/miningCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
-import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import {
   BakedDesertWorld,
   buildDesertWorld,
@@ -32,10 +32,13 @@ import {
   computeHoaThanCastFrame,
   computeHoaThanMultiSpots,
   createHoaThanIdleAuraState,
+  createHoaThanSpiritFlyState,
   createHoaThanSpiritState,
   drawHoaThanGroundFire,
+  drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
   HOA_THAN_LV3_CHARGE_MS,
@@ -43,14 +46,17 @@ import {
   HoaThanFireball,
   HoaThanGroundFire,
   HoaThanIdleAuraState,
+  HoaThanSpiritFlyState,
   HoaThanSpiritState,
   HoaThanTrailEmber,
   spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  startHoaThanSpiritFly,
   updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
   updateHoaThanIdleAura,
   updateHoaThanSpirit,
+  updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
@@ -77,6 +83,7 @@ interface DesertCanvasProps {
   } | null;
   onGoToXomCui: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
+  hoaThanSpiritFlyTrigger?: { seq: number } | null;
 }
 
 interface MineSpark {
@@ -108,6 +115,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   onMineOreSuccess,
   onGoToXomCui,
   hoaThanCastTrigger = null,
+  hoaThanSpiritFlyTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -151,12 +159,34 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   const lastTrailAtRef = useRef<number>(0);
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
+  const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+  const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!manualAction || manualAction === 'idle') return;
+    stateRef.current.waypoints = [];
+    pendingTargetNodeRef.current = null;
+    if (miningRef.current.active) {
+      miningRef.current.active = false;
+      miningRef.current.node = null;
+      setIsMiningUi(false);
+    }
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+  }, [manualAction]);
 
   useEffect(() => {
     if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
     lastCastSeqRef.current = hoaThanCastTrigger.seq;
     stateRef.current.waypoints = [];
+    pendingTargetNodeRef.current = null;
+    if (miningRef.current.active) {
+      miningRef.current.active = false;
+      miningRef.current.node = null;
+      setIsMiningUi(false);
+    }
+    hoaThanSpiritFlyRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -164,6 +194,34 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       impactSpawned: false,
     };
   }, [hoaThanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !hoaThanSpiritFlyTrigger ||
+      hoaThanSpiritFlyTrigger.seq === lastSpiritFlySeqRef.current
+    ) {
+      return;
+    }
+    lastSpiritFlySeqRef.current = hoaThanSpiritFlyTrigger.seq;
+    stateRef.current.waypoints = [];
+    pendingTargetNodeRef.current = null;
+    if (miningRef.current.active) {
+      miningRef.current.active = false;
+      miningRef.current.node = null;
+      setIsMiningUi(false);
+    }
+    hoaThanCastRef.current.active = false;
+    hoaThanIdleAuraRef.current.stillMs = Math.max(
+      hoaThanIdleAuraRef.current.stillMs,
+      2000
+    );
+    startHoaThanSpiritFly(
+      hoaThanSpiritFlyRef.current,
+      hoaThanSpiritRef.current.x,
+      hoaThanSpiritRef.current.y,
+      performance.now()
+    );
+  }, [hoaThanSpiritFlyTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -615,13 +673,26 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         }
       }
 
+      const flyRes = updateHoaThanSpiritFly(
+        hoaThanSpiritFlyRef.current,
+        dt,
+        now,
+        handId === 'hoa_than_lv3',
+        moving ||
+          hoaCast.active ||
+          miningRef.current.active ||
+          (manualActionRef.current !== null && manualActionRef.current !== 'idle')
+      );
+
       const activeAction: CharacterAction = hoaCast.active
         ? 'hoa_than_cast'
-        : moving
-          ? 'walk'
-          : miningRef.current.active
-            ? 'mine'
-            : manualActionRef.current ?? 'idle';
+        : flyRes.isRaising
+          ? 'hoa_than_spirit_fly'
+          : moving
+            ? 'walk'
+            : miningRef.current.active
+              ? 'mine'
+              : manualActionRef.current ?? 'idle';
 
       const isStandingStill =
         !moving && activeAction !== 'hoa_than_cast' && activeAction !== 'jump' && activeAction !== 'mine';
@@ -630,7 +701,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         hoaThanIdleAuraRef.current,
         dt,
         handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
-        isStandingStill
+        !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
         hoaThanSpiritRef.current,
@@ -639,7 +710,12 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         s.y,
         s.view,
         handId === 'hoa_than_lv3',
-        isStandingStill
+        isStandingStill,
+        {
+          active: flyRes.isLevitating,
+          mergeProgress: flyRes.mergeProgress,
+          liftY: flyRes.liftY,
+        }
       );
 
       // Camera view sizing scaled cleanly with zoom and clamped to Desert bounds
@@ -757,7 +833,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
                       ? pFrame * 210 + 20
                       : pFrame * 650 + 20;
 
-        const pKey = `${s.view}|${activeAction}|${pFrame}`;
+        const hideShadow = flyRes.liftY > 0.5;
+        const pKey = `${s.view}|${activeAction}|${hideShadow ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
           playerFrameCanvas = document.createElement('canvas');
@@ -769,6 +846,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               action: activeAction,
               tick: pSampleTick,
               skipEffects: true,
+              hideShadow,
             }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -776,6 +854,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
 
         const drawCharacter = () => {
           const liveConfig = { ...configRef.current, view: s.view };
+          const charLift = Math.round(flyRes.liftY);
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
               vCtx,
@@ -787,8 +866,22 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               scepterAuraLevel
             );
           }
-          const drawX = Math.round(s.x - 48);
-          const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
+          if (flyRes.liftY > 0.5) {
+            drawHoaThanGroundShadow(vCtx, s.x, s.y, flyRes.liftY);
+          }
+          if (flyRes.mistAlpha > 0.04) {
+            drawHoaThanSpiritMistAura(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              flyRes.mistAlpha,
+              'back'
+            );
+          }
+          const drawX = Math.round(s.x - BASE2_CENTER_X);
+          const drawY = Math.round(s.y - charLift - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
           drawPremiumAvatarEffects(
             vCtx,
@@ -800,6 +893,17 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             activeAction,
             castElapsedNow
           );
+          if (flyRes.mistAlpha > 0.04) {
+            drawHoaThanSpiritMistAura(
+              vCtx,
+              s.x,
+              s.y,
+              flyRes.liftY,
+              tick,
+              flyRes.mistAlpha,
+              'front'
+            );
+          }
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
               vCtx,

@@ -269,6 +269,53 @@ export function playHoaThanChargeSound() {
   osc.stop(now + 3.04);
 }
 
+export function playHoaThanSpiritFlySound() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const { blaze } = getFireNoiseBuffers(ctx);
+
+  // Ethereal wind + fire-mist lift surge
+  const src = ctx.createBufferSource();
+  src.buffer = blaze;
+  src.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(340, now);
+  filter.frequency.exponentialRampToValueAtTime(1450, now + 0.9);
+  filter.frequency.exponentialRampToValueAtTime(620, now + 1.45);
+  filter.Q.value = 1.6;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.22, now + 0.25);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  src.start(now);
+  src.stop(now + 1.52);
+
+  // Two-note spirit chime ascending
+  [440, 659.25].forEach((freq, idx) => {
+    const t0 = now + idx * 0.14;
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.35, t0 + 0.45);
+    oscGain.gain.setValueAtTime(0.001, t0);
+    oscGain.gain.linearRampToValueAtTime(0.11, t0 + 0.05);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.52);
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.55);
+  });
+}
+
 export function playHoaThanFireballLaunchSound(count: 2 | 3 = 3) {
   const ctx = getAudioContext();
   if (!ctx) return;

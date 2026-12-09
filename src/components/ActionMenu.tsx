@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame } from 'lucide-react';
+import { Flame, Sparkles } from 'lucide-react';
 import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
 import { ACTION_OPTIONS } from '../data/catalog';
 import { CharacterAction } from '../types/avatar';
@@ -10,6 +10,8 @@ interface ActionMenuProps {
   hasHoaThanEquipped?: boolean;
   hoaThanLevel?: 1 | 2 | 3;
   onCastHoaThan?: () => void;
+  spiritFlyActive?: boolean;
+  onCastSpiritFly?: () => void;
   onClose: () => void;
 }
 
@@ -26,22 +28,37 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   hasHoaThanEquipped = false,
   hoaThanLevel = 1,
   onCastHoaThan,
+  spiritFlyActive = false,
+  onCastSpiritFly,
   onClose,
 }) => {
+  const showSpiritFly = Boolean(
+    hasHoaThanEquipped && hoaThanLevel === 3 && onCastSpiritFly
+  );
+  const showHoaThan = Boolean(hasHoaThanEquipped && onCastHoaThan);
+
   return (
     <div
-      className="fixed inset-0 z-30 flex items-start justify-end p-2 sm:p-3"
+      className="fixed inset-0 z-40 flex items-start justify-end p-2 sm:p-3"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={`mt-11 mr-0.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2 ${
-          hasHoaThanEquipped ? 'w-[min(92vw,368px)]' : 'w-[min(86vw,300px)]'
+          showSpiritFly
+            ? 'w-[min(92vw,310px)]'
+            : showHoaThan
+              ? 'w-[min(92vw,368px)]'
+              : 'w-[min(86vw,300px)]'
         }`}
       >
         <div
           className={`grid gap-1.5 ${
-            hasHoaThanEquipped ? 'grid-cols-5' : 'grid-cols-4'
+            showSpiritFly
+              ? 'grid-cols-3'
+              : showHoaThan
+                ? 'grid-cols-5'
+                : 'grid-cols-4'
           }`}
         >
           {ACTION_OPTIONS.map((act) => {
@@ -70,11 +87,11 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
             );
           })}
 
-          {hasHoaThanEquipped && onCastHoaThan && (
+          {showHoaThan && (
             <button
               type="button"
               onClick={() => {
-                onCastHoaThan();
+                onCastHoaThan!();
                 onClose();
               }}
               className="flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border border-red-400 bg-gradient-to-b from-amber-50 via-orange-50 to-red-100 text-red-900 hover:from-amber-100 hover:to-red-200 text-center transition-transform active:scale-95 shadow-sm"
@@ -89,6 +106,28 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               </span>
               <span className="text-[11px] font-extrabold leading-tight whitespace-nowrap">
                 Hỏa Thần
+              </span>
+            </button>
+          )}
+
+          {showSpiritFly && (
+            <button
+              type="button"
+              onClick={() => {
+                onCastSpiritFly!();
+                onClose();
+              }}
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border text-center transition-transform active:scale-95 shadow-sm ${
+                spiritFlyActive
+                  ? 'border-orange-600 bg-gradient-to-b from-orange-200 via-amber-100 to-red-200 text-red-950 ring-2 ring-orange-400/70'
+                  : 'border-orange-400 bg-gradient-to-b from-yellow-50 via-orange-50 to-red-100 text-red-900 hover:from-yellow-100 hover:to-red-200'
+              }`}
+            >
+              <span className="text-orange-600 relative inline-flex items-center justify-center">
+                <Sparkles className="w-5 h-5 fill-amber-300 text-orange-600" />
+              </span>
+              <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
+                Tinh linh lửa
               </span>
             </button>
           )}

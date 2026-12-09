@@ -171,6 +171,9 @@ export function getHoaThanScepterAngle(
     const metrics = getHoaThanCastPoseMetrics(Math.min(dur - 1, tick), tier);
     return restAngle + metrics.staffTiltOffset * dir;
   }
+  if (action === 'hoa_than_spirit_fly') {
+    return isLeftSide ? -0.07 : 0.07;
+  }
   if (action === 'walk') {
     const sway = Math.sin(((tick % 640) / 640) * Math.PI * 2) * 0.08;
     return restAngle + sway * dir;
@@ -305,6 +308,9 @@ export function getHoaThanTipSpriteCoords(
     const m = getHoaThanCastPoseMetrics(castSample, level);
     hx = (isLeftSide ? 28 : 67) + (isLeftSide ? m.handShiftX : -m.handShiftX);
     hy = 71 + m.handShiftY;
+  } else if (action === 'hoa_than_spirit_fly') {
+    hx = isLeftSide ? 26 : 69;
+    hy = 34;
   }
 
   const geom = getHoaThanStaffGeometry(
@@ -661,8 +667,8 @@ export function updateHoaThanIdleAura(
 }
 
 /**
- * Lv2 & Lv3: Crisp, vivid, lightweight pixel HD magic fire-mist circle on the ground
- * when standing still > 2 seconds. Split into 'back' and 'front' arcs so player stands inside!
+ * Lv2 & Lv3: Bright red-orange fire-mist & smoke magic circle on the ground
+ * when standing still > 2 seconds (or while levitating). Pure red-orange mist wisps, zero dark brown!
  */
 export function drawHoaThanLv3GroundCircle(
   ctx: CanvasRenderingContext2D,
@@ -677,90 +683,106 @@ export function drawHoaThanLv3GroundCircle(
   const cx = Math.round(x);
   const cy = Math.round(y - 1);
   const isLv3 = level === 3;
-  const rx = isLv3 ? 27 : 24;
-  const ry = isLv3 ? 9 : 8;
+  const rx = isLv3 ? 28 : 25;
+  const ry = isLv3 ? 9.5 : 8.5;
   const isFront = layer === 'front';
 
   ctx.save();
 
-  // 1. Subtle crimson contrast trace + bright glowing perimeter ring (clearly pops on grass & sand!)
-  const baseRot = tick * 0.00095;
-  const stepCount = isLv3 ? 32 : 26;
+  // 1. Soft translucent red-orange mist perimeter ring (no dark brown!)
+  const baseRot = tick * 0.00105;
+  const stepCount = isLv3 ? 34 : 28;
   for (let i = 0; i < stepCount; i++) {
     const ang = baseRot + (i * Math.PI * 2) / stepCount;
     const s = Math.sin(ang);
     if (isFront ? s < 0 : s >= 0) continue;
     const px = Math.round(cx + Math.cos(ang) * rx);
     const py = Math.round(cy + s * ry);
-    const shimmer = 0.72 + 0.28 * Math.sin(tick * 0.0045 + i * 0.8);
+    const wave = 0.65 + 0.35 * Math.sin(tick * 0.004 + i * 0.75);
 
-    // Subtle dark crimson halo under-pixel so bright scarlet stays crisp on green grass
-    ctx.globalAlpha = alpha * 0.34;
-    ctx.fillStyle = '#450A0A';
-    ctx.fillRect(px - 1, py, 3, 2);
+    // Outer translucent orange-red mist haze band
+    ctx.globalAlpha = alpha * 0.24 * wave;
+    ctx.fillStyle = '#FF4500';
+    ctx.fillRect(px - 1, py - 1, 4, 3);
 
-    ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.76 : 0.54) * shimmer;
-    ctx.fillStyle = i % 3 === 0 ? '#FB923C' : '#FF3B30';
+    // Core glowing bright red-orange ring trace
+    ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.68 : 0.44) * wave;
+    ctx.fillStyle = i % 3 === 0 ? '#FB923C' : i % 2 === 0 ? '#FF3B30' : '#F97316';
     ctx.fillRect(px, py, 2, 1);
   }
 
-  // 1b. Lv3 Exclusive inner arcane sigil ring & golden-scarlet rune nodes
+  // 1b. Lv3 Inner golden-orange fire-mist halo ring
   if (isLv3) {
-    const innerRx = 18;
-    const innerRy = 5.8;
-    for (let i = 0; i < 16; i++) {
-      const ang = -baseRot * 1.3 + (i * Math.PI * 2) / 16;
+    const innerRx = 19;
+    const innerRy = 6.2;
+    for (let i = 0; i < 20; i++) {
+      const ang = -baseRot * 1.25 + (i * Math.PI * 2) / 20;
       const s = Math.sin(ang);
       if (isFront ? s < 0 : s >= 0) continue;
       const px = Math.round(cx + Math.cos(ang) * innerRx);
       const py = Math.round(cy + s * innerRy);
-      ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.68 : 0.38);
-      ctx.fillStyle = i % 2 === 0 ? '#FACC15' : '#F87171';
-      ctx.fillRect(px, py, i % 2 === 0 ? 2 : 1, 1);
+      ctx.globalAlpha = alpha * (i % 2 === 0 ? 0.56 : 0.3);
+      ctx.fillStyle = i % 3 === 0 ? '#FDBA74' : '#FB923C';
+      ctx.fillRect(px, py, 2, 1);
     }
   }
 
-  // 2. Luminous thin swirling fire-mist ribbons gliding along the circle
+  // 2. Layered swirling fire-mist / smoke ribbons gliding around the ring
   const ribbonCount = isLv3 ? 4 : 3;
-  const ribbonSpin = tick * 0.0018;
+  const ribbonSpin = tick * 0.00175;
   for (let r = 0; r < ribbonCount; r++) {
     const headAng = ribbonSpin + (r * Math.PI * 2) / ribbonCount;
-    for (let seg = 0; seg < 8; seg++) {
-      const ang = headAng - seg * 0.13;
+    for (let seg = 0; seg < 10; seg++) {
+      const ang = headAng - seg * 0.135;
       const s = Math.sin(ang);
       if (isFront ? s < 0 : s >= 0) continue;
-      const lift = Math.round(seg * 0.52 + Math.sin(tick * 0.0055 + seg + r) * 0.7);
-      const px = Math.round(cx + Math.cos(ang) * (rx + (seg % 2 === 0 ? 1 : 0)));
+      const lift = Math.round(
+        seg * 0.62 + Math.sin(tick * 0.0048 + seg * 0.65 + r) * 0.85
+      );
+      const radiusDrift = seg >= 5 ? 1 : 0;
+      const px = Math.round(cx + Math.cos(ang) * (rx + radiusDrift));
       const py = Math.round(cy + s * ry - lift);
-      const segFade = 1 - seg / 8;
+      const segFade = 1 - seg / 10;
 
-      ctx.globalAlpha = alpha * (0.28 + segFade * 0.62);
+      // Soft translucent mist puff body
+      ctx.globalAlpha = alpha * (0.14 + segFade * 0.34);
+      ctx.fillStyle = seg <= 3 ? '#FDBA74' : seg <= 6 ? '#FB923C' : '#EF4444';
+      ctx.fillRect(px - 1, py, seg <= 5 ? 3 : 2, 2);
+
+      // Luminous inner mist thread
+      ctx.globalAlpha = alpha * (0.22 + segFade * 0.5);
       ctx.fillStyle =
         seg === 0
           ? '#FEF08A'
           : seg <= 2
-            ? '#FB923C'
+            ? '#FDBA74'
             : seg <= 5
-              ? '#FF3B30'
-              : '#FCA5A5';
-      ctx.fillRect(px, py, seg <= 3 ? 2 : 1, 1);
+              ? '#F97316'
+              : '#FF3B30';
+      ctx.fillRect(px, py, 2, 1);
     }
   }
 
-  // 3. Featherlight rising fire-smoke sparks off the circle rim
-  const moteCount = isLv3 ? 7 : 5;
-  for (let m = 0; m < moteCount; m++) {
-    const p = (((tick / 1550) + m / moteCount) % 1 + 1) % 1;
-    const ang = (m * Math.PI * 2) / moteCount + tick * 0.0007;
+  // 3. Soft translucent rising fire-smoke wisps (replacing hard dot sparks!)
+  const wispCount = isLv3 ? 6 : 4;
+  for (let w = 0; w < wispCount; w++) {
+    const p = (((tick / 1900) + w / wispCount) % 1 + 1) % 1;
+    const ang = (w * Math.PI * 2) / wispCount + tick * 0.00065;
     const s = Math.sin(ang);
     if (isFront ? s < 0 : s >= 0) continue;
-    const mx = Math.round(cx + Math.cos(ang) * (rx - 1) + Math.sin(p * Math.PI * 2) * 1.8);
-    const my = Math.round(cy + s * ry - p * (isLv3 ? 15 : 12));
-    const mAlpha = alpha * Math.sin(p * Math.PI) * (isLv3 ? 0.82 : 0.72);
-    if (mAlpha > 0.05) {
-      ctx.globalAlpha = mAlpha;
-      ctx.fillStyle = m % 3 === 0 ? '#FEF08A' : m % 2 === 0 ? '#FB923C' : '#EF4444';
-      ctx.fillRect(mx, my, m % 2 === 0 ? 2 : 1, 1);
+    const curlX = Math.sin(p * Math.PI * 2 + w) * 3.2;
+    const wx = Math.round(cx + Math.cos(ang) * (rx - 2) + curlX);
+    const wy = Math.round(cy + s * ry - p * (isLv3 ? 16 : 13));
+    const fade = Math.sin(p * Math.PI);
+    const wAlpha = alpha * fade * (isLv3 ? 0.38 : 0.32);
+    if (wAlpha > 0.04) {
+      const puffW = p > 0.45 ? 4 : 3;
+      ctx.globalAlpha = wAlpha * 0.65;
+      ctx.fillStyle = p < 0.35 ? '#F97316' : '#FB923C';
+      ctx.fillRect(wx - 1, wy - 1, puffW, 2);
+      ctx.globalAlpha = wAlpha;
+      ctx.fillStyle = p < 0.3 ? '#FDBA74' : '#FCA5A5';
+      ctx.fillRect(wx, wy, puffW - 1, 1);
     }
   }
 
@@ -779,6 +801,151 @@ export function createHoaThanSpiritState(): HoaThanSpiritState {
   return { x: 0, y: 0, initialized: false, stillMs: 0, alpha: 0 };
 }
 
+export const HOA_THAN_SPIRIT_MERGE_MS = 480;
+export const HOA_THAN_SPIRIT_RAISE_MS = 1480;
+export const HOA_THAN_SPIRIT_TARGET_LIFT = 28;
+
+export interface HoaThanSpiritFlyState {
+  active: boolean;
+  startedAt: number;
+  liftY: number;
+  mistAlpha: number;
+  mergeFromX: number;
+  mergeFromY: number;
+}
+
+export function createHoaThanSpiritFlyState(): HoaThanSpiritFlyState {
+  return {
+    active: false,
+    startedAt: 0,
+    liftY: 0,
+    mistAlpha: 0,
+    mergeFromX: 0,
+    mergeFromY: 0,
+  };
+}
+
+export function startHoaThanSpiritFly(
+  state: HoaThanSpiritFlyState,
+  spiritX: number,
+  spiritY: number,
+  now: number
+): void {
+  state.active = true;
+  state.startedAt = now;
+  state.mergeFromX = spiritX;
+  state.mergeFromY = spiritY;
+}
+
+export function updateHoaThanSpiritFly(
+  state: HoaThanSpiritFlyState,
+  dt: number,
+  now: number,
+  isLv3Equipped: boolean,
+  isMoving: boolean
+): {
+  isRaising: boolean;
+  isLevitating: boolean;
+  liftY: number;
+  mistAlpha: number;
+  mergeProgress: number;
+} {
+  if (state.active && (!isLv3Equipped || isMoving)) {
+    state.active = false;
+  }
+
+  if (state.active) {
+    const elapsed = Math.max(0, now - state.startedAt);
+    const isRaising = elapsed < HOA_THAN_SPIRIT_RAISE_MS;
+    const mergeProgress = Math.min(1, elapsed / HOA_THAN_SPIRIT_MERGE_MS);
+    const ascendRaw = Math.min(1, Math.max(0, (elapsed - 160) / 1060));
+    const ascendEase = 1 - Math.pow(1 - ascendRaw, 3);
+    const hoverDrift =
+      ascendRaw >= 0.98 ? Math.sin(now * 0.0032) * 1.6 : 0;
+    state.liftY = HOA_THAN_SPIRIT_TARGET_LIFT * ascendEase + hoverDrift;
+
+    const targetMist = isRaising ? 0.96 : 0.52;
+    state.mistAlpha += (targetMist - state.mistAlpha) * Math.min(1, dt * 5);
+
+    return {
+      isRaising,
+      isLevitating: true,
+      liftY: state.liftY,
+      mistAlpha: state.mistAlpha,
+      mergeProgress,
+    };
+  }
+
+  state.liftY = Math.max(0, state.liftY - dt * 115);
+  state.mistAlpha = Math.max(0, state.mistAlpha - dt * 2.8);
+  return {
+    isRaising: false,
+    isLevitating: state.liftY > 0.5,
+    liftY: state.liftY,
+    mistAlpha: state.mistAlpha,
+    mergeProgress: 1,
+  };
+}
+
+export function drawHoaThanGroundShadow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  liftY: number
+): void {
+  if (liftY <= 0.5) return;
+  const shrink = Math.min(5, Math.round(liftY / 5.5));
+  const rx = Math.max(6, 14 - shrink);
+  const ry = Math.max(1.8, 3.2 - shrink * 0.25);
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(Math.round(x - 0.5), Math.round(y + 1), rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawHoaThanSpiritMistAura(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  liftY: number,
+  tick: number,
+  alpha: number,
+  layer: 'back' | 'front'
+): void {
+  if (alpha <= 0.04) return;
+  const cx = Math.round(x);
+  const cy = Math.round(y - liftY - 32);
+  const isFront = layer === 'front';
+
+  ctx.save();
+  // Two gentle spiraling red-orange fire-mist smoke ribbons encircling the levitating hero
+  const strands = 3;
+  for (let sIdx = 0; sIdx < strands; sIdx++) {
+    const baseAng = tick * 0.0024 + (sIdx * Math.PI * 2) / strands;
+    for (let seg = 0; seg < 9; seg++) {
+      const ang = baseAng - seg * 0.24;
+      const sinA = Math.sin(ang);
+      if (isFront ? sinA < 0 : sinA >= 0) continue;
+      const rx = 20 + Math.sin(seg * 0.5 + tick * 0.003) * 3;
+      const vertSpread = (seg - 4) * 4.5 + sIdx * 3;
+      const mx = Math.round(cx + Math.cos(ang) * rx);
+      const my = Math.round(cy + vertSpread + sinA * 5);
+      const fade = (1 - seg / 9) * (0.45 + 0.55 * Math.abs(sinA));
+
+      ctx.globalAlpha = alpha * fade * 0.34;
+      ctx.fillStyle = seg <= 2 ? '#FDBA74' : seg <= 5 ? '#FB923C' : '#EF4444';
+      ctx.fillRect(mx - 1, my, seg <= 4 ? 4 : 3, 2);
+
+      ctx.globalAlpha = alpha * fade * 0.52;
+      ctx.fillStyle = seg === 0 ? '#FEF08A' : seg <= 3 ? '#F97316' : '#FF3B30';
+      ctx.fillRect(mx, my, 2, 1);
+    }
+  }
+  ctx.restore();
+}
+
 export function updateHoaThanSpirit(
   state: HoaThanSpiritState,
   dt: number,
@@ -786,18 +953,36 @@ export function updateHoaThanSpirit(
   playerY: number,
   view: AvatarConfig['view'],
   isLv3Equipped: boolean,
-  isStandingStill: boolean
+  isStandingStill: boolean,
+  flyMerge?: { active: boolean; mergeProgress: number; liftY: number }
 ): number {
-  const targetX = playerX + (view === 'back' ? -23 : 23);
-  const targetY = playerY - 56;
+  const freeTargetX = playerX + (view === 'back' ? -40 : 40);
+  const freeTargetY = playerY - 64;
+
+  if (flyMerge?.active) {
+    // Swoop the Fire Spirit straight into the Staff of Homa head when Lv3 Spirit Fly activates!
+    const staffTipX = playerX + (view === 'back' ? 25 : -25);
+    const staffTipY = playerY - flyMerge.liftY - 106;
+    const p = flyMerge.mergeProgress;
+    const ease = p * p * (3 - 2 * p);
+    const startX = state.initialized ? state.x : freeTargetX;
+    const startY = state.initialized ? state.y : freeTargetY;
+    state.x = startX + (staffTipX - startX) * Math.min(1, dt * 11 + ease * 0.35);
+    state.y = startY + (staffTipY - startY) * Math.min(1, dt * 11 + ease * 0.35);
+    state.initialized = true;
+    state.stillMs = 0;
+    state.alpha = p >= 0.96 ? 0 : Math.max(0, 1 - p * 0.85);
+    return state.alpha;
+  }
+
   if (!state.initialized) {
-    state.x = targetX;
-    state.y = targetY;
+    state.x = freeTargetX;
+    state.y = freeTargetY;
     state.initialized = true;
   } else {
-    const follow = Math.min(1, dt * 6.5);
-    state.x += (targetX - state.x) * follow;
-    state.y += (targetY - state.y) * follow;
+    const follow = Math.min(1, dt * 5.8);
+    state.x += (freeTargetX - state.x) * follow;
+    state.y += (freeTargetY - state.y) * follow;
   }
 
   if (!isLv3Equipped) {
@@ -813,64 +998,112 @@ export function updateHoaThanSpirit(
     }
   } else {
     state.stillMs = 0;
-    state.alpha = Math.max(0, state.alpha - dt * 2.6);
+    state.alpha = Math.max(0, state.alpha - dt * 2.8);
   }
   return state.alpha;
 }
 
 const SPIRIT_PALETTE: Record<string, string> = {
-  o: '#7F1D1D',
-  r: '#EF4444',
-  f: '#F97316',
-  y: '#FACC15',
-  c: '#FEF9C3',
-  k: '#1B120E',
-  w: '#FFFFFF',
-  p: '#FB7185',
+  o: '#7F1D1D', // Warm fiery dark crimson outline (never muddy brown)
+  d: '#B91C1C', // Deep scarlet flame edge
+  r: '#EF4444', // Bright flame red
+  f: '#F97316', // Radiant orange
+  a: '#FB923C', // Soft tangerine highlight
+  y: '#FACC15', // Golden flame core
+  c: '#FEF9C3', // Creamy sun-gold face
+  k: '#1E1010', // Crisp dark eye iris
+  w: '#FFFFFF', // Glossy eye catchlight
+  p: '#FB7185', // Cute rosy coral cheek
 };
 
-const SPIRIT_FRAMES: [string[], string[]] = [
+// Rich 21x25 HD Pixel Fire Spirit (3 low-FPS animated frames of dancing flame crest & wings!)
+const SPIRIT_FRAMES: [string[], string[], string[]] = [
   [
-    '.....r.......',
-    '.....rf......',
-    '....oryr.....',
-    '....rfyfr....',
-    '...orfcyfo...',
-    '..orfycyfro..',
-    '..rfycccyfr..',
-    '.ofywcccwyfo.',
-    '.ofykccckyfo.',
-    '.ofpcccccpfo.',
-    '..ofycccyfo..',
-    '..orfyyyfro..',
-    '...orfrfro...',
-    '....orfro....',
-    '.....oro.....',
-    '......r......',
+    '.........r...........',
+    '........orf..........',
+    '........dfyro........',
+    '.......oryyyro.......',
+    '......orfycyfro......',
+    '.....odfycccyfdo.....',
+    '....orfycccccyfro....',
+    '..o.dfyccwwwccyfd.o..',
+    '.oroofyccwkwccyfooro.',
+    '.dfodfycckkkccyfdofd.',
+    '.fyodfycwcccwcyfdoyf.',
+    '.ryoofpcccccccpfooyr.',
+    '.odfofycccccccyfofdo.',
+    '..orffycccycccyffro..',
+    '...odfyycccccryfdo...',
+    '....odfyycccyyfdo....',
+    '....orfyyyyyyyfro....',
+    '.....odfrfffrfdo.....',
+    '......odrfffrdo......',
+    '.......odrfrdo.......',
+    '........odfdo........',
+    '........drfrd........',
+    '.........rfr.........',
+    '..........f..........',
+    '.....................',
   ],
   [
-    '.......r.....',
-    '......fr.....',
-    '.....ryro....',
-    '....rfyfr....',
-    '...ofycfro...',
-    '..orfycyfro..',
-    '..rfycccyfr..',
-    '.ofywcccwyfo.',
-    '.ofykccckyfo.',
-    '.ofpcccccpfo.',
-    '..ofycccyfo..',
-    '..orfyyyfro..',
-    '...orfrfro...',
-    '....orfro....',
-    '.....oro.....',
-    '......r......',
+    '..........r..........',
+    '.........fro.........',
+    '........orfyd........',
+    '.......oryyyro.......',
+    '......orfycyfro......',
+    '.....odfycccyfdo.....',
+    '....orfycccccyfro....',
+    '.o..dfyccwwwccyfd..o.',
+    'oro.ofyccwkwccyfo.oro',
+    'dfrodfycckkkccyfdorfd',
+    'fyrodfycwcccwcyfdoryf',
+    '.ryoofpcccccccpfooyr.',
+    '.odfofycccccccyfofdo.',
+    '..orffycccycccyffro..',
+    '...odfyycccccryfdo...',
+    '....odfyycccyyfdo....',
+    '....orfyyyyyyyfro....',
+    '.....odfrfffrfdo.....',
+    '......odrfffrdo......',
+    '.......odrfrdo.......',
+    '........odfdo........',
+    '........drfrd........',
+    '.........rfr.........',
+    '.........r...........',
+    '.....................',
+  ],
+  [
+    '...........r.........',
+    '..........fro........',
+    '........oryfd........',
+    '.......oryyyro.......',
+    '......orfycyfro......',
+    '.....odfycccyfdo.....',
+    '....orfycccccyfro....',
+    '..o.dfyccwwwccyfd.o..',
+    '.oroofyccwkwccyfooro.',
+    '.dfodfycckkkccyfdofd.',
+    '.fyodfycwcccwcyfdoyf.',
+    '.ryoofpcccccccpfooyr.',
+    '.odfofycccccccyfofdo.',
+    '..orffycccycccyffro..',
+    '...odfyycccccryfdo...',
+    '....odfyycccyyfdo....',
+    '....orfyyyyyyyfro....',
+    '.....odfrfffrfdo.....',
+    '......odrfffrdo......',
+    '.......odrfrdo.......',
+    '........odfdo........',
+    '........drfrd........',
+    '.........rfr.........',
+    '...........r.........',
+    '.....................',
   ],
 ];
 
 /**
- * Lv3 Exclusive: Cute HD Pixel Fire Spirit companion hovering and gently bobbing in mid-air
- * whenever the player stands still.
+ * Lv3 Exclusive: Larger HD Pixel Fire Spirit companion hovering cleanly beside the player
+ * and gently bobbing in mid-air whenever standing still.
  */
 export function drawHoaThanLv3Spirit(
   ctx: CanvasRenderingContext2D,
@@ -878,25 +1111,28 @@ export function drawHoaThanLv3Spirit(
   tick: number
 ): void {
   if (spirit.alpha <= 0.04) return;
-  const bobY = Math.sin(tick * 0.0048) * 3.2;
-  const swayX = Math.cos(tick * 0.0028) * 1.1;
+  const bobY = Math.sin(tick * 0.0046) * 3.4;
+  const swayX = Math.cos(tick * 0.0026) * 1.3;
   const cx = Math.round(spirit.x + swayX);
   const cy = Math.round(spirit.y + bobY);
-  const frameIdx = Math.floor(tick / 150) % 2;
+  const frameIdx = Math.floor(tick / 160) % 3;
   const rows = SPIRIT_FRAMES[frameIdx];
 
   ctx.save();
 
-  // Subtle warm floating aura glints around the spirit
-  const pulse = 0.55 + 0.45 * Math.sin(tick * 0.006);
-  ctx.globalAlpha = spirit.alpha * 0.24 * pulse;
-  ctx.fillStyle = '#FB923C';
-  ctx.fillRect(cx - 6, cy - 5, 13, 11);
+  // Warm soft red-orange flame-mist aura behind the spirit (zero shadowBlur!)
+  const pulse = 0.6 + 0.4 * Math.sin(tick * 0.0055);
+  ctx.globalAlpha = spirit.alpha * 0.2 * pulse;
+  ctx.fillStyle = '#F97316';
+  ctx.fillRect(cx - 10, cy - 9, 21, 18);
+  ctx.globalAlpha = spirit.alpha * 0.14 * pulse;
+  ctx.fillStyle = '#FDBA74';
+  ctx.fillRect(cx - 7, cy - 11, 15, 22);
 
-  // Crisp 13x16 HD Pixel Fire Spirit sprite
-  ctx.globalAlpha = spirit.alpha * 0.96;
-  const topY = cy - 8;
-  const leftX = cx - 6;
+  // Crisp 21x25 HD Pixel Fire Spirit sprite
+  ctx.globalAlpha = spirit.alpha * 0.97;
+  const topY = cy - 12;
+  const leftX = cx - 10;
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
     for (let c = 0; c < row.length; c++) {
@@ -910,16 +1146,18 @@ export function drawHoaThanLv3Spirit(
     }
   }
 
-  // Two tiny rising golden-scarlet sparks above the spirit's flame crest
-  for (let i = 0; i < 2; i++) {
-    const p = (((tick / 920) + i * 0.5) % 1 + 1) % 1;
-    const sx = Math.round(cx + (i === 0 ? -4 : 4) + Math.sin(p * Math.PI * 2) * 1.4);
-    const sy = Math.round(topY + 1 - p * 8);
-    const sAlpha = spirit.alpha * Math.sin(p * Math.PI) * 0.85;
-    if (sAlpha > 0.05) {
+  // Soft rising translucent fire-smoke wisps above the spirit's flame crest
+  for (let i = 0; i < 3; i++) {
+    const p = (((tick / 1200) + i * 0.33) % 1 + 1) % 1;
+    const sx = Math.round(
+      cx + (i - 1) * 4 + Math.sin(p * Math.PI * 2 + i) * 1.8
+    );
+    const sy = Math.round(topY - p * 10);
+    const sAlpha = spirit.alpha * Math.sin(p * Math.PI) * 0.48;
+    if (sAlpha > 0.04) {
       ctx.globalAlpha = sAlpha;
-      ctx.fillStyle = i === 0 ? '#FEF08A' : '#FB923C';
-      ctx.fillRect(sx, sy, 1, 1);
+      ctx.fillStyle = i === 1 ? '#FEF08A' : '#FB923C';
+      ctx.fillRect(sx, sy, 2, 1);
     }
   }
 

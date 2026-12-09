@@ -121,6 +121,7 @@ import {
 import {
   playForgeHammerSound,
   playHoaThanChargeSound,
+  playHoaThanSpiritFlySound,
   playHoaThanSwingSound,
   playUpgradeSuccessSound,
   unlockMiningAudio,
@@ -993,6 +994,10 @@ export default function App() {
     tier: 1 | 2 | 3;
   } | null>(null);
   const hoaThanCastSeqRef = useRef<number>(0);
+  const [hoaThanSpiritFlyTrigger, setHoaThanSpiritFlyTrigger] = useState<{
+    seq: number;
+  } | null>(null);
+  const hoaThanSpiritFlySeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1311,6 +1316,7 @@ export default function App() {
     setSittingInstanceId(null);
     setManualAction(null);
     setHoaThanCastTrigger(null);
+    setHoaThanSpiritFlyTrigger(null);
     setZoom((z) => Math.max(1, Math.min(2.5, z)));
   };
 
@@ -1404,6 +1410,8 @@ export default function App() {
 
   const handleSelectAction = (act: CharacterAction) => {
     setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
     setManualAction((prev) => (prev === act ? null : act));
   };
 
@@ -1422,11 +1430,27 @@ export default function App() {
       playHoaThanSwingSound();
     }
     setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
     setManualAction(null);
     hoaThanCastSeqRef.current += 1;
     setHoaThanCastTrigger({
       seq: hoaThanCastSeqRef.current,
       tier,
+    });
+  };
+
+  const handleCastSpiritFly = () => {
+    if (!isHoaThanEquipped || upgradeState.hoaThanLevel < 3) return;
+    unlockMiningAudio();
+    playHoaThanSpiritFlySound();
+    setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setManualAction(null);
+    hoaThanSpiritFlySeqRef.current += 1;
+    setHoaThanSpiritFlyTrigger({
+      seq: hoaThanSpiritFlySeqRef.current,
     });
   };
 
@@ -2605,6 +2629,7 @@ export default function App() {
           zoom={zoom}
           onZoomChange={setZoom}
           hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           onOpenPotShop={() => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
@@ -2716,6 +2741,7 @@ export default function App() {
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           gardenPots={gardenPots}
           gardenPlants={gardenPlants}
           animals={farmAnimals}
@@ -2766,6 +2792,7 @@ export default function App() {
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           zoom={zoom}
           onZoomChange={setZoom}
           coins={coins}
@@ -2782,6 +2809,7 @@ export default function App() {
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
           placedItems={placedItems}
@@ -2923,6 +2951,8 @@ export default function App() {
             setPhoneOpen(false);
             setShopOpen(false);
             setBagOpen(false);
+            setMapMenuOpen(false);
+            setActiveGardenSlot(null);
             setActionMenuOpen((v) => !v);
           }}
           className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
@@ -2987,6 +3017,9 @@ export default function App() {
                 : 1
           }
           onCastHoaThan={handleCastHoaThan}
+          onCastSpiritFly={
+            upgradeState.hoaThanLevel >= 3 ? handleCastSpiritFly : undefined
+          }
           onClose={() => setActionMenuOpen(false)}
         />
       )}

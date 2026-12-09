@@ -1,4 +1,4 @@
-import { BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
+import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import {
@@ -1562,7 +1562,7 @@ export function drawVillageNpc(
     );
   }
 
-  const npcDrawX = Math.round(npc.x - 48);
+  const npcDrawX = Math.round(npc.x - BASE2_CENTER_X);
   const npcDrawY = Math.round(npc.y - (98 + BASE2_TOP_PAD));
   ctx.drawImage(npc.spriteCanvas, npcDrawX, npcDrawY);
   drawPremiumAvatarEffects(

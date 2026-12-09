@@ -12,7 +12,7 @@ import {
 } from '../data/plantCatalog';
 import { getEffectiveGrowMs, PotId } from '../data/potCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
-import { BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   createFishingSession,
@@ -83,10 +83,13 @@ import {
   computeHoaThanCastFrame,
   computeHoaThanMultiSpots,
   createHoaThanIdleAuraState,
+  createHoaThanSpiritFlyState,
   createHoaThanSpiritState,
   drawHoaThanGroundFire,
+  drawHoaThanGroundShadow,
   drawHoaThanLv3GroundCircle,
   drawHoaThanLv3Spirit,
+  drawHoaThanSpiritMistAura,
   getHoaThanCastDurationMs,
   HOA_THAN_IMPACT_MS,
   HOA_THAN_LV3_CHARGE_MS,
@@ -94,14 +97,17 @@ import {
   HoaThanFireball,
   HoaThanGroundFire,
   HoaThanIdleAuraState,
+  HoaThanSpiritFlyState,
   HoaThanSpiritState,
   HoaThanTrailEmber,
   spawnHoaThanFireballs,
   spawnHoaThanTrailEmber,
+  startHoaThanSpiritFly,
   updateAndDrawHoaThanFireballs,
   updateAndDrawHoaThanTrail,
   updateHoaThanIdleAura,
   updateHoaThanSpirit,
+  updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { FishingHudControl } from './FishingHudControl';
@@ -147,6 +153,7 @@ interface GardenCanvasProps {
   fishingStaminaUpdatedAt: number;
   onSpendFishingStamina: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
+  hoaThanSpiritFlyTrigger?: { seq: number } | null;
 }
 
 const MIN_ZOOM = 1;
@@ -234,6 +241,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   fishingStaminaUpdatedAt,
   onSpendFishingStamina,
   hoaThanCastTrigger = null,
+  hoaThanSpiritFlyTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -330,12 +338,26 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
   const lastTrailAtRef = useRef<number>(0);
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
+  const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
+  const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
+
+  useEffect(() => {
+    if (!manualAction || manualAction === 'idle') return;
+    stateRef.current.waypoints = [];
+    fishingSessionRef.current.phase = 'idle';
+    activeFeedRef.current = null;
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+  }, [manualAction]);
 
   useEffect(() => {
     if (!hoaThanCastTrigger || hoaThanCastTrigger.seq === lastCastSeqRef.current) return;
     lastCastSeqRef.current = hoaThanCastTrigger.seq;
     stateRef.current.waypoints = [];
+    fishingSessionRef.current.phase = 'idle';
+    activeFeedRef.current = null;
+    hoaThanSpiritFlyRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -343,6 +365,30 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
       impactSpawned: false,
     };
   }, [hoaThanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !hoaThanSpiritFlyTrigger ||
+      hoaThanSpiritFlyTrigger.seq === lastSpiritFlySeqRef.current
+    ) {
+      return;
+    }
+    lastSpiritFlySeqRef.current = hoaThanSpiritFlyTrigger.seq;
+    stateRef.current.waypoints = [];
+    fishingSessionRef.current.phase = 'idle';
+    activeFeedRef.current = null;
+    hoaThanCastRef.current.active = false;
+    hoaThanIdleAuraRef.current.stillMs = Math.max(
+      hoaThanIdleAuraRef.current.stillMs,
+      2000
+    );
+    startHoaThanSpiritFly(
+      hoaThanSpiritFlyRef.current,
+      hoaThanSpiritRef.current.x,
+      hoaThanSpiritRef.current.y,
+      performance.now()
+    );
+  }, [hoaThanSpiritFlyTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -853,17 +899,32 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         }
       }
 
+      const flyRes = updateHoaThanSpiritFly(
+        hoaThanSpiritFlyRef.current,
+        dt,
+        now,
+        handId === 'hoa_than_lv3',
+        moving ||
+          isFeedingAnim ||
+          hoaCast.active ||
+          isFishingWaitPose ||
+          isFishingBitePose ||
+          (manualActionRef.current !== null && manualActionRef.current !== 'idle')
+      );
+
       const activeAction: CharacterAction = hoaCast.active
         ? 'hoa_than_cast'
-        : isFeedingAnim
-          ? 'feed'
-          : moving
-            ? 'walk'
-            : isFishingBitePose
-              ? 'fish_bite'
-              : isFishingWaitPose
-                ? 'fish_wait'
-                : manualActionRef.current ?? 'idle';
+        : flyRes.isRaising
+          ? 'hoa_than_spirit_fly'
+          : isFeedingAnim
+            ? 'feed'
+            : moving
+              ? 'walk'
+              : isFishingBitePose
+                ? 'fish_bite'
+                : isFishingWaitPose
+                  ? 'fish_wait'
+                  : manualActionRef.current ?? 'idle';
 
       const isStandingStill =
         !moving && activeAction !== 'hoa_than_cast' && activeAction !== 'jump';
@@ -872,7 +933,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         hoaThanIdleAuraRef.current,
         dt,
         handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
-        isStandingStill
+        !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
         hoaThanSpiritRef.current,
@@ -881,7 +942,12 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
         s.y,
         s.view,
         handId === 'hoa_than_lv3',
-        isStandingStill
+        isStandingStill,
+        {
+          active: flyRes.isLevitating,
+          mergeProgress: flyRes.mergeProgress,
+          liftY: flyRes.liftY,
+        }
       );
 
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
@@ -1026,7 +1092,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                       : activeAction === 'cry'
                         ? pFrame * 210 + 20
                         : pFrame * 650 + 20;
-        const pKey = `${s.view}|${activeAction}|${hideHandDuringFishing ? 1 : 0}|${pFrame}`;
+        const hideShadow = flyRes.liftY > 0.5;
+        const pKey = `${s.view}|${activeAction}|${hideHandDuringFishing ? 1 : 0}|${hideShadow ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
         if (!playerFrameCanvas) {
           playerFrameCanvas = document.createElement('canvas');
@@ -1039,6 +1106,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               tick: pSampleTick,
               hideHandItem: hideHandDuringFishing,
               skipEffects: true,
+              hideShadow,
             }
           );
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -1102,6 +1170,7 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else if (entry.kind === 'player') {
             const liveConfig = { ...configRef.current, view: s.view };
+            const charLift = Math.round(flyRes.liftY);
             if (lv3IdleAlpha > 0.03) {
               drawHoaThanLv3GroundCircle(
                 vCtx,
@@ -1113,20 +1182,34 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 scepterAuraLevel
               );
             }
+            if (flyRes.liftY > 0.5) {
+              drawHoaThanGroundShadow(vCtx, s.x, s.y, flyRes.liftY);
+            }
+            if (flyRes.mistAlpha > 0.04) {
+              drawHoaThanSpiritMistAura(
+                vCtx,
+                s.x,
+                s.y,
+                flyRes.liftY,
+                tick,
+                flyRes.mistAlpha,
+                'back'
+              );
+            }
             if (fishSess.phase === 'biting' && fishSess.spot) {
               const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
               vCtx.save();
-              vCtx.translate(Math.round(s.x), Math.round(s.y));
+              vCtx.translate(Math.round(s.x), Math.round(s.y - charLift));
               vCtx.rotate(leanAngle);
               vCtx.drawImage(
                 playerFrameCanvas,
-                -48,
+                -BASE2_CENTER_X,
                 -(98 + BASE2_TOP_PAD) - 1
               );
               drawPremiumAvatarEffects(
                 vCtx,
                 liveConfig,
-                -48,
+                -BASE2_CENTER_X,
                 -(98 + BASE2_TOP_PAD) - 1,
                 tick,
                 1,
@@ -1135,8 +1218,8 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
               );
               vCtx.restore();
             } else {
-              const drawX = Math.round(s.x - 48);
-              const drawY = Math.round(s.y - (98 + BASE2_TOP_PAD));
+              const drawX = Math.round(s.x - BASE2_CENTER_X);
+              const drawY = Math.round(s.y - charLift - (98 + BASE2_TOP_PAD));
               vCtx.drawImage(playerFrameCanvas, drawX, drawY);
               drawPremiumAvatarEffects(
                 vCtx,
@@ -1147,6 +1230,17 @@ export const GardenCanvas: React.FC<GardenCanvasProps> = ({
                 1,
                 activeAction,
                 castElapsedNow
+              );
+            }
+            if (flyRes.mistAlpha > 0.04) {
+              drawHoaThanSpiritMistAura(
+                vCtx,
+                s.x,
+                s.y,
+                flyRes.liftY,
+                tick,
+                flyRes.mistAlpha,
+                'front'
               );
             }
             if (lv3IdleAlpha > 0.03) {

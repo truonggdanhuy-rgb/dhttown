@@ -1,12 +1,15 @@
-import { AvatarConfig, CharacterAction } from '../types/avatar';
+import {
+  AvatarConfig,
+  BASE2_SIDE_PAD,
+  BASE2_TOP_PAD,
+  CharacterAction,
+} from '../types/avatar';
 import {
   getHoaThanCastPoseMetrics,
   getHoaThanLevelFromHandId,
   getHoaThanTipSpriteCoords,
   HOA_THAN_LV3_CHARGE_MS,
 } from './upgradeVfx';
-
-const TOP_PAD = 32;
 
 const SNOWFLAKE_AURA_SPECS = [
   { baseX: 25, startY: 16, spanY: 42, period: 3100, phase: 0.05, ampX: 2.2, large: true },
@@ -108,6 +111,9 @@ function getBodyAndHeadOffset(
   if (action === 'hoa_than_cast') {
     const m = getHoaThanCastPoseMetrics(castElapsedMs ?? tick, scepterTier);
     return { bodyY: m.bodyY, headY: m.headY };
+  }
+  if (action === 'hoa_than_spirit_fly') {
+    return { bodyY: -2, headY: -2 };
   }
   return { bodyY: 0, headY: 0 };
 }
@@ -287,6 +293,7 @@ export function drawPremiumAvatarEffects(
   if (scale !== 1) {
     ctx.scale(scale, scale);
   }
+  ctx.translate(BASE2_SIDE_PAD, BASE2_TOP_PAD);
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)
   if (isWinterPremium) {
@@ -295,7 +302,7 @@ export function drawPremiumAvatarEffects(
       const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
       const alpha = Math.sin(p * Math.PI) * 0.85;
       const sx = Math.round(sp.baseX + Math.sin(p * Math.PI * 2 + i * 1.7) * sp.ampX);
-      const sy = Math.round(sp.startY + p * sp.spanY + bodyY + TOP_PAD);
+      const sy = Math.round(sp.startY + p * sp.spanY + bodyY);
       drawMicroSnowflake(ctx, sx, sy, alpha, sp.large);
     }
 
@@ -306,7 +313,7 @@ export function drawPremiumAvatarEffects(
       if (alpha > 0.08) {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#BAE6FD';
-        ctx.fillRect(m.x, m.y + bodyY + TOP_PAD, 1, 1);
+        ctx.fillRect(m.x, m.y + bodyY, 1, 1);
       }
     }
   }
@@ -321,7 +328,7 @@ export function drawPremiumAvatarEffects(
       drawGentleGoldSparkle(
         ctx,
         pt.x,
-        pt.y + headY + TOP_PAD,
+        pt.y + headY,
         tick,
         1750,
         pt.phase,
@@ -339,7 +346,7 @@ export function drawPremiumAvatarEffects(
       drawGentleGoldSparkle(
         ctx,
         pt.x,
-        pt.y + bodyY + TOP_PAD,
+        pt.y + bodyY,
         tick,
         pt.period,
         pt.phase,
@@ -354,7 +361,7 @@ export function drawPremiumAvatarEffects(
       if (alpha > 0.08) {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = '#FEF08A';
-        ctx.fillRect(m.x, Math.round(m.y - p * 5 + bodyY + TOP_PAD), 1, 1);
+        ctx.fillRect(m.x, Math.round(m.y - p * 5 + bodyY), 1, 1);
       }
     }
   }
@@ -366,7 +373,7 @@ export function drawPremiumAvatarEffects(
       const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
       const alpha = Math.sin(p * Math.PI) * 0.68;
       const hx = Math.round(sp.baseX + Math.sin(p * Math.PI * 2 + i * 1.4) * sp.ampX);
-      const hy = Math.round(sp.startY - p * sp.riseY + bodyY + TOP_PAD);
+      const hy = Math.round(sp.startY - p * sp.riseY + bodyY);
       drawTranslucentRedHeart(ctx, hx, hy, alpha, sp.large);
     }
 
@@ -377,7 +384,7 @@ export function drawPremiumAvatarEffects(
       if (alpha > 0.06) {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = i % 2 === 0 ? '#FDA4AF' : '#FEF08A';
-        ctx.fillRect(m.x, Math.round(m.y - p * m.riseY + bodyY + TOP_PAD), 1, 1);
+        ctx.fillRect(m.x, Math.round(m.y - p * m.riseY + bodyY), 1, 1);
       }
     }
   }
@@ -389,9 +396,9 @@ export function drawPremiumAvatarEffects(
       : null;
   if (scepterTip) {
     const tx = Math.round(scepterTip.tipX);
-    const ty = Math.round(scepterTip.tipY) + TOP_PAD;
+    const ty = Math.round(scepterTip.tipY);
     const eyeX = Math.round(scepterTip.eyeX);
-    const eyeY = Math.round(scepterTip.eyeY) + TOP_PAD;
+    const eyeY = Math.round(scepterTip.eyeY);
 
     if (config.handId === 'hoa_than_lv1') {
       // Lv1: Gentle sparkling light shimmer around the spearhead & hollow eye
@@ -562,6 +569,20 @@ export function drawPremiumAvatarEffects(
             ctx.fillRect(ex, ey, 1, 1);
           }
         }
+      }
+
+      // Lv3 Spirit Fly Infusion Starburst at Spearhead
+      if (action === 'hoa_than_spirit_fly') {
+        const pulseStar = 0.65 + 0.35 * Math.sin(tick * 0.015);
+        ctx.globalAlpha = 0.55 * pulseStar;
+        ctx.fillStyle = '#F97316';
+        ctx.fillRect(tx - 4, ty - 4, 9, 9);
+        ctx.globalAlpha = 0.9 * pulseStar;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(tx - 5, ty, 11, 1);
+        ctx.fillRect(tx, ty - 5, 1, 11);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(tx - 1, ty - 1, 3, 3);
       }
     }
   }
