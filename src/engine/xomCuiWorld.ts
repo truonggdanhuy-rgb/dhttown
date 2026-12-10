@@ -263,13 +263,6 @@ export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
     collisionRect: { x1: 3944, y1: 642, x2: 3992, y2: 672 },
   },
   {
-    id: 'lot_3',
-    lotNumber: 3,
-    cx: 1259,
-    groundY: 968,
-    collisionRect: { x1: 1235, y1: 942, x2: 1283, y2: 972 },
-  },
-  {
     id: 'lot_4',
     lotNumber: 4,
     cx: 1824,
@@ -343,6 +336,26 @@ export const SHOWROOM_STALL = {
   interactSpot: { x: 727, y: 1048 } as Point2D,
 };
 
+// Lot 3: Pixel HD Luxury Japanese Boutique ("Sanrio Store") with side Melody sign & walk-in doors
+export const SANRIO_STORE_STALL = {
+  x: 1094,
+  y: 774,
+  w: 332,
+  h: 238,
+  groundY: 1012,
+  doorCenterX: 1259,
+  doorY: 1010,
+  hitRect: { x1: 1110, y1: 774, x2: 1426, y2: 1012 } as WorldRect,
+  doorTriggerRect: { x1: 1234, y1: 990, x2: 1284, y2: 1014 } as WorldRect,
+  collisionRects: [
+    { x1: 1116, y1: 874, x2: 1233, y2: 1010 } as WorldRect,
+    { x1: 1233, y1: 874, x2: 1285, y2: 990 } as WorldRect,
+    { x1: 1285, y1: 874, x2: 1400, y2: 1010 } as WorldRect,
+  ],
+  interactSpot: { x: 1259, y: 1002 } as Point2D,
+  exitSpawn: { x: 1259, y: 1054 } as Point2D,
+};
+
 // Large Cáo Thị Notice Board ("Đơn hàng Thị Trấn") in the cleared plaza in front of Cái Miễu
 export const XOM_CUI_ORDER_BOARD = {
   x: 1546,
@@ -410,10 +423,11 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3634, y1: 418, x2: 3692, y2: 472 },
   { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // Upgraded Tiệm Chậu, Lò Rèn, Showroom (Lot 2), Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
+  // Upgraded Tiệm Chậu, Lò Rèn, Showroom (Lot 2), Sanrio Store (Lot 3), Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
   POT_SHOP_STALL.collisionRect,
   FORGE_STALL.collisionRect,
   SHOWROOM_STALL.collisionRect,
+  ...SANRIO_STORE_STALL.collisionRects,
   UPGRADE_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
@@ -422,7 +436,7 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   XOM_CUI_OXCART.collisionRect,
   HAIR_SALON_SEAT.collisionRect,
 
-  // Numbered empty lot wooden signposts (Lô số 1, 3, 4, 6, 7)
+  // Numbered empty lot wooden signposts (Lô số 1, 4, 6, 7)
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
   // Built-lot & riverside greenery / props (NEVER inside Lots 1, 3, 4, 6, 7!)
@@ -436,6 +450,16 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 804, y1: 1052, x2: 850, y2: 1078 }, // showroom_daisy_r
   { x1: 864, y1: 1044, x2: 944, y2: 1076 }, // showroom_flower_r
   { x1: 964, y1: 1054, x2: 990, y2: 1080 }, // lantern_showroom_r
+
+  // Lot 3 (Sanrio Store) Japanese street decor (Sakura tree, Vending machine, Tōrō lanterns, Welcome stand, Postbox & planters)
+  { x1: 1068, y1: 942, x2: 1116, y2: 1010 }, // sanrio_sakura_l
+  { x1: 1408, y1: 966, x2: 1456, y2: 1010 }, // sanrio_vending_r
+  { x1: 1070, y1: 1048, x2: 1106, y2: 1080 }, // sanrio_toro_l
+  { x1: 1114, y1: 1046, x2: 1172, y2: 1078 }, // sanrio_planter_l
+  { x1: 1180, y1: 1042, x2: 1212, y2: 1068 }, // sanrio_board_l
+  { x1: 1306, y1: 1042, x2: 1334, y2: 1068 }, // sanrio_postbox_r
+  { x1: 1344, y1: 1046, x2: 1404, y2: 1078 }, // sanrio_planter_r
+  { x1: 1412, y1: 1048, x2: 1448, y2: 1080 }, // sanrio_toro_r
 
   // Lot 5 (Quầy Nâng Cấp) flanking Pixel HD ore displays, hibiscus shrubs & bronze fire braziers
   { x1: 2210, y1: 874, x2: 2284, y2: 916 }, // upgrade_ore_rack_l

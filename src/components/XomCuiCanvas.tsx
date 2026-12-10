@@ -28,6 +28,7 @@ import {
   drawRiverOverlay,
 } from '../engine/xomCuiRenderer';
 import { drawShopAnimatedAccent } from '../engine/xomCuiTownProps';
+import { drawSanrioDoorAndWelcomeOverlay } from '../engine/sanrioStoreProps';
 import {
   createXomCuiNpcs,
   drawVillageNpc,
@@ -42,6 +43,7 @@ import {
   Point2D,
   POT_SHOP_STALL,
   RIVER_TOP_Y,
+  SANRIO_STORE_STALL,
   SHOWROOM_STALL,
   UPGRADE_STALL,
   XOM_CUI_BASE_VIEW_H,
@@ -106,6 +108,8 @@ interface XomCuiCanvasProps {
   onOpenBoutiqueShop?: () => void;
   onOpenPetStation?: () => void;
   onOpenShowroom?: () => void;
+  onEnterSanrioStore?: () => void;
+  initialSpawn?: Point2D | null;
   equippedPetId?: PetId | null;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
   fishingStamina: number;
@@ -113,6 +117,37 @@ interface XomCuiCanvasProps {
   onSpendFishingStamina: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
+}
+
+function playSanrioDoorChime() {
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+    const notes = [880, 1174.66];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + idx * 0.09 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.26);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 650);
+  } catch {
+    // Ignore audio context errors
+  }
 }
 
 const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
@@ -139,6 +174,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenBoutiqueShop,
   onOpenPetStation,
   onOpenShowroom,
+  onEnterSanrioStore,
+  initialSpawn = null,
   equippedPetId = null,
   onCatchFish,
   fishingStamina,
@@ -266,11 +303,17 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenPetStationRef.current = onOpenPetStation;
   const onOpenShowroomRef = useRef(onOpenShowroom);
   onOpenShowroomRef.current = onOpenShowroom;
+  const onEnterSanrioStoreRef = useRef(onEnterSanrioStore);
+  onEnterSanrioStoreRef.current = onEnterSanrioStore;
+  const sanrioDoorOpenRef = useRef(0);
+  const sanrioChimePlayedRef = useRef(false);
+  const sanrioEnterTriggeredRef = useRef(false);
+  const startSpawn = initialSpawn ?? XOM_CUI_SPAWN;
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
   equippedPetIdRef.current = equippedPetId;
   const petStateRef = useRef<PetFollowerState>(
-    createPetFollowerState(XOM_CUI_SPAWN.x - 36, XOM_CUI_SPAWN.y + 4)
+    createPetFollowerState(startSpawn.x - 36, startSpawn.y + 4)
   );
   const onCatchFishRef = useRef(onCatchFish);
   onCatchFishRef.current = onCatchFish;
@@ -302,8 +345,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     clickMarker: { x: number; y: number; until: number } | null;
     aspect: number;
   }>({
-    x: XOM_CUI_SPAWN.x,
-    y: XOM_CUI_SPAWN.y,
+    x: startSpawn.x,
+    y: startSpawn.y,
     view: config.view,
     dirX: 0,
     dirY: config.view === 'back' ? -1 : 1,
@@ -314,8 +357,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   });
 
   const camRef = useRef({
-    focusX: XOM_CUI_SPAWN.x,
-    focusY: XOM_CUI_SPAWN.y - 36,
+    focusX: startSpawn.x,
+    focusY: startSpawn.y - 36,
     camX: 0,
     camY: 0,
     viewW: 1138,
@@ -523,6 +566,44 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const s = stateRef.current;
       const baked = bakedRef.current!;
       const npcs = npcsRef.current!;
+
+      // Sanrio Store cute proximity door-opening & walk-in entrance trigger
+      const distToSanrioDoor = Math.hypot(
+        s.x - SANRIO_STORE_STALL.doorCenterX,
+        s.y - SANRIO_STORE_STALL.doorY
+      );
+      const nearSanrioDoor = distToSanrioDoor <= 112;
+      if (nearSanrioDoor) {
+        sanrioDoorOpenRef.current = Math.min(1, sanrioDoorOpenRef.current + dt * 4.8);
+        if (!sanrioChimePlayedRef.current && sanrioDoorOpenRef.current > 0.16) {
+          sanrioChimePlayedRef.current = true;
+          playSanrioDoorChime();
+        }
+      } else {
+        sanrioDoorOpenRef.current = Math.max(0, sanrioDoorOpenRef.current - dt * 4.2);
+        if (sanrioDoorOpenRef.current <= 0.05) {
+          sanrioChimePlayedRef.current = false;
+        }
+      }
+
+      const dtRect = SANRIO_STORE_STALL.doorTriggerRect;
+      const pressingUpIntoDoor =
+        (s.keys.has('w') || s.keys.has('arrowup')) &&
+        s.x >= dtRect.x1 &&
+        s.x <= dtRect.x2 &&
+        s.y <= dtRect.y2 + 6 &&
+        s.y >= dtRect.y1 - 4;
+      const steppedInsideDoorway =
+        s.x >= dtRect.x1 &&
+        s.x <= dtRect.x2 &&
+        s.y >= dtRect.y1 &&
+        s.y <= dtRect.y2 - 2;
+      if (!sanrioEnterTriggeredRef.current && (steppedInsideDoorway || pressingUpIntoDoor)) {
+        sanrioEnterTriggeredRef.current = true;
+        s.waypoints = [];
+        s.keys.clear();
+        onEnterSanrioStoreRef.current?.();
+      }
 
       if (moving) {
         sittingTargetRef.current.active = false;
@@ -1054,6 +1135,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         for (const entry of renderList) {
           if (entry.kind === 'prop') {
             vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
+            if (entry.prop.id === 'sanrio_store') {
+              drawSanrioDoorAndWelcomeOverlay(vCtx, sanrioDoorOpenRef.current, tick);
+            }
             drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
           } else if (entry.kind === 'npc') {
             drawVillageNpc(vCtx, entry.npc, now, tick);
@@ -1215,6 +1299,23 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         onClearActionRef.current();
       }
       onOpenShowroomRef.current?.();
+      return;
+    }
+
+    // Clicking/tapping "Sanrio Store" on Lot 3 walks straight into the open doorway and enters inside
+    const sn = SANRIO_STORE_STALL.hitRect;
+    if (wx >= sn.x1 && wx <= sn.x2 && wy >= sn.y1 && wy <= sn.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        SANRIO_STORE_STALL.interactSpot.x,
+        SANRIO_STORE_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
       return;
     }
 
@@ -1476,10 +1577,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
         wy >= PET_STATION_SPEC.y &&
         wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h;
+      const snr = SANRIO_STORE_STALL.hitRect;
+      const overSanrioStore =
+        wx >= snr.x1 && wx <= snr.x2 && wy >= snr.y1 && wy <= snr.y2;
       canvas.style.cursor =
         overPotStall ||
         overForgeStall ||
         overShowroom ||
+        overSanrioStore ||
         overUpgradeStall ||
         overFishStall ||
         overOrderBoard ||

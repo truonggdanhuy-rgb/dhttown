@@ -13,6 +13,14 @@ import {
   buildXomCuiOrderBoardProp,
 } from './xomCuiTownProps';
 import {
+  buildJapanesePostboxProp,
+  buildJapaneseToroLanternProp,
+  buildSanrioJapaneseVendingProp,
+  buildSanrioPlanterProp,
+  buildSanrioStoreProp,
+  buildSanrioWelcomeStandProp,
+} from './sanrioStoreProps';
+import {
   buildCherryBlossomTreeProp,
   buildClotheslineProp,
   buildCratesAndSacksProp,
@@ -52,6 +60,7 @@ import {
   RIVER_SHORE_Y,
   RIVER_TOP_Y,
   RoofAntennaType,
+  SANRIO_STORE_STALL,
   SHOWROOM_STALL,
   UPGRADE_STALL,
   VillageHouseSpec,
@@ -276,6 +285,60 @@ function drawShowroomModernPlaza(
   // Teal architectural entrance trim carpet / curb strip along upper plaza
   ctx.fillStyle = '#0F766E';
   ctx.fillRect(ix1 + 14, iy1 + 4, w - 28, 3);
+}
+
+function drawSanrioJapanesePlaza(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
+  const ix2 = Math.round(x2);
+  const iy2 = Math.round(y2);
+  const w = ix2 - ix1;
+  const h = iy2 - iy1;
+  if (w < 16 || h < 12) return;
+
+  // Luxury rose-granite curb border (Japanese Harajuku/Ginza boutique plaza)
+  ctx.fillStyle = '#6D3B52';
+  ctx.fillRect(ix1 - 2, iy1 - 2, w + 4, h + 4);
+  ctx.fillStyle = '#FDF2F8';
+  ctx.fillRect(ix1, iy1, w, h);
+
+  // Checkerboard pearl-ivory & soft sakura-blush marble paving stones
+  const tileW = 22;
+  const tileH = 13;
+  for (let row = 0, py = iy1 + 2; py < iy2 - 2; row++, py += tileH) {
+    const th = Math.min(tileH - 1, iy2 - 2 - py);
+    if (th <= 1) break;
+    for (let col = 0, px = ix1 + 2; px < ix2 - 2; col++, px += tileW) {
+      const tw = Math.min(tileW - 1, ix2 - 2 - px);
+      if (tw <= 1) continue;
+      const alt = (row + col) % 2 === 0;
+      ctx.fillStyle = alt ? '#FFFDF9' : '#FCE7F3';
+      ctx.fillRect(px, py, tw, th);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(px, py, tw, 1);
+      // Occasional tiny inlaid sakura blossom motif in blush marble tiles
+      if (!alt && (row * 5 + col * 3) % 7 === 0 && tw >= 12 && th >= 8) {
+        ctx.fillStyle = '#F9A8D4';
+        ctx.fillRect(px + Math.floor(tw / 2) - 1, py + Math.floor(th / 2) - 1, 3, 2);
+      }
+    }
+  }
+
+  // Plush rose-pink & gold entrance welcome runner leading straight to Sanrio Store doorway
+  const cx = Math.round((ix1 + ix2) / 2);
+  ctx.fillStyle = '#9D174D';
+  ctx.fillRect(cx - 34, iy1 + 4, 68, h - 6);
+  ctx.fillStyle = '#F472B6';
+  ctx.fillRect(cx - 32, iy1 + 4, 64, h - 8);
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillRect(cx - 29, iy1 + 4, 2, h - 8);
+  ctx.fillRect(cx + 27, iy1 + 4, 2, h - 8);
 }
 
 // =========================================================================
@@ -808,6 +871,15 @@ function paintProceduralTerrainSlice(
   ctx.fillRect(648, 1078, 158, 10);
   ctx.fillStyle = '#0D9488';
   ctx.fillRect(664, 1080, 126, 4);
+
+  // Lot 3 Luxury Japanese Terrazzo & Sakura Plaza under Sanrio Store
+  drawSanrioJapanesePlaza(ctx, 1066, 1004, 1452, 1084);
+  ctx.fillStyle = '#6D3B52';
+  ctx.fillRect(1218, 1076, 82, 12);
+  ctx.fillStyle = '#FCE7F3';
+  ctx.fillRect(1220, 1078, 78, 10);
+  ctx.fillStyle = '#EC4899';
+  ctx.fillRect(1227, 1080, 64, 4);
 
   // Lot 5 full-plot plaza: main brick apron + symmetrical wing stone-brick alcoves
   drawSoftBrickCourtyard(ctx, 2290, 1006, 2592, 1084);
@@ -1841,6 +1913,14 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       groundY: SHOWROOM_STALL.groundY,
       canvas: buildShowroomProp(),
     },
+    // Lot 3: Pixel HD Luxury Japanese Boutique ("Sanrio Store")
+    {
+      id: 'sanrio_store',
+      x: SANRIO_STORE_STALL.x,
+      y: SANRIO_STORE_STALL.y,
+      groundY: SANRIO_STORE_STALL.groundY,
+      canvas: buildSanrioStoreProp(),
+    },
     // Lot 5 Seasonal Upgrade Booth ("Quầy Nâng Cấp") + full-plot Pixel HD plaza props
     {
       id: 'upgrade_stall',
@@ -1970,6 +2050,16 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'showroom_daisy_r', x: 796, y: 1032, groundY: 1078, canvas: daisyMini },
     { id: 'showroom_flower_r', x: 856, y: 1016, groundY: 1076, canvas: flowerHydrangea },
     { id: 'lantern_showroom_r', x: 954, y: 986, groundY: 1078, canvas: countrysideLantern },
+
+    // Lot 3 Sanrio Store Japanese street-style exterior decor (Sakura tree, Jihanki vending machine, Tōrō stone lanterns, Welcome stand, Postbox & planters)
+    { id: 'sanrio_sakura_l', x: 1020, y: 852, groundY: 1012, canvas: cherryBlossom },
+    { id: 'sanrio_vending_r', x: 1408, y: 922, groundY: 1010, canvas: buildSanrioJapaneseVendingProp() },
+    { id: 'sanrio_toro_l', x: 1070, y: 1014, groundY: 1080, canvas: buildJapaneseToroLanternProp() },
+    { id: 'sanrio_planter_l', x: 1113, y: 1026, groundY: 1078, canvas: buildSanrioPlanterProp() },
+    { id: 'sanrio_board_l', x: 1179, y: 1018, groundY: 1068, canvas: buildSanrioWelcomeStandProp() },
+    { id: 'sanrio_postbox_r', x: 1305, y: 1014, groundY: 1068, canvas: buildJapanesePostboxProp() },
+    { id: 'sanrio_planter_r', x: 1344, y: 1026, groundY: 1078, canvas: buildSanrioPlanterProp() },
+    { id: 'sanrio_toro_r', x: 1412, y: 1014, groundY: 1080, canvas: buildJapaneseToroLanternProp() },
 
     // Lot 5 Quầy Nâng Cấp flanking hibiscus blooms & front daisies
     { id: 'upgrade_flower_l', x: 2206, y: 928, groundY: 988, canvas: hibiscusRed },

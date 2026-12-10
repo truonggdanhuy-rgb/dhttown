@@ -35,11 +35,13 @@ import {
 } from './components/PotSlotModal';
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { PetStationModal } from './components/PetStationModal';
+import { SanrioStoreCanvas } from './components/SanrioStoreCanvas';
 import { ShopModal } from './components/ShopModal';
 import { ShowroomModal } from './components/ShowroomModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
+import { Point2D, SANRIO_STORE_STALL } from './engine/xomCuiWorld';
 import {
   BOTTOM_OPTIONS,
   BoutiqueSingleBottomItem,
@@ -1303,8 +1305,9 @@ export default function App() {
   const dragToolRef = useRef<GardenDragTool | null>(null);
 
   const [activeMap, setActiveMap] = useState<
-    'xom_cui' | 'garden' | 'desert' | 'house'
+    'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store'
   >('xom_cui');
+  const [xomCuiSpawn, setXomCuiSpawn] = useState<Point2D | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
 
@@ -1542,10 +1545,13 @@ export default function App() {
   }, [farmAnimals.length]);
 
   const handleSwitchMap = (
-    nextMap: 'xom_cui' | 'garden' | 'desert' | 'house'
+    nextMap: 'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store'
   ) => {
     setMapMenuOpen(false);
     if (nextMap === activeMap) return;
+    if (nextMap === 'xom_cui' && activeMap !== 'sanrio_store') {
+      setXomCuiSpawn(null);
+    }
     setActiveMap(nextMap);
     setBagOpen(false);
     setShopOpen(false);
@@ -1558,6 +1564,7 @@ export default function App() {
     setHairSalonOpen(false);
     setBoutiqueShopOpen(false);
     setPetStationOpen(false);
+    setShowroomOpen(false);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -2961,7 +2968,9 @@ export default function App() {
             ? 'bg-[#85B970]'
             : activeMap === 'desert'
               ? 'bg-[#9C6639]'
-              : 'bg-[#4A3423]'
+              : activeMap === 'sanrio_store'
+                ? 'bg-[#3B1D2A]'
+                : 'bg-[#4A3423]'
       }`}
     >
       {/* Fullscreen Gameplay Map */}
@@ -2972,6 +2981,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
           onZoomChange={setZoom}
+          initialSpawn={xomCuiSpawn}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           equippedPetId={petsState.equippedPetId}
@@ -3119,6 +3129,10 @@ export default function App() {
             setPetStationOpen(false);
             setShowroomOpen(true);
           }}
+          onEnterSanrioStore={() => {
+            setXomCuiSpawn(SANRIO_STORE_STALL.exitSpawn);
+            handleSwitchMap('sanrio_store');
+          }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
           fishingStaminaUpdatedAt={fishingStaminaState.updatedAt}
@@ -3193,6 +3207,21 @@ export default function App() {
           onRepairPickaxe={handleRepairPickaxe}
           onMineOreSuccess={handleMineOreSuccess}
           onGoToXomCui={() => handleSwitchMap('xom_cui')}
+        />
+      ) : activeMap === 'sanrio_store' ? (
+        <SanrioStoreCanvas
+          config={effectiveConfig}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
+          onExitToTown={() => {
+            setXomCuiSpawn({ ...SANRIO_STORE_STALL.exitSpawn });
+            handleSwitchMap('xom_cui');
+          }}
         />
       ) : (
         <HouseGameplayCanvas

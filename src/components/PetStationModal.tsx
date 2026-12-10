@@ -102,7 +102,7 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[96vw] lg:max-w-5xl max-h-[90dvh] rounded-3xl border-4 border-[#1F3A3D] bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[98vw] lg:max-w-5xl max-h-[92dvh] rounded-3xl border-4 border-[#1F3A3D] bg-[#FFFDF7] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -225,7 +225,7 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                  <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
                     {groundPets.map((pet) => {
                       const isOwned = ownedSet.has(pet.id);
                       const isEquipped = equippedPetId === pet.id;
@@ -236,35 +236,35 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                         <div
                           key={pet.id}
                           title={pet.description}
-                          className={`rounded-2xl border-2 p-2 flex flex-col items-center gap-1.5 transition-colors ${getCardFrameClass(
+                          className={`rounded-xl sm:rounded-2xl border-2 p-1 sm:p-2 flex flex-col items-center gap-1 sm:gap-1.5 min-w-0 transition-colors ${getCardFrameClass(
                             pet.rank,
                             isEquipped,
                             isOwned
                           )}`}
                         >
-                          <div className="w-full aspect-square rounded-xl bg-gradient-to-b from-[#EAF4F0] to-[#D5EAE2] border border-[#B3D5C9] flex items-center justify-center p-1.5 relative overflow-hidden">
+                          <div className="w-full aspect-square rounded-lg sm:rounded-xl bg-gradient-to-b from-[#EAF4F0] to-[#D5EAE2] border border-[#B3D5C9] flex items-center justify-center p-1 sm:p-1.5 relative overflow-hidden">
                             <img
                               src={thumb}
                               alt={pet.name}
                               className="w-full h-full object-contain [image-rendering:pixelated]"
                             />
                             <span
-                              className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pet.rank)}`}
+                              className={`absolute top-0.5 left-0.5 sm:top-1 sm:left-1 px-1 sm:px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-extrabold inline-flex items-center gap-0.5 ${getRankBadgeClass(pet.rank)}`}
                             >
                               {pet.rank}
                             </span>
                             {isEquipped && (
-                              <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold">
+                              <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 px-1 sm:px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[7px] sm:text-[9px] font-extrabold">
                                 Đang đi
                               </span>
                             )}
                           </div>
 
-                          <h4 className="text-[11px] font-extrabold text-slate-900 text-center leading-tight line-clamp-1 w-full">
+                          <h4 className="text-[9px] sm:text-[11px] font-extrabold text-slate-900 text-center leading-tight line-clamp-1 w-full">
                             {pet.name}
                           </h4>
 
-                          <p className="text-[10px] font-semibold text-slate-500 text-center whitespace-nowrap">
+                          <p className="hidden sm:block text-[10px] font-semibold text-slate-500 text-center whitespace-nowrap">
                             Hạng {pet.rank} ·{' '}
                             {pet.gait === 'bipedal'
                               ? 'Đi 2 chân'
@@ -277,7 +277,7 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                             <button
                               type="button"
                               onClick={() => onToggleEquipPet(pet.id)}
-                              className={`w-full min-h-[32px] px-2 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
+                              className={`w-full min-h-[26px] sm:min-h-[32px] px-1 sm:px-2 py-0.5 sm:py-1 rounded-lg sm:rounded-xl text-[9px] sm:text-[11px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
                                 isEquipped
                                   ? 'bg-amber-500 hover:bg-amber-600 text-white'
                                   : 'bg-[#245953] hover:bg-[#1B433E] text-white'
@@ -290,14 +290,14 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                               type="button"
                               disabled={!canAfford}
                               onClick={() => onBuyPet(pet.id)}
-                              className={`w-full min-h-[32px] px-2 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+                              className={`w-full min-h-[26px] sm:min-h-[32px] px-1 sm:px-2 py-0.5 sm:py-1 rounded-lg sm:rounded-xl text-[9px] sm:text-[11px] font-extrabold inline-flex items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
                                 canAfford
                                   ? 'bg-[#245953] hover:bg-[#1B433E] text-white'
                                   : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                               }`}
                             >
-                              <Coins className="w-3 h-3 text-yellow-300 shrink-0" />
-                              <span>{pet.priceCoins.toLocaleString()} Xu</span>
+                              <Coins className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-yellow-300 shrink-0" />
+                              <span>{pet.priceCoins.toLocaleString()}</span>
                             </button>
                           )}
                         </div>
@@ -326,17 +326,17 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Dòng thú cưng biết bay đồng hành trên không cùng nhân vật đang được thiết kế ở bản cập nhật tới.
                     </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
                       {FLYING_PET_SLOTS.map((slot) => (
                         <div
                           key={slot.id}
-                          className="rounded-2xl border border-sky-200/80 bg-white/70 p-2 flex flex-col items-center gap-1.5 opacity-80"
+                          className="rounded-xl sm:rounded-2xl border border-sky-200/80 bg-white/70 p-1 sm:p-2 flex flex-col items-center gap-1 sm:gap-1.5 opacity-80 min-w-0"
                         >
-                          <div className="w-full aspect-square rounded-xl bg-gradient-to-b from-sky-100/70 to-indigo-50/70 border border-sky-200/70 flex flex-col items-center justify-center gap-1 text-sky-500">
-                            <Feather className="w-5 h-5" />
-                            <Lock className="w-3 h-3 text-slate-400" />
+                          <div className="w-full aspect-square rounded-lg sm:rounded-xl bg-gradient-to-b from-sky-100/70 to-indigo-50/70 border border-sky-200/70 flex flex-col items-center justify-center gap-0.5 sm:gap-1 text-sky-500">
+                            <Feather className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                            <Lock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400" />
                           </div>
-                          <span className="text-[10px] font-bold text-slate-500 whitespace-nowrap">
+                          <span className="text-[8px] sm:text-[10px] font-bold text-slate-500 whitespace-nowrap truncate max-w-full">
                             Coming soon
                           </span>
                         </div>

@@ -6,6 +6,7 @@ import {
   VillageShopSpec,
   XOM_CUI_SHOPS,
 } from './xomCuiWorld';
+import { drawSanrioStreetAnimatedEffects } from './sanrioStoreProps';
 
 type RGB = readonly [number, number, number];
 
@@ -3989,5 +3990,12 @@ export function drawShopAnimatedAccent(
     ctx.fillRect(SHOWROOM_STALL.x + 226, SHOWROOM_STALL.y + 139, 8, 3);
     ctx.fillRect(SHOWROOM_STALL.x + 271, SHOWROOM_STALL.y + 139, 8, 3);
     ctx.restore();
+  } else if (
+    propId === 'sanrio_store' ||
+    propId === 'sanrio_toro_l' ||
+    propId === 'sanrio_toro_r' ||
+    propId === 'sanrio_vending_r'
+  ) {
+    drawSanrioStreetAnimatedEffects(ctx, propId, tick);
   }
 }
