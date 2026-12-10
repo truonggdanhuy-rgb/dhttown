@@ -20,6 +20,12 @@ export const PET_FOOT_Y = 52;
 
 const OUTLINE = '#1B120E';
 
+export type DuckBalloonPhase =
+  | 'grounded'
+  | 'floating'
+  | 'popped_fall'
+  | 'getting_up';
+
 export interface PetFollowerState {
   x: number;
   y: number;
@@ -28,6 +34,9 @@ export interface PetFollowerState {
   isMoving: boolean;
   initialized: boolean;
   walkPhaseMs: number;
+  duckPhase: DuckBalloonPhase;
+  duckPhaseMs: number;
+  duckLiftPx: number;
 }
 
 export function createPetFollowerState(x = 0, y = 0): PetFollowerState {
@@ -39,6 +48,9 @@ export function createPetFollowerState(x = 0, y = 0): PetFollowerState {
     isMoving: false,
     initialized: false,
     walkPhaseMs: 0,
+    duckPhase: 'grounded',
+    duckPhaseMs: 0,
+    duckLiftPx: 0,
   };
 }
 
@@ -65,6 +77,9 @@ export function updatePetFollower(
     state.facing = playerX >= state.x ? 1 : -1;
     state.isMoving = false;
     state.initialized = true;
+    state.duckPhase = 'grounded';
+    state.duckPhaseMs = 0;
+    state.duckLiftPx = 0;
     return;
   }
 
@@ -76,6 +91,9 @@ export function updatePetFollower(
     state.x = followTargetX;
     state.y = followTargetY;
     state.isMoving = false;
+    state.duckPhase = 'grounded';
+    state.duckPhaseMs = 0;
+    state.duckLiftPx = 0;
     return;
   }
 
@@ -94,6 +112,9 @@ export function updatePetFollower(
     state.y += vy;
     state.isMoving = true;
     state.walkPhaseMs += dt * 1000;
+    state.duckPhase = 'grounded';
+    state.duckPhaseMs = 0;
+    state.duckLiftPx = Math.max(0, state.duckLiftPx - 110 * dt);
 
     if (Math.abs(vx) > 0.25) {
       state.facing = vx >= 0 ? 1 : -1;
@@ -103,6 +124,42 @@ export function updatePetFollower(
     state.walkPhaseMs = 0;
     if (Math.abs(playerX - state.x) > 10) {
       state.facing = playerX >= state.x ? 1 : -1;
+    }
+
+    // Idle balloon-duck lifecycle: 2s grounded -> 3s floating kick -> pop & fall (@@) -> stand up -> repeat
+    state.duckPhaseMs += dt * 1000;
+    if (state.duckPhase === 'grounded') {
+      state.duckLiftPx = 0;
+      if (state.duckPhaseMs >= 2000) {
+        state.duckPhase = 'floating';
+        state.duckPhaseMs = 0;
+      }
+    } else if (state.duckPhase === 'floating') {
+      const riseT = Math.min(1, state.duckPhaseMs / 450);
+      const easeOut = 1 - (1 - riseT) * (1 - riseT);
+      const bob = Math.sin(state.duckPhaseMs * 0.0085) * 1.6;
+      state.duckLiftPx = easeOut * 15 + (riseT >= 1 ? bob : 0);
+      if (state.duckPhaseMs >= 3000) {
+        state.duckPhase = 'popped_fall';
+        state.duckPhaseMs = 0;
+      }
+    } else if (state.duckPhase === 'popped_fall') {
+      if (state.duckPhaseMs < 280) {
+        const dropT = state.duckPhaseMs / 280;
+        state.duckLiftPx = Math.max(0, 15 * (1 - dropT * dropT));
+      } else {
+        state.duckLiftPx = 0;
+      }
+      if (state.duckPhaseMs >= 1750) {
+        state.duckPhase = 'getting_up';
+        state.duckPhaseMs = 0;
+      }
+    } else if (state.duckPhase === 'getting_up') {
+      state.duckLiftPx = 0;
+      if (state.duckPhaseMs >= 650) {
+        state.duckPhase = 'grounded';
+        state.duckPhaseMs = 0;
+      }
     }
   }
 }
@@ -232,16 +289,23 @@ function fillPixelLimbSeg(
 let layerBuf: HTMLCanvasElement | null = null;
 let tintBuf: HTMLCanvasElement | null = null;
 
-function getOutlineScratchCanvases() {
+function getOutlineScratchCanvases(
+  width = PET_SPRITE_W,
+  height = PET_SPRITE_H
+) {
   if (!layerBuf) {
     layerBuf = document.createElement('canvas');
-    layerBuf.width = PET_SPRITE_W;
-    layerBuf.height = PET_SPRITE_H;
+  }
+  if (layerBuf.width !== width || layerBuf.height !== height) {
+    layerBuf.width = width;
+    layerBuf.height = height;
   }
   if (!tintBuf) {
     tintBuf = document.createElement('canvas');
-    tintBuf.width = PET_SPRITE_W;
-    tintBuf.height = PET_SPRITE_H;
+  }
+  if (tintBuf.width !== width || tintBuf.height !== height) {
+    tintBuf.width = width;
+    tintBuf.height = height;
   }
   const lCtx = layerBuf.getContext('2d')!;
   const tCtx = tintBuf.getContext('2d')!;
@@ -256,18 +320,20 @@ function getOutlineScratchCanvases() {
 function drawOutlinedLayer(
   targetCtx: CanvasRenderingContext2D,
   outlineHex: string,
-  drawInterior: (lCtx: CanvasRenderingContext2D) => void
+  drawInterior: (lCtx: CanvasRenderingContext2D) => void,
+  width = PET_SPRITE_W,
+  height = PET_SPRITE_H
 ) {
-  const { layer, lCtx, tint, tCtx } = getOutlineScratchCanvases();
-  lCtx.clearRect(0, 0, PET_SPRITE_W, PET_SPRITE_H);
+  const { layer, lCtx, tint, tCtx } = getOutlineScratchCanvases(width, height);
+  lCtx.clearRect(0, 0, width, height);
   drawInterior(lCtx);
 
   tCtx.globalCompositeOperation = 'source-over';
-  tCtx.clearRect(0, 0, PET_SPRITE_W, PET_SPRITE_H);
+  tCtx.clearRect(0, 0, width, height);
   tCtx.drawImage(layer, 0, 0);
   tCtx.globalCompositeOperation = 'source-in';
   tCtx.fillStyle = outlineHex;
-  tCtx.fillRect(0, 0, PET_SPRITE_W, PET_SPRITE_H);
+  tCtx.fillRect(0, 0, width, height);
   tCtx.globalCompositeOperation = 'source-over';
 
   targetCtx.drawImage(tint, -1, 0);
@@ -278,6 +344,18 @@ function drawOutlinedLayer(
 }
 
 type PetPoseKey = 'idle0' | 'idle1' | 'walk0' | 'walk1' | 'walk2' | 'walk3';
+
+type DuckPoseKey =
+  | PetPoseKey
+  | 'float0'
+  | 'float1'
+  | 'float2'
+  | 'float3'
+  | 'pop'
+  | 'splat0'
+  | 'splat1'
+  | 'getup0'
+  | 'getup1';
 
 // ---------------------------------------------------------------------------
 // 1. Siêu Khuyển Cảnh Sát — Native 1:1 Crisp Pixel Art (quadruped, feet y = 52)
@@ -1264,6 +1342,827 @@ function paintHiepSiLonFrame(ctx: CanvasRenderingContext2D, poseKey: PetPoseKey)
 }
 
 // ---------------------------------------------------------------------------
+// 4. Slime Xanh & Slime Hồng — Pixel Full HD Viscous Liquid Jelly (Squish/Bounce)
+// ---------------------------------------------------------------------------
+
+interface SlimePalette {
+  outline: string;
+  deepPool: string;
+  midGel: string;
+  coreGlow: string;
+  innerLight: string;
+  specular: string;
+  wingFar: string;
+  wingNear: string;
+  wingTip: string;
+  cheek: string;
+  mouthDark: string;
+  tongue: string;
+  crestGold: string;
+  crestLight: string;
+  hornShade: string;
+  hornGlow: string;
+}
+
+const SLIME_PALETTES: Record<'slime_xanh' | 'slime_hong', SlimePalette> = {
+  slime_xanh: {
+    outline: '#0F2942',
+    deepPool: '#0284C7',
+    midGel: '#06B6D4',
+    coreGlow: '#38BDF8',
+    innerLight: '#7DD3FC',
+    specular: '#F0F9FF',
+    wingFar: '#0369A1',
+    wingNear: '#67E8F9',
+    wingTip: '#E0F2FE',
+    cheek: '#FB7185',
+    mouthDark: '#881337',
+    tongue: '#FDA4AF',
+    crestGold: '#F59E0B',
+    crestLight: '#FEF08A',
+    hornShade: '#EA580C',
+    hornGlow: '#FBBF24',
+  },
+  slime_hong: {
+    outline: '#4A0E2E',
+    deepPool: '#BE185D',
+    midGel: '#EC4899',
+    coreGlow: '#F472B6',
+    innerLight: '#F9A8D4',
+    specular: '#FFF1F2',
+    wingFar: '#9D174D',
+    wingNear: '#FBCFE8',
+    wingTip: '#FFF1F2',
+    cheek: '#E11D48',
+    mouthDark: '#701A3C',
+    tongue: '#FDA4AF',
+    crestGold: '#F59E0B',
+    crestLight: '#FEF08A',
+    hornShade: '#DB2777',
+    hornGlow: '#FDE047',
+  },
+};
+
+interface SlimePoseSpec {
+  liftY: number;
+  rx: number;
+  ry: number;
+  wingDy: number;
+  bubbleDy: number;
+  mouthOpen: boolean;
+  trailingDrop: boolean;
+  puddleWidth: number;
+  sparkle: boolean;
+}
+
+const SLIME_POSES: Record<PetPoseKey, SlimePoseSpec> = {
+  idle0: {
+    liftY: 0,
+    rx: 15.2,
+    ry: 11.4,
+    wingDy: 0,
+    bubbleDy: 0,
+    mouthOpen: false,
+    trailingDrop: false,
+    puddleWidth: 16.5,
+    sparkle: false,
+  },
+  idle1: {
+    liftY: 0,
+    rx: 16.6,
+    ry: 10.2,
+    wingDy: 1,
+    bubbleDy: -1,
+    mouthOpen: true,
+    trailingDrop: false,
+    puddleWidth: 18,
+    sparkle: true,
+  },
+  walk0: {
+    liftY: 0,
+    rx: 17.4,
+    ry: 9.4,
+    wingDy: 2,
+    bubbleDy: 1,
+    mouthOpen: false,
+    trailingDrop: true,
+    puddleWidth: 18.8,
+    sparkle: false,
+  },
+  walk1: {
+    liftY: 4,
+    rx: 13.4,
+    ry: 13.4,
+    wingDy: -2,
+    bubbleDy: -1,
+    mouthOpen: true,
+    trailingDrop: true,
+    puddleWidth: 11,
+    sparkle: true,
+  },
+  walk2: {
+    liftY: 2.5,
+    rx: 14.5,
+    ry: 12.2,
+    wingDy: -1,
+    bubbleDy: 0,
+    mouthOpen: true,
+    trailingDrop: true,
+    puddleWidth: 12.5,
+    sparkle: false,
+  },
+  walk3: {
+    liftY: 0,
+    rx: 17.8,
+    ry: 9.0,
+    wingDy: 2,
+    bubbleDy: 1,
+    mouthOpen: false,
+    trailingDrop: true,
+    puddleWidth: 19.2,
+    sparkle: true,
+  },
+};
+
+function paintSlimeFrame(
+  ctx: CanvasRenderingContext2D,
+  variant: 'slime_xanh' | 'slime_hong',
+  poseKey: PetPoseKey
+) {
+  const pal = SLIME_PALETTES[variant];
+  const pose = SLIME_POSES[poseKey];
+  ctx.clearRect(0, 0, PET_SPRITE_W, PET_SPRITE_H);
+
+  const cx = 32;
+  const baseY = PET_FOOT_Y - pose.liftY;
+  const cy = baseY - pose.ry + 1.5;
+
+  // 0. Viscous trailing gel puddle / droplet when hopping or splatting
+  if (pose.trailingDrop) {
+    drawOutlinedLayer(ctx, pal.outline, (lCtx) => {
+      fillPixelEllipse(lCtx, cx - 18, PET_FOOT_Y - 1.2, 2.4, 1.4, pal.midGel);
+      pDot(lCtx, cx - 19, PET_FOOT_Y - 2, pal.innerLight);
+      if (pose.liftY >= 2) {
+        fillPixelEllipse(lCtx, cx - 13, PET_FOOT_Y - 2.5, 1.6, 1.3, pal.coreGlow);
+      }
+    });
+  }
+
+  // 1. Far-side tiny translucent gel wing-fin & golden-coral tuft (3/4 depth)
+  drawOutlinedLayer(ctx, pal.outline, (lCtx) => {
+    const wx = cx + pose.rx - 2;
+    const wy = cy - 1 + pose.wingDy;
+    fillPixelPolygon(
+      lCtx,
+      [
+        [wx - 1, wy + 1],
+        [wx + 6, wy - 4],
+        [wx + 7, wy - 1],
+        [wx + 5, wy + 2],
+        [wx, wy + 3],
+      ],
+      pal.wingFar
+    );
+    px(lCtx, wx + 2, wy - 2, 3, 2, pal.midGel);
+
+    // Far cute coral/feather ear-horn on crown (matching reference hero slime!)
+    fillPixelPolygon(
+      lCtx,
+      [
+        [cx + 4, cy - pose.ry + 3],
+        [cx + 8, cy - pose.ry - 4],
+        [cx + 10, cy - pose.ry - 2],
+        [cx + 7, cy - pose.ry + 3],
+      ],
+      pal.hornShade
+    );
+    pDot(lCtx, cx + 8, cy - pose.ry - 3, pal.hornGlow);
+  });
+
+  // 2. Main Viscous Liquid Jelly Body + Pooling Base + Inner Bubbles + Face
+  drawOutlinedLayer(ctx, pal.outline, (lCtx) => {
+    // Wide pooling liquid base skirt so it looks like thick viscous gel resting on ground
+    fillPixelEllipse(
+      lCtx,
+      cx,
+      baseY - 2.2,
+      pose.puddleWidth,
+      3.5,
+      pal.deepPool
+    );
+
+    // Plump bell/teardrop jelly body
+    fillPixelEllipse(lCtx, cx, cy, pose.rx, pose.ry, pal.midGel);
+
+    // Little rounded squishy droplet nubs/feet at bottom front & back
+    fillPixelEllipse(lCtx, cx - 7, baseY - 0.8, 3.0, 1.6, pal.deepPool);
+    fillPixelEllipse(lCtx, cx + 8, baseY - 0.8, 3.0, 1.6, pal.deepPool);
+    px(lCtx, cx - 8, baseY - 1, 2, 1, pal.coreGlow);
+    px(lCtx, cx + 7, baseY - 1, 2, 1, pal.coreGlow);
+
+    // Top viscous droplet horn/crest curving smoothly from dome
+    fillPixelPolygon(
+      lCtx,
+      [
+        [cx - 5, cy - pose.ry + 3],
+        [cx - 2, cy - pose.ry - 4],
+        [cx + 2, cy - pose.ry - 5],
+        [cx + 4, cy - pose.ry + 2],
+      ],
+      pal.coreGlow
+    );
+
+    // Deep bottom viscous meniscus shading & mid luminous gel core
+    fillPixelEllipse(
+      lCtx,
+      cx + 1,
+      baseY - 3.2,
+      pose.rx - 2,
+      pose.ry * 0.48,
+      pal.deepPool
+    );
+    fillPixelEllipse(
+      lCtx,
+      cx - 1,
+      cy - 1,
+      pose.rx * 0.82,
+      pose.ry * 0.78,
+      pal.coreGlow
+    );
+    fillPixelEllipse(
+      lCtx,
+      cx - 3.5,
+      cy - pose.ry * 0.28,
+      pose.rx * 0.56,
+      pose.ry * 0.45,
+      pal.innerLight
+    );
+
+    // Suspended internal liquid bubbles (for rich "chất lỏng sệt" jelly depth!)
+    fillPixelEllipse(
+      lCtx,
+      cx - 9,
+      cy + 2 + pose.bubbleDy,
+      1.8,
+      1.6,
+      pal.innerLight
+    );
+    pDot(lCtx, cx - 10, cy + 1 + pose.bubbleDy, pal.specular);
+    pDot(lCtx, cx + 10, cy + 3 - pose.bubbleDy, pal.innerLight);
+    pDot(lCtx, cx + 11, cy - 3 + pose.bubbleDy, pal.innerLight);
+
+    // Glossy wet liquid specular reflections (upper-left dome + puddle sheen + horn tip)
+    fillPixelEllipse(
+      lCtx,
+      cx - pose.rx * 0.42,
+      cy - pose.ry * 0.42,
+      3.4,
+      1.9,
+      pal.specular
+    );
+    px(lCtx, cx - 1, cy - pose.ry - 3, 2, 2, pal.specular);
+    pDot(lCtx, cx - pose.rx * 0.58, cy - 1, '#FFFFFF');
+    px(lCtx, cx - 4, baseY - 2, 6, 1, pal.innerLight);
+    pDot(lCtx, cx - 2, baseY - 2, pal.specular);
+
+    // Golden winged forehead crest (signature motif from reference Slime!)
+    const crestY = Math.round(cy - pose.ry * 0.46);
+    if (variant === 'slime_xanh') {
+      px(lCtx, cx - 1, crestY - 1, 2, 2, pal.crestGold);
+      px(lCtx, cx - 4, crestY - 3, 2, 2, pal.crestLight);
+      px(lCtx, cx + 3, crestY - 3, 2, 2, pal.crestLight);
+      pDot(lCtx, cx - 2, crestY - 2, pal.crestGold);
+      pDot(lCtx, cx + 2, crestY - 2, pal.crestGold);
+    } else {
+      // Cute golden star-heart jewel on Slime Hồng's forehead
+      px(lCtx, cx - 1, crestY - 2, 4, 2, pal.crestGold);
+      px(lCtx, cx, crestY - 3, 2, 3, pal.crestLight);
+      pDot(lCtx, cx, crestY - 1, '#FFFFFF');
+    }
+
+    // Big sparkling kawaii eyes (3/4 right perspective)
+    const eyeY = Math.round(cy - 2);
+    // Left (near) eye
+    px(lCtx, cx - 2, eyeY, 3, 4, '#111827');
+    pDot(lCtx, cx - 2, eyeY, '#FFFFFF');
+    pDot(lCtx, cx, eyeY + 2, pal.innerLight);
+    // Right (far) eye
+    px(lCtx, cx + 6, eyeY, 3, 4, '#111827');
+    pDot(lCtx, cx + 6, eyeY, '#FFFFFF');
+    pDot(lCtx, cx + 8, eyeY + 2, pal.innerLight);
+
+    // Rosy liquid cheek blushes
+    px(lCtx, cx - 6, eyeY + 4, 3, 2, pal.cheek);
+    px(lCtx, cx + 9, eyeY + 4, 3, 1, pal.cheek);
+
+    // Cute expressive mouth
+    if (pose.mouthOpen) {
+      px(lCtx, cx + 1, eyeY + 4, 4, 3, pal.mouthDark);
+      px(lCtx, cx + 2, eyeY + 6, 2, 1, pal.tongue);
+    } else {
+      px(lCtx, cx + 1, eyeY + 4, 4, 1, pal.mouthDark);
+      px(lCtx, cx + 2, eyeY + 5, 2, 1, pal.tongue);
+    }
+  });
+
+  // 3. Near-side cute translucent wing-fin & tiny golden-amber ear-horn
+  drawOutlinedLayer(ctx, pal.outline, (lCtx) => {
+    // Near coral/gold mini-horn on left crown
+    fillPixelPolygon(
+      lCtx,
+      [
+        [cx - 7, cy - pose.ry + 4],
+        [cx - 11, cy - pose.ry - 3],
+        [cx - 9, cy - pose.ry - 4],
+        [cx - 5, cy - pose.ry + 2],
+      ],
+      pal.hornShade
+    );
+    pDot(lCtx, cx - 10, cy - pose.ry - 3, pal.hornGlow);
+
+    // Near scalloped translucent wing-fin
+    const wx = cx - pose.rx + 1;
+    const wy = cy + pose.wingDy;
+    fillPixelPolygon(
+      lCtx,
+      [
+        [wx + 2, wy],
+        [wx - 6, wy - 4],
+        [wx - 7, wy - 1],
+        [wx - 5, wy + 2],
+        [wx + 1, wy + 3],
+      ],
+      pal.wingNear
+    );
+    px(lCtx, wx - 5, wy - 2, 3, 2, pal.wingTip);
+    pDot(lCtx, wx - 5, wy - 3, '#FFFFFF');
+  });
+
+  // 4. Tiny floating liquid sparkle droplet
+  if (pose.sparkle) {
+    pDot(ctx, cx + 15, cy - 11, pal.specular);
+    pDot(ctx, cx - 16, cy - 9, pal.innerLight);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Vịt Bóng Bay (Rank S) — Big Cute White Duck + 3 Balloons + 2s/3s/Pop/@@
+// ---------------------------------------------------------------------------
+
+const DUCK_SPRITE_W = 76;
+const DUCK_SPRITE_H = 88;
+const DUCK_FOOT_Y = 82;
+
+function drawBalloonCluster(
+  ctx: CanvasRenderingContext2D,
+  attachX: number,
+  attachY: number,
+  swayX: number,
+  scale = 1,
+  popped = false
+) {
+  if (popped) {
+    // Crisp Pixel HD comic burst puffs & confetti latex shards where balloons exploded!
+    const bx = attachX + swayX;
+    const by = attachY - 34;
+    // Burst star spikes
+    px(ctx, bx - 14, by - 4, 4, 2, '#FDE047');
+    px(ctx, bx + 11, by - 6, 4, 2, '#FB7185');
+    px(ctx, bx - 4, by - 14, 2, 4, '#38BDF8');
+    px(ctx, bx + 2, by + 6, 3, 2, '#F59E0B');
+    // Pop confetti triangles/dots (red, blue, yellow balloon remnants)
+    px(ctx, bx - 11, by - 11, 3, 3, '#E11D48');
+    pDot(ctx, bx - 10, by - 10, '#FDA4AF');
+    px(ctx, bx + 8, by - 12, 3, 3, '#0284C7');
+    pDot(ctx, bx + 9, by - 11, '#BAE6FD');
+    px(ctx, bx - 1, by - 16, 3, 3, '#F59E0B');
+    pDot(ctx, bx, by - 15, '#FEF08A');
+    // Comic "POP!" white cloud puffs
+    fillPixelEllipse(ctx, bx - 5, by - 5, 3, 2.5, '#FFFFFF');
+    fillPixelEllipse(ctx, bx + 5, by - 3, 3, 2.5, '#FFFFFF');
+    // Snapped dangling string stubs
+    px(ctx, attachX, attachY - 6, 1, 6, '#94A3B8');
+    px(ctx, attachX + 2, attachY - 5, 1, 5, '#CBD5E1');
+    return;
+  }
+
+  // Balloon string cord tied around belly rising to 3 balloons
+  const b1 = { x: attachX - 9 + swayX, y: attachY - 34, main: '#FB7185', shade: '#BE123C', hi: '#FFE4E6' };
+  const b2 = { x: attachX + 1 + swayX, y: attachY - 40, main: '#FACC15', shade: '#CA8A04', hi: '#FEF9C3' };
+  const b3 = { x: attachX + 10 + swayX, y: attachY - 33, main: '#38BDF8', shade: '#0369A1', hi: '#E0F2FE' };
+
+  // Crisp pixel cords
+  const drawCord = (tx: number, ty: number) => {
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const sx = Math.round(attachX + (tx - attachX) * t);
+      const sy = Math.round(attachY + (ty - attachY) * t);
+      pDot(ctx, sx, sy, i % 2 === 0 ? '#64748B' : '#94A3B8');
+    }
+  };
+  drawCord(b1.x, b1.y + 6 * scale);
+  drawCord(b2.x, b2.y + 7 * scale);
+  drawCord(b3.x, b3.y + 6 * scale);
+
+  const drawOneBalloon = (
+    bx: number,
+    by: number,
+    rx: number,
+    ry: number,
+    main: string,
+    shade: string,
+    hi: string
+  ) => {
+    drawOutlinedLayer(
+      ctx,
+      OUTLINE,
+      (lCtx) => {
+        fillPixelEllipse(lCtx, bx, by, rx, ry, main);
+        fillPixelEllipse(lCtx, bx + 1.5 * scale, by + 2 * scale, rx * 0.72, ry * 0.68, shade);
+        fillPixelEllipse(lCtx, bx - 0.5 * scale, by - 0.8 * scale, rx * 0.78, ry * 0.78, main);
+        // Glossy specular window
+        fillPixelEllipse(
+          lCtx,
+          bx - rx * 0.36,
+          by - ry * 0.34,
+          Math.max(1.2, rx * 0.28),
+          Math.max(1.4, ry * 0.32),
+          hi
+        );
+        pDot(lCtx, bx - rx * 0.3, by - ry * 0.45, '#FFFFFF');
+        // Knot triangle at base
+        px(lCtx, bx - 1, by + ry - 0.5, 2, 2, shade);
+      },
+      DUCK_SPRITE_W,
+      DUCK_SPRITE_H
+    );
+  };
+
+  drawOneBalloon(b1.x, b1.y, 5.8 * scale, 7.0 * scale, b1.main, b1.shade, b1.hi);
+  drawOneBalloon(b3.x, b3.y, 5.8 * scale, 7.0 * scale, b3.main, b3.shade, b3.hi);
+  drawOneBalloon(b2.x, b2.y, 6.2 * scale, 7.5 * scale, b2.main, b2.shade, b2.hi);
+}
+
+function drawDizzyAtAtBubble(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  alt: boolean
+) {
+  const yShift = alt ? -1 : 0;
+  // Crisp Pixel HD white comic bubble containing bold "@@"
+  drawOutlinedLayer(
+    ctx,
+    OUTLINE,
+    (lCtx) => {
+      px(lCtx, bx - 11, by - 6 + yShift, 22, 11, '#FFFFFF');
+      px(lCtx, bx - 10, by - 7 + yShift, 20, 1, '#FFFFFF');
+      px(lCtx, bx - 10, by + 5 + yShift, 20, 1, '#E2E8F0');
+      px(lCtx, bx - 3, by + 6 + yShift, 3, 2, '#FFFFFF');
+      pDot(lCtx, bx - 2, by + 8 + yShift, '#FFFFFF');
+
+      // 6x7 pixel '@' glyph helper
+      const drawAtGlyph = (ox: number, oy: number, col: string) => {
+        const rows = [
+          '.####.',
+          '#....#',
+          '#.###.',
+          '#.#.#.',
+          '#.###.',
+          '#.....',
+          '.####.',
+        ];
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < rows[r].length; c++) {
+            if (rows[r][c] === '#') {
+              pDot(lCtx, ox + c, oy + r, col);
+            }
+          }
+        }
+      };
+
+      drawAtGlyph(bx - 8, by - 4 + yShift, '#DC2626');
+      drawAtGlyph(bx + 1, by - 4 + yShift, '#DC2626');
+    },
+    DUCK_SPRITE_W,
+    DUCK_SPRITE_H
+  );
+
+  // Little comedic dizzy sparks flanking the bubble
+  pDot(ctx, bx - 14, by - 4 + yShift, '#F59E0B');
+  pDot(ctx, bx + 13, by - 5 + yShift, '#F59E0B');
+}
+
+function paintVitBongBayFrame(ctx: CanvasRenderingContext2D, poseKey: DuckPoseKey) {
+  ctx.clearRect(0, 0, DUCK_SPRITE_W, DUCK_SPRITE_H);
+
+  const cx = 37;
+  const footY = DUCK_FOOT_Y;
+
+  // Handle comedic SPLAT (ngã xuống + @@) & GET-UP frames separately
+  if (poseKey === 'splat0' || poseKey === 'splat1') {
+    const alt = poseKey === 'splat1';
+    const sx = cx;
+    const sy = footY - 7;
+
+    // 1. Tumbled white duck flat on tummy, dizzy on the ground!
+    drawOutlinedLayer(
+      ctx,
+      OUTLINE,
+      (lCtx) => {
+        // Kicked-out webbed orange feet behind!
+        px(lCtx, sx - 16, sy + 1, 5, 3, '#EA580C');
+        px(lCtx, sx - 18, sy + 2, 3, 2, '#F97316');
+        px(lCtx, sx - 15, sy - 3, 5, 3, '#FB923C');
+
+        // Squashed chubby white duck body on ground
+        fillPixelEllipse(lCtx, sx - 2, sy + 1, 13, 6.2, '#FFFFFF');
+        fillPixelEllipse(lCtx, sx - 2, sy + 3.5, 11.5, 3.2, '#E2E8F0');
+        // Splayed wing flopped flat
+        fillPixelEllipse(lCtx, sx - 4, sy + 1, 5.5, 3.2, '#F1F5F9');
+        px(lCtx, sx - 7, sy + 3, 5, 1, '#CBD5E1');
+
+        // Red balloon-belt ribbon still wrapped around waist
+        px(lCtx, sx - 5, sy - 4, 2, 10, '#F43F5E');
+
+        // Head face-planted / resting sideways right
+        fillPixelEllipse(lCtx, sx + 10, sy - 1, 7.2, 6.4, '#FFFFFF');
+        fillPixelEllipse(lCtx, sx + 10, sy + 2, 6, 3.2, '#E2E8F0');
+        // Cute top feather tuft drooping
+        px(lCtx, sx + 8, sy - 8, 3, 2, '#F8FAFC');
+
+        // Dizzy spiral/crossed eyes + rosy stunned blush
+        px(lCtx, sx + 9, sy - 3, 3, 2, '#1E293B');
+        pDot(lCtx, sx + (alt ? 9 : 11), sy - 3, '#FFFFFF');
+        px(lCtx, sx + 7, sy, 3, 2, '#FDA4AF');
+
+        // Orange beak smooshed slightly on ground
+        fillPixelEllipse(lCtx, sx + 17.5, sy + 1.5, 3.6, 2.0, '#F97316');
+        px(lCtx, sx + 16, sy, 3, 1, '#FDBA74');
+      },
+      DUCK_SPRITE_W,
+      DUCK_SPRITE_H
+    );
+
+    // 2. Funny "@@" dizzy emoji bubble above fallen duck!
+    drawDizzyAtAtBubble(ctx, sx + 10, sy - 18, alt);
+    return;
+  }
+
+  if (poseKey === 'getup0' || poseKey === 'getup1') {
+    const isStep1 = poseKey === 'getup1';
+    const by = isStep1 ? 0 : 3;
+
+    // Freshly re-inflating tiny balloons
+    drawBalloonCluster(ctx, cx, footY - 17 + by, isStep1 ? 0 : -2, isStep1 ? 0.72 : 0.42, false);
+
+    drawOutlinedLayer(
+      ctx,
+      OUTLINE,
+      (lCtx) => {
+        // Two orange feet planting back on ground
+        px(lCtx, cx - 5, footY - 3, 5, 3, '#EA580C');
+        px(lCtx, cx + 2, footY - 3, 5, 3, '#F97316');
+
+        // Duck pushing upright
+        fillPixelEllipse(lCtx, cx, footY - 14 + by, 10.5, 10, '#FFFFFF');
+        fillPixelEllipse(lCtx, cx + 1, footY - 10 + by, 8.5, 5.5, '#E2E8F0');
+        px(lCtx, cx - 9, footY - 15 + by, 18, 2, '#F43F5E');
+
+        // Duck head shaking off dizziness
+        fillPixelEllipse(lCtx, cx + 4, footY - 27 + by, 7.6, 7.2, '#FFFFFF');
+        px(lCtx, cx + 1, footY - 35 + by, 3, 2, '#FFFFFF');
+        px(lCtx, cx + 5, footY - 29 + by, 2, 2, '#1B120E');
+        px(lCtx, cx + 9, footY - 29 + by, 2, 2, '#1B120E');
+        px(lCtx, cx + 3, footY - 26 + by, 3, 2, '#FDA4AF');
+        fillPixelEllipse(lCtx, cx + 12, footY - 26 + by, 3.6, 2.0, '#F97316');
+      },
+      DUCK_SPRITE_W,
+      DUCK_SPRITE_H
+    );
+    return;
+  }
+
+  // Standard, Floating Kick, & Pop Mid-Air Poses
+  let bodyDy = 0;
+  let headDy = 0;
+  let farFoot = { dx: 3, dy: 0, rot: 0 };
+  let nearFoot = { dx: -3, dy: 0, rot: 0 };
+  let wingFlapDy = 0;
+  let balloonSwayX = 0;
+  let isPop = false;
+  let isShocked = false;
+
+  if (poseKey === 'idle1') {
+    bodyDy = 1;
+    headDy = 1;
+    balloonSwayX = 1;
+  } else if (poseKey === 'walk0') {
+    farFoot = { dx: 6, dy: -1, rot: 1 };
+    nearFoot = { dx: -5, dy: 0, rot: 0 };
+    wingFlapDy = -1;
+    balloonSwayX = -2;
+  } else if (poseKey === 'walk1') {
+    bodyDy = -1;
+    farFoot = { dx: 2, dy: -2, rot: 0 };
+    nearFoot = { dx: 0, dy: 0, rot: 0 };
+    wingFlapDy = 1;
+    balloonSwayX = -3;
+  } else if (poseKey === 'walk2') {
+    farFoot = { dx: -5, dy: 0, rot: 0 };
+    nearFoot = { dx: 6, dy: -1, rot: 1 };
+    wingFlapDy = -1;
+    balloonSwayX = -2;
+  } else if (poseKey === 'walk3') {
+    bodyDy = -1;
+    farFoot = { dx: 0, dy: 0, rot: 0 };
+    nearFoot = { dx: 2, dy: -2, rot: 0 };
+    wingFlapDy = 1;
+    balloonSwayX = -1;
+  } else if (
+    poseKey === 'float0' ||
+    poseKey === 'float1' ||
+    poseKey === 'float2' ||
+    poseKey === 'float3'
+  ) {
+    // Floating while pulled by balloons: cute rapid kicking webbed feet & flapping wings!
+    const fIdx = Number(poseKey.slice(-1));
+    bodyDy = fIdx % 2 === 0 ? -1 : 0;
+    headDy = bodyDy;
+    wingFlapDy = fIdx % 2 === 0 ? -4 : 2;
+    balloonSwayX = fIdx === 1 ? 1 : fIdx === 3 ? -1 : 0;
+    if (fIdx === 0) {
+      farFoot = { dx: 5, dy: -3, rot: 1 };
+      nearFoot = { dx: -5, dy: 1, rot: -1 };
+    } else if (fIdx === 1) {
+      farFoot = { dx: -2, dy: 1, rot: -1 };
+      nearFoot = { dx: 5, dy: -3, rot: 1 };
+    } else if (fIdx === 2) {
+      farFoot = { dx: 6, dy: -2, rot: 1 };
+      nearFoot = { dx: -6, dy: -1, rot: -1 };
+    } else {
+      farFoot = { dx: -4, dy: -1, rot: -1 };
+      nearFoot = { dx: 4, dy: -2, rot: 1 };
+    }
+  } else if (poseKey === 'pop') {
+    isPop = true;
+    isShocked = true;
+    wingFlapDy = -5;
+    farFoot = { dx: 5, dy: -2, rot: 1 };
+    nearFoot = { dx: -5, dy: -2, rot: -1 };
+  }
+
+  // 1. Far-side webbed orange foot
+  drawOutlinedLayer(
+    ctx,
+    OUTLINE,
+    (lCtx) => {
+      const fx = cx + 4 + farFoot.dx;
+      const fy = footY + farFoot.dy;
+      px(lCtx, fx - 1, fy - 5, 2, 4, '#EA580C');
+      fillPixelPolygon(
+        lCtx,
+        [
+          [fx - 2, fy - 2],
+          [fx + 4, fy - 2 + farFoot.rot],
+          [fx + 5, fy],
+          [fx - 2, fy],
+        ],
+        '#EA580C'
+      );
+    },
+    DUCK_SPRITE_W,
+    DUCK_SPRITE_H
+  );
+
+  // 2. Balloon cluster tied around chubby belly (behind neck/head)
+  drawBalloonCluster(ctx, cx - 1, footY - 19 + bodyDy, balloonSwayX, 1, isPop);
+
+  // 3. Cute chubby white duck body, red belly ribbon, fluffy tail & near webbed foot
+  drawOutlinedLayer(
+    ctx,
+    OUTLINE,
+    (lCtx) => {
+      // Fluffy upturned white duck tail
+      fillPixelPolygon(
+        lCtx,
+        [
+          [cx - 10, footY - 18 + bodyDy],
+          [cx - 16, footY - 22 + bodyDy],
+          [cx - 14, footY - 15 + bodyDy],
+          [cx - 9, footY - 12 + bodyDy],
+        ],
+        '#F1F5F9'
+      );
+
+      // Plump rounded chubby white belly & torso
+      fillPixelEllipse(lCtx, cx, footY - 14 + bodyDy, 11.2, 10.2, '#FFFFFF');
+      fillPixelEllipse(lCtx, cx - 1, footY - 10 + bodyDy, 9.5, 5.5, '#E2E8F0');
+      fillPixelEllipse(lCtx, cx + 2, footY - 15 + bodyDy, 7.5, 7.0, '#FFFFFF');
+
+      // Far wing edge peeking on chest right
+      fillPixelEllipse(lCtx, cx + 10, footY - 16 + bodyDy + wingFlapDy * 0.5, 2.2, 4.0, '#E2E8F0');
+
+      // Festive red-gold ribbon strap wrapped around belly holding the 3 balloons!
+      px(lCtx, cx - 10, footY - 15 + bodyDy, 20, 2, '#E11D48');
+      px(lCtx, cx - 8, footY - 15 + bodyDy, 16, 1, '#FB7185');
+      px(lCtx, cx - 2, footY - 16 + bodyDy, 3, 3, '#FBBF24'); // little gold knot buckle
+      pDot(lCtx, cx - 1, footY - 16 + bodyDy, '#FEF9C3');
+
+      // Near-side stubby white duck wing (flaps up when floating/popped!)
+      fillPixelEllipse(
+        lCtx,
+        cx - 4,
+        footY - 15 + bodyDy + wingFlapDy,
+        5.4,
+        3.8,
+        '#F8FAFC'
+      );
+      px(lCtx, cx - 7, footY - 13 + bodyDy + wingFlapDy, 6, 1, '#CBD5E1');
+    },
+    DUCK_SPRITE_W,
+    DUCK_SPRITE_H
+  );
+
+  // Near-side bright orange webbed foot
+  drawOutlinedLayer(
+    ctx,
+    OUTLINE,
+    (lCtx) => {
+      const nfx = cx - 3 + nearFoot.dx;
+      const nfy = footY + nearFoot.dy;
+      px(lCtx, nfx - 1, nfy - 5, 2, 4, '#F97316');
+      fillPixelPolygon(
+        lCtx,
+        [
+          [nfx - 2, nfy - 2],
+          [nfx + 4, nfy - 2 + nearFoot.rot],
+          [nfx + 5, nfy],
+          [nfx - 2, nfy],
+        ],
+        '#FB923C'
+      );
+      px(lCtx, nfx - 1, nfy - 1, 5, 1, '#EA580C');
+    },
+    DUCK_SPRITE_W,
+    DUCK_SPRITE_H
+  );
+
+  // 4. Big Super-Cute Chibi White Duck Head & Bright Orange Bill
+  drawOutlinedLayer(
+    ctx,
+    OUTLINE,
+    (lCtx) => {
+      const hy = footY - 28 + headDy;
+      fillPixelEllipse(lCtx, cx + 3.5, hy, 8.2, 7.6, '#FFFFFF');
+      fillPixelEllipse(lCtx, cx + 2, hy - 2, 5.5, 4.5, '#FFFFFF');
+      fillPixelEllipse(lCtx, cx + 4, hy + 4.5, 6.2, 2.6, '#E2E8F0');
+
+      // Adorable feathery duck crest tuft on top
+      fillPixelPolygon(
+        lCtx,
+        [
+          [cx + 1, hy - 7],
+          [cx + 3, hy - 11],
+          [cx + 6, hy - 8],
+        ],
+        '#FFFFFF'
+      );
+      pDot(lCtx, cx + 4, hy - 10, '#F1F5F9');
+
+      // Rosy cute cheeks
+      px(lCtx, cx - 1, hy + 1, 3, 2, '#FDA4AF');
+      px(lCtx, cx + 9, hy + 1, 2, 1, '#FDA4AF');
+
+      // Expressive eyes (wide shocked O_O during pop, sparkling cute otherwise)
+      if (isShocked) {
+        px(lCtx, cx + 1, hy - 3, 3, 3, '#FFFFFF');
+        pDot(lCtx, cx + 2, hy - 2, '#1B120E');
+        px(lCtx, cx + 7, hy - 3, 3, 3, '#FFFFFF');
+        pDot(lCtx, cx + 8, hy - 2, '#1B120E');
+      } else {
+        px(lCtx, cx + 2, hy - 3, 2, 3, '#1B120E');
+        pDot(lCtx, cx + 2, hy - 3, '#FFFFFF');
+        px(lCtx, cx + 8, hy - 3, 2, 3, '#1B120E');
+        pDot(lCtx, cx + 8, hy - 3, '#FFFFFF');
+      }
+
+      // Chunky cute bright orange duck bill
+      fillPixelEllipse(lCtx, cx + 12.2, hy + 1.5, 4.2, 2.2, '#F97316');
+      px(lCtx, cx + 10, hy, 5, 1, '#FDBA74');
+      px(lCtx, cx + 10, hy + 2, 5, 1, '#C2410C');
+      if (isShocked) {
+        // Surprised open O beak!
+        px(lCtx, cx + 11, hy + 1, 3, 2, '#7C2D12');
+      }
+    },
+    DUCK_SPRITE_W,
+    DUCK_SPRITE_H
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Offscreen Frame Cache & Public Draw/Thumbnail API
 // ---------------------------------------------------------------------------
 
@@ -1272,24 +2171,29 @@ const petThumbCache = new Map<PetId, string>();
 
 function getPetFrameCanvas(
   petId: PetId,
-  poseKey: PetPoseKey
+  poseKey: DuckPoseKey
 ): HTMLCanvasElement {
-  const key = `${petId}|${poseKey}|1x_v2`;
+  const key = `${petId}|${poseKey}|1x_v3`;
   const existing = petSpriteCache.get(key);
   if (existing) return existing;
 
+  const isDuck = petId === 'vit_bong_bay';
   const canvas = document.createElement('canvas');
-  canvas.width = PET_SPRITE_W;
-  canvas.height = PET_SPRITE_H;
+  canvas.width = isDuck ? DUCK_SPRITE_W : PET_SPRITE_W;
+  canvas.height = isDuck ? DUCK_SPRITE_H : PET_SPRITE_H;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.imageSmoothingEnabled = false;
     if (petId === 'sieu_khuyen_canh_sat') {
-      paintSieuKhuyenCanhSatFrame(ctx, poseKey);
+      paintSieuKhuyenCanhSatFrame(ctx, poseKey as PetPoseKey);
     } else if (petId === 'un_in') {
-      paintUnInFrame(ctx, poseKey);
+      paintUnInFrame(ctx, poseKey as PetPoseKey);
     } else if (petId === 'hiep_si_lon') {
-      paintHiepSiLonFrame(ctx, poseKey);
+      paintHiepSiLonFrame(ctx, poseKey as PetPoseKey);
+    } else if (petId === 'slime_xanh' || petId === 'slime_hong') {
+      paintSlimeFrame(ctx, petId, poseKey as PetPoseKey);
+    } else if (petId === 'vit_bong_bay') {
+      paintVitBongBayFrame(ctx, poseKey);
     }
   }
   petSpriteCache.set(key, canvas);
@@ -1311,7 +2215,7 @@ export function drawPetFollower(
 ): void {
   if (!state.initialized || alpha <= 0.02) return;
 
-  let poseKey: PetPoseKey;
+  let poseKey: DuckPoseKey;
   if (state.isMoving) {
     const walkFrame = Math.floor(state.walkPhaseMs / 135) % 4;
     poseKey =
@@ -1322,11 +2226,35 @@ export function drawPetFollower(
           : walkFrame === 2
             ? 'walk2'
             : 'walk3';
+  } else if (petId === 'vit_bong_bay') {
+    if (state.duckPhase === 'floating') {
+      const fIdx = Math.floor(state.duckPhaseMs / 105) % 4;
+      poseKey =
+        fIdx === 0
+          ? 'float0'
+          : fIdx === 1
+            ? 'float1'
+            : fIdx === 2
+              ? 'float2'
+              : 'float3';
+    } else if (state.duckPhase === 'popped_fall') {
+      if (state.duckPhaseMs < 280) {
+        poseKey = 'pop';
+      } else {
+        poseKey = Math.floor(state.duckPhaseMs / 170) % 2 === 0 ? 'splat0' : 'splat1';
+      }
+    } else if (state.duckPhase === 'getting_up') {
+      poseKey = state.duckPhaseMs < 320 ? 'getup0' : 'getup1';
+    } else {
+      poseKey = Math.floor(tick / 520) % 2 === 0 ? 'idle0' : 'idle1';
+    }
   } else {
     poseKey = Math.floor(tick / 520) % 2 === 0 ? 'idle0' : 'idle1';
   }
 
   const sprite = getPetFrameCanvas(petId, poseKey);
+  const footY = petId === 'vit_bong_bay' ? DUCK_FOOT_Y : PET_FOOT_Y;
+  const liftY = petId === 'vit_bong_bay' ? Math.round(state.duckLiftPx) : 0;
   const cx = Math.round(state.x);
   const cy = Math.round(state.y);
 
@@ -1334,18 +2262,19 @@ export function drawPetFollower(
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = alpha;
 
-  // Soft ground shadow beneath feet/paws
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  // Soft ground shadow beneath feet/paws (shrinks subtly while Balloon Duck floats!)
+  const shadowScale = Math.max(0.55, 1 - liftY * 0.025);
+  ctx.fillStyle = `rgba(15, 23, 42, ${(0.22 * shadowScale).toFixed(2)})`;
   ctx.beginPath();
-  ctx.ellipse(cx, cy + 1, 14, 4.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy + 1, 14 * shadowScale, 4.2 * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Horizontal mirror ONLY when facing left (NEVER redraw front/back sprites!)
-  ctx.translate(cx, cy);
+  ctx.translate(cx, cy - liftY);
   if (state.facing < 0) {
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(sprite, -Math.round(PET_SPRITE_W / 2), -PET_FOOT_Y);
+  ctx.drawImage(sprite, -Math.round(sprite.width / 2), -footY);
 
   ctx.restore();
 }
@@ -1357,12 +2286,25 @@ export function getPetThumbUrl(petId: PetId): string {
   const base = getPetFrameCanvas(petId, 'idle0');
   const out = document.createElement('canvas');
   const scale = 3;
-  out.width = PET_SPRITE_W * scale;
-  out.height = PET_SPRITE_H * scale;
-  const ctx = out.getContext('2d');
-  if (ctx) {
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(base, 0, 0, out.width, out.height);
+  if (petId === 'vit_bong_bay') {
+    const side = Math.max(base.width, base.height);
+    out.width = side * scale;
+    out.height = side * scale;
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      const dx = Math.round(((side - base.width) / 2) * scale);
+      const dy = Math.round(((side - base.height) / 2) * scale);
+      ctx.drawImage(base, dx, dy, base.width * scale, base.height * scale);
+    }
+  } else {
+    out.width = PET_SPRITE_W * scale;
+    out.height = PET_SPRITE_H * scale;
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(base, 0, 0, out.width, out.height);
+    }
   }
   const url = out.toDataURL();
   petThumbCache.set(petId, url);

@@ -15,7 +15,20 @@ export type HdOutfitSpriteId =
   | 'tuoi_tre_male'
   | 'tuoi_tre_female'
   | 'genz_street_male'
-  | 'genz_y2k_female';
+  | 'genz_y2k_female'
+  | 'tank_white'
+  | 'tank_black'
+  | 'tee_a_black'
+  | 'tee_a_white'
+  | 'tee_ringer_cream'
+  | 'tee_ringer_navy'
+  | 'tee_striped_coral'
+  | 'hoodie_black_white'
+  | 'hoodie_cream_black'
+  | 'shirt_white_plain'
+  | 'shirt_white_black_btn'
+  | 'shirt_sky_casual'
+  | 'croptop_ribbon_pink';
 
 export interface HdOutfitTorsoSpriteSet {
   frontPalette: Record<string, string>;
@@ -165,6 +178,113 @@ const GENZ_Y2K_FEMALE_PALETTE: Record<string, string> = {
   C: '#E2E8F0', // Inner tee shadow
   R: '#F472B6', // Cute pastel-pink chest heart badge
   S: '#FDE68A', // Delicate gold zipper detail
+};
+
+const TANK_WHITE_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFFFF', // Pure white ribbed cotton
+  F: '#F8FAFC', // Soft white knit rib
+  C: '#E2E8F0', // Subtle rib shading
+  S: '#CBD5E1', // Hem & neckline shadow
+};
+
+const TANK_BLACK_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  H: '#4B505E', // Soft cotton highlight
+  D: '#252832', // Matte charcoal-black cotton
+  M: '#343844', // Subtle knit rib highlight
+  K: '#171920', // Deep shadow & hem
+};
+
+const TEE_A_BLACK_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  K: '#171920', // Deep black tee shadow
+  D: '#242731', // Matte charcoal-black cotton
+  M: '#373B48', // Soft shoulder highlight
+  W: '#FFFFFF', // Crisp bright white 'A' print
+  C: '#CBD5E1', // Subtle collar shadow
+};
+
+const TEE_A_WHITE_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFFFF', // Crisp pure white cotton
+  F: '#F8FAFC', // Bright white midtone
+  C: '#E2E8F0', // Soft cotton fold
+  S: '#CBD5E1', // Hem & collar shadow
+  K: '#181A22', // Sharp ink-black 'A' print
+  M: '#334155', // Print edge shading
+};
+
+const TEE_RINGER_CREAM_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFDF7', // Bright cream highlight
+  F: '#F5EBDC', // Warm cream tee body
+  C: '#E5D5BE', // Soft cotton shading
+  B: '#6B4226', // Espresso brown collar & trim
+  T: '#8B5A38', // Warm tan stripe highlight
+};
+
+const TEE_RINGER_NAVY_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFFFF', // Pure crisp white cotton
+  F: '#F8FAFC', // Soft white body
+  C: '#E2E8F0', // Fold shadow
+  N: '#1E3A8A', // Classic royal navy trim & pocket accent
+  L: '#3B82F6', // Soft navy highlight
+};
+
+const TEE_STRIPED_CORAL_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFFFF', // Crisp white stripe
+  C: '#E2E8F0', // White stripe shadow
+  R: '#E86C5D', // Warm coral-terracotta stripe
+  D: '#C44D40', // Coral fold shade
+  H: '#FCA5A5', // Soft coral highlight
+};
+
+const HOODIE_BLACK_WHITE_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  K: '#161820', // Deep shadow
+  D: '#242732', // Matte oversized black fleece
+  M: '#363B4B', // Soft fleece fold & pocket highlight
+  H: '#4B5266', // Hood & shoulder highlight
+  W: '#FFFFFF', // Standout bright white drawstrings
+  C: '#CBD5E1', // Drawstring shadow / tip
+};
+
+const HOODIE_CREAM_BLACK_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFDF9', // Bright oatmeal-cream fleece highlight
+  F: '#F2EAE0', // Warm cream fleece body
+  C: '#DDD0C0', // Soft fold shading
+  S: '#C4B5A3', // Hem & pocket shadow
+  K: '#1E2028', // Bold matte-black drawstrings
+  M: '#3B404F', // Drawstring tip highlight
+};
+
+const SHIRT_WHITE_BLACK_BTN_PALETTE: Record<string, string> = {
+  ...OFFICE_PALETTE,
+  B: '#111827', // Sharp contrasting matte-black button
+  P: '#475569', // Button shine
+};
+
+const SHIRT_SKY_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  W: '#FFFFFF', // Crisp white pearl buttons & highlight
+  L: '#E0F2FE', // Crisp light sky highlight
+  B: '#93C5FD', // Soft pastel sky-blue Oxford cloth
+  E: '#60A5FA', // Collar & fold shade
+  C: '#3B82F6', // Placket / hem shadow
+};
+
+const CROPTOP_RIBBON_PINK_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp outline
+  L: '#FCE7F3', // Soft milk-pink highlight
+  P: '#F9A8D4', // Trendy pastel rose-pink knit
+  D: '#EC4899', // Sweetheart rib trim
+  S: '#BE185D', // Deep berry hem crease
+  W: '#FFFFFF', // Dainty cream-white collarbone ribbon
+  C: '#E2E8F0', // Ribbon tail shading
 };
 
 export const HD_OUTFIT_TORSO_SPRITES: Record<
@@ -1068,6 +1188,842 @@ export const HD_OUTFIT_TORSO_SPRITES: Record<
         'DDLLLLLLLLLLLLLLLLDD', // y=67: continuous lilac ribbed cropped hem
         'DDDDDDDDDDDDDDDDDDDD', // y=68
         'OOOOOOOOOOOOOOOOOOOO', // y=69
+      ],
+    },
+  },
+  tank_white: {
+    frontPalette: TANK_WHITE_PALETTE,
+    backPalette: TANK_WHITE_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOO........OOO...', // y=49: crisp tank straps leaving bare shoulders
+        '...OWO........OWO...', // y=50
+        '...OWWO......OWWO...', // y=51
+        '..OCWWO......OWWCO..', // y=52: curved neckline start
+        '..OWWWOOOOOOOOOWWO..', // y=53: scoop U-neck rib rim
+        '.OCWWFCCCCCCCCFWWCO.', // y=54: collar shading
+        'OCWWWWWWWWWWWWWWWWCO', // y=55: armhole meets side torso cleanly
+        'CWWFWWFWWFWWFWWFWWWC', // y=56: crisp ribbed cotton texture
+        'WWWWWWWWWWWWWWWWWWWW', // y=57
+        'CWWFWWFWWFWWFWWFWWWC', // y=58
+        'WWWWWWWWWWWWWWWWWWWW', // y=59
+        'CWWFWWFWWFWWFWWFWWWC', // y=60
+        'WWWWWWWWWWWWWWWWWWWW', // y=61
+        'CWWFWWFWWFWWFWWFWWWC', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CCWFWWFWWFWWFWWFWWCC', // y=64
+        'CWWWWWWWWWWWWWWWWWWC', // y=65
+        'CCWFWWFWWFWWFWWFWWCC', // y=66
+        'CWWWWWWWWWWWWWWWWWWC', // y=67
+        'SSCCCCCCCCCCCCCCCCSS', // y=68: subtle waist rib
+        'CCCCCCCCCCCCCCCCCCCC', // y=69
+        'SSSSSSSSSSSSSSSSSSSS', // y=70: tucked/clean waist hem
+        'OOOOOOOOOOOOOOOOOOOO', // y=71
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOO........OOO...', // y=49: back tank straps
+        '...OCO........OCO...', // y=50
+        '...OWWO......OWWO...', // y=51
+        '..OCWWOOOOOOOOOWCO..', // y=52: back scoop neckline
+        '..OWWWCCCCCCCCWWWO..', // y=53
+        '.OCWWWWWWWWWWWWWWCO.', // y=54
+        'OCWWWWWWWWWWWWWWWWCO', // y=55
+        'CWWFWWFWWFWWFWWFWWWC', // y=56
+        'WWWWWWWWWWWWWWWWWWWW', // y=57
+        'CWWFWWFWWFWWFWWFWWWC', // y=58
+        'WWWWWWWWWWWWWWWWWWWW', // y=59
+        'CWWFWWFWWFWWFWWFWWWC', // y=60
+        'WWWWWWWWWWWWWWWWWWWW', // y=61
+        'CWWFWWFWWFWWFWWFWWWC', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CCWFWWFWWFWWFWWFWWCC', // y=64
+        'CWWWWWWWWWWWWWWWWWWC', // y=65
+        'CCWFWWFWWFWWFWWFWWCC', // y=66
+        'CWWWWWWWWWWWWWWWWWWC', // y=67
+        'SSCCCCCCCCCCCCCCCCSS', // y=68
+        'CCCCCCCCCCCCCCCCCCCC', // y=69
+        'SSSSSSSSSSSSSSSSSSSS', // y=70
+        'OOOOOOOOOOOOOOOOOOOO', // y=71
+      ],
+    },
+  },
+  tank_black: {
+    frontPalette: TANK_BLACK_PALETTE,
+    backPalette: TANK_BLACK_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOO........OOO...', // y=49: charcoal tank straps leaving bare shoulders
+        '...OMO........OMO...', // y=50
+        '...ODMO......OMDO...', // y=51
+        '..OKDMO......OMDKO..', // y=52
+        '..ODMMOOOOOOOOMMDO..', // y=53: scoop U-neck rib rim
+        '.OKDDMKKKKKKKKMDDKO.', // y=54
+        'OKDDDDDDDDDDDDDDDDKO', // y=55: armhole meets side torso cleanly
+        'KDDMDDMDDMDDMDDMDDDK', // y=56: ribbed matte cotton texture
+        'DDDDDDDDDDDDDDDDDDDD', // y=57
+        'KDDMDDMDDMDDMDDMDDDK', // y=58
+        'DDDDDDDDDDDDDDDDDDDD', // y=59
+        'KDDMDDMDDMDDMDDMDDDK', // y=60
+        'DDDDDDDDDDDDDDDDDDDD', // y=61
+        'KDDMDDMDDMDDMDDMDDDK', // y=62
+        'KDDDDDDDDDDDDDDDDDDK', // y=63
+        'KKDMDDMDDMDDMDDMDDKK', // y=64
+        'KDDDDDDDDDDDDDDDDDDK', // y=65
+        'KKDMDDMDDMDDMDDMDDKK', // y=66
+        'KDDDDDDDDDDDDDDDDDDK', // y=67
+        'KKHHHHHHHHHHHHHHHHKK', // y=68
+        'KKKKKKKKKKKKKKKKKKKK', // y=69
+        'KKKKKKKKKKKKKKKKKKKK', // y=70
+        'OOOOOOOOOOOOOOOOOOOO', // y=71
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOO........OOO...', // y=49
+        '...OKO........OKO...', // y=50
+        '...ODMO......OMDO...', // y=51
+        '..OKDDOOOOOOOODDKO..', // y=52
+        '..ODDDKKKKKKKKDDDO..', // y=53
+        '.OKDDDDDDDDDDDDDDKO.', // y=54
+        'OKDDDDDDDDDDDDDDDDKO', // y=55
+        'KDDMDDMDDMDDMDDMDDDK', // y=56
+        'DDDDDDDDDDDDDDDDDDDD', // y=57
+        'KDDMDDMDDMDDMDDMDDDK', // y=58
+        'DDDDDDDDDDDDDDDDDDDD', // y=59
+        'KDDMDDMDDMDDMDDMDDDK', // y=60
+        'DDDDDDDDDDDDDDDDDDDD', // y=61
+        'KDDMDDMDDMDDMDDMDDDK', // y=62
+        'KDDDDDDDDDDDDDDDDDDK', // y=63
+        'KKDMDDMDDMDDMDDMDDKK', // y=64
+        'KDDDDDDDDDDDDDDDDDDK', // y=65
+        'KKDMDDMDDMDDMDDMDDKK', // y=66
+        'KDDDDDDDDDDDDDDDDDDK', // y=67
+        'KKHHHHHHHHHHHHHHHHKK', // y=68
+        'KKKKKKKKKKKKKKKKKKKK', // y=69
+        'KKKKKKKKKKKKKKKKKKKK', // y=70
+        'OOOOOOOOOOOOOOOOOOOO', // y=71
+      ],
+    },
+  },
+  tee_a_black: {
+    frontPalette: TEE_A_BLACK_PALETTE,
+    backPalette: TEE_A_BLACK_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: crew collar
+        '...OKMDOOOOOODMK....', // y=50: fixed 20 chars -> '...OKMDOOOOOODMKO...'
+        '..OKDDMMMMMMMMDDKO..', // y=51
+        '.OKDDDDDDDDDDDDDDKO.', // y=52
+        'KDDDDDDDDDDDDDDDDDDK', // y=53
+        'KDDDDDDDDDDDDDDDDDDK', // y=54
+        'KDDDDDDDDDDDDDDDDDDK', // y=55
+        'KDDDDDDDDWWDDDDDDDDK', // y=56: crisp bold white 'A' chest graphic top
+        'KDDDDDDDWWWWDDDDDDDK', // y=57
+        'KDDDDDDWWDDWWDDDDDDK', // y=58
+        'KDDDDDDWWDDWWDDDDDDK', // y=59
+        'KDDDDDDWWWWWWDDDDDDK', // y=60: crossbar of 'A'
+        'KDDDDDDWWDDWWDDDDDDK', // y=61
+        'KDDDDDDWWDDWWDDDDDDK', // y=62
+        'KDDMMDDDDDDDDDDMMDDK', // y=63: natural tee fold
+        'KDDDDDDDDDDDDDDDDDDK', // y=64
+        'KDDDDDDDDDDDDDDDDDDK', // y=65
+        'KDDDDDDDDDDDDDDDDDDK', // y=66
+        'KKMMDDDDDDDDDDDDMMKK', // y=67
+        'KDDDDDDDDDDDDDDDDDDK', // y=68
+        'KKDDDDDDDDDDDDDDDDKK', // y=69
+        'KDDDDDDDDDDDDDDDDDDK', // y=70
+        'KKMMMMMMMMMMMMMMMMKK', // y=71: stitched hem
+        'KKKKKKKKKKKKKKKKKKKK', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ].map((r) => (r.length === 20 ? r : '...OKMDOOOOOODMKO...')),
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...OMMMMMMMMMMMMO...', // y=50
+        '..OKDDDDDDDDDDDDKO..', // y=51
+        '.OKDDDDDDDDDDDDDDKO.', // y=52
+        'KDDMMDDDDDDDDDDMMDDK', // y=53
+        'KDDDDDDDDDDDDDDDDDDK', // y=54
+        'KDDDDDDDDDDDDDDDDDDK', // y=55
+        'KDDDDDDDDDDDDDDDDDDK', // y=56
+        'KDDDDDDDDDDDDDDDDDDK', // y=57
+        'KDDDDDDDDDDDDDDDDDDK', // y=58
+        'KDDDDDDDDDDDDDDDDDDK', // y=59
+        'KDDDDDDDDDDDDDDDDDDK', // y=60
+        'KDDDDDDDDDDDDDDDDDDK', // y=61
+        'KDDMMDDDDDDDDDDMMDDK', // y=62
+        'KDDDDDDDDDDDDDDDDDDK', // y=63
+        'KDDDDDDDDDDDDDDDDDDK', // y=64
+        'KDDDDDDDDDDDDDDDDDDK', // y=65
+        'KKMMDDDDDDDDDDDDMMKK', // y=66
+        'KDDDDDDDDDDDDDDDDDDK', // y=67
+        'KDDDDDDDDDDDDDDDDDDK', // y=68
+        'KKDDDDDDDDDDDDDDDDKK', // y=69
+        'KDDDDDDDDDDDDDDDDDDK', // y=70
+        'KKMMMMMMMMMMMMMMMMKK', // y=71
+        'KKKKKKKKKKKKKKKKKKKK', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+  },
+  tee_a_white: {
+    frontPalette: TEE_A_WHITE_PALETTE,
+    backPalette: TEE_A_WHITE_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: crew collar
+        '...OCWCOOOOOOCWCO...', // y=50
+        '..OCWWCCCCCCCCWWCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CWWWWWWWWWWWWWWWWWWC', // y=53
+        'CWWWWWWWWWWWWWWWWWWC', // y=54
+        'CWWWWWWWWWWWWWWWWWWC', // y=55
+        'CWWWWWWWWKKWWWWWWWWC', // y=56: crisp bold black 'A' graphic
+        'CWWWWWWWKKKKWWWWWWWC', // y=57
+        'CWWWWWWKKWWKKWWWWWWC', // y=58
+        'CWWWWWWKKWWKKWWWWWWC', // y=59
+        'CWWWWWWKKKKKKWWWWWWC', // y=60
+        'CWWWWWWKKWWKKWWWWWWC', // y=61
+        'CWWWWWWKKWWKKWWWWWWC', // y=62
+        'CWWFFFFFFFFFFFFFFWWC', // y=63
+        'CWWWWWWWWWWWWWWWWWWC', // y=64
+        'CWWWWWWWWWWWWWWWWWWC', // y=65
+        'CWWWWWWWWWWWWWWWWWWC', // y=66
+        'CCFFFFFFFFFFFFFFFFCC', // y=67
+        'SSWWWWWWWWWWWWWWWWSS', // y=68
+        'CCFFFFFFFFFFFFFFFFCC', // y=69
+        'CWWWWWWWWWWWWWWWWWWC', // y=70
+        'SSCCCCCCCCCCCCCCCCSS', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...OWWWWWWWWWWWWO...', // y=50
+        '..OCFFFFFFFFFFFFCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CWWFFFFFFFFFFFFFFWWC', // y=53
+        'CWWWWWWWWWWWWWWWWWWC', // y=54
+        'CWWWWWWWWWWWWWWWWWWC', // y=55
+        'CWWWWWWWWWWWWWWWWWWC', // y=56
+        'CWWWWWWWWWWWWWWWWWWC', // y=57
+        'CWWWWWWWWWWWWWWWWWWC', // y=58
+        'CWWWWWWWWWWWWWWWWWWC', // y=59
+        'CWWWWWWWWWWWWWWWWWWC', // y=60
+        'CWWFFFFFFFFFFFFFFWWC', // y=61
+        'CWWWWWWWWWWWWWWWWWWC', // y=62
+        'CCWWWWWWWWWWWWWWWWCC', // y=63
+        'CCWFFCWWWWWWWWCFFWCC', // y=64
+        'CCWWWWWWWWWWWWWWWWCC', // y=65
+        'CCWWWWWWWWWWWWWWWWCC', // y=66
+        'CCFFFFFFFFFFFFFFFFCC', // y=67
+        'SSWWWWWWWWWWWWWWWWSS', // y=68
+        'CCFFFFFFFFFFFFFFFFCC', // y=69
+        'CWWWWWWWWWWWWWWWWWWC', // y=70
+        'SSCCCCCCCCCCCCCCCCSS', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+  },
+  tee_ringer_cream: {
+    frontPalette: TEE_RINGER_CREAM_PALETTE,
+    backPalette: TEE_RINGER_CREAM_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: brown contrast ringer collar
+        '...OBBBOOOOOOBBBO...', // y=50
+        '..OCFFBBBBBBBBFFCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CFFFFFFFFFFFFFFFFFFC', // y=53
+        'CFFFFFFFFFFFFFFFFFFC', // y=54
+        'CFFFFFFFFFFFFFFFFFFC', // y=55
+        'BTTTTTTTTTTTTTTTTTTB', // y=56: retro ringer chest band
+        'BBBBBBBBBBBBBBBBBBBB', // y=57
+        'CFFFFFFFFFFFFFFFFFFC', // y=58
+        'CFFFFFFFFFFFFFFFFFFC', // y=59
+        'CFFFFFFFFFFFFFFFFFFC', // y=60
+        'CFFFFFFFFFFFFFFFFFFC', // y=61
+        'CCWWWWWWWWWWWWWWWWCC', // y=62
+        'CFFFFFFFFFFFFFFFFFFC', // y=63
+        'CFFFFFFFFFFFFFFFFFFC', // y=64
+        'CFFFFFFFFFFFFFFFFFFC', // y=65
+        'CCFFFFFFFFFFFFFFFFCC', // y=66
+        'CCWWWWWWWWWWWWWWWWCC', // y=67
+        'CCFFFFFFFFFFFFFFFFCC', // y=68
+        'CFFFFFFFFFFFFFFFFFFC', // y=69
+        'CCFFFFFFFFFFFFFFFFCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+        'BBBBBBBBBBBBBBBBBBBB', // y=72: brown ringer hem trim
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...OBBBBBBBBBBBBO...', // y=50
+        '..OCFFFFFFFFFFFFCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CFFFFFFFFFFFFFFFFFFC', // y=53
+        'CFFFFFFFFFFFFFFFFFFC', // y=54
+        'CFFFFFFFFFFFFFFFFFFC', // y=55
+        'BTTTTTTTTTTTTTTTTTTB', // y=56: continuous retro band
+        'BBBBBBBBBBBBBBBBBBBB', // y=57
+        'CFFFFFFFFFFFFFFFFFFC', // y=58
+        'CFFFFFFFFFFFFFFFFFFC', // y=59
+        'CFFFFFFFFFFFFFFFFFFC', // y=60
+        'CFFFFFFFFFFFFFFFFFFC', // y=61
+        'CCWWWWWWWWWWWWWWWWCC', // y=62
+        'CFFFFFFFFFFFFFFFFFFC', // y=63
+        'CFFFFFFFFFFFFFFFFFFC', // y=64
+        'CFFFFFFFFFFFFFFFFFFC', // y=65
+        'CCFFFFFFFFFFFFFFFFCC', // y=66
+        'CCWWWWWWWWWWWWWWWWCC', // y=67
+        'CCFFFFFFFFFFFFFFFFCC', // y=68
+        'CFFFFFFFFFFFFFFFFFFC', // y=69
+        'CCFFFFFFFFFFFFFFFFCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+        'BBBBBBBBBBBBBBBBBBBB', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+  },
+  tee_ringer_navy: {
+    frontPalette: TEE_RINGER_NAVY_PALETTE,
+    backPalette: TEE_RINGER_NAVY_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: navy ringer collar
+        '...ONNNOOOOOONNNO...', // y=50
+        '..OCFFNNNNNNNNFFCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CWWWWWWWWWWWWWWWWWWC', // y=53
+        'CWWWWWWWWWWWWWWWWWWC', // y=54
+        'CWWWWWWWWWWWWLNLWWWC', // y=55: left-chest royal navy star badge
+        'CWWWWWWWWWWWNNNNNWWC', // y=56
+        'CWWWWWWWWWWWWNNNWWWC', // y=57
+        'CWWWWWWWWWWWNWWWNWWC', // y=58
+        'CWWWWWWWWWWWWWWWWWWC', // y=59
+        'CWWWWWWWWWWWWWWWWWWC', // y=60
+        'CWWWWWWWWWWWWWWWWWWC', // y=61
+        'CWWFFFFFFFFFFFFFFWWC', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CWWWWWWWWWWWWWWWWWWC', // y=64
+        'CWWWWWWWWWWWWWWWWWWC', // y=65
+        'CCFFFFFFFFFFFFFFFFCC', // y=66
+        'CCWWWWWWWWWWWWWWWWCC', // y=67
+        'CCFFFFFFFFFFFFFFFFCC', // y=68
+        'CWWWWWWWWWWWWWWWWWWC', // y=69
+        'CCFFFFFFFFFFFFFFFFCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+        'NNNNNNNNNNNNNNNNNNNN', // y=72: navy hem trim
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...ONNNNNNNNNNNNO...', // y=50
+        '..OCFFFFFFFFFFFFCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'CWWWWWWWWWWWWWWWWWWC', // y=53
+        'CWWWWWWWWWWWWWWWWWWC', // y=54
+        'CWWWWWWWWWWWWWWWWWWC', // y=55
+        'CWWWWWWWWWWWWWWWWWWC', // y=56
+        'CWWWWWWWWWWWWWWWWWWC', // y=57
+        'CWWWWWWWWWWWWWWWWWWC', // y=58
+        'CWWWWWWWWWWWWWWWWWWC', // y=59
+        'CWWWWWWWWWWWWWWWWWWC', // y=60
+        'CWWWWWWWWWWWWWWWWWWC', // y=61
+        'CWWFFFFFFFFFFFFFFWWC', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CWWWWWWWWWWWWWWWWWWC', // y=64
+        'CWWWWWWWWWWWWWWWWWWC', // y=65
+        'CCFFFFFFFFFFFFFFFFCC', // y=66
+        'CCWWWWWWWWWWWWWWWWCC', // y=67
+        'CCFFFFFFFFFFFFFFFFCC', // y=68
+        'CWWWWWWWWWWWWWWWWWWC', // y=69
+        'CCFFFFFFFFFFFFFFFFCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+        'NNNNNNNNNNNNNNNNNNNN', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+  },
+  tee_striped_coral: {
+    frontPalette: TEE_STRIPED_CORAL_PALETTE,
+    backPalette: TEE_STRIPED_CORAL_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: crisp coral-trimmed collar
+        '...ORRROOOOOORRRO...', // y=50
+        '..OCWWWRRRRRRWWWCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'DRRRRRRRRRRRRRRRRRRD', // y=53: breton coral stripe
+        'DRHHHHHHHHHHHHHHHHRD', // y=54
+        'CWWWWWWWWWWWWWWWWWWC', // y=55: crisp white stripe
+        'CWWWWWWWWWWWWWWWWWWC', // y=56
+        'DRRRRRRRRRRRRRRRRRRD', // y=57
+        'DRHHHHHHHHHHHHHHHHRD', // y=58
+        'CWWWWWWWWWWWWWWWWWWC', // y=59
+        'CWWWWWWWWWWWWWWWWWWC', // y=60
+        'DRRRRRRRRRRRRRRRRRRD', // y=61
+        'DRHHHHHHHHHHHHHHHHRD', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CWWWWWWWWWWWWWWWWWWC', // y=64
+        'DRRRRRRRRRRRRRRRRRRD', // y=65
+        'DRHHHHHHHHHHHHHHHHRD', // y=66
+        'CWWWWWWWWWWWWWWWWWWC', // y=67
+        'CWWWWWWWWWWWWWWWWWWC', // y=68
+        'DRRRRRRRRRRRRRRRRRRD', // y=69
+        'DRRRRRRRRRRRRRRRRRRD', // y=70
+        'CWWWWWWWWWWWWWWWWWWC', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...ORRRRRRRRRRRRO...', // y=50
+        '..OCWWWWWWWWWWWWCO..', // y=51
+        '.OCWWWWWWWWWWWWWWCO.', // y=52
+        'DRRRRRRRRRRRRRRRRRRD', // y=53
+        'DRHHHHHHHHHHHHHHHHRD', // y=54
+        'CWWWWWWWWWWWWWWWWWWC', // y=55
+        'CWWWWWWWWWWWWWWWWWWC', // y=56
+        'DRRRRRRRRRRRRRRRRRRD', // y=57
+        'DRHHHHHHHHHHHHHHHHRD', // y=58
+        'CWWWWWWWWWWWWWWWWWWC', // y=59
+        'CWWWWWWWWWWWWWWWWWWC', // y=60
+        'DRRRRRRRRRRRRRRRRRRD', // y=61
+        'DRHHHHHHHHHHHHHHHHRD', // y=62
+        'CWWWWWWWWWWWWWWWWWWC', // y=63
+        'CWWWWWWWWWWWWWWWWWWC', // y=64
+        'DRRRRRRRRRRRRRRRRRRD', // y=65
+        'DRHHHHHHHHHHHHHHHHRD', // y=66
+        'CWWWWWWWWWWWWWWWWWWC', // y=67
+        'CWWWWWWWWWWWWWWWWWWC', // y=68
+        'DRRRRRRRRRRRRRRRRRRD', // y=69
+        'DRRRRRRRRRRRRRRRRRRD', // y=70
+        'CWWWWWWWWWWWWWWWWWWC', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'OOOOOOOOOOOOOOOOOOOO', // y=73
+      ],
+    },
+  },
+  hoodie_black_white: {
+    frontPalette: HOODIE_BLACK_WHITE_PALETTE,
+    backPalette: HOODIE_BLACK_WHITE_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOOO......OOOO...', // y=49: boxy oversized hood rim
+        '..OMHHMOOOOOOMHHMO..', // y=50: cozy layered collar drape
+        '.OKDDDDMMMMMMDDDDKO.', // y=51
+        'KDDDDDDWDDDDWDDDDDDK', // y=52: bright white drawstring grommets
+        'KDDDDDDWDDDDWDDDDDDK', // y=53: prominent white cords
+        'KDDDDDDWDDDDWDDDDDDK', // y=54
+        'KDDDDDDWDDDDWDDDDDDK', // y=55
+        'KDDDDDDWDDDDWDDDDDDK', // y=56
+        'KDDDDDDCWWWWCDDDDDDK', // y=57: wait cols 7 & 12: 'KDDDDDDCDDDDCDDDDDDK' -> keep cords at 7 & 12!
+        'KDDDDDDWDDDDWDDDDDDK', // y=58
+        'KDDDDDDCWWWWCDDDDDDK', // let's use exact symmetrical white cords + silver aglet tips!
+        'KDDDDDDDDDDDDDDDDDDK', // y=60
+        'KDDMMDDDDDDDDDDMMDDK', // y=61: fleece chest fold
+        'KDDDDDDDDDDDDDDDDDDK', // y=62
+        'KDDDMMMMMMMMMMMMDDDK', // y=63: wide kangaroo pocket top seam
+        'KDDMKDDDDDDDDDDKMDDK', // y=64
+        'KDDMKDDDDDDDDDDKMDDK', // y=65: kangaroo pocket panel
+        'KDDMDDDDDDDDDDDDMDDK', // y=66
+        'KDDMDDDDDDDDDDDDMDDK', // y=67
+        'KDDMDDDDDDDDDDDDMDDK', // y=68
+        'KDDKKKKKKKKKKKKKKDDK', // y=69: pocket bottom stitch
+        'KKKKKKKKKKKKKKKKKKKK', // y=70: ribbed waistband top
+        'DDMMMMMMMMMMMMMMMMDD', // y=71: boxy ribbed hoodie cuff
+        'DDDDDDDDDDDDDDDDDDDD', // y=72
+        'KKKKKKKKKKKKKKKKKKKK', // y=73
+        'OOOOOOOOOOOOOOOOOOOO', // y=74: clean oversized hem outline
+      ].map((r, idx) =>
+        idx === 8
+          ? 'KDDDDDDWDDDDWDDDDDDK'
+          : idx === 10
+            ? 'KDDDDDDCDDDDCDDDDDDK'
+            : r
+      ),
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOOOOOOOOOOOOO...', // y=49: draped oversized hoodie hood
+        '..OMHHHHHHHHHHHHMO..', // y=50
+        '.ODDDDDDDDDDDDDDDDO.', // y=51
+        'KDDMMMMMMMMMMMMMMDDK', // y=52: hood crown drape
+        'KDDDDDDDDDDDDDDDDDDK', // y=53
+        'KDDKKKKKKKKKKKKKKDDK', // y=54: hood bottom fold resting on shoulders
+        'KDDDDDDDDDDDDDDDDDDK', // y=55
+        'KDDDDDDDDDDDDDDDDDDK', // y=56
+        'KDDDDDDDDDDDDDDDDDDK', // y=57
+        'KDDDDDDDDDDDDDDDDDDK', // y=58
+        'KDDDDDDDDDDDDDDDDDDK', // y=59
+        'KDDDDDDDDDDDDDDDDDDK', // y=60
+        'KDDMMDDDDDDDDDDMMDDK', // y=61
+        'KDDDDDDDDDDDDDDDDDDK', // y=62
+        'KDDDDDDDDDDDDDDDDDDK', // y=63
+        'KDDDDDDDDDDDDDDDDDDK', // y=64
+        'KDDMMDDDDDDDDDDMMDDK', // y=65
+        'KDDDDDDDDDDDDDDDDDDK', // y=66
+        'KDDDDDDDDDDDDDDDDDDK', // y=67
+        'KDDDDDDDDDDDDDDDDDDK', // y=68
+        'KDDDDDDDDDDDDDDDDDDK', // y=69
+        'KKKKKKKKKKKKKKKKKKKK', // y=70
+        'DDMMMMMMMMMMMMMMMMDD', // y=71
+        'DDDDDDDDDDDDDDDDDDDD', // y=72
+        'KKKKKKKKKKKKKKKKKKKK', // y=73
+        'OOOOOOOOOOOOOOOOOOOO', // y=74
+      ],
+    },
+  },
+  hoodie_cream_black: {
+    frontPalette: HOODIE_CREAM_BLACK_PALETTE,
+    backPalette: HOODIE_CREAM_BLACK_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOOO......OOOO...', // y=49: oversized cream hood rim
+        '..OFWWFOOOOOOFWWFO..', // y=50
+        '.OCFFFFCCCCCCFFFFCO.', // y=51
+        'CFFFFFFKFFFFKFFFFFFC', // y=52: bold black drawstrings at collar
+        'CFFFFFFKFFFFKFFFFFFC', // y=53
+        'CFFFFFFKFFFFKFFFFFFC', // y=54
+        'CFFFFFFKFFFFKFFFFFFC', // y=55
+        'CFFFFFFKFFFFKFFFFFFC', // y=56
+        'CFFFFFFKFFFFKFFFFFFC', // y=57
+        'CFFFFFFKFFFFKFFFFFFC', // y=58
+        'CFFFFFFMFFFFMFFFFFFC', // y=59: aglet tips
+        'CFFFFFFFFFFFFFFFFFFC', // y=60
+        'CFFWWFFFFFFFFFFWWFFC', // y=61
+        'CFFFFFFFFFFFFFFFFFFC', // y=62
+        'CFFFSSSSSSSSSSSSFFFC', // y=63: cozy kangaroo pocket seam
+        'CFFSFFFFFFFFFFFFSFFC', // y=64
+        'CFFSFFFFFFFFFFFFSFFC', // y=65
+        'CFFCFFFFFFFFFFFFCFFC', // y=66
+        'CFFCFFFFFFFFFFFFCFFC', // y=67
+        'CFFCFFFFFFFFFFFFCFFC', // y=68
+        'CFFSSSSSSSSSSSSSSFFC', // y=69
+        'SSSSSSSSSSSSSSSSSSSS', // y=70: ribbed hem
+        'CCWWWWWWWWWWWWWWWWCC', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'SSSSSSSSSSSSSSSSSSSS', // y=73
+        'OOOOOOOOOOOOOOOOOOOO', // y=74
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '...OOOOOOOOOOOOOO...', // y=49
+        '..OFWWWWWWWWWWWWFO..', // y=50
+        '.OFFFFFFFFFFFFFFFFO.', // y=51
+        'CFFWWWWWWWWWWWWWWFFC', // y=52
+        'CFFFFFFFFFFFFFFFFFFC', // y=53
+        'CFFSSSSSSSSSSSSSSFFC', // y=54: draped back hood shadow
+        'CFFFFFFFFFFFFFFFFFFC', // y=55
+        'CFFFFFFFFFFFFFFFFFFC', // y=56
+        'CFFFFFFFFFFFFFFFFFFC', // y=57
+        'CFFFFFFFFFFFFFFFFFFC', // y=58
+        'CFFFFFFFFFFFFFFFFFFC', // y=59
+        'CFFFFFFFFFFFFFFFFFFC', // y=60
+        'CFFWWFFFFFFFFFFWWFFC', // y=61
+        'CFFFFFFFFFFFFFFFFFFC', // y=62
+        'CFFFFFFFFFFFFFFFFFFC', // y=63
+        'CFFFFFFFFFFFFFFFFFFC', // y=64
+        'CFFWWFFFFFFFFFFWWFFC', // y=65
+        'CFFFFFFFFFFFFFFFFFFC', // y=66
+        'CFFFFFFFFFFFFFFFFFFC', // y=67
+        'CFFFFFFFFFFFFFFFFFFC', // y=68
+        'CFFFFFFFFFFFFFFFFFFC', // y=69
+        'SSSSSSSSSSSSSSSSSSSS', // y=70
+        'CCWWWWWWWWWWWWWWWWCC', // y=71
+        'CCCCCCCCCCCCCCCCCCCC', // y=72
+        'SSSSSSSSSSSSSSSSSSSS', // y=73
+        'OOOOOOOOOOOOOOOOOOOO', // y=74
+      ],
+    },
+  },
+  shirt_white_plain: {
+    frontPalette: OFFICE_PALETTE,
+    backPalette: OFFICE_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        // Exact crisp Công sở Nam white dress shirt with necktie cleanly removed!
+        '.....OOO....OOO.....', // y=49: crisp collar tips
+        '....OWWWO..OWWWO....', // y=50: collar framing neck
+        '..OOOWFECOOKCEFWOO..', // y=51: pointed collar & clean top collar button
+        '.OWWWWWECWWCEWWWWWO.', // y=52: folded collar wings (no tie!)
+        'EFFFFFFFCEECFFFFFFFE', // y=53: clean button placket top
+        'EFFFFFFFFEWFFFFFFFFE', // y=54: pearl button
+        'EFFFFFFFFECFFFFFFFFE', // y=55
+        'EFFWFFFFFECFFFFFWFFE', // y=56
+        'EFFWFFFFFEWFFFFFWFFE', // y=57: pearl button
+        'EFFFFFFFFESFFFFFFFFE', // y=58
+        'EFFFFFFFFECFFFFFFFFE', // y=59
+        'CEFFFFFFFEWFFFFFFFEC', // y=60: pearl button
+        'CEFFFFFFFESFFFFFFFEC', // y=61
+        'CEFFFFFFFECFFFFFFFEC', // y=62
+        'CEFFFFFFFEWFFFFFFFEC', // y=63: pearl button
+        'CEFFFFFFFESFFFFFFFEC', // y=64
+        'CEEFFFFFFECFFFFFFEEC', // y=65
+        'CEEFFFFFFEWFFFFFFEEC', // y=66: pearl button
+        'CEEFFFFFFESFFFFFFEEC', // y=67
+        'CEECFFFFFECFFFFFCEEC', // y=68
+        'CEECCFFFFEWFFFFCCEEC', // y=69: subtle waist pleats
+        'CCCCEEFFFESFFFEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '.....OOOOOOOOOO.....', // y=49
+        '....OEEEEEEEEEEO....', // y=50
+        '..OOOWWWWWWWWWWOOO..', // y=51
+        '.EFFFFFFFFFFFFFFFFE.', // y=52
+        'EFFFFFFFFFFFFFFFFFFE', // y=53
+        'EWWWWWWWWWWWWWWWWWWE', // y=54
+        'CCCCCCCCCCCCCCCCCCCC', // y=55
+        'EFFWFFFFFCCFFFFFWFFE', // y=56
+        'EFFWFFFFFCCFFFFFWFFE', // y=57
+        'EFFFFFFFFEEFFFFFFFFE', // y=58
+        'EFFFFFFFFEEFFFFFFFFE', // y=59
+        'CEFFFFFFFEEFFFFFFFEC', // y=60
+        'CEFFFFFFFEEFFFFFFFEC', // y=61
+        'CEFFFFFFFEEFFFFFFFEC', // y=62
+        'CEFFFFFFFCCFFFFFFFEC', // y=63
+        'CEFFFFFFFCCFFFFFFFEC', // y=64
+        'CEEFFFFFFCCFFFFFFEEC', // y=65
+        'CEEFFFFFFEEFFFFFFEEC', // y=66
+        'CEEFFFFFFEEFFFFFFEEC', // y=67
+        'CEECFFFFFCCFFFFFCEEC', // y=68
+        'CEECCFFFFEEFFFFCCEEC', // y=69
+        'CCCCEEFFFCCFFFEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+  },
+  shirt_white_black_btn: {
+    frontPalette: SHIRT_WHITE_BLACK_BTN_PALETTE,
+    backPalette: SHIRT_WHITE_BLACK_BTN_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        // Crisp white tailored shirt with sharp matte-black buttons & subtle collar trim
+        '.....OOO....OOO.....', // y=49
+        '....OWWWO..OWWWO....', // y=50
+        '..OOOWFECOOKCEFWOO..', // y=51
+        '.OWWWWWETBBTEWWWWWO.', // y=52: top black button & crisp trim
+        'EFFFFFFFCEECFFFFFFFE', // y=53
+        'EFFFFFFFFEBFFFFFFFFE', // y=54: sharp black button
+        'EFFFFFFFFECFFFFFFFFE', // y=55
+        'EFFWFFFFFECFFFFFWFFE', // y=56
+        'EFFWFFFFFEBFFFFFWFFE', // y=57: sharp black button
+        'EFFFFFFFFECFFFFFFFFE', // y=58
+        'EFFFFFFFFECFFFFFFFFE', // y=59
+        'CEFFFFFFFEBFFFFFFFEC', // y=60: sharp black button
+        'CEFFFFFFFECFFFFFFFEC', // y=61
+        'CEFFFFFFFECFFFFFFFEC', // y=62
+        'CEFFFFFFFEBFFFFFFFEC', // y=63: sharp black button
+        'CEFFFFFFFECFFFFFFFEC', // y=64
+        'CEEFFFFFFECFFFFFFEEC', // y=65
+        'CEEFFFFFFEBFFFFFFEEC', // y=66: sharp black button
+        'CEEFFFFFFECFFFFFFEEC', // y=67
+        'CEECFFFFFECFFFFFCEEC', // y=68
+        'CEECCFFFFEBFFFFCCEEC', // y=69: sharp black button
+        'CCCCEEFFFECFFFEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '.....OOOOOOOOOO.....', // y=49
+        '....OTTTTTTTTTTO....', // y=50: subtle dark collar inner trim
+        '..OOOWWWWWWWWWWOOO..', // y=51
+        '.EFFFFFFFFFFFFFFFFE.', // y=52
+        'EFFFFFFFFFFFFFFFFFFE', // y=53
+        'EWWWWWWWWWWWWWWWWWWE', // y=54
+        'CCCCCCCCCCCCCCCCCCCC', // y=55
+        'EFFWFFFFFCCFFFFFWFFE', // y=56
+        'EFFWFFFFFCCFFFFFWFFE', // y=57
+        'EFFFFFFFFEEFFFFFFFFE', // y=58
+        'EFFFFFFFFEEFFFFFFFFE', // y=59
+        'CEFFFFFFFEEFFFFFFFEC', // y=60
+        'CEFFFFFFFEEFFFFFFFEC', // y=61
+        'CEFFFFFFFEEFFFFFFFEC', // y=62
+        'CEFFFFFFFCCFFFFFFFEC', // y=63
+        'CEFFFFFFFCCFFFFFFFEC', // y=64
+        'CEEFFFFFFCCFFFFFFEEC', // y=65
+        'CEEFFFFFFEEFFFFFFEEC', // y=66
+        'CEEFFFFFFEEFFFFFFEEC', // y=67
+        'CEECFFFFFCCFFFFFCEEC', // y=68
+        'CEECCFFFFEEFFFFCCEEC', // y=69
+        'CCCCEEFFFCCFFFEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+  },
+  shirt_sky_casual: {
+    frontPalette: SHIRT_SKY_PALETTE,
+    backPalette: SHIRT_SKY_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '.....OOO....OOO.....', // y=49: pastel sky Oxford shirt
+        '....OLLLO..OLLLO....', // y=50
+        '..OOOLBECOOKCEBLOO..', // y=51
+        '.OLLLLLECWWCELLLLLO.', // y=52
+        'EBBBBBBBCEECBBBBBBBE', // y=53
+        'EBBBBBBBBEWBBBBBBBBE', // y=54: white pearl button
+        'EBBBBBBBBECBBBBBBBBE', // y=55
+        'EBBLBBBBBECBBBBBLBBE', // y=56
+        'EBBLBBBBBEWBBBBBLBBE', // y=57: pearl button
+        'EBBBBBBBBECBBBBBBBBE', // y=58
+        'EBBBBBBBBECBBBBBBBBE', // y=59
+        'CEBBBBBBBEWBBBBBBBEC', // y=60: pearl button
+        'CEBBBBBBBECBBBBBBBEC', // y=61
+        'CEBBBBBBBECBBBBBBBEC', // y=62
+        'CEBBBBBBBEWBBBBBBBEC', // y=63: pearl button
+        'CEBBBBBBBECBBBBBBBEC', // y=64
+        'CEEBBBBBBECBBBBBBEEB'.replace(/.$/, 'C'), // y=65
+        'CEEBBBBBBEWBBBBBBEEC', // y=66: pearl button
+        'CEEBBBBBBECBBBBBBEEB'.replace(/.$/, 'C'), // y=67
+        'CEECBBBBBECBBBBCEEEC', // y=68
+        'CEECCBBBBEWBBBBCCEEC', // y=69
+        'CCCCEEBBBECBBBEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '.....OOOOOOOOOO.....', // y=49
+        '....OEEEEEEEEEEO....', // y=50
+        '..OOOLLLLLLLLLLOOO..', // y=51
+        '.EBBBBBBBBBBBBBBBBE.', // y=52
+        'EBBBBBBBBBBBBBBBBBBE', // y=53
+        'ELLLLLLLLLLLLLLLLLLE', // y=54
+        'CCCCCCCCCCCCCCCCCCCC', // y=55
+        'EBBLBBBBBCCBBBBBLBBE', // y=56
+        'EBBLBBBBBCCBBBBBLBBE', // y=57
+        'EBBBBBBBBEEBBBBBBBBE', // y=58
+        'EBBBBBBBBEEBBBBBBBBE', // y=59
+        'CEBBBBBBBEEBBBBBBBEC', // y=60
+        'CEBBBBBBBEEBBBBBBBEC', // y=61
+        'CEBBBBBBBEEBBBBBBBEC', // y=62
+        'CEBBBBBBBCCBBBBBBBEC', // y=63
+        'CEBBBBBBBCCBBBBBBBEC', // y=64
+        'CEEBBBBBBCCBBBBBBEEC', // y=65
+        'CEEBBBBBBEEBBBBBBEEC', // y=66
+        'CEEBBBBBBEEBBBBBBEEC', // y=67
+        'CEECBBBBBCCBBBBCEEEC', // y=68
+        'CEECCBBBBEEBBBBCCEEC', // y=69
+        'CCCCEEBBBCCBBBEECCCC', // y=70
+        'CCCCCCCCCCCCCCCCCCCC', // y=71
+      ],
+    },
+  },
+  croptop_ribbon_pink: {
+    frontPalette: CROPTOP_RIBBON_PINK_PALETTE,
+    backPalette: CROPTOP_RIBBON_PINK_PALETTE,
+    front: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOO......OOO....', // y=49: sweet pastel pink knit crop top
+        '...OLPPOOOOOOPPLO...', // y=50
+        '..OPLPPCCCCCCPPLPO..', // y=51: sweetheart trim
+        '.OPPPPPWWCCWWPPPPPO.', // y=52: dainty white bow wings
+        'DPPPPPPPWWWWPPPPPPPD', // y=53: bow center
+        'PPPPPPPWCWWCWPPPPPPP', // y=54: bow tails
+        'PPLPPPPPPPPPPPPPPLPP', // y=55
+        'PPPPPPPPPPPPPPPPPPPP', // y=56
+        'PPLPPPPPPPPPPPPPPLPP', // y=57
+        'PPPPPPPPPPPPPPPPPPPP', // y=58
+        'DPPPPPPPPPPPPPPPPPPD', // y=59
+        'PPLPPPPPPPPPPPPPPLPP', // y=60
+        'DPPPPPPPPPPPPPPPPPPD', // y=61
+        'DDPPPPPPPPPPPPPPPPDD', // y=62
+        'DDLLLLLLLLLLLLLLLLDD', // y=63: ribbed cropped hem
+        'DDDDDDDDDDDDDDDDDDDD', // y=64
+        'SSSSSSSSSSSSSSSSSSSS', // y=65
+        'OOOOOOOOOOOOOOOOOOOO', // y=66: sits right at high-waist skirts/flare pants!
+      ],
+    },
+    back: {
+      ox: 38,
+      oy: 49,
+      rows: [
+        '....OOOOOOOOOOOO....', // y=49
+        '...OLLLLLLLLLLLLO...', // y=50
+        '..OPPPPPPPPPPPPPPO..', // y=51
+        '.OPPPPPPPPPPPPPPPPO.', // y=52
+        'DPPLLLLLLLLLLLLLLPPD', // y=53
+        'PPPPPPPPPPPPPPPPPPPP', // y=54
+        'PPLPPPPPPPPPPPPPPLPP', // y=55
+        'PPPPPPPPPPPPPPPPPPPP', // y=56
+        'PPLPPPPPPPPPPPPPPLPP', // y=57
+        'PPPPPPPPPPPPPPPPPPPP', // y=58
+        'DPPPPPPPPPPPPPPPPPPD', // y=59
+        'PPLPPPPPPPPPPPPPPLPP', // y=60
+        'DPPPPPPPPPPPPPPPPPPD', // y=61
+        'DDPPPPPPPPPPPPPPPPDD', // y=62
+        'DDLLLLLLLLLLLLLLLLDD', // y=63
+        'DDDDDDDDDDDDDDDDDDDD', // y=64
+        'SSSSSSSSSSSSSSSSSSSS', // y=65
+        'OOOOOOOOOOOOOOOOOOOO', // y=66
       ],
     },
   },

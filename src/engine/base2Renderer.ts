@@ -1915,6 +1915,235 @@ function drawBodyAndArms(
       b.rect(49, rLegBottom - 6, 8, 2, '#212630');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (
+    config.bottomId === 'cargo_shorts_khaki' ||
+    config.bottomId === 'cargo_shorts_olive'
+  ) {
+    // Quần short túi hộp Pixel HD (Kaki / Rêu) với túi đùi 3D & đường chỉ nổi
+    const isOlive = config.bottomId === 'cargo_shorts_olive';
+    const base = isOlive ? '#4A5D3F' : '#C2A882';
+    const dark = isOlive ? '#33422B' : '#967D59';
+    const hi = isOlive ? '#68805A' : '#DFC7A4';
+    const belt = isOlive ? '#232B1D' : '#5C4630';
+
+    b.rect(38, 72 + by, 20, 6, base);
+    b.rect(38, 72 + by, 20, 2, belt);
+    b.px(40, 72 + by, dark);
+    b.px(44, 72 + by, dark);
+    b.px(51, 72 + by, dark);
+    b.px(55, 72 + by, dark);
+    if (!isBack) {
+      b.rect(46, 72 + by, 4, 2, '#CBD5E1');
+      b.rect(47, 72 + by, 2, 2, '#64748B');
+    }
+    const shortH = isSit ? 4 : 6;
+    b.rect(38, 78 + by, 8, shortH, base);
+    b.rect(50, 78 + by, 8, shortH, base);
+    b.rect(47, 77 + by, 2, shortH + 1, OUTLINE);
+    if (!isSit) {
+      b.rect(41, 76 + by, 2, 6, hi);
+      b.rect(53, 76 + by, 2, 6, hi);
+      // Prominent stitched 3D thigh cargo flap pockets
+      b.rect(36, 77 + by, 3, 5, OUTLINE);
+      b.rect(37, 78 + by, 2, 3, hi);
+      b.rect(37, 79 + by, 2, 1, dark);
+      b.rect(57, 77 + by, 3, 5, OUTLINE);
+      b.rect(57, 78 + by, 2, 3, hi);
+      b.rect(57, 79 + by, 2, 1, dark);
+      b.rect(38, 83 + by, 8, 1, dark);
+      b.rect(50, 83 + by, 8, 1, dark);
+    } else {
+      b.rect(38, 81 + by, 8, 1, dark);
+      b.rect(50, 81 + by, 8, 1, dark);
+    }
+  } else if (
+    config.bottomId === 'sweatpants_black' ||
+    config.bottomId === 'sweatpants_brown' ||
+    config.bottomId === 'sweatpants_grey'
+  ) {
+    // Quần nỉ suông form rộng thoải mái (Đen / Nâu / Xám)
+    const spec =
+      config.bottomId === 'sweatpants_brown'
+        ? { base: '#6F4E37', dark: '#4E3423', hi: '#8E684D', cord: '#F5EBDC' }
+        : config.bottomId === 'sweatpants_grey'
+          ? { base: '#94A3B8', dark: '#64748B', hi: '#CBD5E1', cord: '#F8FAFC' }
+          : { base: '#22242C', dark: '#14151B', hi: '#3B3F4C', cord: '#E2E8F0' };
+
+    b.rect(38, 72 + by, 20, 6, spec.base);
+    b.rect(38, 72 + by, 20, 2, spec.dark);
+    if (!isBack) {
+      b.rect(46, 73 + by, 1, 3, spec.cord);
+      b.rect(49, 73 + by, 1, 3, spec.cord);
+    }
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.9, spec.base);
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.9, spec.base);
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, spec.dark);
+      b.rect(41, 82 + by, 1, 5, spec.hi);
+      b.rect(54, 82 + by, 1, 5, spec.hi);
+      b.rect(39, lLegBottom - 6, 6, 2, spec.dark);
+      b.rect(51, rLegBottom - 6, 6, 2, spec.dark);
+    } else {
+      // Straight-leg cozy fleece folds & wide open hem
+      b.rect(41, 77 + by, 2, 11, spec.hi);
+      b.rect(52, 77 + by, 2, 11, spec.hi);
+      b.rect(44, 80 + by, 1, 8, spec.dark);
+      b.rect(51, 80 + by, 1, 8, spec.dark);
+      b.rect(38, lLegBottom - 6, 8, 2, spec.dark);
+      b.rect(49, rLegBottom - 6, 8, 2, spec.dark);
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (
+    config.bottomId === 'shorts_black_white_cord' ||
+    config.bottomId === 'shorts_white_black_cord'
+  ) {
+    // Quần short dây rút tương phản (Đen dây trắng / Trắng dây đen)
+    const isWhite = config.bottomId === 'shorts_white_black_cord';
+    const base = isWhite ? '#F8FAFC' : '#20222A';
+    const dark = isWhite ? '#CBD5E1' : '#121318';
+    const hi = isWhite ? '#FFFFFF' : '#383C4A';
+    const cord = isWhite ? '#181A22' : '#FFFFFF';
+
+    b.rect(38, 72 + by, 20, 6, base);
+    b.rect(38, 72 + by, 20, 2, dark);
+    const legH = isSit ? 3 : 5;
+    b.rect(39, 78 + by, 7, legH, base);
+    b.rect(50, 78 + by, 7, legH, base);
+    b.rect(41, 76 + by, 1, legH + 1, hi);
+    b.rect(54, 76 + by, 1, legH + 1, hi);
+    // Contrasting sporty side hem accent
+    b.rect(38, 77 + by, 1, legH, cord);
+    b.rect(57, 77 + by, 1, legH, cord);
+    if (!isBack) {
+      // Bold contrasting drawstrings dangling cleanly from center waist!
+      b.rect(46, 73 + by, 1, 4, cord);
+      b.rect(49, 73 + by, 1, 4, cord);
+      b.px(46, 77 + by, hi);
+      b.px(49, 77 + by, hi);
+    }
+    const hemY = (isSit ? 80 : 82) + by;
+    b.rect(39, hemY, 7, 1, dark);
+    b.rect(50, hemY, 7, 1, dark);
+    b.rect(47, 78 + by, 2, 5, OUTLINE);
+  } else if (
+    config.bottomId === 'flare_pants_black' ||
+    config.bottomId === 'flare_pants_white'
+  ) {
+    // Quần ống loe nữ cạp cao (Đen / Trắng) ôm đùi trên, loe rộng thanh lịch ở gấu quần
+    const isWhite = config.bottomId === 'flare_pants_white';
+    const base = isWhite ? '#F8FAFC' : '#1E2028';
+    const dark = isWhite ? '#CBD5E1' : '#111218';
+    const hi = isWhite ? '#FFFFFF' : '#393E4D';
+
+    // High-waist sculpted waistband (y=70..76)
+    b.rect(38, 70 + by, 20, 8, base);
+    b.rect(38, 70 + by, 20, 1, OUTLINE);
+    b.rect(39, 71 + by, 18, 1, dark);
+    if (!isBack) {
+      b.px(47, 71 + by, isWhite ? '#94A3B8' : '#E2E8F0');
+    }
+    // Sleek fitted upper thigh tapering down to knee
+    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 8, 3.25, base);
+    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 8, 3.25, base);
+
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, dark);
+      b.rect(41, 82 + by, 1, 5, hi);
+      b.rect(54, 82 + by, 1, 5, hi);
+      b.rect(37, lLegBottom - 6, 8, 2, base);
+      b.rect(50, rLegBottom - 6, 8, 2, base);
+    } else {
+      // Distinctive A-flare bell cuffs widening from calf to ankle!
+      for (let i = 0; i < 6; i++) {
+        const yL = lLegBottom - 9 + i;
+        const yR = rLegBottom - 9 + i;
+        const flare = Math.floor(i / 2); // 0, 0, 1, 1, 2, 2 outward flare!
+        b.rect(39 - flare, yL, 7 + flare, 1, OUTLINE);
+        b.rect(40 - flare, yL, 5 + flare, 1, i >= 4 ? dark : base);
+        b.px(42, yL, hi);
+
+        b.rect(50, yR, 7 + flare, 1, OUTLINE);
+        b.rect(51, yR, 5 + flare, 1, i >= 4 ? dark : base);
+        b.px(53, yR, hi);
+      }
+      // Subtle center vertical seam highlight on upper leg
+      b.rect(42, 77 + by, 1, 10, hi);
+      b.rect(53, 77 + by, 1, 10, hi);
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (
+    config.bottomId === 'chiffon_skirt_cream' ||
+    config.bottomId === 'chiffon_skirt_blush' ||
+    config.bottomId === 'chiffon_skirt_black'
+  ) {
+    // Váy voan nữ bồng bềnh xếp ly rủ mềm mại (Trắng kem / Hồng phấn / Đen)
+    const spec =
+      config.bottomId === 'chiffon_skirt_blush'
+        ? {
+            base: '#FBCFE8',
+            dark: '#F472B6',
+            hi: '#FFF1F7',
+            sheer: '#FDF2F8',
+            lining: '#F9A8D4',
+          }
+        : config.bottomId === 'chiffon_skirt_black'
+          ? {
+              base: '#272934',
+              dark: '#14151C',
+              hi: '#4A4F63',
+              sheer: '#64748B',
+              lining: '#111217',
+            }
+          : {
+              base: '#FAF3E6',
+              dark: '#DFD2BC',
+              hi: '#FFFFFF',
+              sheer: '#FFFDF8',
+              lining: '#EFE6D5',
+            };
+
+    // Inner safety lining
+    b.rect(39, 73 + by, 18, 5, spec.lining);
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
+
+    const maxSkirtRow = isSit ? 9 : 16;
+    const walkShift = isSit ? 0 : Math.round((anim.leftLegDy + anim.rightLegDy) * 0.25);
+    for (let row = 0; row <= maxSkirtRow; row++) {
+      const y = 70 + by + walkShift + row;
+      const spread = Math.floor(row / 2.15);
+      const xL = 37 - spread;
+      const xR = 58 + spread;
+      b.rect(xL, y, xR - xL + 1, 1, OUTLINE);
+      if (row === maxSkirtRow) continue;
+      if (row <= 1) {
+        b.rect(xL + 1, y, xR - xL - 1, 1, spec.dark);
+      } else if (row >= maxSkirtRow - 2) {
+        // Airy sheer ruffled chiffon hem!
+        for (let px = xL + 1; px < xR; px++) {
+          b.px(
+            px,
+            y,
+            row === maxSkirtRow - 1
+              ? px % 3 === 0
+                ? spec.hi
+                : spec.sheer
+              : px % 2 === 0
+                ? spec.base
+                : spec.hi
+          );
+        }
+      } else {
+        b.rect(xL + 1, y, xR - xL - 1, 1, spec.base);
+        const off = Math.floor(row / 3.8);
+        b.px(41 - off, y, spec.dark);
+        b.px(45, y, spec.dark);
+        b.px(50, y, spec.dark);
+        b.px(54 + off, y, spec.dark);
+        b.px(43 - off, y, spec.hi);
+        b.px(48, y, spec.hi);
+        b.px(52 + off, y, spec.hi);
+      }
+    }
   }
 
   // PASS 3B: Standalone Shoes or Set-Bundled Shoes (auto-hidden if a standalone shoe is equipped)
@@ -2263,6 +2492,72 @@ function drawBodyAndArms(
         b.rect(sx + 1, legB - 4, 5, 1, '#B296F2');
         b.rect(sx + 2, legB - 3, 3, 1, '#FFFFFF');
         b.rect(sx, legB - 2, 7, 1, '#E2E8F0');
+        b.rect(sx, legB - 1, 7, 1, '#1B120E');
+      }
+    } else if (
+      config.bottomId === 'cargo_shorts_khaki' ||
+      config.bottomId === 'cargo_shorts_olive' ||
+      config.bottomId === 'sweatpants_black' ||
+      config.bottomId === 'sweatpants_brown' ||
+      config.bottomId === 'sweatpants_grey' ||
+      config.bottomId === 'shorts_black_white_cord' ||
+      config.bottomId === 'shorts_white_black_cord'
+    ) {
+      // Clean everyday crisp white & slate low-top sneakers
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, '#F8FAFC');
+        b.rect(sx + 1, legB - 4, 5, 1, '#334155');
+        b.rect(sx + 2, legB - 3, 3, 1, '#FFFFFF');
+        b.rect(sx, legB - 2, 7, 1, '#E2E8F0');
+        b.rect(sx, legB - 1, 7, 1, '#1B120E');
+      }
+    } else if (
+      config.bottomId === 'flare_pants_black' ||
+      config.bottomId === 'flare_pants_white'
+    ) {
+      // Chic modern platform shoes matching flare pants
+      const isWhite = config.bottomId === 'flare_pants_white';
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, isWhite ? '#F1F5F9' : '#1E2028');
+        b.rect(sx + 1, legB - 4, 5, 1, isWhite ? '#FFFFFF' : '#474B59');
+        b.rect(sx, legB - 2, 7, 1, isWhite ? '#CBD5E1' : '#334155');
+        b.rect(sx, legB - 1, 7, 1, '#1B120E');
+      }
+    } else if (
+      config.bottomId === 'chiffon_skirt_cream' ||
+      config.bottomId === 'chiffon_skirt_blush' ||
+      config.bottomId === 'chiffon_skirt_black'
+    ) {
+      // Dainty ribbon Mary-Jane flats matching chiffon skirt
+      const main =
+        config.bottomId === 'chiffon_skirt_blush'
+          ? '#EC4899'
+          : config.bottomId === 'chiffon_skirt_black'
+            ? '#1E2028'
+            : '#D6C7B2';
+      const hi =
+        config.bottomId === 'chiffon_skirt_blush'
+          ? '#F9A8D4'
+          : config.bottomId === 'chiffon_skirt_black'
+            ? '#474B59'
+            : '#FFFDF8';
+      for (const [sx, legB] of [
+        [sxL, lLegBottom],
+        [sxR, rLegBottom],
+      ] as const) {
+        b.rect(sx, legB - 4, 7, 3, OUTLINE);
+        b.rect(sx + 1, legB - 3, 5, 2, main);
+        if (!isBack) {
+          b.rect(sx + 2, legB - 4, 3, 1, skin.base);
+        }
+        b.px(sx + 1, legB - 3, hi);
+        b.px(sx + 5, legB - 3, hi);
         b.rect(sx, legB - 1, 7, 1, '#1B120E');
       }
     }
@@ -3046,6 +3341,158 @@ function drawBodyAndArms(
     const sprite = isBack ? torsoSet.back : torsoSet.front;
     const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
     b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (config.topId === 'tank_white' || config.topId === 'tank_black') {
+    // Sleeveless ribbed tank top (bare skin arms & shoulders untouched!)
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[config.topId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (
+    config.topId === 'tee_a_black' ||
+    config.topId === 'tee_a_white' ||
+    config.topId === 'tee_ringer_cream' ||
+    config.topId === 'tee_ringer_navy' ||
+    config.topId === 'tee_striped_coral'
+  ) {
+    // Modern Pixel HD short-sleeve casual tees (with color-matched sleeve & ringer cuff trim)
+    const lxMid = lShoulderX + (anim.leftHandX - lShoulderX) * 0.46;
+    const lyMid = shoulderY + (anim.leftHandY - shoulderY) * 0.46;
+    const rxMid = rShoulderX + (anim.rightHandX - rShoulderX) * 0.46;
+    const ryMid = shoulderY + (anim.rightHandY - shoulderY) * 0.46;
+
+    const sleeveSpec =
+      config.topId === 'tee_a_black'
+        ? { main: '#242731', hi: '#373B48', cuff: null }
+        : config.topId === 'tee_ringer_cream'
+          ? { main: '#F5EBDC', hi: '#FFFDF7', cuff: '#6B4226' }
+          : config.topId === 'tee_ringer_navy'
+            ? { main: '#F8FAFC', hi: '#FFFFFF', cuff: '#1E3A8A' }
+            : config.topId === 'tee_striped_coral'
+              ? { main: '#E86C5D', hi: '#FFFFFF', cuff: '#FFFFFF' }
+              : { main: '#F8FAFC', hi: '#FFFFFF', cuff: null };
+
+    b.fillCapsule(lShoulderX, shoulderY, lxMid, lyMid, 3.65, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxMid, ryMid, 3.65, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxMid, lyMid, 2.75, sleeveSpec.main);
+    b.fillCapsule(rShoulderX, shoulderY, rxMid, ryMid, 2.75, sleeveSpec.main);
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.3, lxMid - 0.1, lyMid - 0.3, 1.5, sleeveSpec.hi);
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.3, rxMid + 0.1, ryMid - 0.3, 1.5, sleeveSpec.hi);
+    if (sleeveSpec.cuff) {
+      b.fillCircle(lxMid, lyMid, 2.35, sleeveSpec.cuff);
+      b.fillCircle(rxMid, ryMid, 2.35, sleeveSpec.cuff);
+    }
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[config.topId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (
+    config.topId === 'hoodie_black_white' ||
+    config.topId === 'hoodie_cream_black'
+  ) {
+    // Oversized relaxed boxy hoodie sleeves (wide drop-shoulder silhouette + ribbed cuff)
+    const isCream = config.topId === 'hoodie_cream_black';
+    const base = isCream ? '#F2EAE0' : '#242732';
+    const shade = isCream ? '#C4B5A3' : '#161820';
+    const hi = isCream ? '#FFFDF9' : '#363B4B';
+
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.67;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.67;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.67;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.67;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 4.05, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 4.05, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.1, shade);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.1, shade);
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 3.15, base);
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 3.15, base);
+    b.fillCapsule(lShoulderX - 0.3, shoulderY - 0.5, lxCuff - 0.2, lyCuff - 0.5, 1.5, hi);
+    b.fillCapsule(rShoulderX + 0.3, shoulderY - 0.5, rxCuff + 0.2, ryCuff - 0.5, 1.5, hi);
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[config.topId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (
+    config.topId === 'shirt_white_plain' ||
+    config.topId === 'shirt_white_black_btn' ||
+    config.topId === 'shirt_sky_casual'
+  ) {
+    // Crisp tailored dress shirt long cuffed sleeves
+    const isSky = config.topId === 'shirt_sky_casual';
+    const cuffShade = isSky ? '#60A5FA' : '#CBD5E1';
+    const sleeveShade = isSky ? '#93C5FD' : '#E2E8F0';
+    const sleeveMain = isSky ? '#E0F2FE' : '#F8FAFC';
+
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.78;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.78;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.78;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.78;
+
+    const lxCuff = lShoulderX + (anim.leftHandX - lShoulderX) * 0.69;
+    const lyCuff = shoulderY + (anim.leftHandY - shoulderY) * 0.69;
+    const rxCuff = rShoulderX + (anim.rightHandX - rShoulderX) * 0.69;
+    const ryCuff = shoulderY + (anim.rightHandY - shoulderY) * 0.69;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.55, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.55, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 2.65, '#FFFFFF');
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 2.65, '#FFFFFF');
+    b.fillCapsule(
+      lShoulderX,
+      shoulderY,
+      lxCuff + (lxWrist - lxCuff) * 0.25,
+      lyCuff + (lyWrist - lyCuff) * 0.25,
+      2.6,
+      cuffShade
+    );
+    b.fillCapsule(
+      rShoulderX,
+      shoulderY,
+      rxCuff + (rxWrist - rxCuff) * 0.25,
+      ryCuff + (ryWrist - ryCuff) * 0.25,
+      2.6,
+      cuffShade
+    );
+    b.fillCapsule(lShoulderX, shoulderY, lxCuff, lyCuff, 2.65, sleeveShade);
+    b.fillCapsule(rShoulderX, shoulderY, rxCuff, ryCuff, 2.65, sleeveShade);
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.3, lxCuff, lyCuff - 0.3, 2.15, sleeveMain);
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.3, rxCuff, ryCuff - 0.3, 2.15, sleeveMain);
+    b.fillCapsule(lShoulderX - 0.4, shoulderY - 0.7, lxCuff - 0.2, lyCuff - 0.7, 0.9, '#FFFFFF');
+    b.fillCapsule(rShoulderX + 0.4, shoulderY - 0.7, rxCuff + 0.2, ryCuff - 0.7, 0.9, '#FFFFFF');
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES[config.topId];
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
+  } else if (config.topId === 'croptop_ribbon_pink') {
+    // Fitted pastel pink knit long sleeves with dainty white cuff accent
+    const lxWrist = lShoulderX + (anim.leftHandX - lShoulderX) * 0.74;
+    const lyWrist = shoulderY + (anim.leftHandY - shoulderY) * 0.74;
+    const rxWrist = rShoulderX + (anim.rightHandX - rShoulderX) * 0.74;
+    const ryWrist = shoulderY + (anim.rightHandY - shoulderY) * 0.74;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 3.6, OUTLINE);
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 3.6, OUTLINE);
+    b.fillCapsule(lShoulderX, shoulderY, lxWrist, lyWrist, 2.7, '#EC4899');
+    b.fillCapsule(rShoulderX, shoulderY, rxWrist, ryWrist, 2.7, '#EC4899');
+    b.fillCapsule(lShoulderX - 0.2, shoulderY - 0.3, lxWrist - 0.1, lyWrist - 0.3, 2.1, '#F9A8D4');
+    b.fillCapsule(rShoulderX + 0.2, shoulderY - 0.3, rxWrist + 0.1, ryWrist - 0.3, 2.1, '#F9A8D4');
+    b.fillCapsule(lShoulderX - 0.3, shoulderY - 0.6, lxWrist - 0.2, lyWrist - 0.6, 1.1, '#FCE7F3');
+    b.fillCapsule(rShoulderX + 0.3, shoulderY - 0.6, rxWrist + 0.2, ryWrist - 0.6, 1.1, '#FCE7F3');
+    b.fillCircle(lxWrist, lyWrist, 1.8, '#FFFFFF');
+    b.fillCircle(rxWrist, ryWrist, 1.8, '#FFFFFF');
+
+    const torsoSet = HD_OUTFIT_TORSO_SPRITES.croptop_ribbon_pink;
+    const sprite = isBack ? torsoSet.back : torsoSet.front;
+    const pal = isBack ? torsoSet.backPalette : torsoSet.frontPalette;
+    b.bitmap(sprite.ox, sprite.oy + by, sprite.rows, pal);
   }
 
   // PASS 4: Clean underarm / side-torso separation (starts at armpit y=60, NOT at shoulder!)
@@ -3057,6 +3504,9 @@ function drawBodyAndArms(
     config.bottomId === 'be_hoa_female_bottom' ||
     config.bottomId === 'tuoi_tre_female_bottom' ||
     config.bottomId === 'genz_y2k_female_bottom' ||
+    config.bottomId === 'chiffon_skirt_cream' ||
+    config.bottomId === 'chiffon_skirt_blush' ||
+    config.bottomId === 'chiffon_skirt_black' ||
     config.topId === 'viet_xanh_male_top' ||
     config.topId === 'viet_xanh_female_top' ||
     config.topId === 'viet_do_male_top' ||
@@ -3074,8 +3524,36 @@ function drawBodyAndArms(
     config.topId === 'xuong_pho_male_top' ||
     config.topId === 'cardigan_tri_thuc_male_top' ||
     config.topId === 'tuoi_tre_male_top' ||
-    config.topId === 'genz_street_male_top';
-  const torsoSideBottom = (hasSkirt ? 71 : isBaBaTop ? 74 : 76) + by;
+    config.topId === 'genz_street_male_top' ||
+    config.topId === 'tee_a_black' ||
+    config.topId === 'tee_a_white' ||
+    config.topId === 'tee_ringer_cream' ||
+    config.topId === 'tee_ringer_navy' ||
+    config.topId === 'tee_striped_coral';
+  const isHoodieLong =
+    config.topId === 'hoodie_black_white' ||
+    config.topId === 'hoodie_cream_black';
+  const isCroptop = config.topId === 'croptop_ribbon_pink';
+  const isTankOrShirt =
+    config.topId === 'tank_white' ||
+    config.topId === 'tank_black' ||
+    config.topId === 'shirt_white_plain' ||
+    config.topId === 'shirt_white_black_btn' ||
+    config.topId === 'shirt_sky_casual' ||
+    config.topId === 'cong_so_male_top' ||
+    config.topId === 'cong_so_female_top';
+  const torsoSideBottom =
+    (isCroptop
+      ? 67
+      : hasSkirt
+        ? 71
+        : isTankOrShirt
+          ? 72
+          : isHoodieLong
+            ? 75
+            : isBaBaTop
+              ? 74
+              : 76) + by;
   const isCoat = config.topId === 'winter_gala_coat';
   const isBlouse = config.topId === 'winter_gala_blouse';
   const hasTop = config.topId !== 'none';

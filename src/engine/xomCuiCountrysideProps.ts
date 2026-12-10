@@ -1584,90 +1584,159 @@ export function buildGiraffeMascotProp(): HTMLCanvasElement {
 }
 
 /**
- * 18. GIÀN CẦN CÂU NHIỀU MÀU GÁC NGANG KIỂU GIÁ CƠ BI-A PIXEL HD — 136 x 88 (68x44 -> 2x)
+ * 18. GIÀN CẦN CÂU NHIỀU MÀU THANH MẢNH PIXEL HD — 136 x 88 (native 1x Pixel HD)
  */
 export function buildHorizontalFishingRodRackProp(): HTMLCanvasElement {
-  const gw = 68;
-  const gh = 44;
+  const gw = 136;
+  const gh = 88;
   const g = new PixelGrid(gw, gh);
 
-  const out: RGB = [52, 28, 14];
-  const woodDark: RGB = [112, 68, 34];
-  const woodMid: RGB = [164, 106, 56];
-  const woodHi: RGB = [208, 148, 88];
-  const stoneOut: RGB = [62, 68, 62];
-  const stoneMid: RGB = [162, 172, 160];
+  const out: RGB = [46, 25, 13];
+  const woodDeep: RGB = [96, 56, 28];
+  const woodMid: RGB = [152, 96, 48];
+  const woodHi: RGB = [206, 146, 86];
+  const brass: RGB = [234, 179, 8];
+  const brassHi: RGB = [254, 240, 138];
+  const stoneOut: RGB = [52, 58, 54];
+  const stoneMid: RGB = [148, 160, 152];
+  const stoneHi: RGB = [194, 206, 198];
+  const silver: RGB = [226, 232, 240];
+  const reelDark: RGB = [30, 41, 59];
 
-  // Ground shadow
-  g.ellipse(34, 40, 29, 3.5, [24, 52, 20], 72);
+  // Soft ground contact shadow
+  g.ellipse(68, 82, 56, 4.5, [22, 48, 18], 76);
 
-  // Stone footings & rear frame posts
-  for (const px of [10, 54]) {
-    g.rect(px - 1, 36, 7, 5, stoneOut);
-    g.rect(px, 37, 5, 3, stoneMid);
-    g.rect(px, 7, 5, 31, out);
-    g.rect(px + 1, 8, 3, 29, woodDark);
-    g.rect(px + 1, 8, 1, 29, woodHi);
+  // Slim open-frame timber uprights (no solid wood backing board so grass shows cleanly behind rods)
+  for (const px of [27, 104]) {
+    // Compact stone/iron anchor footing
+    g.rect(px - 2, 77, 9, 6, stoneOut);
+    g.rect(px - 1, 78, 7, 4, stoneMid);
+    g.rect(px - 1, 78, 7, 1, stoneHi);
+
+    // Slim 5px-total vertical post (1px dark outline + 3px shaded walnut timber)
+    g.rect(px, 12, 5, 66, out);
+    g.rect(px + 1, 13, 3, 64, woodMid);
+    g.rect(px + 1, 13, 1, 64, woodHi);
+    g.rect(px + 3, 13, 1, 64, woodDeep);
+
+    // Subtle carved finial cap
+    g.rect(px - 1, 10, 7, 3, out);
+    g.rect(px, 11, 5, 1, woodHi);
   }
-  // Top timber crossbar & lower brace + tiny gable eaves cap
-  g.rect(6, 5, 56, 5, out);
-  g.rect(7, 6, 54, 3, woodMid);
-  g.rect(7, 6, 54, 1, woodHi);
-  g.rect(12, 33, 44, 3, out);
-  g.rect(13, 34, 42, 1, woodDark);
 
-  // Back slatted display panel behind the horizontal rods
-  g.rect(15, 10, 38, 22, out);
-  g.rect(16, 11, 36, 20, [224, 198, 152]);
-  for (let py = 15; py < 30; py += 5) {
-    g.rect(16, py, 36, 1, [196, 168, 122]);
+  // Minimalist slim top crossbar & lower stretcher rail (only 4px tall total)
+  g.rect(20, 14, 96, 4, out);
+  g.rect(21, 15, 94, 2, woodMid);
+  g.rect(21, 15, 94, 1, woodHi);
+
+  g.rect(27, 72, 82, 4, out);
+  g.rect(28, 73, 80, 2, woodDeep);
+  g.rect(28, 73, 80, 1, woodMid);
+
+  // Delicate joinery corner gussets at top & bottom corners
+  for (const [bx, dir] of [
+    [32, 1],
+    [103, -1],
+  ] as const) {
+    for (let i = 0; i < 4; i++) {
+      g.px(bx + dir * i, 18 + (3 - i), out);
+      g.px(bx + dir * i, 71 - (3 - i), out);
+    }
   }
 
-  // Notched billiard-style side peg rails inside frame (x=13..15 & x=52..54)
-  g.rect(13, 10, 3, 22, woodMid);
-  g.rect(52, 10, 3, 22, woodMid);
-
-  // 6 Colorful Fishing Rods Resting Horizontally Across the Rack (cork grips, reels, shiny guides & colorful blanks!)
+  // 6 Vivid Tapered Pixel HD Fishing Rods spaced cleanly apart so grass breathes between every rod
   const rodPalette: Array<[RGB, RGB, RGB, boolean]> = [
     [[185, 28, 28], [239, 68, 68], [254, 202, 202], true], // Ruby Crimson
-    [[13, 148, 136], [45, 212, 191], [204, 251, 241], false], // Jade Aqua
+    [[15, 118, 110], [20, 184, 166], [153, 246, 228], false], // Jade Aqua
     [[29, 78, 216], [59, 130, 246], [191, 219, 254], true], // Cobalt Blue
     [[180, 83, 9], [245, 158, 11], [254, 243, 199], false], // Golden Bamboo
-    [[21, 128, 61], [74, 222, 128], [220, 252, 231], true], // Emerald Green
+    [[21, 128, 61], [34, 197, 94], [187, 247, 208], true], // Emerald Green
     [[190, 24, 93], [244, 114, 182], [252, 231, 243], false], // Sakura Coral
   ];
 
   rodPalette.forEach(([dark, mid, hi, gripLeft], idx) => {
-    const ry = 12 + idx * 3;
-    // Peg notches holding the rod
-    g.px(14, ry + 1, out);
-    g.px(53, ry + 1, out);
-    // Rod shaft
-    g.rect(6, ry, 56, 2, out);
-    g.rect(7, ry, 54, 1, mid);
-    g.rect(16, ry, 34, 1, hi);
-    g.rect(7, ry + 1, 54, 1, dark);
-    // Cork handle grip & brass spinning reel
-    const gx = gripLeft ? 8 : 50;
-    g.rect(gx, ry - 1, 9, 3, out);
-    g.rect(gx + 1, ry, 7, 1, [224, 184, 122]); // cork grip
-    const reelX = gripLeft ? gx + 10 : gx - 4;
-    g.rect(reelX, ry + 1, 3, 2, [250, 204, 21]); // brass reel
-    // Guide rings along shaft
-    g.px(28, ry - 1, [226, 232, 240]);
-    g.px(40, ry - 1, [226, 232, 240]);
+    const ry = 23 + idx * 8;
+
+    // Tiny brass cradle pegs holding the rod on the two slim uprights
+    g.rect(26, ry + 1, 7, 2, out);
+    g.rect(27, ry + 1, 5, 1, brass);
+    g.rect(103, ry + 1, 7, 2, out);
+    g.rect(104, ry + 1, 5, 1, brass);
+
+    const buttX = gripLeft ? 10 : 125;
+    const dir = gripLeft ? 1 : -1;
+
+    // Tapered Pixel HD rod shaft:
+    // Segment 1 (Butt -> mid-blank, 66px): 3px tall (outline + highlight + deep shade)
+    // Segment 2 (Mid-upper -> taper, 28px): 2px tall
+    // Segment 3 (Flexible whip tip, 20px): crisp 1px colored tip + silver tip-top ring
+    const seg1Start = gripLeft ? 12 : 58;
+    const seg1Len = 66;
+    const seg2Start = gripLeft ? 78 : 30;
+    const seg2Len = 28;
+    const seg3Start = gripLeft ? 106 : 12;
+    const seg3Len = 18;
+
+    // Outline behind rod segments (subtle 1px dark edge)
+    g.rect(seg1Start - 1, ry - 1, seg1Len + 1, 4, out);
+    g.rect(seg2Start, ry, seg2Len, 3, out);
+    g.rect(seg3Start, ry, seg3Len, 2, out);
+
+    // Main rod blank colors
+    g.rect(seg1Start, ry, seg1Len, 1, hi);
+    g.rect(seg1Start, ry + 1, seg1Len, 1, dark);
+    g.rect(seg2Start, ry, seg2Len, 1, mid);
+    g.rect(seg2Start, ry + 1, seg2Len, 1, dark);
+    g.rect(seg3Start, ry, seg3Len, 1, mid);
+    g.rect(gripLeft ? seg3Start + 6 : seg3Start, ry, seg3Len - 6, 1, hi);
+
+    // Bright tip-top guide ring at rod tip
+    const tipX = gripLeft ? seg3Start + seg3Len - 1 : seg3Start;
+    g.px(tipX, ry - 1, silver);
+    g.px(tipX, ry, brassHi);
+
+    // Metallic line-guide rings spaced along blank
+    for (const offset of [34, 56, 78, 96]) {
+      const gx = buttX + dir * offset;
+      g.px(gx, ry - 1, silver);
+      g.px(gx, ry - 2, out);
+    }
+
+    // Cork handle grip, EVA butt cap & brass reel-seat trim
+    const gripStart = gripLeft ? 11 : 104;
+    g.rect(gripStart - 1, ry - 1, 22, 4, out);
+    g.rect(gripStart, ry, 20, 2, [218, 174, 112]); // cork base
+    g.rect(gripStart + 2, ry, 16, 1, [242, 206, 150]); // cork highlight
+    // Dark EVA butt pommel cap
+    const evaX = gripLeft ? gripStart : gripStart + 16;
+    g.rect(evaX, ry, 4, 2, reelDark);
+    // Gold winding check ring at front of grip
+    const ringX = gripLeft ? gripStart + 19 : gripStart;
+    g.rect(ringX, ry, 1, 2, brassHi);
+
+    // Detailed compact spinning reel hanging neatly below reel seat
+    const reelX = gripLeft ? gripStart + 13 : gripStart + 2;
+    g.rect(reelX, ry + 2, 5, 4, out);
+    g.rect(reelX + 1, ry + 2, 3, 3, reelDark);
+    g.rect(reelX + 1, ry + 3, 2, 1, brass); // gold spool rim
+    g.px(reelX + 2, ry + 2, silver); // bail glint
+    g.px(reelX + (gripLeft ? 5 : -1), ry + 3, silver); // crank knob
   });
 
-  // Front wooden tackle crate & spare cork bobber basket tucked beneath rack
-  g.rect(24, 34, 14, 7, out);
-  g.rect(25, 35, 12, 5, [196, 142, 74]);
-  g.rect(27, 36, 3, 2, [239, 68, 68]);
-  g.rect(32, 36, 3, 2, [56, 189, 248]);
-  g.rect(41, 35, 8, 6, out);
-  g.rect(42, 36, 6, 4, [14, 116, 144]);
-  g.px(44, 35, [250, 204, 21]);
+  // Compact low-profile tackle tray & mini bobber pot centered beneath lower rail
+  g.rect(48, 74, 24, 9, out);
+  g.rect(49, 75, 22, 7, [178, 122, 62]);
+  g.rect(49, 75, 22, 2, [214, 158, 92]);
+  g.rect(58, 76, 4, 2, brassHi); // brass clasp
+  g.rect(52, 78, 4, 2, [239, 68, 68]); // mini red float inside tray
+  g.rect(62, 78, 4, 2, [56, 189, 248]); // mini sky float
 
-  return g.toScaledCanvas(2); // 136 x 88 Pixel HD
+  g.rect(76, 75, 13, 8, out);
+  g.rect(77, 76, 11, 6, [15, 118, 110]); // teal tackle bucket
+  g.rect(77, 76, 11, 1, [45, 212, 191]);
+  g.px(82, 75, brass);
+
+  return g.toScaledCanvas(1); // 136 x 88 crisp native Pixel HD
 }
 
 /**

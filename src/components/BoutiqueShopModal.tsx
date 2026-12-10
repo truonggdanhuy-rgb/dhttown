@@ -10,38 +10,205 @@ import {
   X,
 } from 'lucide-react';
 import {
+  BoutiqueSingleBottomItem,
+  BoutiqueSingleTopItem,
+  CASUAL_BOTTOM_CATALOG,
+  CASUAL_TOP_CATALOG,
   FASHION_SET_BUNDLES,
   FashionSetBundle,
 } from '../data/catalog';
-import { HairStyleId, SetId } from '../types/avatar';
+import { BottomId, HairStyleId, SetId, TopId } from '../types/avatar';
 import { MannequinThumb } from './MannequinThumb';
 
 interface BoutiqueShopModalProps {
   coins: number;
   ownedPresets: string[];
+  ownedTops: TopId[];
+  ownedBottoms: BottomId[];
   currentSetId: SetId;
+  currentTopId: TopId;
+  currentBottomId: BottomId;
   currentHairStyle: HairStyleId;
   onBuySetBundle: (bundle: FashionSetBundle) => void;
   onEquipSetBundle: (bundle: FashionSetBundle) => void;
+  onBuyCasualTop: (item: BoutiqueSingleTopItem) => void;
+  onEquipCasualTop: (topId: TopId) => void;
+  onBuyCasualBottom: (item: BoutiqueSingleBottomItem) => void;
+  onEquipCasualBottom: (bottomId: BottomId) => void;
   onClose: () => void;
 }
 
-type BoutiqueTab = 'all' | 'basic' | 'premium' | 'supreme';
+type BoutiqueTab = 'all' | 'casual' | 'basic' | 'premium' | 'supreme';
 
 export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
   coins,
   ownedPresets,
+  ownedTops,
+  ownedBottoms,
   currentSetId,
+  currentTopId,
+  currentBottomId,
   currentHairStyle,
   onBuySetBundle,
   onEquipSetBundle,
+  onBuyCasualTop,
+  onEquipCasualTop,
+  onBuyCasualBottom,
+  onEquipCasualBottom,
   onClose,
 }) => {
   const [tierTab, setTierTab] = useState<BoutiqueTab>('all');
 
   const ownedSet = new Set(ownedPresets);
+  const ownedTopSet = new Set(ownedTops);
+  const ownedBottomSet = new Set(ownedBottoms);
   const basicBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'basic');
   const premiumBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'premium');
+  const casualTotal = CASUAL_TOP_CATALOG.length + CASUAL_BOTTOM_CATALOG.length;
+
+  const renderCasualTopCard = (item: BoutiqueSingleTopItem) => {
+    const isOwned = ownedTopSet.has(item.id);
+    const isEquipped = isOwned && currentTopId === item.id;
+    const canAfford = coins >= item.price;
+
+    return (
+      <div
+        key={item.id}
+        className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
+          isEquipped
+            ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
+            : isOwned
+              ? 'border-sky-300 bg-sky-50/35 shadow-sm'
+              : 'border-teal-200/80 bg-white shadow-sm'
+        }`}
+      >
+        <div className="w-full aspect-[5/6] rounded-xl border bg-[#FAF6EA] border-amber-100 relative flex items-center justify-center overflow-hidden">
+          <MannequinThumb
+            patch={{ topId: item.id }}
+            alt={item.label}
+            className="w-full h-full object-contain"
+          />
+          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-teal-600/90 text-white text-[8px] font-extrabold leading-none shadow-sm">
+            Áo lẻ
+          </span>
+          {isOwned && (
+            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+              <Check className="w-2.5 h-2.5" />
+            </span>
+          )}
+        </div>
+
+        <p
+          title={item.label}
+          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+        >
+          {item.label}
+        </p>
+
+        {isOwned ? (
+          <button
+            type="button"
+            disabled={isEquipped}
+            onClick={() => onEquipCasualTop(item.id)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+              isEquipped
+                ? 'bg-emerald-600 text-white cursor-default'
+                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
+            }`}
+          >
+            <Check className="w-3 h-3 shrink-0" />
+            <span>{isEquipped ? 'Đang mặc' : 'Mặc ngay'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!canAfford}
+            onClick={() => onBuyCasualTop(item)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+              canAfford
+                ? 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
+                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            <ShoppingBag className="w-3 h-3 shrink-0" />
+            <span>{item.price.toLocaleString()} Xu</span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderCasualBottomCard = (item: BoutiqueSingleBottomItem) => {
+    const isOwned = ownedBottomSet.has(item.id);
+    const isEquipped = isOwned && currentBottomId === item.id;
+    const canAfford = coins >= item.price;
+
+    return (
+      <div
+        key={item.id}
+        className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
+          isEquipped
+            ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
+            : isOwned
+              ? 'border-sky-300 bg-sky-50/35 shadow-sm'
+              : 'border-teal-200/80 bg-white shadow-sm'
+        }`}
+      >
+        <div className="w-full aspect-[5/6] rounded-xl border bg-[#FAF6EA] border-amber-100 relative flex items-center justify-center overflow-hidden">
+          <MannequinThumb
+            patch={{ bottomId: item.id }}
+            alt={item.label}
+            className="w-full h-full object-contain"
+          />
+          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-indigo-600/90 text-white text-[8px] font-extrabold leading-none shadow-sm">
+            Quần/Váy
+          </span>
+          {isOwned && (
+            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+              <Check className="w-2.5 h-2.5" />
+            </span>
+          )}
+        </div>
+
+        <p
+          title={item.label}
+          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+        >
+          {item.label}
+        </p>
+
+        {isOwned ? (
+          <button
+            type="button"
+            disabled={isEquipped}
+            onClick={() => onEquipCasualBottom(item.id)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+              isEquipped
+                ? 'bg-emerald-600 text-white cursor-default'
+                : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
+            }`}
+          >
+            <Check className="w-3 h-3 shrink-0" />
+            <span>{isEquipped ? 'Đang mặc' : 'Mặc ngay'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!canAfford}
+            onClick={() => onBuyCasualBottom(item)}
+            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+              canAfford
+                ? 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
+                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            }`}
+          >
+            <ShoppingBag className="w-3 h-3 shrink-0" />
+            <span>{item.price.toLocaleString()} Xu</span>
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const renderBundleCard = (bundle: FashionSetBundle) => {
     const isOwned = ownedSet.has(bundle.presetId);
@@ -204,6 +371,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
           {(
             [
               { id: 'all', label: 'Tất cả' },
+              { id: 'casual', label: `Đồ lẻ (${casualTotal})` },
               { id: 'basic', label: `Basic (${basicBundles.length})` },
               { id: 'premium', label: `Premium (${premiumBundles.length})` },
               { id: 'supreme', label: 'Supreme' },
@@ -219,7 +387,9 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
                     ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-700 shadow-sm'
                     : tab.id === 'supreme'
                       ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-800 shadow-sm'
-                      : 'bg-[#2E6150] text-[#FCE5A6] border-[#1D4035] shadow-sm'
+                      : tab.id === 'casual'
+                        ? 'bg-teal-700 text-white border-teal-900 shadow-sm'
+                        : 'bg-[#2E6150] text-[#FCE5A6] border-[#1D4035] shadow-sm'
                   : 'bg-white text-emerald-950 border-emerald-200 hover:bg-emerald-50'
               }`}
             >
@@ -231,11 +401,43 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-5">
+          {(tierTab === 'all' || tierTab === 'casual') && (
+            <section className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-teal-950">
+                    Áo lẻ · Hiện đại & Phối tự do
+                  </h3>
+                  <span className="text-[11px] font-semibold text-teal-700">
+                    {CASUAL_TOP_CATALOG.length} mẫu
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {CASUAL_TOP_CATALOG.map(renderCasualTopCard)}
+                </div>
+              </div>
+
+              <div className="pt-1 border-t border-teal-200/70">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-indigo-950">
+                    Quần / Váy lẻ · Phối thoải mái
+                  </h3>
+                  <span className="text-[11px] font-semibold text-indigo-700">
+                    {CASUAL_BOTTOM_CATALOG.length} mẫu
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {CASUAL_BOTTOM_CATALOG.map(renderCasualBottomCard)}
+                </div>
+              </div>
+            </section>
+          )}
+
           {(tierTab === 'all' || tierTab === 'basic') && (
-            <section>
+            <section className="pt-1 border-t border-emerald-200/80 first:border-t-0 first:pt-0">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs sm:text-sm font-extrabold text-emerald-950">
-                  Basic
+                  Set Basic
                 </h3>
                 <span className="text-[11px] font-semibold text-slate-500">
                   {basicBundles.length} bộ
@@ -252,7 +454,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs sm:text-sm font-extrabold text-amber-900 inline-flex items-center gap-1.5">
                   <Crown className="w-4 h-4 text-amber-500" />
-                  <span>Premium</span>
+                  <span>Set Premium</span>
                 </h3>
                 <span className="text-[11px] font-semibold text-amber-700">
                   {premiumBundles.length} bộ

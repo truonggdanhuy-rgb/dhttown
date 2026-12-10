@@ -221,7 +221,7 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                       </span>
                     </div>
                     <span className="text-[11px] font-bold text-violet-700 tabular-nums">
-                      {groundPets.length} thú cưng Hạng A
+                      {groundPets.length} thú cưng (Hạng A &amp; S)
                     </span>
                   </div>
 
@@ -265,7 +265,12 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                           </h4>
 
                           <p className="text-[10px] font-semibold text-slate-500 text-center whitespace-nowrap">
-                            Hạng {pet.rank} · {pet.gait === 'bipedal' ? 'Đi 2 chân' : 'Chạy 4 chân'}
+                            Hạng {pet.rank} ·{' '}
+                            {pet.gait === 'bipedal'
+                              ? 'Đi 2 chân'
+                              : pet.gait === 'slime'
+                                ? 'Nhún dẻo'
+                                : 'Chạy 4 chân'}
                           </p>
 
                           {isOwned ? (

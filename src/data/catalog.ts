@@ -191,6 +191,41 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'starter_tee', label: 'Áo thun trắng' },
   { id: 'turtleneck_cream', label: 'Áo len cổ lọ' },
   { id: 'hoodie_sky', label: 'Hoodie xanh' },
+  { id: 'tank_white', label: 'Áo ba lỗ trắng' },
+  { id: 'tank_black', label: 'Áo ba lỗ đen' },
+  { id: 'tee_a_black', label: 'Áo thun chữ A đen' },
+  { id: 'tee_a_white', label: 'Áo thun chữ A trắng' },
+  { id: 'tee_ringer_cream', label: 'Áo thun kem viền nâu' },
+  { id: 'tee_ringer_navy', label: 'Áo thun trắng viền xanh' },
+  { id: 'tee_striped_coral', label: 'Áo thun kẻ san hô' },
+  { id: 'hoodie_black_white', label: 'Hoodie đen dây trắng' },
+  { id: 'hoodie_cream_black', label: 'Hoodie kem dây đen' },
+  { id: 'shirt_white_plain', label: 'Sơ mi trắng' },
+  { id: 'shirt_white_black_btn', label: 'Sơ mi trắng cúc đen' },
+  { id: 'shirt_sky_casual', label: 'Sơ mi xanh pastel' },
+  { id: 'croptop_ribbon_pink', label: 'Croptop nơ hồng' },
+  // Mixable tops unlocked via sets
+  { id: 'tuoi_tre_male_top', label: 'Áo Tươi trẻ (Nam)' },
+  { id: 'tuoi_tre_female_top', label: 'Áo Tươi trẻ (Nữ)' },
+  { id: 'cong_so_male_top', label: 'Sơ mi cà vạt' },
+  { id: 'cong_so_female_top', label: 'Sơ mi Công sở (Nữ)' },
+  { id: 'genz_street_male_top', label: 'Khoác rêu Gen Z' },
+  { id: 'genz_y2k_female_top', label: 'Áo tím Y2K' },
+  { id: 'catshirt_male_top', label: 'Áo Catshirt đen' },
+  { id: 'hoodie_m_male_top', label: 'Hoodie M (Nam)' },
+  { id: 'len_gau_nau_male_top', label: 'Áo len Gấu nâu' },
+  { id: 'xuong_pho_male_top', label: 'Áo Xuống phố' },
+  { id: 'cardigan_tri_thuc_male_top', label: 'Cardigan tri thức' },
+  { id: 'be_hoa_female_top', label: 'Áo Bé hoa' },
+  { id: 'gau_nau_male_top', label: 'Áo pijama Gấu (Nam)' },
+  { id: 'gau_nau_female_top', label: 'Áo pijama Gấu (Nữ)' },
+  { id: 'tinh_khoi_male_top', label: 'Áo Tinh khôi (Nam)' },
+  { id: 'tinh_khoi_female_top', label: 'Áo Tinh khôi (Nữ)' },
+  { id: 'vest_shirt', label: 'Vest Học viện (Nam)' },
+  { id: 'academy_blouse', label: 'Blazer Học viện (Nữ)' },
+  { id: 'winter_gala_coat', label: 'Áo Dạ tiệc (Nam)' },
+  { id: 'winter_gala_blouse', label: 'Áo Dạ tiệc (Nữ)' },
+  { id: 'snow_prince_tunic', label: 'Áo Hoàng tử tuyết' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -198,6 +233,40 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'starter_shorts', label: 'Quần đùi xám' },
   { id: 'denim_jeans', label: 'Quần jean xanh' },
   { id: 'cream_joggers', label: 'Quần nỉ kem' },
+  { id: 'shorts_black_white_cord', label: 'Short đen dây trắng' },
+  { id: 'shorts_white_black_cord', label: 'Short trắng dây đen' },
+  { id: 'cargo_shorts_khaki', label: 'Short túi hộp kaki' },
+  { id: 'cargo_shorts_olive', label: 'Short túi hộp rêu' },
+  { id: 'sweatpants_black', label: 'Quần nỉ suông đen' },
+  { id: 'sweatpants_brown', label: 'Quần nỉ suông nâu' },
+  { id: 'sweatpants_grey', label: 'Quần nỉ suông xám' },
+  { id: 'flare_pants_black', label: 'Quần ống loe đen' },
+  { id: 'flare_pants_white', label: 'Quần ống loe trắng' },
+  { id: 'chiffon_skirt_cream', label: 'Váy voan trắng kem' },
+  { id: 'chiffon_skirt_blush', label: 'Váy voan hồng phấn' },
+  { id: 'chiffon_skirt_black', label: 'Váy voan đen' },
+  // Mixable bottoms unlocked via sets
+  { id: 'tuoi_tre_male_bottom', label: 'Short Tươi trẻ (Nam)' },
+  { id: 'tuoi_tre_female_bottom', label: 'Váy Tươi trẻ (Nữ)' },
+  { id: 'cong_so_male_bottom', label: 'Quần tây Công sở' },
+  { id: 'cong_so_female_bottom', label: 'Váy Công sở (Nữ)' },
+  { id: 'genz_street_male_bottom', label: 'Cargo denim Gen Z' },
+  { id: 'genz_y2k_female_bottom', label: 'Cargo Y2K (Nữ)' },
+  { id: 'catshirt_male_bottom', label: 'Cargo kem (Nam)' },
+  { id: 'hoodie_m_male_bottom', label: 'Cargo đen (Nam)' },
+  { id: 'len_gau_nau_male_bottom', label: 'Jean Gấu nâu' },
+  { id: 'xuong_pho_male_bottom', label: 'Short cargo đen' },
+  { id: 'cardigan_tri_thuc_male_bottom', label: 'Quần xám tri thức' },
+  { id: 'be_hoa_female_bottom', label: 'Váy hồng Bé hoa' },
+  { id: 'gau_nau_male_bottom', label: 'Quần pijama Gấu' },
+  { id: 'gau_nau_female_bottom', label: 'Short pijama Gấu' },
+  { id: 'tinh_khoi_male_bottom', label: 'Quần nâu Tinh khôi' },
+  { id: 'tinh_khoi_female_bottom', label: 'Quần kem Tinh khôi' },
+  { id: 'pleated_shorts', label: 'Short Học viện (Nam)' },
+  { id: 'academy_skirt', label: 'Váy Học viện (Nữ)' },
+  { id: 'winter_gala_pants', label: 'Quần Dạ tiệc' },
+  { id: 'winter_gala_skirt', label: 'Váy Dạ tiệc' },
+  { id: 'snow_prince_pants', label: 'Quần Hoàng tử tuyết' },
 ];
 
 export const SET_OPTIONS: {
@@ -1895,6 +1964,61 @@ export const DEFAULT_OWNED_HAIRS: HairStyleId[] = [
   'm_side_swept',
   'f_long_straight_bangs',
 ];
+export const DEFAULT_OWNED_TOPS: TopId[] = [
+  'none',
+  'starter_tee',
+  'turtleneck_cream',
+  'hoodie_sky',
+];
+export const DEFAULT_OWNED_BOTTOMS: BottomId[] = [
+  'none',
+  'starter_shorts',
+  'denim_jeans',
+  'cream_joggers',
+];
+
+export interface BoutiqueSingleTopItem {
+  id: TopId;
+  label: string;
+  price: number;
+}
+
+export interface BoutiqueSingleBottomItem {
+  id: BottomId;
+  label: string;
+  price: number;
+}
+
+export const CASUAL_TOP_CATALOG: BoutiqueSingleTopItem[] = [
+  { id: 'tank_white', label: 'Áo ba lỗ trắng', price: 140 },
+  { id: 'tank_black', label: 'Áo ba lỗ đen', price: 140 },
+  { id: 'tee_a_black', label: 'Áo thun chữ A đen', price: 180 },
+  { id: 'tee_a_white', label: 'Áo thun chữ A trắng', price: 180 },
+  { id: 'tee_ringer_cream', label: 'Áo thun kem viền nâu', price: 200 },
+  { id: 'tee_ringer_navy', label: 'Áo thun trắng viền xanh', price: 200 },
+  { id: 'tee_striped_coral', label: 'Áo thun kẻ san hô', price: 210 },
+  { id: 'shirt_white_plain', label: 'Sơ mi trắng', price: 230 },
+  { id: 'shirt_white_black_btn', label: 'Sơ mi trắng cúc đen', price: 250 },
+  { id: 'shirt_sky_casual', label: 'Sơ mi xanh pastel', price: 250 },
+  { id: 'croptop_ribbon_pink', label: 'Croptop nơ hồng', price: 260 },
+  { id: 'hoodie_black_white', label: 'Hoodie đen dây trắng', price: 320 },
+  { id: 'hoodie_cream_black', label: 'Hoodie kem dây đen', price: 320 },
+];
+
+export const CASUAL_BOTTOM_CATALOG: BoutiqueSingleBottomItem[] = [
+  { id: 'shorts_black_white_cord', label: 'Short đen dây trắng', price: 160 },
+  { id: 'shorts_white_black_cord', label: 'Short trắng dây đen', price: 160 },
+  { id: 'cargo_shorts_khaki', label: 'Short túi hộp kaki', price: 210 },
+  { id: 'cargo_shorts_olive', label: 'Short túi hộp rêu', price: 210 },
+  { id: 'sweatpants_black', label: 'Quần nỉ suông đen', price: 240 },
+  { id: 'sweatpants_brown', label: 'Quần nỉ suông nâu', price: 240 },
+  { id: 'sweatpants_grey', label: 'Quần nỉ suông xám', price: 240 },
+  { id: 'flare_pants_black', label: 'Quần ống loe đen', price: 290 },
+  { id: 'flare_pants_white', label: 'Quần ống loe trắng', price: 290 },
+  { id: 'chiffon_skirt_cream', label: 'Váy voan trắng kem', price: 280 },
+  { id: 'chiffon_skirt_blush', label: 'Váy voan hồng phấn', price: 280 },
+  { id: 'chiffon_skirt_black', label: 'Váy voan đen', price: 280 },
+];
 
 export interface FashionSetBundle {
   presetId: string;
@@ -2151,24 +2275,39 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
 
 export function getUnlockedFashionParts(
   ownedPresets: string[],
-  ownedHairs: HairStyleId[]
+  ownedHairs: HairStyleId[],
+  ownedTops: TopId[] = DEFAULT_OWNED_TOPS,
+  ownedBottoms: BottomId[] = DEFAULT_OWNED_BOTTOMS
 ): {
   ownedPresetSet: Set<string>;
   ownedSetIds: Set<SetId>;
   ownedHairSet: Set<HairStyleId>;
   ownedHeadwearIds: Set<HeadwearId>;
   ownedBackIds: Set<BackId>;
+  ownedTopIds: Set<TopId>;
+  ownedBottomIds: Set<BottomId>;
 } {
   const ownedPresetSet = new Set<string>(ownedPresets);
   const ownedSetIds = new Set<SetId>(['none']);
   const ownedHairSet = new Set<HairStyleId>(ownedHairs);
   const ownedHeadwearIds = new Set<HeadwearId>(['none']);
   const ownedBackIds = new Set<BackId>(['none']);
+  const ownedTopIds = new Set<TopId>([...DEFAULT_OWNED_TOPS, ...ownedTops]);
+  const ownedBottomIds = new Set<BottomId>([
+    ...DEFAULT_OWNED_BOTTOMS,
+    ...ownedBottoms,
+  ]);
 
   for (const presetId of ownedPresets) {
     const preset = PRESET_BY_ID[presetId];
     if (!preset) continue;
     ownedSetIds.add(preset.apply.setId);
+    if (preset.apply.topId) {
+      ownedTopIds.add(preset.apply.topId);
+    }
+    if (preset.apply.bottomId) {
+      ownedBottomIds.add(preset.apply.bottomId);
+    }
     if (preset.apply.hairStyle) {
       ownedHairSet.add(preset.apply.hairStyle);
     }
@@ -2186,5 +2325,7 @@ export function getUnlockedFashionParts(
     ownedHairSet,
     ownedHeadwearIds,
     ownedBackIds,
+    ownedTopIds,
+    ownedBottomIds,
   };
 }

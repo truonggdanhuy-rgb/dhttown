@@ -78,7 +78,9 @@ import {
 import { getExpRequiredForLevel } from '../data/levelSystem';
 import {
   AvatarConfig,
+  BottomId,
   HairStyleId,
+  TopId,
   WardrobeCategoryId,
 } from '../types/avatar';
 import { AvatarCanvas } from './AvatarCanvas';
@@ -123,6 +125,8 @@ interface PhoneOverlayProps {
   onToggleEquipPet: (petId: PetId) => void;
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
+  ownedTops?: TopId[];
+  ownedBottoms?: BottomId[];
   onClose: () => void;
 }
 
@@ -460,6 +464,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   onToggleEquipPet,
   ownedPresets,
   ownedHairs,
+  ownedTops,
+  ownedBottoms,
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
@@ -492,7 +498,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     ownedHairSet,
     ownedHeadwearIds,
     ownedBackIds,
-  } = getUnlockedFashionParts(ownedPresets, ownedHairs);
+    ownedTopIds,
+    ownedBottomIds,
+  } = getUnlockedFashionParts(ownedPresets, ownedHairs, ownedTops, ownedBottoms);
 
   const expNeeded = getExpRequiredForLevel(level);
   const expPct = Math.min(100, Math.max(0, Math.round((exp / expNeeded) * 100)));
@@ -842,82 +850,98 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'top') {
-      const visibleTops = TOP_OPTIONS.filter(
-        (item) => item.id === 'none' || item.id === 'starter_tee'
+      const visibleTops = TOP_OPTIONS.filter((item) =>
+        ownedTopIds.has(item.id)
       );
       return (
-        <div className="grid grid-cols-6 gap-2">
-          {visibleTops.map((item) => {
-            const active = config.topId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    topId: item.id,
-                    bottomId: prev.setId !== 'none' ? 'none' : prev.bottomId,
-                    setId: 'none',
-                  }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
-                  active
-                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
-                  <MannequinThumb patch={{ topId: item.id }} alt={item.label} />
-                </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-2">
+            {visibleTops.map((item) => {
+              const active = config.topId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
+                      topId: item.id,
+                      setId: 'none',
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
+                    active
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
+                    <MannequinThumb patch={{ topId: item.id }} alt={item.label} />
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-[#7D5D40]">
+            Phối tự do với mọi quần/váy! Ghé{' '}
+            <span className="font-bold text-emerald-700">
+              Nhà May Sài Gòn Tân Thời (Đồ lẻ)
+            </span>{' '}
+            để mua thêm áo mới.
+          </p>
         </div>
       );
     }
 
     if (wardrobeCat === 'bottom') {
-      const visibleBottoms = BOTTOM_OPTIONS.filter(
-        (item) => item.id === 'none' || item.id === 'starter_shorts'
+      const visibleBottoms = BOTTOM_OPTIONS.filter((item) =>
+        ownedBottomIds.has(item.id)
       );
       return (
-        <div className="grid grid-cols-6 gap-2">
-          {visibleBottoms.map((item) => {
-            const active = config.bottomId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    bottomId: item.id,
-                    topId: prev.setId !== 'none' ? 'none' : prev.topId,
-                    setId: 'none',
-                  }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
-                  active
-                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
-                  <MannequinThumb
-                    patch={{ bottomId: item.id }}
-                    alt={item.label}
-                  />
-                </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-2">
+            {visibleBottoms.map((item) => {
+              const active = config.bottomId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
+                      bottomId: item.id,
+                      setId: 'none',
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
+                    active
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{ bottomId: item.id }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-[#7D5D40]">
+            Phối tự do với mọi mẫu áo! Ghé{' '}
+            <span className="font-bold text-emerald-700">
+              Nhà May Sài Gòn Tân Thời (Đồ lẻ)
+            </span>{' '}
+            để mua thêm quần & váy voan.
+          </p>
         </div>
       );
     }
@@ -2161,7 +2185,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               alt={pet.name}
                               className="w-full h-full object-contain [image-rendering:pixelated]"
                             />
-                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-[8px] font-extrabold">
+                            <span
+                              className={`absolute top-1 left-1 px-1 py-0.5 rounded text-white text-[8px] font-extrabold ${
+                                pet.rank === 'S'
+                                  ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500'
+                                  : 'bg-gradient-to-r from-violet-600 to-fuchsia-600'
+                              }`}
+                            >
                               {pet.rank}
                             </span>
                           </div>

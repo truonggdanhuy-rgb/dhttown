@@ -41,16 +41,22 @@ import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
+  BOTTOM_OPTIONS,
+  BoutiqueSingleBottomItem,
+  BoutiqueSingleTopItem,
   DEFAULT_AVATAR_CONFIG,
   DEFAULT_HOUSE_THEMES,
+  DEFAULT_OWNED_BOTTOMS,
   DEFAULT_OWNED_HAIRS,
   DEFAULT_OWNED_PRESETS,
+  DEFAULT_OWNED_TOPS,
   FashionSetBundle,
   FURNITURE_CATALOG,
   getUnlockedFashionParts,
   HAIR_OPTIONS,
   HairSalonItem,
   PRESET_OPTIONS,
+  TOP_OPTIONS,
 } from './data/catalog';
 import { findGiftCode, normalizeGiftCode } from './data/giftCodes';
 import {
@@ -177,12 +183,14 @@ import {
 import { HOUSE_ROOMS_META, RoomDef, RoomId } from './engine/houseWorld';
 import {
   AvatarConfig,
+  BottomId,
   CharacterAction,
   FloorPatternId,
   FurnitureItemId,
   HairStyleId,
   HouseThemeMap,
   PlacedFurnitureItem,
+  TopId,
   WallPatternId,
 } from './types/avatar';
 
@@ -396,10 +404,14 @@ function loadSavedPlayerProgress(): PlayerProgressState {
 
 const VALID_PRESET_ID_SET = new Set(PRESET_OPTIONS.map((p) => p.id));
 const VALID_HAIR_ID_SET = new Set<HairStyleId>(HAIR_OPTIONS.map((h) => h.id));
+const VALID_TOP_ID_SET = new Set<TopId>(TOP_OPTIONS.map((t) => t.id));
+const VALID_BOTTOM_ID_SET = new Set<BottomId>(BOTTOM_OPTIONS.map((b) => b.id));
 
 interface SavedFashionState {
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
+  ownedTops: TopId[];
+  ownedBottoms: BottomId[];
   avatarConfig: AvatarConfig;
 }
 
@@ -407,6 +419,8 @@ function loadSavedFashionState(): SavedFashionState {
   const fallback: SavedFashionState = {
     ownedPresets: [...DEFAULT_OWNED_PRESETS],
     ownedHairs: [...DEFAULT_OWNED_HAIRS],
+    ownedTops: [...DEFAULT_OWNED_TOPS],
+    ownedBottoms: [...DEFAULT_OWNED_BOTTOMS],
     avatarConfig: { ...DEFAULT_AVATAR_CONFIG },
   };
   try {
@@ -436,6 +450,27 @@ function loadSavedFashionState(): SavedFashionState {
       }
     }
 
+    const topSet = new Set<TopId>(DEFAULT_OWNED_TOPS);
+    if (Array.isArray(parsed?.ownedTops)) {
+      for (const rawTid of parsed.ownedTops) {
+        if (typeof rawTid === 'string' && VALID_TOP_ID_SET.has(rawTid as TopId)) {
+          topSet.add(rawTid as TopId);
+        }
+      }
+    }
+
+    const bottomSet = new Set<BottomId>(DEFAULT_OWNED_BOTTOMS);
+    if (Array.isArray(parsed?.ownedBottoms)) {
+      for (const rawBid of parsed.ownedBottoms) {
+        if (
+          typeof rawBid === 'string' &&
+          VALID_BOTTOM_ID_SET.has(rawBid as BottomId)
+        ) {
+          bottomSet.add(rawBid as BottomId);
+        }
+      }
+    }
+
     let avatarConfig = fallback.avatarConfig;
     if (parsed?.avatarConfig && typeof parsed.avatarConfig === 'object') {
       avatarConfig = {
@@ -450,6 +485,8 @@ function loadSavedFashionState(): SavedFashionState {
     return {
       ownedPresets: Array.from(presetSet),
       ownedHairs: Array.from(hairSet),
+      ownedTops: Array.from(topSet),
+      ownedBottoms: Array.from(bottomSet),
       avatarConfig,
     };
   } catch {
@@ -946,6 +983,12 @@ export default function App() {
   const [ownedHairs, setOwnedHairs] = useState<HairStyleId[]>(
     () => initialFashion.ownedHairs
   );
+  const [ownedTops, setOwnedTops] = useState<TopId[]>(
+    () => initialFashion.ownedTops
+  );
+  const [ownedBottoms, setOwnedBottoms] = useState<BottomId[]>(
+    () => initialFashion.ownedBottoms
+  );
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
   );
@@ -1351,13 +1394,15 @@ export default function App() {
         JSON.stringify({
           ownedPresets,
           ownedHairs,
+          ownedTops,
+          ownedBottoms,
           avatarConfig: config,
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [ownedPresets, ownedHairs, config]);
+  }, [ownedPresets, ownedHairs, ownedTops, ownedBottoms, config]);
 
   useEffect(() => {
     try {
@@ -1851,9 +1896,64 @@ export default function App() {
   };
 
   const handleEquipHair = (hairId: HairStyleId) => {
-    const unlocked = getUnlockedFashionParts(ownedPresets, ownedHairs);
+    const unlocked = getUnlockedFashionParts(
+      ownedPresets,
+      ownedHairs,
+      ownedTops,
+      ownedBottoms
+    );
     if (!unlocked.ownedHairSet.has(hairId)) return;
     setConfig((prev) => ({ ...prev, hairStyle: hairId }));
+  };
+
+  const handleBuyCasualTop = (item: BoutiqueSingleTopItem) => {
+    if (ownedTops.includes(item.id)) return;
+    if (!spendCoins(item.price)) {
+      showCoinWarning(
+        `Hết xu! Cần ${item.price} Xu để mua ${item.label}.`
+      );
+      return;
+    }
+    setOwnedTops((prev) =>
+      prev.includes(item.id) ? prev : [...prev, item.id]
+    );
+    setConfig((prev) => ({ ...prev, topId: item.id, setId: 'none' }));
+  };
+
+  const handleEquipCasualTop = (topId: TopId) => {
+    const unlocked = getUnlockedFashionParts(
+      ownedPresets,
+      ownedHairs,
+      ownedTops,
+      ownedBottoms
+    );
+    if (!unlocked.ownedTopIds.has(topId)) return;
+    setConfig((prev) => ({ ...prev, topId, setId: 'none' }));
+  };
+
+  const handleBuyCasualBottom = (item: BoutiqueSingleBottomItem) => {
+    if (ownedBottoms.includes(item.id)) return;
+    if (!spendCoins(item.price)) {
+      showCoinWarning(
+        `Hết xu! Cần ${item.price} Xu để mua ${item.label}.`
+      );
+      return;
+    }
+    setOwnedBottoms((prev) =>
+      prev.includes(item.id) ? prev : [...prev, item.id]
+    );
+    setConfig((prev) => ({ ...prev, bottomId: item.id, setId: 'none' }));
+  };
+
+  const handleEquipCasualBottom = (bottomId: BottomId) => {
+    const unlocked = getUnlockedFashionParts(
+      ownedPresets,
+      ownedHairs,
+      ownedTops,
+      ownedBottoms
+    );
+    if (!unlocked.ownedBottomIds.has(bottomId)) return;
+    setConfig((prev) => ({ ...prev, bottomId, setId: 'none' }));
   };
 
   const handleToggleBambooRod = () => {
@@ -3418,10 +3518,18 @@ export default function App() {
         <BoutiqueShopModal
           coins={coins}
           ownedPresets={ownedPresets}
+          ownedTops={ownedTops}
+          ownedBottoms={ownedBottoms}
           currentSetId={config.setId}
+          currentTopId={config.topId}
+          currentBottomId={config.bottomId}
           currentHairStyle={config.hairStyle}
           onBuySetBundle={handleBuySetBundle}
           onEquipSetBundle={handleEquipSetBundle}
+          onBuyCasualTop={handleBuyCasualTop}
+          onEquipCasualTop={handleEquipCasualTop}
+          onBuyCasualBottom={handleBuyCasualBottom}
+          onEquipCasualBottom={handleEquipCasualBottom}
           onClose={() => setBoutiqueShopOpen(false)}
         />
       )}
@@ -3615,6 +3723,8 @@ export default function App() {
           onToggleHoaThanEquip={handleToggleHoaThanEquip}
           ownedPresets={ownedPresets}
           ownedHairs={ownedHairs}
+          ownedTops={ownedTops}
+          ownedBottoms={ownedBottoms}
           ownedPets={petsState.ownedPets}
           equippedPetId={petsState.equippedPetId}
           onToggleEquipPet={handleToggleEquipPet}

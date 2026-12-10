@@ -111,7 +111,20 @@ export type TopId =
   | 'tuoi_tre_male_top'
   | 'tuoi_tre_female_top'
   | 'genz_street_male_top'
-  | 'genz_y2k_female_top';
+  | 'genz_y2k_female_top'
+  | 'tank_white'
+  | 'tank_black'
+  | 'tee_a_black'
+  | 'tee_a_white'
+  | 'tee_ringer_cream'
+  | 'tee_ringer_navy'
+  | 'tee_striped_coral'
+  | 'hoodie_black_white'
+  | 'hoodie_cream_black'
+  | 'shirt_white_plain'
+  | 'shirt_white_black_btn'
+  | 'shirt_sky_casual'
+  | 'croptop_ribbon_pink';
 
 export type BottomId =
   | 'none'
@@ -146,7 +159,19 @@ export type BottomId =
   | 'tuoi_tre_male_bottom'
   | 'tuoi_tre_female_bottom'
   | 'genz_street_male_bottom'
-  | 'genz_y2k_female_bottom';
+  | 'genz_y2k_female_bottom'
+  | 'cargo_shorts_khaki'
+  | 'cargo_shorts_olive'
+  | 'sweatpants_black'
+  | 'sweatpants_brown'
+  | 'sweatpants_grey'
+  | 'shorts_black_white_cord'
+  | 'shorts_white_black_cord'
+  | 'flare_pants_black'
+  | 'flare_pants_white'
+  | 'chiffon_skirt_cream'
+  | 'chiffon_skirt_blush'
+  | 'chiffon_skirt_black';
 
 export type SetId =
   | 'none'

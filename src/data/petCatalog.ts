@@ -18,12 +18,18 @@
  * ============================================================================
  */
 
-export type PetId = 'un_in' | 'sieu_khuyen_canh_sat' | 'hiep_si_lon';
+export type PetId =
+  | 'un_in'
+  | 'sieu_khuyen_canh_sat'
+  | 'hiep_si_lon'
+  | 'slime_xanh'
+  | 'slime_hong'
+  | 'vit_bong_bay';
 
 export type PetSizeCategory = 'small' | 'medium' | 'large';
 export type PetRank = 'B' | 'A' | 'S';
 export type PetCategory = 'ground' | 'flying';
-export type PetGaitType = 'bipedal' | 'quadruped' | 'flying';
+export type PetGaitType = 'bipedal' | 'quadruped' | 'slime' | 'flying';
 
 export interface PetMeta {
   id: PetId;
@@ -71,6 +77,44 @@ export const PET_CATALOG: PetMeta[] = [
     ],
   },
   {
+    id: 'slime_xanh',
+    name: 'Slime Xanh',
+    breed: 'Thạch Lỏng Thần Thoại',
+    rank: 'A',
+    category: 'ground',
+    gait: 'slime',
+    sizeCategory: 'medium',
+    heightRatioToPlayer: 0.38,
+    priceCoins: 600,
+    badge: 'Rank A',
+    description:
+      'Bé Slime xanh ngọc trong veo như chất lỏng sệt, có đôi cánh thạch nhỏ xíu, sừng giọt nước và ấn vàng lấp lánh, nhún nhảy cực dẻo.',
+    highlights: [
+      'Hạng A · Pet bộ nhún dẻo',
+      'Chất lỏng sệt bóng mượt Pixel Full HD',
+      'Bật nhảy co giãn mềm mại theo từng bước chân',
+    ],
+  },
+  {
+    id: 'slime_hong',
+    name: 'Slime Hồng',
+    breed: 'Thạch Lỏng Anh Đào',
+    rank: 'A',
+    category: 'ground',
+    gait: 'slime',
+    sizeCategory: 'medium',
+    heightRatioToPlayer: 0.38,
+    priceCoins: 620,
+    badge: 'Rank A',
+    description:
+      'Bé Slime hồng dâu ngọt ngào sánh mịn như thạch lỏng, má hồng hây hây, đôi cánh thạch nhỏ xinh và bước nhún nảy tung tăng.',
+    highlights: [
+      'Hạng A · Pet bộ nhún dẻo',
+      'Chất thạch hồng bóng bẩy với bọt khí bên trong',
+      'Nhún nảy cực dễ thương khi đồng hành',
+    ],
+  },
+  {
     id: 'sieu_khuyen_canh_sat',
     name: 'Siêu Khuyển Cảnh Sát',
     breed: 'Khuyển Nghiệp Vụ K9',
@@ -106,6 +150,25 @@ export const PET_CATALOG: PetMeta[] = [
       'Hạng A · Pet bộ đi 2 chân',
       'Giáp bạc, áo choàng đỏ & thanh kiếm hiệp sĩ',
       'Tạo hình anime Pixel HD đi 2 chân uyển chuyển',
+    ],
+  },
+  {
+    id: 'vit_bong_bay',
+    name: 'Vịt Bóng Bay',
+    breed: 'Vịt Trắng Thích Bay',
+    rank: 'S',
+    category: 'ground',
+    gait: 'bipedal',
+    sizeCategory: 'large',
+    heightRatioToPlayer: 0.56,
+    priceCoins: 1750,
+    badge: 'Rank S',
+    description:
+      'Chú vịt trắng to tròn đáng yêu cột 3 quả bóng bay vào bụng. Đứng yên 2 giây là bóng kéo vịt lơ lửng cựa chân, 3 giây sau bóng nổ ngã lăn quay hiện @@ cực hài!',
+    highlights: [
+      'Hạng S · Pet bộ đặc biệt có hoạt cảnh riêng',
+      'Đứng yên 2s tự bay lên cựa chân, 3s bóng nổ ngã @@',
+      'Đi bộ lạch bạch bám sát theo nhân vật',
     ],
   },
 ];
