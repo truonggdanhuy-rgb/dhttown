@@ -4,6 +4,10 @@ import {
   BASE2_TOP_PAD,
   renderBase2ToCanvas,
 } from '../engine/base2Renderer';
+import {
+  drawMountPreviewEffects,
+  getMountWorldTransform,
+} from '../engine/mountEffects';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 
 interface AvatarCanvasProps {
@@ -54,17 +58,21 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           ctx.clearRect(0, 0, outW, outH);
           const sx = Math.round(BASE2_SIDE_PAD * scale);
           const sy = Math.round((BASE2_TOP_PAD - 32) * scale);
+          const mt = getMountWorldTransform(config.mountId, action, tick);
+          const dx = Math.round(mt.offsetX * scale);
+          const dy = Math.round(mt.offsetY * scale);
           ctx.drawImage(
             fullCanvas,
             sx,
             sy,
             outW,
             outH,
-            0,
-            0,
+            dx,
+            dy,
             outW,
             outH
           );
+          drawMountPreviewEffects(ctx, config, -sx, -sy, tick, scale, action);
         }
       }
       rafId = requestAnimationFrame(frame);

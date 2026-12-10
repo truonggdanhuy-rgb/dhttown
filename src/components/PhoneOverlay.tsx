@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BatteryFull,
+  Bike,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -21,7 +22,10 @@ import {
   Wifi,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
+import { LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
+import { getMountThumbUrl } from '../engine/mountRenderer';
 import { PET_BY_ID, PetId } from '../data/petCatalog';
 import { getPetThumbUrl } from '../engine/petRenderer';
 import {
@@ -97,7 +101,8 @@ type PhoneScreen =
   | 'fishbook'
   | 'minerals'
   | 'upgrades'
-  | 'pets';
+  | 'pets'
+  | 'mounts';
 
 export interface CodeRedeemResult {
   ok: boolean;
@@ -126,6 +131,9 @@ interface PhoneOverlayProps {
   ownedPets: PetId[];
   equippedPetId: PetId | null;
   onToggleEquipPet: (petId: PetId) => void;
+  ownedMounts: LiveMountId[];
+  equippedMountId: LiveMountId | null;
+  onToggleEquipMount: (mountId: LiveMountId) => void;
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
   ownedTops?: TopId[];
@@ -434,8 +442,26 @@ const PetsAppIcon: React.FC = () => (
   </svg>
 );
 
+const MountsAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(14,116,144,0.22)]"
+    aria-hidden="true"
+  >
+    <ellipse cx="32" cy="51" rx="20" ry="4" fill="#22D3EE" opacity="0.28" />
+    <circle cx="15" cy="40" r="8" fill="#0F172A" stroke="#22D3EE" strokeWidth="2.5" />
+    <circle cx="15" cy="40" r="3" fill="#E0F2FE" />
+    <circle cx="49" cy="40" r="8" fill="#0F172A" stroke="#22D3EE" strokeWidth="2.5" />
+    <circle cx="49" cy="40" r="3" fill="#E0F2FE" />
+    <rect x="13" y="29" width="38" height="10" rx="5" fill="#1E293B" stroke="#22D3EE" strokeWidth="2.4" />
+    <line x1="20" y1="34" x2="44" y2="34" stroke="#67E8F9" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="24" cy="20" r="6" fill="#DC2626" stroke="#1E293B" strokeWidth="2" />
+    <circle cx="24" cy="20" r="2.3" fill="#FFFFFF" />
+  </svg>
+);
+
 const WIDE_APP_TABS: {
-  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals' | 'upgrades' | 'pets';
+  id: 'wardrobe' | 'equip' | 'fishbook' | 'minerals' | 'upgrades' | 'pets' | 'mounts';
   label: string;
 }[] = [
   { id: 'wardrobe', label: 'Trang phục' },
@@ -444,6 +470,7 @@ const WIDE_APP_TABS: {
   { id: 'minerals', label: 'Khoáng sản' },
   { id: 'upgrades', label: 'V.Phẩm Nâng cấp' },
   { id: 'pets', label: 'Thú cưng' },
+  { id: 'mounts', label: 'Cưỡi' },
 ];
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
@@ -468,6 +495,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownedPets,
   equippedPetId,
   onToggleEquipPet,
+  ownedMounts,
+  equippedMountId,
+  onToggleEquipMount,
   ownedPresets,
   ownedHairs,
   ownedTops,
@@ -529,7 +559,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     screen === 'fishbook' ||
     screen === 'minerals' ||
     screen === 'upgrades' ||
-    screen === 'pets';
+    screen === 'pets' ||
+    screen === 'mounts';
 
   const handleSubmitCode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1266,7 +1297,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               </button>
 
               {isWideScreen ? (
-                <div className="flex items-center gap-1 bg-[#F3E4CC]/85 p-1 rounded-xl border border-[#E5D2B4]">
+                <div className="flex items-center gap-1 bg-[#F3E4CC]/85 p-1 rounded-xl border border-[#E5D2B4] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {WIDE_APP_TABS.map((tab) => {
                     const active = screen === tab.id;
                     return (
@@ -1438,6 +1469,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     </div>
                     <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
                       Thú cưng
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('mounts')}
+                    className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                  >
+                    <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#E0F2FE] to-[#BAE6FD] border border-[#7DD3FC] shadow-[0_6px_14px_rgba(14,116,144,0.16)] group-hover:shadow-[0_8px_18px_rgba(14,116,144,0.24)] flex items-center justify-center transition-shadow">
+                      <MountsAppIcon />
+                    </div>
+                    <span className="text-[11px] font-extrabold text-[#4A3423] whitespace-nowrap">
+                      Cưỡi
                     </span>
                   </button>
                 </div>
@@ -2259,6 +2303,117 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     })}
                   </div>
                 )}
+              </div>
+            )}
+
+            {screen === 'mounts' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 bg-[#FFFBF4] rounded-2xl border border-[#E6D6BC] px-3 py-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Bike className="w-4 h-4 text-[#0F766E]" />
+                    <span className="text-xs font-extrabold text-[#3D2818]">
+                      Cưỡi
+                    </span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#6B4E35] text-[10px] font-extrabold tabular-nums">
+                    {ownedMounts.length}/2
+                  </span>
+                </div>
+
+                {/* Single Horizontal Row of 6 Mount Slots */}
+                <div className="overflow-x-auto pb-1">
+                  <div className="grid grid-cols-6 gap-1.5 min-w-[520px]">
+                    {MOUNT_SLOTS.map((slot) => {
+                      const liveId = slot.mountId;
+                      const isOwned = liveId ? ownedMounts.includes(liveId) : false;
+                      const isEquipped = liveId ? equippedMountId === liveId : false;
+                      const isS = slot.rank === 'S';
+
+                      return (
+                        <div
+                          key={slot.id}
+                          className={`rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between gap-1 transition-all ${
+                            slot.comingSoon
+                              ? 'border-[#E6D6BC] bg-[#FAF4EA] opacity-70'
+                              : isEquipped
+                                ? 'border-cyan-500 bg-cyan-50/75 shadow-sm'
+                                : isOwned
+                                  ? 'border-emerald-500 bg-emerald-50/60'
+                                  : 'border-[#E6D6BC] bg-[#FFFBF4]'
+                          }`}
+                        >
+                          <div className="w-full">
+                            <div
+                              className={`w-full aspect-[4/3] rounded-xl border flex items-center justify-center p-1 relative overflow-hidden ${
+                                slot.comingSoon
+                                  ? 'bg-[#EFE7DA] border-[#DDD0BC]'
+                                  : isS
+                                    ? 'bg-slate-900 border-cyan-500/45'
+                                    : 'bg-rose-50/75 border-rose-200'
+                              }`}
+                            >
+                              <img
+                                src={getMountThumbUrl(slot.id)}
+                                alt={slot.name}
+                                className={`w-full h-full object-contain [image-rendering:pixelated] ${
+                                  !isOwned ? 'opacity-55 grayscale' : ''
+                                }`}
+                              />
+                              <span
+                                className={`absolute top-1 left-1 px-1 py-0.5 rounded text-white text-[8px] font-black leading-none ${
+                                  isS
+                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600'
+                                    : 'bg-gradient-to-r from-rose-500 to-orange-500'
+                                }`}
+                              >
+                                {slot.rank}
+                              </span>
+                            </div>
+
+                            <h3 className="mt-1 text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-1">
+                              {slot.name}
+                            </h3>
+                            <div
+                              className={`text-[9px] font-bold text-center flex items-center justify-center gap-0.5 whitespace-nowrap ${
+                                slot.comingSoon
+                                  ? 'text-[#9C846B]'
+                                  : isS
+                                    ? 'text-cyan-700'
+                                    : 'text-rose-600'
+                              }`}
+                            >
+                              {!slot.comingSoon && <Zap className="w-2.5 h-2.5 shrink-0" />}
+                              <span>{slot.speedBonusLabel}</span>
+                            </div>
+                          </div>
+
+                          {slot.comingSoon || !liveId ? (
+                            <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#EFE4D2] text-[#8D7156] text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap">
+                              Sắp mở
+                            </span>
+                          ) : isOwned ? (
+                            <button
+                              type="button"
+                              onClick={() => onToggleEquipMount(liveId)}
+                              className={`w-full min-h-[26px] px-1 py-1 rounded-xl text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
+                                isEquipped
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                  : 'bg-[#0F766E] hover:bg-[#115E59] text-white'
+                              }`}
+                            >
+                              {isEquipped ? 'Đang cưỡi' : 'Cưỡi'}
+                            </button>
+                          ) : (
+                            <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#F3E4CC] text-[#7D5D40] text-[9px] font-extrabold inline-flex items-center justify-center gap-0.5 whitespace-nowrap">
+                              <Lock className="w-2.5 h-2.5 shrink-0" />
+                              <span>Showroom</span>
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
           </div>

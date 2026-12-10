@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Backpack, Check, Move, PackageMinus } from 'lucide-react';
+import { getMountSpeedMultiplier } from '../data/mountCatalog';
 import { PetId } from '../data/petCatalog';
 import {
   DISH_BY_ID,
@@ -17,6 +18,13 @@ import {
   BASE2_TOP_PAD,
   renderBase2ToCanvas,
 } from '../engine/base2Renderer';
+import {
+  createMountVfxController,
+  drawMountGroundVfx,
+  getMountWorldTransform,
+  MountVfxController,
+  updateMountVfxController,
+} from '../engine/mountEffects';
 import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
@@ -344,6 +352,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
+  const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
 
@@ -590,7 +599,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
 
     const stepPhysics = (dt: number) => {
       const s = stateRef.current;
-      const speed = deliveringOrderRef.current ? 190 : 172;
+      const speed =
+        (deliveringOrderRef.current ? 190 : 172) *
+        getMountSpeedMultiplier(configRef.current.mountId);
       let moving = false;
 
       const left = !deliveringOrderRef.current && (s.keys.has('a') || s.keys.has('arrowleft'));
@@ -937,6 +948,19 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               ? 'walk'
               : manualActionRef.current ?? 'idle';
 
+      updateMountVfxController(
+        mountVfxRef.current,
+        dt,
+        configRef.current.mountId,
+        activeAction,
+        s.x,
+        s.y,
+        s.dirX,
+        s.dirY,
+        tick,
+        flyRes.liftY
+      );
+
       const isStandingStill =
         !moving &&
         !curDeliver &&
@@ -1111,30 +1135,45 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           ? computeHoaThanCastFrame(castElapsedNow!, hoaCast.tier)
           : null;
 
+        const curMount = configRef.current.mountId;
+        const isHoverMount = curMount === 'jet_hoverboard';
+        const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pFrame
             : activeAction === 'walk' || activeAction === 'serve_cloche'
-              ? Math.floor(((tick % 640) / 640) * 6)
-              : activeAction === 'wave'
-                ? Math.floor(((tick % 942) / 942) * 4)
-                : activeAction === 'jump'
-                  ? Math.floor(((tick % 680) / 680) * 5)
-                  : activeAction === 'cry'
-                    ? Math.floor(((tick % 840) / 840) * 4)
-                    : Math.floor(tick / 350) % 2;
+              ? isHoverMount
+                ? Math.floor(((tick % 560) / 560) * 8)
+                : isSkateMount
+                  ? Math.floor(((tick % 640) / 640) * 8)
+                  : Math.floor(((tick % 640) / 640) * 6)
+              : isHoverMount && activeAction === 'idle'
+                ? Math.floor(((tick % 880) / 880) * 8)
+                : activeAction === 'wave'
+                  ? Math.floor(((tick % 942) / 942) * 4)
+                  : activeAction === 'jump'
+                    ? Math.floor(((tick % 680) / 680) * 5)
+                    : activeAction === 'cry'
+                      ? Math.floor(((tick % 840) / 840) * 4)
+                      : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
             : activeAction === 'walk' || activeAction === 'serve_cloche'
-              ? pFrame * 107 + 30
-              : activeAction === 'wave'
-                ? pFrame * 235 + 40
-                : activeAction === 'jump'
-                  ? pFrame * 136 + 20
-                  : activeAction === 'cry'
-                    ? pFrame * 210 + 40
-                    : pFrame * 680 + 50;
+              ? isHoverMount
+                ? pFrame * 70 + 20
+                : isSkateMount
+                  ? pFrame * 80 + 20
+                  : pFrame * 107 + 30
+              : isHoverMount && activeAction === 'idle'
+                ? pFrame * 110 + 20
+                : activeAction === 'wave'
+                  ? pFrame * 235 + 40
+                  : activeAction === 'jump'
+                    ? pFrame * 136 + 20
+                    : activeAction === 'cry'
+                      ? pFrame * 210 + 40
+                      : pFrame * 680 + 50;
 
         type DrawEntry =
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
@@ -1280,8 +1319,24 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               playerCacheRef.current.set(cacheKey, sprite);
             }
 
-            const drawX = Math.round(s.x - BASE2_CENTER_X);
-            const drawY = Math.round(s.y - charLift - (98 + BASE2_TOP_PAD));
+            const mt = getMountWorldTransform(
+              drawCfg.mountId,
+              activeAction,
+              tick,
+              flyRes.liftY
+            );
+            const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
+            const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
+            drawMountGroundVfx(
+              vCtx,
+              mountVfxRef.current,
+              drawCfg,
+              s.x,
+              s.y,
+              activeAction,
+              tick,
+              flyRes.liftY
+            );
             vCtx.drawImage(sprite, drawX, drawY);
 
             if (!curDeliver) {

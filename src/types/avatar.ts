@@ -207,6 +207,8 @@ export type SetId =
 
 export type MascotId = 'none';
 
+export type MountId = 'none' | 'roller_skates' | 'jet_hoverboard';
+
 export type ShoesId =
   | 'none'
   | 'white_sneakers'
@@ -278,6 +280,7 @@ export interface AvatarConfig {
   bottomId: BottomId;
   setId: SetId;
   mascotId: MascotId;
+  mountId?: MountId;
   shoesId: ShoesId;
   handId: HandId;
   backId: BackId;

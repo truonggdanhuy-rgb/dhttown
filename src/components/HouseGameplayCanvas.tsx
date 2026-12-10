@@ -1,8 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { FURNITURE_CATALOG } from '../data/catalog';
+import { getMountSpeedMultiplier } from '../data/mountCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import { getFurnitureSprite } from '../engine/furnitureRenderer';
+import {
+  createMountVfxController,
+  drawMountGroundVfx,
+  getMountWorldTransform,
+  MountVfxController,
+  updateMountVfxController,
+} from '../engine/mountEffects';
 import {
   BASE_WORLD_H,
   buildHouseLayout,
@@ -209,6 +217,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
+  const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -485,7 +494,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const s = stateRef.current;
       if (isEditModeRef.current) return false;
 
-      const speed = 175;
+      const speed = 175 * getMountSpeedMultiplier(configRef.current.mountId);
       let moving = false;
 
       const left = s.keys.has('a') || s.keys.has('arrowleft');
@@ -721,6 +730,19 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               ? 'sit'
               : manualActionRef.current ?? 'idle';
 
+      updateMountVfxController(
+        mountVfxRef.current,
+        dt,
+        configRef.current.mountId,
+        activeAction,
+        s.x,
+        s.y,
+        moveDirX,
+        moveDirY,
+        tick,
+        flyRes.liftY
+      );
+
       const isStandingStill =
         !isEditModeRef.current &&
         !moving &&
@@ -891,10 +913,26 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               'back'
             );
           }
+          drawMountGroundVfx(
+            wCtx,
+            mountVfxRef.current,
+            { ...configRef.current, view: s.view },
+            drawX,
+            drawY,
+            activeAction,
+            tick,
+            flyRes.liftY
+          );
+          const mt = getMountWorldTransform(
+            configRef.current.mountId,
+            activeAction,
+            tick,
+            flyRes.liftY
+          );
           wCtx.drawImage(
             spriteCanvas,
-            Math.round(drawX - BASE2_CENTER_X),
-            Math.round(drawY - charLift - (98 + BASE2_TOP_PAD))
+            Math.round(drawX + mt.offsetX - BASE2_CENTER_X),
+            Math.round(drawY - charLift + mt.offsetY - (98 + BASE2_TOP_PAD))
           );
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

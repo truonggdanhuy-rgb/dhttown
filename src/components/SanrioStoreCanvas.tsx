@@ -1,8 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DoorOpen, Sparkles, X } from 'lucide-react';
+import { getMountSpeedMultiplier } from '../data/mountCatalog';
 import { PetId } from '../data/petCatalog';
 import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
+import {
+  createMountVfxController,
+  drawMountGroundVfx,
+  getMountWorldTransform,
+  MountVfxController,
+  updateMountVfxController,
+} from '../engine/mountEffects';
 import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
@@ -153,6 +161,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
+  const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
 
@@ -333,7 +342,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
 
     const stepPhysics = (dt: number) => {
       const s = stateRef.current;
-      const speed = 168;
+      const speed = 168 * getMountSpeedMultiplier(configRef.current.mountId);
       let moving = false;
 
       const left = s.keys.has('a') || s.keys.has('arrowleft');
@@ -504,6 +513,19 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             ? 'walk'
             : manualActionRef.current ?? 'idle';
 
+      updateMountVfxController(
+        mountVfxRef.current,
+        dt,
+        configRef.current.mountId,
+        activeAction,
+        s.x,
+        s.y,
+        s.dirX,
+        s.dirY,
+        tick,
+        flyRes.liftY
+      );
+
       const isStandingStill =
         !moving && activeAction !== 'hoa_than_cast' && activeAction !== 'jump';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
@@ -626,30 +648,45 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           ? computeHoaThanCastFrame(castElapsedNow!, hoaCast.tier)
           : null;
 
+        const curMount = configRef.current.mountId;
+        const isHoverMount = curMount === 'jet_hoverboard';
+        const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pFrame
             : activeAction === 'walk'
-              ? Math.floor(((tick % 640) / 640) * 6)
-              : activeAction === 'wave'
-                ? Math.floor(((tick % 942) / 942) * 4)
-                : activeAction === 'jump'
-                  ? Math.floor(((tick % 680) / 680) * 5)
-                  : activeAction === 'cry'
-                    ? Math.floor(((tick % 840) / 840) * 4)
-                    : Math.floor(tick / 350) % 2;
+              ? isHoverMount
+                ? Math.floor(((tick % 560) / 560) * 8)
+                : isSkateMount
+                  ? Math.floor(((tick % 640) / 640) * 8)
+                  : Math.floor(((tick % 640) / 640) * 6)
+              : isHoverMount && activeAction === 'idle'
+                ? Math.floor(((tick % 880) / 880) * 8)
+                : activeAction === 'wave'
+                  ? Math.floor(((tick % 942) / 942) * 4)
+                  : activeAction === 'jump'
+                    ? Math.floor(((tick % 680) / 680) * 5)
+                    : activeAction === 'cry'
+                      ? Math.floor(((tick % 840) / 840) * 4)
+                      : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
             : activeAction === 'walk'
-              ? pFrame * 107 + 30
-              : activeAction === 'wave'
-                ? pFrame * 235 + 40
-                : activeAction === 'jump'
-                  ? pFrame * 136 + 20
-                  : activeAction === 'cry'
-                    ? pFrame * 210 + 20
-                    : pFrame * 650 + 20;
+              ? isHoverMount
+                ? pFrame * 70 + 20
+                : isSkateMount
+                  ? pFrame * 80 + 20
+                  : pFrame * 107 + 30
+              : isHoverMount && activeAction === 'idle'
+                ? pFrame * 110 + 20
+                : activeAction === 'wave'
+                  ? pFrame * 235 + 40
+                  : activeAction === 'jump'
+                    ? pFrame * 136 + 20
+                    : activeAction === 'cry'
+                      ? pFrame * 210 + 20
+                      : pFrame * 650 + 20;
         const hideShadow = flyRes.liftY > 0.5;
         const pKey = `${s.view}|${activeAction}|${hideShadow ? 1 : 0}|${pFrame}`;
         let playerFrameCanvas = playerCacheRef.current.get(pKey);
@@ -707,8 +744,24 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
               'back'
             );
           }
-          const drawX = Math.round(s.x - BASE2_CENTER_X);
-          const drawY = Math.round(s.y - charLift - (98 + BASE2_TOP_PAD));
+          drawMountGroundVfx(
+            vCtx,
+            mountVfxRef.current,
+            liveConfig,
+            s.x,
+            s.y,
+            activeAction,
+            tick,
+            flyRes.liftY
+          );
+          const mt = getMountWorldTransform(
+            liveConfig.mountId,
+            activeAction,
+            tick,
+            flyRes.liftY
+          );
+          const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
+          const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
           drawPremiumAvatarEffects(
             vCtx,

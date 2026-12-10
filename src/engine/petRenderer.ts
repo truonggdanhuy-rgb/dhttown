@@ -104,7 +104,7 @@ export function updatePetFollower(
   const shouldWalk = state.isMoving ? dist > stopDist : dist > startDist;
 
   if (shouldWalk && dist > 0.5) {
-    const speed = dist > 76 ? 220 : 182;
+    const speed = dist > 140 ? 330 : dist > 76 ? 240 : 182;
     const step = Math.min(dist - stopDist * 0.5, speed * dt);
     const vx = (dx / dist) * step;
     const vy = (dy / dist) * step;

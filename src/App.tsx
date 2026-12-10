@@ -135,6 +135,12 @@ import {
   PlayerPetsState,
 } from './data/petCatalog';
 import {
+  DEFAULT_MOUNTS_STATE,
+  LiveMountId,
+  MOUNT_BY_ID,
+  PlayerMountsState,
+} from './data/mountCatalog';
+import {
   playForgeHammerSound,
   playHoaThanChargeSound,
   playHoaThanSpiritFlySound,
@@ -206,6 +212,7 @@ const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
 const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
 const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
 const STORAGE_KEY_PETS = 'dhttown_pets_v1';
+const STORAGE_KEY_MOUNTS = 'dhttown_mounts_v1';
 const STORAGE_KEY_HOUSE = 'dhttown_house_state_v1';
 const STORAGE_KEY_RESTAURANT = 'dhttown_restaurant_state_v1';
 
@@ -411,6 +418,32 @@ function loadSavedPetsState(): PlayerPetsState {
     return { ownedPets, equippedPetId };
   } catch {
     return { ...DEFAULT_PETS_STATE };
+  }
+}
+
+function loadSavedMountsState(): PlayerMountsState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_MOUNTS);
+    if (!raw) return { ...DEFAULT_MOUNTS_STATE };
+    const parsed = JSON.parse(raw);
+    const ownedMounts: LiveMountId[] = Array.isArray(parsed?.ownedMounts)
+      ? Array.from(
+          new Set(
+            parsed.ownedMounts.filter(
+              (id: unknown): id is LiveMountId =>
+                typeof id === 'string' && id in MOUNT_BY_ID
+            )
+          )
+        )
+      : [];
+    const equippedMountId: LiveMountId | null =
+      typeof parsed?.equippedMountId === 'string' &&
+      ownedMounts.includes(parsed.equippedMountId as LiveMountId)
+        ? (parsed.equippedMountId as LiveMountId)
+        : null;
+    return { ownedMounts, equippedMountId };
+  } catch {
+    return { ...DEFAULT_MOUNTS_STATE };
   }
 }
 
@@ -1053,6 +1086,9 @@ export default function App() {
   const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
     loadSavedPetsState()
   );
+  const [mountsState, setMountsState] = useState<PlayerMountsState>(() =>
+    loadSavedMountsState()
+  );
   const [upgradeState, setUpgradeState] = useState<PlayerUpgradesState>(
     () => loadSavedUpgradesState()
   );
@@ -1287,6 +1323,14 @@ export default function App() {
     }
   }, [petsState]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_MOUNTS, JSON.stringify(mountsState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [mountsState]);
+
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Thị Trấn"
   useEffect(() => {
     const checkMidnightReset = () => {
@@ -1451,9 +1495,16 @@ export default function App() {
     upgradeState.hoaThanLevel > 0;
 
   const effectiveConfig = useMemo<AvatarConfig>(() => {
-    if (!isHoaThanEquipped) return config;
+    const equippedMount = mountsState.equippedMountId ?? 'none';
+    if (!isHoaThanEquipped) {
+      return {
+        ...config,
+        mountId: equippedMount,
+      };
+    }
     return {
       ...config,
+      mountId: equippedMount,
       handId:
         upgradeState.hoaThanLevel >= 3
           ? 'hoa_than_lv3'
@@ -1461,7 +1512,7 @@ export default function App() {
             ? 'hoa_than_lv2'
             : 'hoa_than_lv1',
     };
-  }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel]);
+  }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel, mountsState.equippedMountId]);
 
   const handlePhoneUpdateConfig = (
     updater: (prev: AvatarConfig) => AvatarConfig
@@ -1557,6 +1608,35 @@ export default function App() {
       return {
         ...prev,
         equippedPetId: prev.equippedPetId === petId ? null : petId,
+      };
+    });
+  };
+
+  const handleBuyMount = (mountId: LiveMountId) => {
+    if (mountsState.ownedMounts.includes(mountId)) return;
+    const mount = MOUNT_BY_ID[mountId];
+    if (!mount) return;
+    if (!spendCoins(mount.priceCoins)) {
+      showCoinWarning(
+        `Hết xu! Cần ${mount.priceCoins.toLocaleString()} Xu để mua ${mount.name}.`
+      );
+      return;
+    }
+    setMountsState((prev) => ({
+      ownedMounts: prev.ownedMounts.includes(mountId)
+        ? prev.ownedMounts
+        : [...prev.ownedMounts, mountId],
+      equippedMountId: mountId,
+    }));
+    playUpgradeSuccessSound();
+  };
+
+  const handleToggleEquipMount = (mountId: LiveMountId) => {
+    setMountsState((prev) => {
+      if (!prev.ownedMounts.includes(mountId)) return prev;
+      return {
+        ...prev,
+        equippedMountId: prev.equippedMountId === mountId ? null : mountId,
       };
     });
   };
@@ -3187,10 +3267,14 @@ export default function App() {
         />
       )}
 
-      {/* Showroom · Thú Cưỡi (Coming soon) Modal on Lot 2 */}
+      {/* Showroom · Thú Cưỡi Modal on Lot 2 */}
       {activeMap === 'xom_cui' && showroomOpen && (
         <ShowroomModal
           coins={coins}
+          ownedMounts={mountsState.ownedMounts}
+          equippedMountId={mountsState.equippedMountId}
+          onBuyMount={handleBuyMount}
+          onToggleEquipMount={handleToggleEquipMount}
           onClose={() => setShowroomOpen(false)}
         />
       )}
@@ -3295,6 +3379,9 @@ export default function App() {
           ownedPets={petsState.ownedPets}
           equippedPetId={petsState.equippedPetId}
           onToggleEquipPet={handleToggleEquipPet}
+          ownedMounts={mountsState.ownedMounts}
+          equippedMountId={mountsState.equippedMountId}
+          onToggleEquipMount={handleToggleEquipMount}
           onClose={() => setPhoneOpen(false)}
         />
       )}

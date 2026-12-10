@@ -1,4 +1,5 @@
 import { AvatarConfig, CharacterAction } from '../types/avatar';
+import { getMountMotionMetrics } from './mountRenderer';
 
 export const HOA_THAN_CAST_DURATION_MS = 660;
 export const HOA_THAN_IMPACT_MS = 330;
@@ -279,27 +280,31 @@ export function getHoaThanTipSpriteCoords(
       ? castElapsedMs
       : tick % getHoaThanCastDurationMs(level);
 
+  const mount = getMountMotionMetrics(config.mountId, action, tick);
+
   if (action === 'idle' || action === 'fish_wait') {
-    hy = 71 + (breath === 1 ? 1 : 0);
+    hy = 71 + (mount.active ? mount.bodyYOffset : action === 'fish_wait' ? (breath === 1 ? 1 : 0) : breath === 1 ? 1 : 0);
   } else if (action === 'walk') {
     const s = Math.sin(walkPhase * Math.PI * 2);
-    const bodyY = -Math.abs(Math.round(s * 2));
-    hx = (isLeftSide ? 28 : 67) - Math.round(s * 1);
-    hy = 71 + bodyY + Math.round((isLeftSide ? s : -s) * 1.2);
+    const bodyY = mount.active ? mount.bodyYOffset : -Math.abs(Math.round(s * 2));
+    hx = (isLeftSide ? 28 : 67) - Math.round(s * (mount.active ? 0.6 : 1));
+    hy = 71 + bodyY + Math.round((isLeftSide ? s : -s) * 1.1);
   } else if (action === 'jump') {
     const phase = (tick % 680) / 680;
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
     hx = isLeftSide ? 27 : 68;
-    hy = 66 - arc;
+    hy = 66 + (mount.active ? mount.bodyYOffset - arc : -arc);
   } else if (action === 'cheer') {
     const bounce = Math.floor(tick / 190) % 2 === 0 ? -2 : 0;
     hx = isLeftSide ? 26 : 69;
-    hy = 39 + bounce;
+    hy = 39 + bounce + (mount.active ? mount.bodyYOffset : 0);
   } else if (action === 'wave') {
     if (!isLeftSide) {
       const sway = Math.round(Math.sin(tick / 150) * 3.5);
       hx = 68 + sway;
-      hy = 38;
+      hy = 38 + (mount.active ? mount.bodyYOffset : 0);
+    } else {
+      hy = 71 + (mount.active ? mount.bodyYOffset : 0);
     }
   } else if (action === 'sit') {
     hx = isLeftSide ? 29 : 66;
@@ -307,10 +312,16 @@ export function getHoaThanTipSpriteCoords(
   } else if (action === 'hoa_than_cast') {
     const m = getHoaThanCastPoseMetrics(castSample, level);
     hx = (isLeftSide ? 28 : 67) + (isLeftSide ? m.handShiftX : -m.handShiftX);
-    hy = 71 + m.handShiftY;
+    hy = 71 + m.handShiftY + (mount.active ? mount.bodyYOffset : 0);
   } else if (action === 'hoa_than_spirit_fly') {
     hx = isLeftSide ? 26 : 69;
     hy = 34;
+  }
+
+  if (mount.active && mount.useHoverStanceArms) {
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 1.1);
+    hx = isLeftSide ? 24 : 71;
+    hy = (isLeftSide ? 64 : 62) + mount.bodyYOffset + (isLeftSide ? sway : -sway);
   }
 
   const geom = getHoaThanStaffGeometry(

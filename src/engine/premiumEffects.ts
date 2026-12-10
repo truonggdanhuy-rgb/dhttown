@@ -3,7 +3,9 @@ import {
   BASE2_SIDE_PAD,
   BASE2_TOP_PAD,
   CharacterAction,
+  MountId,
 } from '../types/avatar';
+import { getMountMotionMetrics } from './mountRenderer';
 import {
   getHoaThanCastPoseMetrics,
   getHoaThanLevelFromHandId,
@@ -75,28 +77,48 @@ function getBodyAndHeadOffset(
   action: CharacterAction,
   tick: number,
   scepterTier: 1 | 2 | 3 = 1,
-  castElapsedMs?: number
+  castElapsedMs?: number,
+  mountId?: MountId
 ): { bodyY: number; headY: number } {
   const breath = Math.floor(tick / 650) % 2;
-  if (action === 'idle' || action === 'feed' || action === 'fish_wait') {
+  const mount = getMountMotionMetrics(mountId, action, tick);
+
+  if (action === 'idle') {
+    if (mount.active) {
+      return { bodyY: mount.bodyYOffset, headY: mount.headYOffset };
+    }
     return { bodyY: 0, headY: breath === 1 ? 1 : 0 };
   }
-  if (action === 'walk') {
+  if (action === 'feed' || action === 'fish_wait') {
+    const by = mount.active ? mount.bodyYOffset : 0;
+    return { bodyY: by, headY: (breath === 1 ? 1 : 0) + by };
+  }
+  if (action === 'walk' || action === 'serve_cloche') {
+    if (mount.active) {
+      return { bodyY: mount.bodyYOffset, headY: mount.headYOffset };
+    }
     const walkPhase = (tick % 640) / 640;
-    const bodyY = -Math.abs(Math.round(Math.sin(walkPhase * Math.PI * 2) * 2));
+    const amp = action === 'serve_cloche' ? 1.4 : 2;
+    const bodyY = -Math.abs(Math.round(Math.sin(walkPhase * Math.PI * 2) * amp));
     return { bodyY, headY: bodyY };
   }
   if (action === 'jump') {
     const phase = (tick % 680) / 680;
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
+    if (mount.active) {
+      return { bodyY: mount.bodyYOffset - arc, headY: mount.headYOffset - arc };
+    }
     return { bodyY: -arc, headY: -arc };
   }
   if (action === 'cheer') {
-    const bodyY = Math.floor(tick / 190) % 2 === 0 ? -2 : 0;
+    const bodyY =
+      (Math.floor(tick / 190) % 2 === 0 ? -2 : 0) +
+      (mount.active ? mount.bodyYOffset : 0);
     return { bodyY, headY: bodyY };
   }
   if (action === 'wave') {
-    return { bodyY: 0, headY: Math.floor(tick / 320) % 2 };
+    const by = mount.active ? mount.bodyYOffset : 0;
+    return { bodyY: by, headY: (Math.floor(tick / 320) % 2) + by };
   }
   if (action === 'cry') {
     return { bodyY: 1, headY: 2 + (Math.floor(tick / 180) % 2) };
@@ -106,11 +128,15 @@ function getBodyAndHeadOffset(
   }
   if (action === 'fish_bite') {
     const tug = Math.floor(tick / 120) % 2;
-    return { bodyY: -1, headY: -1 + tug };
+    const bodyY = -1 + (mount.active ? mount.bodyYOffset : 0);
+    return { bodyY, headY: bodyY + tug };
   }
   if (action === 'hoa_than_cast') {
     const m = getHoaThanCastPoseMetrics(castElapsedMs ?? tick, scepterTier);
-    return { bodyY: m.bodyY, headY: m.headY };
+    return {
+      bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
+      headY: m.headY + (mount.active ? mount.headYOffset : 0),
+    };
   }
   if (action === 'hoa_than_spirit_fly') {
     return { bodyY: -2, headY: -2 };
@@ -286,7 +312,8 @@ export function drawPremiumAvatarEffects(
     action,
     tick,
     scepterTier,
-    castElapsedMs
+    castElapsedMs,
+    config.mountId
   );
 
   ctx.save();

@@ -27,6 +27,12 @@ import {
   CharacterAction,
   SkinToneId,
 } from '../types/avatar';
+import {
+  drawMountOverRider,
+  drawMountUnderRider,
+  getMountMotionMetrics,
+  MountMotionMetrics,
+} from './mountRenderer';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
@@ -321,56 +327,99 @@ function getBase2Anim(
   let rightHandY = restRightY;
   let cryDrop = 0;
 
+  let mount = getMountMotionMetrics(config.mountId, action, tick);
+
   if (action === 'idle') {
     const bob = breath === 1 ? 1 : 0;
-    headY = bob;
-    leftHandY = isCamera ? restLeftY : restLeftY + bob;
-    rightHandY = isCamera ? restRightY : restRightY + bob;
-  } else if (action === 'walk') {
-    const s = Math.sin(walkPhase * Math.PI * 2);
-    bodyY = -Math.abs(Math.round(s * 2));
-    headY = bodyY;
-    leftLegDy = Math.round(Math.max(0, s) * -3);
-    rightLegDy = Math.round(Math.max(0, -s) * -3);
-    if (isCamera) {
-      leftHandX = restLeftX;
-      rightHandX = restRightX;
-      leftHandY = restLeftY + bodyY;
-      rightHandY = restRightY + bodyY;
+    if (mount.active) {
+      bodyY = mount.bodyYOffset;
+      headY = mount.headYOffset;
+      if (mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+      if (mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+      leftHandY = (isCamera ? restLeftY : restLeftY) + bodyY;
+      rightHandY = (isCamera ? restRightY : restRightY) + bodyY;
     } else {
-      leftHandX = restLeftX - Math.round(s * (isParasol ? 0.5 : leftExtended ? 1 : 0.8));
-      leftHandY =
-        restLeftY + bodyY + Math.round(s * (isParasol ? 0.9 : leftExtended ? 1.2 : 2.2));
-      rightHandX = restRightX - Math.round(s * (isParasol ? 0.5 : rightExtended ? 1 : 0.8));
-      rightHandY =
-        restRightY + bodyY - Math.round(s * (isParasol ? 0.9 : rightExtended ? 1.2 : 2.2));
+      headY = bob;
+      leftHandY = isCamera ? restLeftY : restLeftY + bob;
+      rightHandY = isCamera ? restRightY : restRightY + bob;
+    }
+  } else if (action === 'walk') {
+    if (mount.active) {
+      bodyY = mount.bodyYOffset;
+      headY = mount.headYOffset;
+      if (mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+      if (mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+      if (isCamera) {
+        leftHandX = restLeftX;
+        rightHandX = restRightX;
+        leftHandY = restLeftY + bodyY;
+        rightHandY = restRightY + bodyY;
+      } else {
+        const s = Math.sin(walkPhase * Math.PI * 2);
+        leftHandX = restLeftX - Math.round(s * 0.6);
+        rightHandX = restRightX - Math.round(s * 0.6);
+        leftHandY = restLeftY + bodyY + Math.round(s * 1.1);
+        rightHandY = restRightY + bodyY - Math.round(s * 1.1);
+      }
+    } else {
+      const s = Math.sin(walkPhase * Math.PI * 2);
+      bodyY = -Math.abs(Math.round(s * 2));
+      headY = bodyY;
+      leftLegDy = Math.round(Math.max(0, s) * -3);
+      rightLegDy = Math.round(Math.max(0, -s) * -3);
+      if (isCamera) {
+        leftHandX = restLeftX;
+        rightHandX = restRightX;
+        leftHandY = restLeftY + bodyY;
+        rightHandY = restRightY + bodyY;
+      } else {
+        leftHandX = restLeftX - Math.round(s * (isParasol ? 0.5 : leftExtended ? 1 : 0.8));
+        leftHandY =
+          restLeftY + bodyY + Math.round(s * (isParasol ? 0.9 : leftExtended ? 1.2 : 2.2));
+        rightHandX = restRightX - Math.round(s * (isParasol ? 0.5 : rightExtended ? 1 : 0.8));
+        rightHandY =
+          restRightY + bodyY - Math.round(s * (isParasol ? 0.9 : rightExtended ? 1.2 : 2.2));
+      }
     }
   } else if (action === 'jump') {
     const phase = (tick % 680) / 680;
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
-    bodyY = -arc;
-    headY = -arc;
+    if (mount.active) {
+      mount = { ...mount, boardLiftPx: mount.boardLiftPx + arc };
+      bodyY = mount.bodyYOffset - arc;
+      headY = mount.headYOffset - arc;
+      if (mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+      if (mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+    } else {
+      bodyY = -arc;
+      headY = -arc;
+      leftLegDy = arc > 4 ? -2 : 0;
+      rightLegDy = arc > 4 ? -2 : 0;
+    }
     leftHandX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : 27) : 31;
-    leftHandY = (isCamera ? 71 : isParasol ? 62 : 66) - arc;
+    leftHandY = (isCamera ? 71 : isParasol ? 62 : 66) + (mount.active ? bodyY : -arc);
     rightHandX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : 68) : 64;
-    rightHandY = (isCamera ? 71 : isParasol ? 62 : 66) - arc;
-    leftLegDy = arc > 4 ? -2 : 0;
-    rightLegDy = arc > 4 ? -2 : 0;
+    rightHandY = (isCamera ? 71 : isParasol ? 62 : 66) + (mount.active ? bodyY : -arc);
   } else if (action === 'cheer') {
     const bounce = Math.floor(tick / 190) % 2;
-    bodyY = bounce === 0 ? -2 : 0;
+    bodyY = (bounce === 0 ? -2 : 0) + (mount.active ? mount.bodyYOffset : 0);
     headY = bodyY;
     leftHandX = 26;
     leftHandY = 39 + bodyY;
     rightHandX = 69;
     rightHandY = 39 + bodyY;
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'wave') {
     const sway = Math.round(Math.sin(tick / 150) * 3.5);
-    headY = Math.floor(tick / 320) % 2;
+    bodyY = mount.active ? mount.bodyYOffset : 0;
+    headY = (Math.floor(tick / 320) % 2) + bodyY;
     leftHandX = restLeftX;
-    leftHandY = restLeftY;
+    leftHandY = restLeftY + bodyY;
     rightHandX = 68 + sway;
-    rightHandY = 38;
+    rightHandY = 38 + bodyY;
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'cry') {
     const sob = Math.floor(tick / 180) % 2;
     headY = 2 + sob;
@@ -394,49 +443,54 @@ function getBase2Anim(
   } else if (action === 'feed') {
     const bob = breath === 1 ? 1 : 0;
     const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
-    headY = bob;
-    bodyY = 0;
-    // Left hand holds the feed bag steady; right arm swings gently to scatter food
+    bodyY = mount.active ? mount.bodyYOffset : 0;
+    headY = bob + bodyY;
     leftHandX = 28;
-    leftHandY = 67 + bob;
+    leftHandY = 67 + bob + bodyY;
     rightHandX = 63 + Math.round(toss * 5);
-    rightHandY = 58 + Math.round(Math.cos((tick % 480) / 480 * Math.PI * 2) * 5);
+    rightHandY = 58 + bodyY + Math.round(Math.cos((tick % 480) / 480 * Math.PI * 2) * 5);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'fish_wait') {
     const bob = breath === 1 ? 1 : 0;
-    headY = bob;
-    bodyY = 0;
+    bodyY = mount.active ? mount.bodyYOffset : 0;
+    headY = bob + bodyY;
     leftHandX = leftExtended ? 27 : 33;
-    leftHandY = 68 + bob;
+    leftHandY = 68 + bob + bodyY;
     rightHandX = rightExtended ? 68 : 62;
-    rightHandY = 68 + bob;
+    rightHandY = 68 + bob + bodyY;
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'fish_bite') {
     const tug = Math.floor(tick / 120) % 2;
-    bodyY = -1;
-    headY = -1 + tug;
-    leftLegDy = -1;
-    rightLegDy = 0;
+    bodyY = -1 + (mount.active ? mount.bodyYOffset : 0);
+    headY = bodyY + tug;
+    leftLegDy = mount.active && mount.leftLegDyOverride !== null ? mount.leftLegDyOverride : -1;
+    rightLegDy = mount.active && mount.rightLegDyOverride !== null ? mount.rightLegDyOverride : 0;
     leftHandX = leftExtended ? 26 : 31;
-    leftHandY = 58 + tug;
+    leftHandY = 58 + tug + (mount.active ? mount.bodyYOffset : 0);
     rightHandX = rightExtended ? 69 : 64;
-    rightHandY = 58 + tug;
+    rightHandY = 58 + tug + (mount.active ? mount.bodyYOffset : 0);
   } else if (action === 'mine') {
     const phase = (tick % 440) / 440;
     const strike = Math.sin(phase * Math.PI * 2);
-    bodyY = strike < -0.2 ? 1 : 0;
+    bodyY = (strike < -0.2 ? 1 : 0) + (mount.active ? mount.bodyYOffset : 0);
     headY = bodyY;
     leftHandX = leftExtended ? 26 + Math.round(strike * 3) : 33;
-    leftHandY = leftExtended ? 61 + Math.round(strike * 9) : 71;
+    leftHandY = (leftExtended ? 61 + Math.round(strike * 9) : 71) + (mount.active ? mount.bodyYOffset : 0);
     rightHandX = rightExtended ? 69 - Math.round(strike * 3) : 62;
-    rightHandY = rightExtended ? 61 + Math.round(strike * 9) : 71;
+    rightHandY = (rightExtended ? 61 + Math.round(strike * 9) : 71) + (mount.active ? mount.bodyYOffset : 0);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'hoa_than_cast') {
     const scepterLv = getHoaThanLevelFromHandId(config.handId);
     const m = getHoaThanCastPoseMetrics(tick, scepterLv);
-    bodyY = m.bodyY;
-    headY = m.headY;
+    bodyY = m.bodyY + (mount.active ? mount.bodyYOffset : 0);
+    headY = m.headY + (mount.active ? mount.headYOffset : 0);
     leftHandX = leftExtended ? 28 + m.handShiftX : 33;
-    leftHandY = leftExtended ? 71 + m.handShiftY : 73 + m.bodyY;
+    leftHandY = (leftExtended ? 71 + m.handShiftY : 73 + m.bodyY) + (mount.active ? mount.bodyYOffset : 0);
     rightHandX = rightExtended ? 67 - m.handShiftX : 62;
-    rightHandY = rightExtended ? 71 + m.handShiftY : 73 + m.bodyY;
+    rightHandY = (rightExtended ? 71 + m.handShiftY : 73 + m.bodyY) + (mount.active ? mount.bodyYOffset : 0);
   } else if (action === 'hoa_than_spirit_fly') {
     const sway = Math.round(Math.sin(tick * 0.008) * 1);
     bodyY = -2;
@@ -446,16 +500,38 @@ function getBase2Anim(
     rightHandX = rightExtended ? 69 : 64;
     rightHandY = rightExtended ? 34 + sway : 68;
   } else if (action === 'serve_cloche') {
-    // Fixed waiter serving pose with smooth walk leg cycle carrying the stainless-steel cloche
-    const s = Math.sin(walkPhase * Math.PI * 2);
-    bodyY = -Math.abs(Math.round(s * 1.4));
-    headY = bodyY;
-    leftLegDy = Math.round(Math.max(0, s) * -3);
-    rightLegDy = Math.round(Math.max(0, -s) * -3);
+    if (mount.active) {
+      bodyY = mount.bodyYOffset;
+      headY = mount.headYOffset;
+      if (mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+      if (mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+    } else {
+      const s = Math.sin(walkPhase * Math.PI * 2);
+      bodyY = -Math.abs(Math.round(s * 1.4));
+      headY = bodyY;
+      leftLegDy = Math.round(Math.max(0, s) * -3);
+      rightLegDy = Math.round(Math.max(0, -s) * -3);
+    }
     leftHandX = 33;
     leftHandY = 73 + bodyY;
     rightHandX = 68;
     rightHandY = 59 + bodyY;
+  }
+
+  // Cool surf-hover balance arm pose when riding Ván Phản Lực
+  if (mount.active && mount.useHoverStanceArms && !isCamera && !isParasol) {
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 1.1);
+    leftHandX = leftExtended ? 24 : 26;
+    leftHandY = 64 + bodyY + sway;
+    rightHandX = rightExtended ? 71 : 69;
+    rightHandY = 62 + bodyY - sway;
+  } else if (mount.active && mount.useSkatingStanceArms && !isCamera && !isParasol) {
+    // Fluid two-foot skating arm glide balance (matches forward speed carve)
+    const swing = Math.sin(mount.pulsePhase * Math.PI * 2);
+    leftHandX = leftExtended ? 28 : Math.round(31 - swing * 2.2);
+    leftHandY = 71 + bodyY + Math.round(swing * 1.4);
+    rightHandX = rightExtended ? 67 : Math.round(64 + swing * 2.2);
+    rightHandY = 71 + bodyY - Math.round(swing * 1.4);
   }
 
   return {
@@ -471,6 +547,7 @@ function getBase2Anim(
     rightExtended,
     isBlinking,
     cryDrop,
+    mount,
   };
 }
 
@@ -2087,9 +2164,14 @@ function drawMascot(
 function drawShadow(
   b: CrispPixelBuffer,
   action: CharacterAction,
-  bodyY: number
+  bodyY: number,
+  mount?: MountMotionMetrics
 ) {
   if (action === 'sit') return;
+  if (mount?.active && mount.mountId === 'jet_hoverboard') {
+    b.fillEllipse(47.5, 99, 17, 3.0, 'rgba(15, 23, 42, 0.22)');
+    return;
+  }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
   b.fillEllipse(
     47.5,
@@ -2111,8 +2193,12 @@ function drawBodyAndArms(
   const isBack = config.view === 'back';
 
   const isSit = action === 'sit';
-  const lLegX = isSit ? 41.5 : 42.5;
-  const rLegX = isSit ? 53.5 : 52.5;
+  const lDx = isSit ? 0 : anim.mount.leftLegDx;
+  const rDx = isSit ? 0 : anim.mount.rightLegDx;
+  const lHipX = isSit ? 41.5 : 42.5;
+  const rHipX = isSit ? 53.5 : 52.5;
+  const lLegX = lHipX + lDx;
+  const rLegX = rHipX + rDx;
   const lLegBottom = 97 + by + anim.leftLegDy;
   const rLegBottom = 97 + by + anim.rightLegDy;
 
@@ -2146,15 +2232,15 @@ function drawBodyAndArms(
   if (isSit) {
     // Bent lap thighs + dangling shins & feet
     b.fillRoundedRect(37, 74 + by, 22, 9, 3, OUTLINE);
-    b.fillCapsule(lLegX, 79 + by, lLegX, lLegBottom - 2, 4.2, OUTLINE);
+    b.fillCapsule(lHipX, 79 + by, lLegX, lLegBottom - 2, 4.2, OUTLINE);
     b.fillRoundedRect(37, lLegBottom - 4, 9, 5, 2, OUTLINE);
-    b.fillCapsule(rLegX, 79 + by, rLegX, rLegBottom - 2, 4.2, OUTLINE);
+    b.fillCapsule(rHipX, 79 + by, rLegX, rLegBottom - 2, 4.2, OUTLINE);
     b.fillRoundedRect(49, rLegBottom - 4, 9, 5, 2, OUTLINE);
   } else {
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 2, 4.4, OUTLINE);
-    b.fillRoundedRect(38, lLegBottom - 4, 9, 5, 2, OUTLINE);
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 2, 4.4, OUTLINE);
-    b.fillRoundedRect(48, rLegBottom - 4, 9, 5, 2, OUTLINE);
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 2, 4.4, OUTLINE);
+    b.fillRoundedRect(38 + lDx, lLegBottom - 4, 9, 5, 2, OUTLINE);
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 2, 4.4, OUTLINE);
+    b.fillRoundedRect(48 + rDx, rLegBottom - 4, 9, 5, 2, OUTLINE);
   }
 
   // PASS 2: Unified Skin Fill
@@ -2189,18 +2275,18 @@ function drawBodyAndArms(
 
   if (isSit) {
     b.fillRoundedRect(38, 75 + by, 20, 7, 2.5, skin.base);
-    b.fillCapsule(lLegX, 79 + by, lLegX, lLegBottom - 4, 3.1, skin.base);
+    b.fillCapsule(lHipX, 79 + by, lLegX, lLegBottom - 4, 3.1, skin.base);
     b.fillRoundedRect(38, lLegBottom - 3, 7, 3, 1.5, skin.base);
-    b.fillCapsule(rLegX, 79 + by, rLegX, rLegBottom - 4, 3.1, skin.base);
+    b.fillCapsule(rHipX, 79 + by, rLegX, rLegBottom - 4, 3.1, skin.base);
     b.fillRoundedRect(50, rLegBottom - 3, 7, 3, 1.5, skin.base);
     // Seated knee-fold shadow separator
     b.rect(39, 80 + by, 18, 1, skin.shade);
     b.rect(47, 76 + by, 2, 6, OUTLINE);
   } else {
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.3, skin.base);
-    b.fillRoundedRect(39, lLegBottom - 3, 7, 3, 1.5, skin.base);
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.3, skin.base);
-    b.fillRoundedRect(49, rLegBottom - 3, 7, 3, 1.5, skin.base);
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 4, 3.3, skin.base);
+    b.fillRoundedRect(39 + lDx, lLegBottom - 3, 7, 3, 1.5, skin.base);
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 4, 3.3, skin.base);
+    b.fillRoundedRect(49 + rDx, rLegBottom - 3, 7, 3, 1.5, skin.base);
 
     b.rect(39, 73 + by, 18, 5, skin.base);
     b.rect(47, 77 + by, 2, 3, OUTLINE);
@@ -2219,10 +2305,10 @@ function drawBodyAndArms(
 
   b.px(anim.leftHandX + 1, anim.leftHandY + 1, skin.shade);
   b.px(anim.rightHandX - 1, anim.rightHandY + 1, skin.shade);
-  b.rect(isSit ? 39 : 40, 86 + by + anim.leftLegDy, 5, 1, skin.shade);
-  b.rect(isSit ? 51 : 50, 86 + by + anim.rightLegDy, 5, 1, skin.shade);
-  b.rect(isSit ? 39 : 40, lLegBottom - 1, 5, 1, skin.shade);
-  b.rect(isSit ? 51 : 50, rLegBottom - 1, 5, 1, skin.shade);
+  b.rect((isSit ? 39 : 40) + lDx, 86 + by + anim.leftLegDy, 5, 1, skin.shade);
+  b.rect((isSit ? 51 : 50) + rDx, 86 + by + anim.rightLegDy, 5, 1, skin.shade);
+  b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 1, 5, 1, skin.shade);
+  b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 1, 5, 1, skin.shade);
 
   // PASS 3A: Bottoms
   if (config.bottomId === 'none') {
@@ -2234,15 +2320,15 @@ function drawBodyAndArms(
     b.rect(47, 78 + by, 2, 2, OUTLINE);
   } else if (config.bottomId === 'winter_gala_pants') {
     b.rect(39, 73 + by, 18, 6, '#1E293B');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1E293B');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1E293B');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1E293B');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1E293B');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#0F172A');
       b.rect(40, 82 + by, 2, 6, '#334155');
       b.rect(53, 82 + by, 2, 6, '#334155');
     } else {
-      b.rect(41, 79 + by, 2, 10, '#334155');
-      b.rect(52, 79 + by, 2, 10, '#334155');
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#334155');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#334155');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'starter_shorts') {
@@ -2252,32 +2338,32 @@ function drawBodyAndArms(
     b.rect(47, 78 + by, 2, 5, OUTLINE);
   } else if (config.bottomId === 'denim_jeans') {
     b.rect(39, 72 + by, 18, 6, '#1D4ED8');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1D4ED8');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1D4ED8');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#1D4ED8');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#1D4ED8');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#1E3A8A');
       b.rect(40, 82 + by, 2, 6, '#3B82F6');
       b.rect(53, 82 + by, 2, 6, '#3B82F6');
     } else {
-      b.rect(41, 78 + by, 2, 11, '#3B82F6');
-      b.rect(52, 78 + by, 2, 11, '#3B82F6');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 11, '#3B82F6');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 11, '#3B82F6');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'cream_joggers') {
     b.rect(39, 72 + by, 18, 6, '#E2E8F0');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#E2E8F0');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#E2E8F0');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#E2E8F0');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#E2E8F0');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#CBD5E1');
     }
-    b.rect(isSit ? 39 : 40, lLegBottom - 6, 5, 2, '#94A3B8');
-    b.rect(isSit ? 51 : 50, rLegBottom - 6, 5, 2, '#94A3B8');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 6, 5, 2, '#94A3B8');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 6, 5, 2, '#94A3B8');
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'snow_prince_pants') {
     // Crisp pure snow-white aristocratic trousers with subtle ice/gold piping
     b.rect(39, 73 + by, 18, 6, '#FFFFFF');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#FFFFFF');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#FFFFFF');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.3, '#FFFFFF');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.3, '#FFFFFF');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#CBD5E1');
       b.rect(39, 82 + by, 1, 6, '#BAE6FD');
@@ -2285,13 +2371,13 @@ function drawBodyAndArms(
       b.rect(41, 82 + by, 2, 6, '#E2E8F0');
       b.rect(52, 82 + by, 2, 6, '#E2E8F0');
     } else {
-      b.rect(40, 77 + by, 1, 12, '#BAE6FD');
-      b.rect(55, 77 + by, 1, 12, '#BAE6FD');
-      b.rect(42, 79 + by, 2, 10, '#E2E8F0');
-      b.rect(51, 79 + by, 2, 10, '#E2E8F0');
+      b.rect(40 + Math.round(lDx * 0.5), 77 + by, 1, 12, '#BAE6FD');
+      b.rect(55 + Math.round(rDx * 0.5), 77 + by, 1, 12, '#BAE6FD');
+      b.rect(42 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#E2E8F0');
+      b.rect(51 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#E2E8F0');
       // Crisp gold cuff piping above boots
-      b.rect(40, lLegBottom - 7, 5, 1, '#FACC15');
-      b.rect(50, rLegBottom - 7, 5, 1, '#FACC15');
+      b.rect(40 + lDx, lLegBottom - 7, 5, 1, '#FACC15');
+      b.rect(50 + rDx, rLegBottom - 7, 5, 1, '#FACC15');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'pleated_shorts') {
@@ -2309,12 +2395,12 @@ function drawBodyAndArms(
     b.rect(47, 78 + by, 2, 5, OUTLINE);
   } else if (config.bottomId === 'academy_skirt') {
     // Crisp white knee-high school socks with navy stripe
-    b.rect(isSit ? 39 : 40, lLegBottom - 10, 5, 6, '#FFFFFF');
-    b.rect(isSit ? 51 : 50, rLegBottom - 10, 5, 6, '#FFFFFF');
-    b.rect(isSit ? 39 : 40, lLegBottom - 10, 5, 1, '#1E3A8A');
-    b.rect(isSit ? 51 : 50, rLegBottom - 10, 5, 1, '#1E3A8A');
-    b.rect(isSit ? 39 : 40, lLegBottom - 6, 5, 1, '#CBD5E1');
-    b.rect(isSit ? 51 : 50, rLegBottom - 6, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 10, 5, 6, '#FFFFFF');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 10, 5, 6, '#FFFFFF');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 10, 5, 1, '#1E3A8A');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 10, 5, 1, '#1E3A8A');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 6, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 6, 5, 1, '#CBD5E1');
 
     // Cozy dark inner shorts underneath skirt
     b.rect(39, 73 + by, 18, 4, '#0F172A');
@@ -2383,17 +2469,17 @@ function drawBodyAndArms(
   ) {
     // Traditional loose black silk Bà ba trousers ending slightly above ankles
     b.rect(39, 72 + by, 18, 6, '#1C1C22');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 6, 3.6, '#1C1C22');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 6, 3.6, '#1C1C22');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 6, 3.6, '#1C1C22');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 6, 3.6, '#1C1C22');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#111116');
       b.rect(41, 82 + by, 1, 5, '#32323D');
       b.rect(54, 82 + by, 1, 5, '#32323D');
     } else {
-      b.rect(41, 78 + by, 1, 10, '#32323D');
-      b.rect(54, 78 + by, 1, 10, '#32323D');
-      b.rect(39, lLegBottom - 6, 6, 1, '#111116');
-      b.rect(50, rLegBottom - 6, 6, 1, '#111116');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 1, 10, '#32323D');
+      b.rect(54 + Math.round(rDx * 0.5), 78 + by, 1, 10, '#32323D');
+      b.rect(39 + lDx, lLegBottom - 6, 6, 1, '#111116');
+      b.rect(50 + rDx, rLegBottom - 6, 6, 1, '#111116');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (
@@ -2402,37 +2488,37 @@ function drawBodyAndArms(
   ) {
     // Crisp off-white silk trousers underneath Đất Việt Xanh robe
     b.rect(39, 73 + by, 18, 6, '#F1F5F9');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F1F5F9');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F1F5F9');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F1F5F9');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F1F5F9');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#CBD5E1');
       b.rect(40, 82 + by, 2, 5, '#FFFFFF');
       b.rect(53, 82 + by, 2, 5, '#FFFFFF');
     } else {
-      b.rect(41, 79 + by, 2, 10, '#FFFFFF');
-      b.rect(52, 79 + by, 2, 10, '#FFFFFF');
-      b.rect(43, 82 + by, 1, 7, '#CBD5E1');
-      b.rect(51, 82 + by, 1, 7, '#CBD5E1');
-      b.rect(39, lLegBottom - 5, 6, 1, '#94A3B8');
-      b.rect(50, rLegBottom - 5, 6, 1, '#94A3B8');
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#FFFFFF');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#FFFFFF');
+      b.rect(43 + Math.round(lDx * 0.5), 82 + by, 1, 7, '#CBD5E1');
+      b.rect(51 + Math.round(rDx * 0.5), 82 + by, 1, 7, '#CBD5E1');
+      b.rect(39 + lDx, lLegBottom - 5, 6, 1, '#94A3B8');
+      b.rect(50 + rDx, rLegBottom - 5, 6, 1, '#94A3B8');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'viet_do_male_bottom') {
     // Warm ivory-cream wide silk trousers underneath Đất Việt Đỏ male robe
     b.rect(39, 73 + by, 18, 6, '#F5ECE2');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F5ECE2');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F5ECE2');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F5ECE2');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F5ECE2');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#D6C7B6');
       b.rect(40, 82 + by, 2, 5, '#FFFBF7');
       b.rect(53, 82 + by, 2, 5, '#FFFBF7');
     } else {
-      b.rect(41, 79 + by, 2, 10, '#FFFBF7');
-      b.rect(52, 79 + by, 2, 10, '#FFFBF7');
-      b.rect(43, 82 + by, 1, 7, '#D6C7B6');
-      b.rect(51, 82 + by, 1, 7, '#D6C7B6');
-      b.rect(39, lLegBottom - 5, 6, 1, '#C4B29E');
-      b.rect(50, rLegBottom - 5, 6, 1, '#C4B29E');
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#FFFBF7');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#FFFBF7');
+      b.rect(43 + Math.round(lDx * 0.5), 82 + by, 1, 7, '#D6C7B6');
+      b.rect(51 + Math.round(rDx * 0.5), 82 + by, 1, 7, '#D6C7B6');
+      b.rect(39 + lDx, lLegBottom - 5, 6, 1, '#C4B29E');
+      b.rect(50 + rDx, rLegBottom - 5, 6, 1, '#C4B29E');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'viet_do_female_bottom') {
@@ -2466,8 +2552,8 @@ function drawBodyAndArms(
     // Relaxed wide-leg ivory-cream linen trousers
     b.rect(38, 72 + by, 20, 6, '#F7F2E7');
     b.rect(38, 72 + by, 20, 1, '#D5CCB9');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.8, '#F7F2E7');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.8, '#F7F2E7');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 4, 3.8, '#F7F2E7');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 4, 3.8, '#F7F2E7');
     if (isSit) {
       b.rect(38, 79 + by, 20, 2, '#DFD7C5');
       b.rect(40, 82 + by, 2, 6, '#FFFFFF');
@@ -2475,20 +2561,20 @@ function drawBodyAndArms(
       b.rect(39, lLegBottom - 5, 5, 1, '#CFC4AC');
       b.rect(51, rLegBottom - 5, 5, 1, '#CFC4AC');
     } else {
-      b.rect(41, 78 + by, 2, 12, '#FFFFFF');
-      b.rect(52, 78 + by, 2, 12, '#FFFFFF');
-      b.rect(44, 79 + by, 1, 10, '#E2DAC9');
-      b.rect(50, 79 + by, 1, 10, '#E2DAC9');
-      b.rect(39, lLegBottom - 5, 7, 1, '#CFC4AC');
-      b.rect(49, rLegBottom - 5, 7, 1, '#CFC4AC');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 12, '#FFFFFF');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 12, '#FFFFFF');
+      b.rect(44 + Math.round(lDx * 0.5), 79 + by, 1, 10, '#E2DAC9');
+      b.rect(50 + Math.round(rDx * 0.5), 79 + by, 1, 10, '#E2DAC9');
+      b.rect(39 + lDx, lLegBottom - 5, 7, 1, '#CFC4AC');
+      b.rect(49 + rDx, rLegBottom - 5, 7, 1, '#CFC4AC');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'tinh_khoi_male_bottom') {
     // Earthy choco-brown relaxed cotton trousers with subtle warm cuff accent
     b.rect(38, 72 + by, 20, 6, '#8B6747');
     b.rect(38, 72 + by, 20, 1, '#694B32');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 4, 3.6, '#8B6747');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 4, 3.6, '#8B6747');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 4, 3.6, '#8B6747');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 4, 3.6, '#8B6747');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#563C27');
       b.rect(40, 82 + by, 2, 6, '#A6805E');
@@ -2496,15 +2582,15 @@ function drawBodyAndArms(
       b.rect(39, lLegBottom - 5, 5, 1, '#563C27');
       b.rect(51, rLegBottom - 5, 5, 1, '#563C27');
     } else {
-      b.rect(41, 78 + by, 2, 12, '#A6805E');
-      b.rect(52, 78 + by, 2, 12, '#A6805E');
-      b.rect(44, 79 + by, 1, 10, '#694B32');
-      b.rect(50, 79 + by, 1, 10, '#694B32');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 12, '#A6805E');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 12, '#A6805E');
+      b.rect(44 + Math.round(lDx * 0.5), 79 + by, 1, 10, '#694B32');
+      b.rect(50 + Math.round(rDx * 0.5), 79 + by, 1, 10, '#694B32');
       // Subtle warm sketch mark near right cuff
-      b.px(53, rLegBottom - 8, '#D7BA95');
-      b.px(54, rLegBottom - 7, '#E8D5BA');
-      b.rect(39, lLegBottom - 5, 7, 1, '#563C27');
-      b.rect(49, rLegBottom - 5, 7, 1, '#563C27');
+      b.px(53 + rDx, rLegBottom - 8, '#D7BA95');
+      b.px(54 + rDx, rLegBottom - 7, '#E8D5BA');
+      b.rect(39 + lDx, lLegBottom - 5, 7, 1, '#563C27');
+      b.rect(49 + rDx, rLegBottom - 5, 7, 1, '#563C27');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (
@@ -2513,19 +2599,19 @@ function drawBodyAndArms(
   ) {
     // Crisp ivory-white silk trousers worn under red brocade Áo dài cưới
     b.rect(39, 73 + by, 18, 6, '#F8FAFC');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F8FAFC');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F8FAFC');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#F8FAFC');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#F8FAFC');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#CBD5E1');
       b.rect(40, 82 + by, 2, 5, '#FFFFFF');
       b.rect(53, 82 + by, 2, 5, '#FFFFFF');
     } else {
-      b.rect(41, 79 + by, 2, 10, '#FFFFFF');
-      b.rect(52, 79 + by, 2, 10, '#FFFFFF');
-      b.rect(43, 82 + by, 1, 7, '#E2E8F0');
-      b.rect(51, 82 + by, 1, 7, '#E2E8F0');
-      b.rect(39, lLegBottom - 5, 6, 1, '#CBD5E1');
-      b.rect(50, rLegBottom - 5, 6, 1, '#CBD5E1');
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#FFFFFF');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#FFFFFF');
+      b.rect(43 + Math.round(lDx * 0.5), 82 + by, 1, 7, '#E2E8F0');
+      b.rect(51 + Math.round(rDx * 0.5), 82 + by, 1, 7, '#E2E8F0');
+      b.rect(39 + lDx, lLegBottom - 5, 6, 1, '#CBD5E1');
+      b.rect(50 + rDx, rLegBottom - 5, 6, 1, '#CBD5E1');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'cong_so_male_bottom') {
@@ -2544,8 +2630,8 @@ function drawBodyAndArms(
       b.rect(41, 75 + by, 4, 1, '#3F4652');
       b.rect(51, 75 + by, 4, 1, '#3F4652');
     }
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.45, '#272B30');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.45, '#272B30');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.45, '#272B30');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.45, '#272B30');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#181B20');
       b.rect(41, 82 + by, 1, 5, '#3B414C');
@@ -2553,12 +2639,12 @@ function drawBodyAndArms(
       b.rect(39, lLegBottom - 5, 5, 1, '#111827');
       b.rect(51, rLegBottom - 5, 5, 1, '#111827');
     } else {
-      b.rect(41, 78 + by, 1, 10, '#3B414C');
-      b.rect(53, 78 + by, 1, 10, '#3B414C');
-      b.rect(39, lLegBottom - 6, 6, 2, '#1E2228');
-      b.rect(50, rLegBottom - 6, 6, 2, '#1E2228');
-      b.rect(39, lLegBottom - 5, 6, 1, '#111827');
-      b.rect(50, rLegBottom - 5, 6, 1, '#111827');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 1, 10, '#3B414C');
+      b.rect(53 + Math.round(rDx * 0.5), 78 + by, 1, 10, '#3B414C');
+      b.rect(39 + lDx, lLegBottom - 6, 6, 2, '#1E2228');
+      b.rect(50 + rDx, rLegBottom - 6, 6, 2, '#1E2228');
+      b.rect(39 + lDx, lLegBottom - 5, 6, 1, '#111827');
+      b.rect(50 + rDx, rLegBottom - 5, 6, 1, '#111827');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'cong_so_female_bottom') {
@@ -2587,8 +2673,8 @@ function drawBodyAndArms(
     // Cozy full-length chocolate brown pajama pants with cream ankle cuffs & bear paw / bear face print
     b.rect(38, 72 + by, 20, 6, '#6E4328');
     b.rect(38, 72 + by, 20, 1, '#4A2B18');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.6, '#6E4328');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.6, '#6E4328');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.6, '#6E4328');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.6, '#6E4328');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#4A2B18');
       b.rect(40, 81 + by, 2, 2, '#D9BD98');
@@ -2611,14 +2697,14 @@ function drawBodyAndArms(
       b.rect(52, 80 + by, 3, 2, '#E9D7BE');
       b.px(53, 81 + by, '#4A2B18');
       // Lower left bear paw accent
-      b.rect(41, 82 + by, 2, 1, '#E9D7BE');
-      b.px(40, 81 + by, '#D9BD98');
-      b.px(42, 81 + by, '#D9BD98');
+      b.rect(41 + Math.round(lDx * 0.5), 82 + by, 2, 1, '#E9D7BE');
+      b.px(40 + Math.round(lDx * 0.5), 81 + by, '#D9BD98');
+      b.px(42 + Math.round(lDx * 0.5), 81 + by, '#D9BD98');
       // Crisp cream ankle cuff bands above bear slippers
-      b.rect(39, lLegBottom - 7, 6, 1, '#F9EFE1');
-      b.rect(39, lLegBottom - 6, 6, 1, '#D9BD98');
-      b.rect(50, rLegBottom - 7, 6, 1, '#F9EFE1');
-      b.rect(50, rLegBottom - 6, 6, 1, '#D9BD98');
+      b.rect(39 + lDx, lLegBottom - 7, 6, 1, '#F9EFE1');
+      b.rect(39 + lDx, lLegBottom - 6, 6, 1, '#D9BD98');
+      b.rect(50 + rDx, rLegBottom - 7, 6, 1, '#F9EFE1');
+      b.rect(50 + rDx, rLegBottom - 6, 6, 1, '#D9BD98');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'gau_nau_female_bottom') {
@@ -2646,8 +2732,8 @@ function drawBodyAndArms(
     // Wide charcoal-black cargo pants with integrated upper-thigh flap pockets & subtle baggy drape
     b.rect(38, 72 + by, 20, 6, '#24252B');
     b.rect(38, 72 + by, 20, 2, '#18191D');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#24252B');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#24252B');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#24252B');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#24252B');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#18191D');
       b.rect(37, 77 + by, 2, 3, OUTLINE);
@@ -2665,20 +2751,20 @@ function drawBodyAndArms(
       b.rect(56, 77 + by, 2, 3, '#383A44');
       b.rect(56, 78 + by, 2, 1, '#18191D');
       // Leg fabric creases & baggy ankle gather
-      b.rect(41, 78 + by, 2, 10, '#383A44');
-      b.rect(52, 78 + by, 2, 10, '#383A44');
-      b.rect(43, 81 + by, 1, 7, '#18191D');
-      b.rect(51, 81 + by, 1, 7, '#18191D');
-      b.rect(38, lLegBottom - 6, 8, 2, '#18191D');
-      b.rect(49, rLegBottom - 6, 8, 2, '#18191D');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 10, '#383A44');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 10, '#383A44');
+      b.rect(43 + Math.round(lDx * 0.5), 81 + by, 1, 7, '#18191D');
+      b.rect(51 + Math.round(rDx * 0.5), 81 + by, 1, 7, '#18191D');
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, '#18191D');
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, '#18191D');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'len_gau_nau_male_bottom') {
     // Relaxed medium-wash blue denim jeans with pale-cream star thigh patch
     b.rect(38, 72 + by, 20, 6, '#6D809E');
     b.rect(38, 72 + by, 20, 1, '#536582');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.7, '#6D809E');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.7, '#6D809E');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.7, '#6D809E');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.7, '#6D809E');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#536582');
       if (!isBack) {
@@ -2689,10 +2775,10 @@ function drawBodyAndArms(
       b.rect(39, lLegBottom - 6, 5, 2, '#536582');
       b.rect(51, rLegBottom - 6, 5, 2, '#536582');
     } else {
-      b.rect(41, 78 + by, 2, 11, '#889DBC');
-      b.rect(52, 78 + by, 2, 11, '#889DBC');
-      b.rect(44, 80 + by, 1, 8, '#536582');
-      b.rect(51, 80 + by, 1, 8, '#536582');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 11, '#889DBC');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 11, '#889DBC');
+      b.rect(44 + Math.round(lDx * 0.5), 80 + by, 1, 8, '#536582');
+      b.rect(51 + Math.round(rDx * 0.5), 80 + by, 1, 8, '#536582');
       if (!isBack) {
         // Cute pale-cream star patch on viewer's right thigh
         b.px(53, 79 + by, '#FFFBF5');
@@ -2701,16 +2787,16 @@ function drawBodyAndArms(
         b.px(52, 81 + by, '#536582');
         b.px(54, 81 + by, '#536582');
       }
-      b.rect(39, lLegBottom - 6, 6, 2, '#536582');
-      b.rect(50, rLegBottom - 6, 6, 2, '#536582');
+      b.rect(39 + lDx, lLegBottom - 6, 6, 2, '#536582');
+      b.rect(50 + rDx, rLegBottom - 6, 6, 2, '#536582');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'be_hoa_female_bottom') {
     // Crisp white ankle socks peeking above sneakers
-    b.rect(isSit ? 39 : 40, lLegBottom - 8, 5, 4, '#FFFFFF');
-    b.rect(isSit ? 51 : 50, rLegBottom - 8, 5, 4, '#FFFFFF');
-    b.rect(isSit ? 39 : 40, lLegBottom - 8, 5, 1, '#CBD5E1');
-    b.rect(isSit ? 51 : 50, rLegBottom - 8, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 8, 5, 4, '#FFFFFF');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 8, 5, 4, '#FFFFFF');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 8, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 8, 5, 1, '#CBD5E1');
 
     // Cozy inner shorts underneath skirt
     b.rect(39, 73 + by, 18, 4, '#1E1B18');
@@ -2741,8 +2827,8 @@ function drawBodyAndArms(
     // Stone-cream baggy cargo pants with integrated upper-thigh flap pockets & warm highlights
     b.rect(38, 72 + by, 20, 6, '#E5DDD2');
     b.rect(38, 72 + by, 20, 1, '#C7BCB0');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#E5DDD2');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#E5DDD2');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#E5DDD2');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#E5DDD2');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#C7BCB0');
       b.rect(37, 77 + by, 2, 3, OUTLINE);
@@ -2760,20 +2846,20 @@ function drawBodyAndArms(
       b.rect(56, 77 + by, 2, 3, '#F6EFE6');
       b.rect(56, 78 + by, 2, 1, '#C7BCB0');
       // Soft fabric fold highlights
-      b.rect(41, 78 + by, 2, 10, '#F6EFE6');
-      b.rect(52, 78 + by, 2, 10, '#F6EFE6');
-      b.rect(44, 81 + by, 1, 7, '#C7BCB0');
-      b.rect(50, 81 + by, 1, 7, '#C7BCB0');
-      b.rect(38, lLegBottom - 6, 8, 2, '#C7BCB0');
-      b.rect(49, rLegBottom - 6, 8, 2, '#C7BCB0');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 10, '#F6EFE6');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 10, '#F6EFE6');
+      b.rect(44 + Math.round(lDx * 0.5), 81 + by, 1, 7, '#C7BCB0');
+      b.rect(50 + Math.round(rDx * 0.5), 81 + by, 1, 7, '#C7BCB0');
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, '#C7BCB0');
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, '#C7BCB0');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'xuong_pho_male_bottom') {
     // Crisp white crew socks above street sneakers
-    b.rect(isSit ? 39 : 40, lLegBottom - 7, 5, 3, '#FFFFFF');
-    b.rect(isSit ? 51 : 50, rLegBottom - 7, 5, 3, '#FFFFFF');
-    b.rect(isSit ? 39 : 40, lLegBottom - 7, 5, 1, '#CBD5E1');
-    b.rect(isSit ? 51 : 50, rLegBottom - 7, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 7, 5, 3, '#FFFFFF');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 7, 5, 3, '#FFFFFF');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 7, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 7, 5, 1, '#CBD5E1');
 
     // Wide knee-length charcoal cargo shorts with crisp side straps & white drawcord detail
     b.rect(38, 72 + by, 20, 6, '#23252C');
@@ -2805,8 +2891,8 @@ function drawBodyAndArms(
     // Wide charcoal-grey preppy cargo trousers with subtle thigh pockets & clean tailored drape
     b.rect(38, 72 + by, 20, 6, '#32343D');
     b.rect(38, 72 + by, 20, 1, '#202229');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.95, '#32343D');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.95, '#32343D');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.95, '#32343D');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.95, '#32343D');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#202229');
       b.rect(41, 82 + by, 1, 5, '#484B58');
@@ -2820,20 +2906,20 @@ function drawBodyAndArms(
       b.rect(57, 76 + by, 2, 5, OUTLINE);
       b.rect(56, 77 + by, 2, 3, '#484B58');
       // Soft trouser crease & wide flared cuffs
-      b.rect(41, 78 + by, 2, 10, '#484B58');
-      b.rect(52, 78 + by, 2, 10, '#484B58');
-      b.rect(43, 81 + by, 1, 7, '#202229');
-      b.rect(51, 81 + by, 1, 7, '#202229');
-      b.rect(38, lLegBottom - 6, 8, 2, '#202229');
-      b.rect(49, rLegBottom - 6, 8, 2, '#202229');
+      b.rect(41 + Math.round(lDx * 0.5), 78 + by, 2, 10, '#484B58');
+      b.rect(52 + Math.round(rDx * 0.5), 78 + by, 2, 10, '#484B58');
+      b.rect(43 + Math.round(lDx * 0.5), 81 + by, 1, 7, '#202229');
+      b.rect(51 + Math.round(rDx * 0.5), 81 + by, 1, 7, '#202229');
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, '#202229');
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, '#202229');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'tuoi_tre_male_bottom') {
     // Crisp white ankle socks peeking cleanly
-    b.rect(isSit ? 39 : 40, lLegBottom - 7, 5, 3, '#FFFFFF');
-    b.rect(isSit ? 51 : 50, rLegBottom - 7, 5, 3, '#FFFFFF');
-    b.rect(isSit ? 39 : 40, lLegBottom - 7, 5, 1, '#CBD5E1');
-    b.rect(isSit ? 51 : 50, rLegBottom - 7, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 7, 5, 3, '#FFFFFF');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 7, 5, 3, '#FFFFFF');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 7, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 7, 5, 1, '#CBD5E1');
 
     // Clean matte-black casual everyday shorts
     b.rect(38, 72 + by, 20, 6, '#23252C');
@@ -2849,10 +2935,10 @@ function drawBodyAndArms(
     b.rect(47, 78 + by, 2, 5, OUTLINE);
   } else if (config.bottomId === 'tuoi_tre_female_bottom') {
     // Crisp white ankle socks
-    b.rect(isSit ? 39 : 40, lLegBottom - 8, 5, 4, '#FFFFFF');
-    b.rect(isSit ? 51 : 50, rLegBottom - 8, 5, 4, '#FFFFFF');
-    b.rect(isSit ? 39 : 40, lLegBottom - 8, 5, 1, '#CBD5E1');
-    b.rect(isSit ? 51 : 50, rLegBottom - 8, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 8, 5, 4, '#FFFFFF');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 8, 5, 4, '#FFFFFF');
+    b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 8, 5, 1, '#CBD5E1');
+    b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 8, 5, 1, '#CBD5E1');
 
     // Inner safety shorts + sleek charcoal-black pleated mini skirt
     b.rect(39, 73 + by, 18, 4, '#111216');
@@ -2881,8 +2967,8 @@ function drawBodyAndArms(
     // Wide-leg washed sky-denim cargo pants with subtle cargo pockets & knee stitch
     b.rect(38, 72 + by, 20, 6, '#5E799B');
     b.rect(38, 72 + by, 20, 1, '#415773');
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#5E799B');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#5E799B');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 4.0, '#5E799B');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 4.0, '#5E799B');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#415773');
       b.rect(41, 82 + by, 1, 5, '#83A1C4');
@@ -2896,12 +2982,12 @@ function drawBodyAndArms(
       b.rect(57, 76 + by, 2, 5, OUTLINE);
       b.rect(56, 77 + by, 2, 3, '#7C99BC');
       // Washed denim highlight & knee dart seam
-      b.rect(40, 77 + by, 3, 11, '#7C99BC');
-      b.rect(52, 77 + by, 3, 11, '#7C99BC');
-      b.rect(40, 82 + by, 5, 1, '#415773');
-      b.rect(51, 82 + by, 5, 1, '#415773');
-      b.rect(38, lLegBottom - 6, 8, 2, '#415773');
-      b.rect(49, rLegBottom - 6, 8, 2, '#415773');
+      b.rect(40 + Math.round(lDx * 0.5), 77 + by, 3, 11, '#7C99BC');
+      b.rect(52 + Math.round(rDx * 0.5), 77 + by, 3, 11, '#7C99BC');
+      b.rect(40 + Math.round(lDx * 0.5), 82 + by, 5, 1, '#415773');
+      b.rect(51 + Math.round(rDx * 0.5), 82 + by, 5, 1, '#415773');
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, '#415773');
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, '#415773');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'genz_y2k_female_bottom') {
@@ -2914,8 +3000,8 @@ function drawBodyAndArms(
       b.rect(46, 70 + by, 4, 2, '#E2E8F0');
       b.rect(47, 70 + by, 2, 2, '#94A3B8');
     }
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 4.05, '#343A46');
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 4.05, '#343A46');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 4.05, '#343A46');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 4.05, '#343A46');
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, '#212630');
       b.rect(41, 82 + by, 1, 5, '#4F5869');
@@ -2928,13 +3014,13 @@ function drawBodyAndArms(
       b.rect(38, 78 + by, 2, 3, '#4F5869');
       b.rect(57, 77 + by, 2, 5, OUTLINE);
       b.rect(56, 78 + by, 2, 3, '#4F5869');
-      b.rect(40, 77 + by, 2, 11, '#4F5869');
-      b.rect(53, 77 + by, 2, 11, '#4F5869');
-      b.rect(40, 82 + by, 5, 1, '#212630');
-      b.rect(51, 82 + by, 5, 1, '#212630');
+      b.rect(40 + Math.round(lDx * 0.5), 77 + by, 2, 11, '#4F5869');
+      b.rect(53 + Math.round(rDx * 0.5), 77 + by, 2, 11, '#4F5869');
+      b.rect(40 + Math.round(lDx * 0.5), 82 + by, 5, 1, '#212630');
+      b.rect(51 + Math.round(rDx * 0.5), 82 + by, 5, 1, '#212630');
       // Subtle wide hem drawstring band
-      b.rect(38, lLegBottom - 6, 8, 2, '#212630');
-      b.rect(49, rLegBottom - 6, 8, 2, '#212630');
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, '#212630');
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, '#212630');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (
@@ -2997,8 +3083,8 @@ function drawBodyAndArms(
       b.rect(46, 73 + by, 1, 3, spec.cord);
       b.rect(49, 73 + by, 1, 3, spec.cord);
     }
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 5, 3.9, spec.base);
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 5, 3.9, spec.base);
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.9, spec.base);
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.9, spec.base);
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, spec.dark);
       b.rect(41, 82 + by, 1, 5, spec.hi);
@@ -3007,12 +3093,12 @@ function drawBodyAndArms(
       b.rect(51, rLegBottom - 6, 6, 2, spec.dark);
     } else {
       // Straight-leg cozy fleece folds & wide open hem
-      b.rect(41, 77 + by, 2, 11, spec.hi);
-      b.rect(52, 77 + by, 2, 11, spec.hi);
-      b.rect(44, 80 + by, 1, 8, spec.dark);
-      b.rect(51, 80 + by, 1, 8, spec.dark);
-      b.rect(38, lLegBottom - 6, 8, 2, spec.dark);
-      b.rect(49, rLegBottom - 6, 8, 2, spec.dark);
+      b.rect(41 + Math.round(lDx * 0.5), 77 + by, 2, 11, spec.hi);
+      b.rect(52 + Math.round(rDx * 0.5), 77 + by, 2, 11, spec.hi);
+      b.rect(44 + Math.round(lDx * 0.5), 80 + by, 1, 8, spec.dark);
+      b.rect(51 + Math.round(rDx * 0.5), 80 + by, 1, 8, spec.dark);
+      b.rect(38 + lDx, lLegBottom - 6, 8, 2, spec.dark);
+      b.rect(49 + rDx, rLegBottom - 6, 8, 2, spec.dark);
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (
@@ -3065,8 +3151,8 @@ function drawBodyAndArms(
       b.px(47, 71 + by, isWhite ? '#94A3B8' : '#E2E8F0');
     }
     // Sleek fitted upper thigh tapering down to knee
-    b.fillCapsule(lLegX, 76 + by, lLegX, lLegBottom - 8, 3.25, base);
-    b.fillCapsule(rLegX, 76 + by, rLegX, rLegBottom - 8, 3.25, base);
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 8, 3.25, base);
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 8, 3.25, base);
 
     if (isSit) {
       b.rect(39, 80 + by, 18, 1, dark);
@@ -3080,17 +3166,17 @@ function drawBodyAndArms(
         const yL = lLegBottom - 9 + i;
         const yR = rLegBottom - 9 + i;
         const flare = Math.floor(i / 2); // 0, 0, 1, 1, 2, 2 outward flare!
-        b.rect(39 - flare, yL, 7 + flare, 1, OUTLINE);
-        b.rect(40 - flare, yL, 5 + flare, 1, i >= 4 ? dark : base);
-        b.px(42, yL, hi);
+        b.rect(39 + lDx - flare, yL, 7 + flare, 1, OUTLINE);
+        b.rect(40 + lDx - flare, yL, 5 + flare, 1, i >= 4 ? dark : base);
+        b.px(42 + lDx, yL, hi);
 
-        b.rect(50, yR, 7 + flare, 1, OUTLINE);
-        b.rect(51, yR, 5 + flare, 1, i >= 4 ? dark : base);
-        b.px(53, yR, hi);
+        b.rect(50 + rDx, yR, 7 + flare, 1, OUTLINE);
+        b.rect(51 + rDx, yR, 5 + flare, 1, i >= 4 ? dark : base);
+        b.px(53 + rDx, yR, hi);
       }
       // Subtle center vertical seam highlight on upper leg
-      b.rect(42, 77 + by, 1, 10, hi);
-      b.rect(53, 77 + by, 1, 10, hi);
+      b.rect(42 + Math.round(lDx * 0.5), 77 + by, 1, 10, hi);
+      b.rect(53 + Math.round(rDx * 0.5), 77 + by, 1, 10, hi);
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (
@@ -3169,8 +3255,8 @@ function drawBodyAndArms(
   }
 
   // PASS 3B: Standalone Shoes or Set-Bundled Shoes (auto-hidden if a standalone shoe is equipped)
-  const sxL = isSit ? 38 : 39;
-  const sxR = isSit ? 50 : 49;
+  const sxL = (isSit ? 38 : 39) + lDx;
+  const sxR = (isSit ? 50 : 49) + rDx;
   if (config.shoesId === 'white_sneakers') {
     b.rect(sxL, lLegBottom - 4, 7, 3, '#475569');
     b.rect(sxL + 1, lLegBottom - 4, 5, 1, '#94A3B8');
@@ -5075,6 +5161,10 @@ function mirrorRow(half: string): string {
   return half + half.split('').reverse().join('');
 }
 
+function flipRow(full: string): string {
+  return full.split('').reverse().join('');
+}
+
 function drawGoldSparkle(
   b: CrispPixelBuffer,
   x: number,
@@ -5222,9 +5312,9 @@ function drawHeadwear(
       '......................................OOOOOO..........',
     ];
     b.bitmap(
-      isBack ? 16 : 26,
+      isBack ? 15 : 26,
       -9 + hy,
-      isBack ? santaRows.map(mirrorRow) : santaRows,
+      isBack ? santaRows.map(flipRow) : santaRows,
       santaPal
     );
   } else if (config.headwearId === 'gold_crown') {
@@ -5858,11 +5948,48 @@ export function renderBase2ToCanvas(
   const anim = getBase2Anim(action, tick, config);
 
   if (!options.hideShadow) {
-    drawShadow(buf, action, anim.bodyY);
+    drawShadow(buf, action, anim.bodyY, anim.mount);
   }
   drawBackAccessory(buf, config, anim, 'behind', tick, action);
   drawHairBehind(buf, config, anim);
+  if (anim.mount.active) {
+    const isSitPose = action === 'sit';
+    const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
+    const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
+    const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
+    const rLegBottom = 97 + anim.bodyY + anim.rightLegDy;
+    drawMountUnderRider(
+      buf.ctx,
+      BASE2_SIDE_PAD,
+      BASE2_TOP_PAD,
+      anim.mount,
+      lLegX,
+      rLegX,
+      lLegBottom,
+      rLegBottom,
+      tick,
+      config.view === 'back'
+    );
+  }
   drawBodyAndArms(buf, config, anim, action);
+  if (anim.mount.active) {
+    const isSitPose = action === 'sit';
+    const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
+    const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
+    const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
+    const rLegBottom = 97 + anim.bodyY + anim.rightLegDy;
+    drawMountOverRider(
+      buf.ctx,
+      BASE2_SIDE_PAD,
+      BASE2_TOP_PAD,
+      anim.mount,
+      lLegX,
+      rLegX,
+      lLegBottom,
+      rLegBottom,
+      config.view === 'back'
+    );
+  }
   if (
     !options.hideHandItem &&
     config.handId === 'retro_camera' &&
