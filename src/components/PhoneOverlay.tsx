@@ -1179,7 +1179,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   <MannequinThumb
                     patch={{
                       backId: item.id,
-                      view: item.id === 'none' ? 'front' : 'back',
+                      view:
+                        item.id === 'none' ||
+                        item.id === 'winter_scarf' ||
+                        item.id === 'blue_scarf' ||
+                        item.id === 'knit_scarf'
+                          ? 'front'
+                          : 'back',
                     }}
                     alt={item.label}
                   />

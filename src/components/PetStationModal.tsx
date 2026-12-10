@@ -216,13 +216,10 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                       <h3 className="text-xs sm:text-sm font-extrabold text-slate-900">
                         Pet Bộ
                       </h3>
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        Đồng hành mặt đất · 6 thú cưng mỗi hàng
+                      <span className="text-[11px] font-bold text-amber-700">
+                        Bậc S sẽ có hiệu ứng nhé!
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-violet-700 tabular-nums">
-                      {groundPets.length} thú cưng (Hạng A &amp; S)
-                    </span>
                   </div>
 
                   <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
@@ -263,15 +260,6 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                           <h4 className="text-[9px] sm:text-[11px] font-extrabold text-slate-900 text-center leading-tight line-clamp-1 w-full">
                             {pet.name}
                           </h4>
-
-                          <p className="hidden sm:block text-[10px] font-semibold text-slate-500 text-center whitespace-nowrap">
-                            Hạng {pet.rank} ·{' '}
-                            {pet.gait === 'bipedal'
-                              ? 'Đi 2 chân'
-                              : pet.gait === 'slime'
-                                ? 'Nhún dẻo'
-                                : 'Chạy 4 chân'}
-                          </p>
 
                           {isOwned ? (
                             <button

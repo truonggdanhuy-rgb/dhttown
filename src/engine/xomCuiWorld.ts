@@ -400,6 +400,51 @@ export const HAIR_SALON_SEAT = {
   seatSpot: { x: 2646, y: 682 } as Point2D,
 };
 
+// Full visual footprints of town buildings so clicking roofs/walls (outside doors) never walks behind architecture
+export const XOM_CUI_BUILDING_BODIES: WorldRect[] = [
+  ...XOM_CUI_SHOPS.map((s) => ({
+    x1: s.x,
+    y1: s.y,
+    x2: s.x + s.w,
+    y2: s.groundY,
+  })),
+  {
+    x1: FORGE_STALL.x,
+    y1: FORGE_STALL.y,
+    x2: FORGE_STALL.x + FORGE_STALL.w,
+    y2: FORGE_STALL.groundY,
+  },
+  {
+    x1: SHOWROOM_STALL.x,
+    y1: SHOWROOM_STALL.y,
+    x2: SHOWROOM_STALL.x + SHOWROOM_STALL.w,
+    y2: SHOWROOM_STALL.groundY,
+  },
+  {
+    x1: SANRIO_STORE_STALL.x,
+    y1: SANRIO_STORE_STALL.y,
+    x2: SANRIO_STORE_STALL.x + SANRIO_STORE_STALL.w,
+    y2: SANRIO_STORE_STALL.groundY,
+  },
+  {
+    x1: RESTAURANT_STALL.x,
+    y1: RESTAURANT_STALL.y,
+    x2: RESTAURANT_STALL.x + RESTAURANT_STALL.w,
+    y2: RESTAURANT_STALL.groundY,
+  },
+  {
+    x1: UPGRADE_STALL.x,
+    y1: UPGRADE_STALL.y,
+    x2: UPGRADE_STALL.x + UPGRADE_STALL.w,
+    y2: UPGRADE_STALL.groundY,
+  },
+  // Cái Miễu shrine & Cổng Làng pillars/roof (arch walkway at 2080..2256 remains walkable)
+  { x1: 1690, y1: MIEU_POS.topY, x2: 1862, y2: MIEU_POS.groundY + 8 },
+  { x1: 1960, y1: CONG_LANG_POS.topY, x2: 2376, y2: 338 },
+  { x1: 1966, y1: 338, x2: 2080, y2: 458 },
+  { x1: 2256, y1: 338, x2: 2370, y2: 458 },
+];
+
 // Solid collision rectangles (character foot anchor cannot enter)
 export const XOM_CUI_OBSTACLES: WorldRect[] = [
   // Left & Right outer world edge borders

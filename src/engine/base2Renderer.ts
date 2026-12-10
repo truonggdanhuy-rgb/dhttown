@@ -285,9 +285,10 @@ class CrispPixelBuffer {
 function resolveHandExtension(config: AvatarConfig) {
   const hasHandItem = config.handId !== 'none';
   const isBack = config.view === 'back';
+  const isCamera = config.handId === 'retro_camera';
   return {
-    leftExtended: hasHandItem && !isBack,
-    rightExtended: hasHandItem && isBack,
+    leftExtended: hasHandItem && !isBack && !isCamera,
+    rightExtended: hasHandItem && isBack && !isCamera,
   };
 }
 
@@ -303,11 +304,12 @@ function getBase2Anim(
 
   const { leftExtended, rightExtended } = resolveHandExtension(config);
   const isParasol = config.handId === 'sakura_parasol';
+  const isCamera = config.handId === 'retro_camera';
 
-  const restLeftX = leftExtended ? (isParasol ? 20 : 28) : 33;
-  const restRightX = rightExtended ? (isParasol ? 75 : 67) : 62;
-  const restLeftY = leftExtended ? (isParasol ? 66 : 71) : 73;
-  const restRightY = rightExtended ? (isParasol ? 66 : 71) : 73;
+  const restLeftX = isCamera ? 39 : leftExtended ? (isParasol ? 20 : 28) : 33;
+  const restRightX = isCamera ? 56 : rightExtended ? (isParasol ? 75 : 67) : 62;
+  const restLeftY = isCamera ? 64 : leftExtended ? (isParasol ? 66 : 71) : 73;
+  const restRightY = isCamera ? 64 : rightExtended ? (isParasol ? 66 : 71) : 73;
 
   let bodyY = 0;
   let headY = 0;
@@ -322,29 +324,36 @@ function getBase2Anim(
   if (action === 'idle') {
     const bob = breath === 1 ? 1 : 0;
     headY = bob;
-    leftHandY = restLeftY + bob;
-    rightHandY = restRightY + bob;
+    leftHandY = isCamera ? restLeftY : restLeftY + bob;
+    rightHandY = isCamera ? restRightY : restRightY + bob;
   } else if (action === 'walk') {
     const s = Math.sin(walkPhase * Math.PI * 2);
     bodyY = -Math.abs(Math.round(s * 2));
     headY = bodyY;
     leftLegDy = Math.round(Math.max(0, s) * -3);
     rightLegDy = Math.round(Math.max(0, -s) * -3);
-    leftHandX = restLeftX - Math.round(s * (isParasol ? 0.5 : leftExtended ? 1 : 0.8));
-    leftHandY =
-      restLeftY + bodyY + Math.round(s * (isParasol ? 0.9 : leftExtended ? 1.2 : 2.2));
-    rightHandX = restRightX - Math.round(s * (isParasol ? 0.5 : rightExtended ? 1 : 0.8));
-    rightHandY =
-      restRightY + bodyY - Math.round(s * (isParasol ? 0.9 : rightExtended ? 1.2 : 2.2));
+    if (isCamera) {
+      leftHandX = restLeftX;
+      rightHandX = restRightX;
+      leftHandY = restLeftY + bodyY;
+      rightHandY = restRightY + bodyY;
+    } else {
+      leftHandX = restLeftX - Math.round(s * (isParasol ? 0.5 : leftExtended ? 1 : 0.8));
+      leftHandY =
+        restLeftY + bodyY + Math.round(s * (isParasol ? 0.9 : leftExtended ? 1.2 : 2.2));
+      rightHandX = restRightX - Math.round(s * (isParasol ? 0.5 : rightExtended ? 1 : 0.8));
+      rightHandY =
+        restRightY + bodyY - Math.round(s * (isParasol ? 0.9 : rightExtended ? 1.2 : 2.2));
+    }
   } else if (action === 'jump') {
     const phase = (tick % 680) / 680;
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
     bodyY = -arc;
     headY = -arc;
-    leftHandX = leftExtended ? (isParasol ? 20 : 27) : 31;
-    leftHandY = (isParasol ? 62 : 66) - arc;
-    rightHandX = rightExtended ? (isParasol ? 75 : 68) : 64;
-    rightHandY = (isParasol ? 62 : 66) - arc;
+    leftHandX = isCamera ? 39 : leftExtended ? (isParasol ? 20 : 27) : 31;
+    leftHandY = (isCamera ? 64 : isParasol ? 62 : 66) - arc;
+    rightHandX = isCamera ? 56 : rightExtended ? (isParasol ? 75 : 68) : 64;
+    rightHandY = (isCamera ? 64 : isParasol ? 62 : 66) - arc;
     leftLegDy = arc > 4 ? -2 : 0;
     rightLegDy = arc > 4 ? -2 : 0;
   } else if (action === 'cheer') {
@@ -378,10 +387,10 @@ function getBase2Anim(
     headY = -4 + bob;
     leftLegDy = -2 + (swing > 0 ? -1 : 0);
     rightLegDy = -2 + (swing < 0 ? -1 : 0);
-    leftHandX = leftExtended ? (isParasol ? 21 : 29) : 34;
-    leftHandY = (isParasol ? 63 : 69) + bob;
-    rightHandX = rightExtended ? (isParasol ? 74 : 66) : 61;
-    rightHandY = (isParasol ? 63 : 69) + bob;
+    leftHandX = isCamera ? 39 : leftExtended ? (isParasol ? 21 : 29) : 34;
+    leftHandY = isCamera ? 60 : (isParasol ? 63 : 69) + bob;
+    rightHandX = isCamera ? 56 : rightExtended ? (isParasol ? 74 : 66) : 61;
+    rightHandY = isCamera ? 60 : (isParasol ? 63 : 69) + bob;
   } else if (action === 'feed') {
     const bob = breath === 1 ? 1 : 0;
     const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
@@ -478,9 +487,15 @@ function drawBackAccessory(
   const isBack = config.view === 'back';
   const isSit = action === 'sit';
 
-  // In front view we draw behind body/head; in back view we draw over the back torso
-  if (pass === 'behind' && isBack) return;
-  if (pass === 'frontOfBack' && !isBack) return;
+  const isScarf =
+    config.backId === 'winter_scarf' ||
+    config.backId === 'blue_scarf' ||
+    config.backId === 'knit_scarf';
+
+  // In front view: capes/wings draw behind body; scarves wrap over shirt/neck in 'frontOfBack'
+  // In back view: all back accessories draw over the back torso in 'frontOfBack'
+  if (pass === 'behind' && (isBack || isScarf)) return;
+  if (pass === 'frontOfBack' && !isBack && !isScarf) return;
 
   if (config.backId === 'snow_prince_cape') {
     const capeRows = isSit ? 26 : 38;
@@ -595,87 +610,212 @@ function drawBackAccessory(
       b.fillCapsule(bx, 59 + by, bx + dir * 14, 49 + by, 1.3, '#312E81');
     }
   } else if (config.backId === 'academy_backpack') {
-    if (isBack) {
-      // Top carry handle
-      b.rect(44, 50 + by, 8, 3, OUTLINE);
-      b.rect(45, 51 + by, 6, 1, '#B45309');
-      // Structured side pouches
-      b.fillRoundedRect(35, 59 + by, 5, 11, 2, OUTLINE);
-      b.rect(36, 60 + by, 3, 9, '#172554');
-      b.fillRoundedRect(56, 59 + by, 5, 11, 2, OUTLINE);
-      b.rect(57, 60 + by, 3, 9, '#172554');
-      // Main academy satchel body
-      b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
-      b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#1E3A8A');
-      b.rect(39, 64 + by, 18, 8, '#172554');
-      // Leather top flap + twin stitched caramel straps
-      b.fillRoundedRect(38, 53 + by, 20, 10, 3, '#B45309');
-      b.fillRoundedRect(39, 54 + by, 18, 7, 2, '#D97706');
-      b.rect(41, 56 + by, 2, 16, '#92400E');
-      b.rect(53, 56 + by, 2, 16, '#92400E');
-      // Brass buckles + gold academy crest clasp
-      b.rect(41, 64 + by, 2, 2, '#FACC15');
-      b.rect(53, 64 + by, 2, 2, '#FACC15');
-      b.fillRoundedRect(46, 61 + by, 4, 4, 1, '#FACC15');
-      b.rect(47, 62 + by, 2, 2, '#FEF08A');
-      // Bottom leather guard
-      b.rect(39, 71 + by, 18, 2, '#78350F');
-    } else {
-      // Contoured ergonomic shoulder straps with brass adjusters
-      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 2.0, OUTLINE);
-      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 1.0, '#1E3A8A');
-      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 2.0, OUTLINE);
-      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 1.0, '#1E3A8A');
-      b.rect(35, 61 + by, 2, 2, '#FACC15');
-      b.rect(58, 61 + by, 2, 2, '#FACC15');
-    }
+    if (!isBack) return;
+    // Classic full-size Academy Satchel form in high-contrast Cream Canvas & Burgundy/Caramel Leather
+    b.rect(44, 50 + by, 8, 3, OUTLINE);
+    b.rect(45, 51 + by, 6, 1, '#D97706');
+    // Structured side pouches
+    b.fillRoundedRect(35, 59 + by, 5, 11, 2, OUTLINE);
+    b.rect(36, 60 + by, 3, 9, '#E5D5BE');
+    b.rect(36, 62 + by, 3, 2, '#C7B193');
+    b.fillRoundedRect(56, 59 + by, 5, 11, 2, OUTLINE);
+    b.rect(57, 60 + by, 3, 9, '#E5D5BE');
+    b.rect(57, 62 + by, 3, 2, '#C7B193');
+    // Main academy satchel body (warm cream canvas so it pops sharply against dark navy blazer)
+    b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
+    b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#FAF3E6');
+    b.rect(39, 64 + by, 18, 8, '#E7D8C3');
+    // Rich burgundy leather top flap + twin stitched caramel straps
+    b.fillRoundedRect(38, 53 + by, 20, 10, 3, '#991B1B');
+    b.fillRoundedRect(39, 54 + by, 18, 7, 2, '#DC2626');
+    b.rect(40, 54 + by, 16, 2, '#EF4444');
+    b.rect(41, 56 + by, 2, 16, '#92400E');
+    b.rect(53, 56 + by, 2, 16, '#92400E');
+    // Brass buckles + gold academy crest clasp
+    b.rect(41, 64 + by, 2, 2, '#FACC15');
+    b.rect(53, 64 + by, 2, 2, '#FACC15');
+    b.fillRoundedRect(46, 61 + by, 4, 4, 1, '#FACC15');
+    b.rect(47, 62 + by, 2, 2, '#FEF08A');
+    // Bottom leather guard
+    b.rect(39, 71 + by, 18, 2, '#78350F');
   } else if (config.backId === 'mini_backpack') {
-    if (isBack) {
-      // Carry loop
-      b.rect(45, 50 + by, 6, 3, OUTLINE);
-      b.rect(46, 51 + by, 4, 1, '#D97706');
-      // Side pockets
-      b.fillRoundedRect(35, 59 + by, 4, 10, 1.5, OUTLINE);
-      b.rect(36, 60 + by, 2, 8, '#92400E');
-      b.fillRoundedRect(57, 59 + by, 4, 10, 1.5, OUTLINE);
-      b.rect(58, 60 + by, 2, 8, '#92400E');
-      // Main structured leather body
-      b.fillRoundedRect(37, 52 + by, 22, 21, 4, OUTLINE);
-      b.fillRoundedRect(38, 53 + by, 20, 19, 3, '#B45309');
-      // Flap & stitched shading
-      b.fillRoundedRect(38, 53 + by, 20, 9, 3, '#D97706');
-      b.rect(40, 55 + by, 16, 4, '#F59E0B');
-      b.rect(39, 61 + by, 18, 1, '#78350F');
-      // Lower zip pouch
-      b.fillRoundedRect(41, 64 + by, 14, 7, 2, '#92400E');
-      b.rect(42, 65 + by, 12, 1, '#FDE68A');
-      // Twin strap accents + gold buckle
-      b.rect(42, 57 + by, 2, 6, '#78350F');
-      b.rect(52, 57 + by, 2, 6, '#78350F');
-      b.rect(46, 60 + by, 4, 3, '#FACC15');
-      b.rect(47, 61 + by, 2, 1, '#FEF08A');
+    if (!isBack) return;
+    // Classic full-size structured Saddle-Leather Backpack (no front straps)
+    b.rect(45, 50 + by, 6, 3, OUTLINE);
+    b.rect(46, 51 + by, 4, 1, '#D97706');
+    // Side pockets
+    b.fillRoundedRect(35, 59 + by, 4, 10, 1.5, OUTLINE);
+    b.rect(36, 60 + by, 2, 8, '#92400E');
+    b.fillRoundedRect(57, 59 + by, 4, 10, 1.5, OUTLINE);
+    b.rect(58, 60 + by, 2, 8, '#92400E');
+    // Main structured leather body
+    b.fillRoundedRect(37, 52 + by, 22, 21, 4, OUTLINE);
+    b.fillRoundedRect(38, 53 + by, 20, 19, 3, '#B45309');
+    // Flap & stitched shading
+    b.fillRoundedRect(38, 53 + by, 20, 9, 3, '#D97706');
+    b.rect(40, 55 + by, 16, 4, '#F59E0B');
+    b.rect(39, 61 + by, 18, 1, '#78350F');
+    // Lower zip pouch
+    b.fillRoundedRect(41, 64 + by, 14, 7, 2, '#92400E');
+    b.rect(42, 65 + by, 12, 1, '#FDE68A');
+    // Twin strap accents + gold buckle
+    b.rect(42, 57 + by, 2, 6, '#78350F');
+    b.rect(52, 57 + by, 2, 6, '#78350F');
+    b.rect(46, 60 + by, 4, 3, '#FACC15');
+    b.rect(47, 61 + by, 2, 1, '#FEF08A');
+    b.rect(39, 71 + by, 18, 1, '#78350F');
+  } else if (config.backId === 'randoseru_red') {
+    if (!isBack) return;
+    // Glossy Crimson-Red Japanese School Randoseru w/ stitched flap, side carabiner & silver bottom reflector bar
+    b.rect(44, 50 + by, 8, 3, OUTLINE);
+    b.rect(45, 51 + by, 6, 1, '#EF4444');
+    // Structured side gussets & metallic D-ring hook on right
+    b.fillRoundedRect(35, 58 + by, 4, 12, 1.5, OUTLINE);
+    b.rect(36, 59 + by, 2, 10, '#991B1B');
+    b.fillRoundedRect(57, 58 + by, 4, 12, 1.5, OUTLINE);
+    b.rect(58, 59 + by, 2, 10, '#991B1B');
+    b.rect(58, 62 + by, 2, 1, '#E2E8F0');
+    b.px(59, 63 + by, '#CBD5E1');
+    b.px(59, 64 + by, '#94A3B8');
+    // Full structured rigid leather body & long rounded flap
+    b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
+    b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#B91C1C');
+    b.fillRoundedRect(39, 53 + by, 18, 19, 2.5, '#DC2626');
+    // Top curved leather shine + rectangular stitch frame
+    b.rect(40, 54 + by, 16, 3, '#EF4444');
+    b.rect(41, 55 + by, 10, 1, '#F87171');
+    b.rect(40, 58 + by, 1, 10, '#991B1B');
+    b.rect(55, 58 + by, 1, 10, '#991B1B');
+    b.rect(40, 67 + by, 16, 1, '#991B1B');
+    // Horizontal silver reflector bar & twin rivets near bottom
+    b.rect(42, 69 + by, 12, 3, '#7F1D1D');
+    b.rect(43, 69 + by, 10, 2, '#E2E8F0');
+    b.rect(44, 69 + by, 8, 1, '#FFFFFF');
+    b.px(43, 70 + by, '#64748B');
+    b.px(52, 70 + by, '#64748B');
+  } else if (config.backId === 'office_brief_pack') {
+    if (!isBack) return;
+    // Sleek Matte-Black & Charcoal Structured Office Backpack
+    b.rect(44, 50 + by, 8, 3, OUTLINE);
+    b.rect(45, 51 + by, 6, 1, '#475569');
+    // Side compartments + brushed steel travel bottle on left
+    b.fillRoundedRect(35, 59 + by, 4, 11, 1.5, OUTLINE);
+    b.rect(36, 60 + by, 2, 9, '#1E293B');
+    b.rect(36, 58 + by, 2, 4, '#CBD5E1');
+    b.px(36, 58 + by, '#FFFFFF');
+    b.fillRoundedRect(57, 59 + by, 4, 11, 1.5, OUTLINE);
+    b.rect(58, 60 + by, 2, 9, '#1E293B');
+    // Main structured charcoal-black body
+    b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
+    b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#1E293B');
+    b.fillRoundedRect(39, 54 + by, 18, 7, 2, '#334155');
+    b.rect(40, 54 + by, 16, 2, '#475569');
+    // Brushed silver nameplate & top zip trim
+    b.rect(45, 56 + by, 6, 2, '#CBD5E1');
+    b.rect(46, 56 + by, 4, 1, '#F8FAFC');
+    b.rect(39, 61 + by, 18, 1, '#94A3B8');
+    // Front laptop accessory pocket
+    b.fillRoundedRect(40, 63 + by, 16, 8, 2, '#0F172A');
+    b.rect(41, 64 + by, 14, 1, '#64748B');
+    b.rect(47, 65 + by, 2, 1, '#E2E8F0');
+  } else if (config.backId === 'pastel_campus_pack') {
+    if (!isBack) return;
+    // Crisp Two-Tone Cream & Mint-Teal Campus School Backpack
+    b.rect(44, 50 + by, 8, 3, OUTLINE);
+    b.rect(45, 51 + by, 6, 1, '#14B8A6');
+    // Side pockets + pastel water bottle
+    b.fillRoundedRect(35, 59 + by, 4, 11, 1.5, OUTLINE);
+    b.rect(36, 60 + by, 2, 9, '#0F766E');
+    b.rect(36, 58 + by, 2, 4, '#7DD3FC');
+    b.px(36, 58 + by, '#E0F2FE');
+    b.fillRoundedRect(57, 59 + by, 4, 11, 1.5, OUTLINE);
+    b.rect(58, 60 + by, 2, 9, '#0F766E');
+    // Main crisp cream canvas body w/ teal lower base
+    b.fillRoundedRect(37, 52 + by, 22, 22, 4, OUTLINE);
+    b.fillRoundedRect(38, 53 + by, 20, 20, 3, '#F8F4EA');
+    b.rect(39, 54 + by, 18, 3, '#FFFFFF');
+    b.rect(38, 66 + by, 20, 6, '#0D9488');
+    b.rect(39, 71 + by, 18, 2, '#115E59');
+    // Teal zippered front pouch + varsity star pin
+    b.fillRoundedRect(41, 61 + by, 14, 8, 2, '#14B8A6');
+    b.rect(42, 62 + by, 12, 1, '#FEF9C3');
+    b.rect(47, 63 + by, 2, 1, '#FACC15');
+    b.rect(49, 56 + by, 3, 3, '#FACC15');
+    b.px(50, 57 + by, '#FEF08A');
+  } else if (isScarf) {
+    // Crisp Pixel Full HD Winter Scarves: properly oriented front wrap/chest drape (front) & neck wrap/back tail (back)
+    const SCARF_PAL: Record<string, string> =
+      config.backId === 'blue_scarf'
+        ? {
+            o: '#172554', // deep midnight-navy outline
+            a: '#93C5FD', // frosty ice highlight
+            b: '#38BDF8', // vibrant sky blue knit
+            c: '#0284C7', // rich cerulean body
+            d: '#1D4ED8', // deep cobalt fold shadow
+            s: '#FFFFFF', // crisp snowy stripe/fringe
+            t: '#E0F2FE', // soft frost stripe
+          }
+        : config.backId === 'knit_scarf'
+          ? {
+              o: '#451A03', // warm cocoa-wool outline
+              a: '#FFFBEB', // soft cream highlight
+              b: '#FEF3C7', // chunky oatmeal yarn
+              c: '#FDE68A', // warm butter-cream knit
+              d: '#D97706', // cozy caramel cable shadow
+              s: '#FFFFFF', // fluffy wool highlight/tassels
+              t: '#F59E0B', // honey-amber knit accent
+            }
+          : {
+              // winter_scarf: Crimson & Tartan Pixel HD Scarf
+              o: '#450A0A', // deep burgundy outline
+              a: '#FCA5A5', // warm coral highlight
+              b: '#EF4444', // vibrant crimson wool
+              c: '#DC2626', // rich berry red body
+              d: '#991B1B', // deep velvet fold shadow
+              s: '#FEF9C3', // warm cream tartan/fringe
+              t: '#FACC15', // subtle gold tartan stitch
+            };
+
+    if (!isBack) {
+      // FRONT VIEW: Cozy folded neck collar (y=48..54) + knotted front wrap + layered pleated chest tail w/ swaying fringe
+      const frontRows = [
+        '...oooooooooooooooooo...',
+        '..obbaaacccccbbccddbbdo.',
+        '.obbbccsscccstttccbbbddo',
+        '.occcbbbbcccccddddcccddo',
+        '..ooodddddbccccccddddoo.',
+        '.....ooobbbaacccddoo....',
+        '.......obbbccsttbdo.....',
+        '.......obbbccccccdo.....',
+        '.......occcssccccdo.....',
+        '.......occcttscccdo.....',
+        '.......occcccddddoo.....',
+        '.......oddbccccccdo.....',
+        '.......odbbccssssdo.....',
+        '.......odccbcddddo......',
+        '.......odddo.odddo......',
+        '.......osos..ososo......',
+        '.......o.so..o.s.o......',
+      ];
+      b.bitmap(36, 48 + by, frontRows, SCARF_PAL);
     } else {
-      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 2.0, OUTLINE);
-      b.fillCapsule(37, 52 + by, 35.5, 67 + by, 1.0, '#B45309');
-      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 2.0, OUTLINE);
-      b.fillCapsule(58, 52 + by, 59.5, 67 + by, 1.0, '#B45309');
-      b.rect(35, 61 + by, 2, 2, '#FACC15');
-      b.rect(58, 61 + by, 2, 2, '#FACC15');
-    }
-  } else if (config.backId === 'winter_scarf') {
-    if (isBack) {
-      b.fillRoundedRect(39, 48 + by, 18, 6, 2, OUTLINE);
-      b.fillRoundedRect(40, 49 + by, 16, 4, 1.5, '#DC2626');
-      b.fillRoundedRect(44, 53 + by, 8, 18, 2, OUTLINE);
-      b.fillRoundedRect(45, 54 + by, 6, 16, 1.5, '#DC2626');
-      b.rect(45, 58 + by, 6, 2, '#FFFFFF');
-      b.rect(45, 65 + by, 6, 2, '#FFFFFF');
-    } else {
-      b.fillRoundedRect(39, 49 + by, 18, 5, 2, OUTLINE);
-      b.fillRoundedRect(40, 50 + by, 16, 3, 1, '#DC2626');
-      b.fillRoundedRect(49, 53 + by, 7, 13, 2, OUTLINE);
-      b.fillRoundedRect(50, 54 + by, 5, 11, 1, '#DC2626');
-      b.rect(50, 61 + by, 5, 2, '#FFFFFF');
+      // BACK VIEW: Cleanly wrapped back-of-neck loop + draped shoulder tail w/ wool fringe
+      const backRows = [
+        '...oooooooooooooooooo...',
+        '..obbaaacccccbbbcccbbdo.',
+        '.obbbccsscccstttccbbbddo',
+        '.occcbbbbcccccddddcccddo',
+        '..oooddddbbbbbccdddddoo.',
+        '.....ooobcccaaccddoo....',
+        '.......obccsscccdo......',
+        '.......obccttcccdo......',
+        '.......occcccdddo.......',
+        '.......odddssssdo.......',
+        '.......odddccccdo.......',
+        '........oosoooso........',
+        '........o.so.o.o........',
+      ];
+      b.bitmap(36, 48 + by, backRows, SCARF_PAL);
     }
   }
 }
@@ -1345,43 +1485,7 @@ function drawHandItem(
     b.fillCircle(px0, py0, 1.9, '#2A120A');
     b.px(px0, py0, '#FACC15');
   } else if (config.handId === 'retro_camera') {
-    // Pixel Full HD Retro Rangefinder Leather & Chrome Camera + wrist strap
-    const CAM_PAL: Record<string, string> = {
-      o: '#18181B',
-      s: '#F8FAFC',
-      m: '#CBD5E1',
-      d: '#64748B',
-      y: '#FACC15',
-      r: '#EF4444',
-      c: '#D97706',
-      b: '#92400E',
-      k: '#451A03',
-      l: '#1E293B',
-      u: '#0284C7',
-      a: '#38BDF8',
-      w: '#FFFFFF',
-    };
-    const rows = [
-      '....ooo....ooo......',
-      '...oyyyo..ossso.....',
-      '.oooooooooooooooooo.',
-      'ossssmmmddmmmsssmmdo',
-      'ommsswdommommsssmrdo',
-      'oooooooooooooooooooo',
-      'okbccccoollllooccbko',
-      'okbcbbbolwuuulobcbko',
-      'okbbbbblwaauaulbbbko',
-      'okbbbbbluauuualbbbko',
-      'okbbbbklluuuulobbbko',
-      'okkkkkkoollllookkkko',
-      '.oooooooooooooooooo.',
-    ];
-    // Soft woven brown wrist strap looping beside camera eyelet
-    const sx0 = hx + dir * 2;
-    const sy0 = hy - 2;
-    b.fillCapsule(hx - dir * 1, hy - 1, sx0 + dir * 5, sy0 - 4, 1.0, '#451A03');
-    b.px(sx0 + dir * 3, sy0 - 3, '#D97706');
-    drawOrientedSprite(b, hx + dir * 2, hy + 1, rows, CAM_PAL, dir, 10, 5);
+    // Neck-hung retro camera is drawn directly in renderBase2ToCanvas so both hands cradle it on the chest
   } else if (config.handId === 'plush_bunny') {
     // Ultra-cute Pixel Full HD Snow-White Plush Bunny w/ sky ribbon & golden bell
     const BUNNY_PAL: Record<string, string> = {
@@ -1424,30 +1528,27 @@ function drawHandItem(
     ];
     drawOrientedSprite(b, hx + dir * 3, hy - 5, rows, BUNNY_PAL, dir, 9, 15);
   } else if (config.handId === 'sakura_parasol') {
-    // Grand Pixel Full HD Upright Sakura Parasol: slender vertical pole clear of cheek/hair, wide tall dome hovering cleanly above head
+    // Grand Pixel Full HD Upright Sakura Parasol: slender vertical pole clear of cheek/hair, wider & higher dome cleanly above head/hair
     const shaftX = Math.round(hx);
-    const rimY = Math.round(hy - 59); // canopy rim hovers safely above head & hair (y ~ 7)
+    const rimY = Math.round(hy - 67); // raised high (y ~ -1) so canopy hovers comfortably above even curly hairstyles & hats
 
-    // 1) Sleek slender vertical pole (2px crisp width so it never looks bulky) & warm amber handle grip
+    // 1) Sleek slender vertical pole (2px crisp width) & warm amber handle grip
     for (let sy = rimY; sy <= hy + 7; sy++) {
       if (sy >= hy - 4 && sy <= hy + 7) {
-        // Slim golden-amber umbrella grip handle at bottom
         b.px(shaftX - 1, sy, '#2A120A');
         b.px(shaftX, sy, sy === hy + 7 ? '#2A120A' : sy % 2 === 0 ? '#FACC15' : '#F59E0B');
         b.px(shaftX + 1, sy, '#451A03');
       } else {
-        // Ultra-sleek 2px straight lacquered rod
         b.px(shaftX, sy, sy % 5 === 0 ? '#FDE68A' : '#D97706');
         b.px(shaftX + dir, sy, '#3B1A08');
       }
     }
-    // Rounded golden grip bottom pommel
     b.px(shaftX, hy + 8, '#2A120A');
     b.px(shaftX - dir, hy + 7, '#B45309');
 
-    // 2) Tall, Wide Scalloped Pixel Full HD Sakura Canopy (55px wide × 26px tall centered cleanly on straight shaft!)
-    const halfW = 27.5;
-    const domeH = 21;
+    // 2) Tall, Wide Scalloped Pixel Full HD Sakura Canopy (63px wide × 27px tall centered cleanly on straight shaft)
+    const halfW = 31.5;
+    const domeH = 22;
     const xStart = Math.floor(shaftX - halfW - 1);
     const xEnd = Math.ceil(shaftX + halfW + 1);
     const yStart = rimY - domeH - 5;
@@ -1463,14 +1564,13 @@ function drawHandItem(
     b.px(shaftX + 1, rimY - domeH - 2, '#3B0D26');
     b.rect(shaftX - 2, rimY - domeH - 1, 5, 1, '#B45309');
 
-    // Precompute dome surface bounds per column so outlines & interior shading are pixel-crisp
     for (let px = xStart; px <= xEnd; px++) {
       const dx = px - shaftX;
       const t = Math.abs(dx) / halfW;
       if (t > 1) continue;
 
       const topY = Math.round(rimY - domeH * Math.sqrt(Math.max(0, 1 - Math.pow(t, 1.85))));
-      const scallop = Math.abs(Math.sin(t * Math.PI * 3)) * 2.4;
+      const scallop = Math.abs(Math.sin(t * Math.PI * 3)) * 2.5;
       const botY = Math.round(rimY - scallop + 1.0);
 
       for (let py = Math.max(yStart, topY); py <= Math.min(yEnd, botY); py++) {
@@ -1484,18 +1584,16 @@ function drawHandItem(
           continue;
         }
 
-        // Curved panel rib seams dividing canopy into 6 elegant umbrella sections
         const seamDist = Math.min(
           Math.abs(t - 0.0),
-          Math.abs(t - 0.35),
-          Math.abs(t - 0.70)
+          Math.abs(t - 0.34),
+          Math.abs(t - 0.68)
         );
-        if (seamDist < 0.024 && py > topY + 1) {
+        if (seamDist < 0.022 && py > topY + 1) {
           b.px(px, py, py > botY - 3 ? '#6B1D45' : '#BE185D');
           continue;
         }
 
-        // Smooth Pixel Full HD sakura silk lighting gradient (upper dome luminous pearl-blush -> deep rose skirt)
         const u = (rimY - py) / domeH;
         const sideLit = dx * dir > 2 ? 0.14 : -0.05;
         const light = u + sideLit;
@@ -1513,11 +1611,10 @@ function drawHandItem(
                     ? '#F9A8D4'
                     : '#F472B6';
 
-        // Crisp 5-petal sakura flower motifs painted on the wide canopy panels
         const motifs: [number, number][] = [
-          [shaftX - 14, rimY - 8],
-          [shaftX, rimY - 12],
-          [shaftX + 14, rimY - 8],
+          [shaftX - 16, rimY - 9],
+          [shaftX, rimY - 13],
+          [shaftX + 16, rimY - 9],
         ];
         for (const [mx, my] of motifs) {
           const md = Math.hypot(px - mx, py - my);
@@ -1532,24 +1629,22 @@ function drawHandItem(
         b.px(px, py, col);
       }
 
-      // Tiny golden-amber beads at rib tips along the scalloped valance
       if (
         Math.abs(dx) === 0 ||
-        Math.abs(Math.abs(dx) - 9) < 0.6 ||
-        Math.abs(Math.abs(dx) - 19) < 0.6 ||
-        Math.abs(Math.abs(dx) - 27) < 0.6
+        Math.abs(Math.abs(dx) - 11) < 0.6 ||
+        Math.abs(Math.abs(dx) - 21) < 0.6 ||
+        Math.abs(Math.abs(dx) - 31) < 0.6
       ) {
         b.px(px, botY + 1, '#FACC15');
       }
     }
 
-    // Drifting tiny cherry blossom petals around the wide canopy
     if (Math.floor(tick / 380) % 2 === 0) {
-      b.px(shaftX + dir * 24, rimY + 5, '#FBCFE8');
-      b.px(shaftX - dir * 22, rimY + 7, '#F472B6');
+      b.px(shaftX + dir * 27, rimY + 5, '#FBCFE8');
+      b.px(shaftX - dir * 25, rimY + 7, '#F472B6');
     } else {
-      b.px(shaftX + dir * 21, rimY + 8, '#F9A8D4');
-      b.px(shaftX - dir * 25, rimY + 4, '#FFFFFF');
+      b.px(shaftX + dir * 24, rimY + 8, '#F9A8D4');
+      b.px(shaftX - dir * 28, rimY + 4, '#FFFFFF');
     }
   } else if (config.handId === 'crystal_scepter') {
     // Radiant Pixel Full HD Crescent-Moon & Faceted Aurora Crystal Scepter (tilted cleanly like wand!)
@@ -5716,6 +5811,17 @@ export function renderBase2ToCanvas(
   drawBackAccessory(buf, config, anim, 'behind', tick, action);
   drawHairBehind(buf, config, anim);
   drawBodyAndArms(buf, config, anim, action);
+  if (
+    !options.hideHandItem &&
+    config.handId === 'retro_camera' &&
+    config.view === 'back' &&
+    action !== 'cry'
+  ) {
+    // Back-of-neck brown leather strap when camera hangs on front chest
+    const neckY = 51 + anim.bodyY;
+    buf.rect(42, neckY, 12, 2, '#451A03');
+    buf.rect(43, neckY, 10, 1, '#B45309');
+  }
   drawBackAccessory(buf, config, anim, 'frontOfBack', tick, action);
   drawHeadwear(buf, config, anim, 'behindHair', tick);
   drawHeadAndFace(buf, config, anim, action);
@@ -5762,6 +5868,67 @@ export function renderBase2ToCanvas(
     ];
     buf.bitmap(cx - 8, baseY - 11, clocheRows, CL_PAL);
     buf.fillCircle(anim.rightHandX, anim.rightHandY + 1, 2.3, SKIN_PALETTES[config.skinTone].base);
+  } else if (
+    !options.hideHandItem &&
+    config.handId === 'retro_camera' &&
+    config.view !== 'back' &&
+    action !== 'cry'
+  ) {
+    // Pixel Full HD Neck-Hung Vintage Rangefinder Camera centered on chest w/ leather neck strap & both hands resting on grips
+    const camBy = anim.bodyY;
+    const skin = SKIN_PALETTES[config.skinTone];
+    // Woven leather neck strap hanging from collar down to left/right eyelets
+    buf.fillCapsule(43, 51 + camBy, 40.5, 59 + camBy, 1.3, '#451A03');
+    buf.fillCapsule(43, 51 + camBy, 40.5, 59 + camBy, 0.55, '#D97706');
+    buf.fillCapsule(52, 51 + camBy, 54.5, 59 + camBy, 1.3, '#451A03');
+    buf.fillCapsule(52, 51 + camBy, 54.5, 59 + camBy, 0.55, '#D97706');
+    // Brass eyelet rings
+    buf.px(40, 58 + camBy, '#FACC15');
+    buf.px(55, 58 + camBy, '#FACC15');
+
+    const CAM_PAL: Record<string, string> = {
+      o: '#18181B',
+      s: '#F8FAFC',
+      m: '#CBD5E1',
+      d: '#64748B',
+      y: '#FACC15',
+      r: '#EF4444',
+      c: '#D97706',
+      b: '#92400E',
+      k: '#451A03',
+      l: '#1E293B',
+      u: '#0284C7',
+      a: '#38BDF8',
+      w: '#FFFFFF',
+    };
+    const camRows = [
+      '...ooo....ooo.....',
+      '..oyyyo..ossso....',
+      '.oooooooooooooooo.',
+      'ossswmmddmmmsssmmo',
+      'omswwdommommsssmro',
+      'oooooooooooooooooo',
+      'okbccoollllooccbko',
+      'okbcbbolwuuulobbko',
+      'okbbbblwaauaulbbko',
+      'okbbbbluauuualbbko',
+      'okbbbklbuuuulobbko',
+      'okkkkkoollllookkko',
+      '.oooooooooooooooo.',
+    ];
+    buf.bitmap(39, 57 + camBy, camRows, CAM_PAL);
+
+    // Subtle fingertips of both hands touching left & right camera grips when arms are cradling it
+    if (Math.abs(anim.leftHandX - 39) <= 2 && Math.abs(anim.leftHandY - (64 + camBy)) <= 2) {
+      buf.rect(38, 63 + camBy, 2, 3, OUTLINE);
+      buf.rect(39, 63 + camBy, 2, 2, skin.base);
+      buf.px(40, 64 + camBy, skin.light);
+    }
+    if (Math.abs(anim.rightHandX - 56) <= 2 && Math.abs(anim.rightHandY - (64 + camBy)) <= 2) {
+      buf.rect(55, 63 + camBy, 2, 3, OUTLINE);
+      buf.rect(54, 63 + camBy, 2, 2, skin.base);
+      buf.px(54, 64 + camBy, skin.light);
+    }
   } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
       drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true, action, tick);
@@ -5824,13 +5991,15 @@ export function renderMannequinPreview(
     skipEffects: true,
   });
 
-  // Expand crop automatically for handheld item previews so tall parasols, floating balloons, swords & wands stay unclipped
-  const isHandPreview = Boolean(patch.handId && patch.handId !== 'none');
+  // Expand crop automatically for extended handheld items so tall parasols, balloons, swords & wands stay unclipped (keep neck-hung camera centered)
+  const isHandPreview = Boolean(
+    patch.handId && patch.handId !== 'none' && patch.handId !== 'retro_camera'
+  );
   const isParasolPreview = patch.handId === 'sakura_parasol';
   const cropLeftPx = (isHandPreview ? BASE2_SIDE_PAD - 36 : BASE2_SIDE_PAD) * 2;
-  const cropTopPx = (isParasolPreview ? BASE2_TOP_PAD - 26 : isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
+  const cropTopPx = (isParasolPreview ? BASE2_TOP_PAD - 32 : isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
   const outW = (isHandPreview ? 136 : 96) * 2;
-  const outH = (isParasolPreview ? 136 : isHandPreview ? 132 : 128) * 2;
+  const outH = (isParasolPreview ? 142 : isHandPreview ? 132 : 128) * 2;
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;

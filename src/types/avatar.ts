@@ -242,8 +242,13 @@ export type BackId =
   | 'snow_wings'
   | 'academy_backpack'
   | 'mini_backpack'
+  | 'randoseru_red'
+  | 'office_brief_pack'
+  | 'pastel_campus_pack'
   | 'bat_wings'
-  | 'winter_scarf';
+  | 'winter_scarf'
+  | 'blue_scarf'
+  | 'knit_scarf';
 
 export type WardrobeCategoryId =
   | 'preset'

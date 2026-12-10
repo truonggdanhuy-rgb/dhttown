@@ -91,11 +91,15 @@ export const ToyShopModal: React.FC<ToyShopModalProps> = ({
     const canAfford = coins >= item.price;
     const meta = CATEGORY_META[item.category];
 
+    const isScarf =
+      item.itemId === 'winter_scarf' ||
+      item.itemId === 'blue_scarf' ||
+      item.itemId === 'knit_scarf';
     const thumbPatch =
       item.category === 'hand'
         ? { handId: item.itemId as HandId }
         : item.category === 'back'
-          ? { backId: item.itemId as BackId, view: 'back' as const }
+          ? { backId: item.itemId as BackId, view: (isScarf ? 'front' : 'back') as 'front' | 'back' }
           : { headwearId: item.itemId as HeadwearId };
 
     return (

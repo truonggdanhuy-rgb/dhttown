@@ -236,7 +236,8 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.hairStyle === 'ngay_hanh_phuc_hair_female' ||
     config.handId === 'hoa_than_lv1' ||
     config.handId === 'hoa_than_lv2' ||
-    config.handId === 'hoa_than_lv3'
+    config.handId === 'hoa_than_lv3' ||
+    config.handId === 'retro_camera'
   );
 }
 
@@ -583,6 +584,65 @@ export function drawPremiumAvatarEffects(
         ctx.fillRect(tx, ty - 5, 1, 11);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(tx - 1, ty - 1, 3, 3);
+      }
+    }
+  }
+
+  // 6. Neck-Hung Retro Camera periodic bright flash & lens sparkle ("sáng lóe lấp lánh")
+  if (
+    config.handId === 'retro_camera' &&
+    config.view !== 'back' &&
+    action !== 'cry' &&
+    action !== 'feed' &&
+    action !== 'serve_cloche'
+  ) {
+    const fx = 42;
+    const fy = 60 + bodyY;
+    const lx = 48;
+    const ly = 65 + bodyY;
+    const camCycle = ((tick % 3200) + 3200) % 3200;
+
+    // Periodic bright flash burst (0..440ms)
+    if (camCycle < 440) {
+      const g = Math.sin((camCycle / 440) * Math.PI);
+      if (g > 0.08) {
+        const ray = g > 0.65 ? 4 : g > 0.35 ? 3 : 2;
+        ctx.globalAlpha = g * 0.45;
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillRect(fx - 2, fy - 2, 5, 5);
+
+        ctx.globalAlpha = g * 0.88;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(fx - ray, fy, ray * 2 + 1, 1);
+        ctx.fillRect(fx, fy - ray, 1, ray * 2 + 1);
+
+        ctx.globalAlpha = Math.min(1, g * 1.05);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(fx - 1, fy - 1, 3, 3);
+
+        // Diagonal sparkle glints around camera body during flash
+        if (g > 0.45) {
+          ctx.globalAlpha = g * 0.85;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(fx - 3, fy - 3, 1, 1);
+          ctx.fillRect(lx + 5, ly - 3, 1, 1);
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(fx - ray + 1, fy + 3, 1, 1);
+        }
+      }
+    }
+
+    // Secondary crisp jewel sparkle across glass lens (1450..2050ms)
+    if (camCycle >= 1450 && camCycle < 2050) {
+      const sg = Math.sin(((camCycle - 1450) / 600) * Math.PI);
+      if (sg > 0.15) {
+        const sRay = sg > 0.65 ? 2 : 1;
+        ctx.globalAlpha = sg * 0.92;
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(lx - sRay, ly, sRay * 2 + 1, 1);
+        ctx.fillRect(lx, ly - sRay, 1, sRay * 2 + 1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(lx, ly, 1, 1);
       }
     }
   }

@@ -48,6 +48,7 @@ import {
   SHOWROOM_STALL,
   UPGRADE_STALL,
   XOM_CUI_BASE_VIEW_H,
+  XOM_CUI_BUILDING_BODIES,
   XOM_CUI_H,
   XOM_CUI_ORDER_BOARD,
   XOM_CUI_OXCART,
@@ -1574,6 +1575,14 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         onClearActionRef.current();
       }
       onOpenToyShopRef.current?.();
+      return;
+    }
+
+    // Non-door clicks on building walls, roofs, or pillars do nothing (never walk behind architecture)
+    const clickedBuildingBody = XOM_CUI_BUILDING_BODIES.some(
+      (r) => wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2
+    );
+    if (clickedBuildingBody) {
       return;
     }
 
