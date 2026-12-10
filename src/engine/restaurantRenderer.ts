@@ -1,13 +1,16 @@
 import {
   DishId,
+  RESTAURANT_DECOR_BY_ID,
   RESTAURANT_FLOOR_THEMES,
   RESTAURANT_WALL_THEMES,
+  RestaurantDecorItemId,
   RestaurantFloorId,
   RestaurantWallId,
 } from '../data/restaurantCatalog';
 import { getDishSpriteCanvas } from '../components/RestaurantFoodArt';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
+import { getFurnitureSprite } from './furnitureRenderer';
 import {
   RESTAURANT_EXIT_DOOR,
   RESTAURANT_H,
@@ -84,140 +87,469 @@ function drawPixelHighlightRect(
   }
 }
 
-function drawScenicBistroWindow(
+/**
+ * Renders a crisp Pixel HD character grid scaled by `px` at (ox, oy).
+ */
+function drawPixelGrid(
   ctx: CanvasRenderingContext2D,
-  wx: number,
-  wy: number,
-  ww = 112,
-  wh = 74
+  ox: number,
+  oy: number,
+  px: number,
+  rows: string[],
+  palette: Record<string, string>
 ) {
-  // Outer dark timber window casing + sill shadow
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.' || ch === ' ') continue;
+      const col = palette[ch];
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(ox + c * px, oy + r * px, px, px);
+    }
+  }
+}
+
+// =========================================================================
+// PIXEL HD MOVABLE / STORABLE RESTAURANT WALL DECOR SPRITES
+// =========================================================================
+const decorSpriteCache = new Map<RestaurantDecorItemId, HTMLCanvasElement>();
+const decorThumbCache = new Map<RestaurantDecorItemId, string>();
+
+function buildBistroWindowCanvas(): HTMLCanvasElement {
+  const meta = RESTAURANT_DECOR_BY_ID.bistro_window;
+  const c = createCanvas(meta.widthPx, meta.heightPx);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  const ww = meta.widthPx;
+  const wh = meta.heightPx - 6;
+
+  // Drop shadow under sill
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(wx - 2, wy + wh + 4, ww + 8, 4);
-  drawOutlineRect(ctx, wx - 2, wy - 2, ww + 4, wh + 4, '#292524', '#18181B');
-  // Warm inner oak sash
-  drawOutlineRect(ctx, wx + 1, wy + 1, ww - 2, wh - 2, '#92400E', '#1E1B18');
+  ctx.fillRect(4, wh + 1, ww - 8, 5);
 
-  const gx = wx + 5;
-  const gy = wy + 5;
-  const gw = ww - 10;
-  const gh = wh - 10;
+  // Outer charcoal casing + warm walnut oak frame
+  drawOutlineRect(ctx, 3, 0, ww - 6, wh, '#292524', '#18181B');
+  drawPixelHighlightRect(ctx, 5, 2, ww - 10, wh - 4, '#92400E', '#D97706', '#451A03', '#1E1B18');
 
-  // Sky gradient outside (Pixel banded sky)
-  ctx.fillStyle = '#93C5FD';
-  ctx.fillRect(gx, gy, gw, 18);
+  const gx = 9;
+  const gy = 6;
+  const gw = ww - 18;
+  const gh = wh - 12;
+
+  // Sky gradient outside
+  ctx.fillStyle = '#7DD3FC';
+  ctx.fillRect(gx, gy, gw, 16);
   ctx.fillStyle = '#BAE6FD';
-  ctx.fillRect(gx, gy + 18, gw, 16);
+  ctx.fillRect(gx, gy + 16, gw, 16);
   ctx.fillStyle = '#E0F2FE';
-  ctx.fillRect(gx, gy + 34, gw, gh - 34);
+  ctx.fillRect(gx, gy + 32, gw, gh - 32);
 
   // Fluffy Pixel Clouds
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(gx + 10, gy + 8, 18, 4);
-  ctx.fillRect(gx + 14, gy + 5, 10, 4);
-  ctx.fillRect(gx + gw - 34, gy + 12, 22, 4);
-  ctx.fillRect(gx + gw - 30, gy + 9, 12, 4);
+  drawPixelGrid(
+    ctx,
+    gx + 8,
+    gy + 6,
+    2,
+    ['..WWWW..', '.WWWWWW.', 'WWWWWWWW'],
+    { W: '#FFFFFF' }
+  );
+  drawPixelGrid(
+    ctx,
+    gx + gw - 30,
+    gy + 10,
+    2,
+    ['.WWWWWW.', 'WWWWWWWW'],
+    { W: '#FFFFFF' }
+  );
 
-  // Distant Town Roofs & Cozy Garden Hedges
-  ctx.fillStyle = '#CBD5E1';
-  ctx.fillRect(gx + 6, gy + gh - 26, 22, 26);
-  ctx.fillStyle = '#FCA5A5';
-  ctx.fillRect(gx + 4, gy + gh - 28, 26, 4);
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(gx, gy + gh - 20, gw, 20);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(gx + 10, gy + gh - 24, 24, 14);
-  ctx.fillRect(gx + 52, gy + gh - 26, 30, 16);
+  // Cozy distant cottage roof & leafy garden trees outside
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(gx + 6, gy + gh - 24, 22, 24);
+  ctx.fillStyle = '#FB7185';
+  ctx.fillRect(gx + 4, gy + gh - 28, 26, 5);
+  ctx.fillStyle = '#15803D';
+  ctx.fillRect(gx, gy + gh - 18, gw, 18);
+  drawPixelGrid(
+    ctx,
+    gx + 34,
+    gy + gh - 28,
+    2,
+    [
+      '..LLLL..',
+      '.LGGGGGL',
+      'LGGHHGGL',
+      'LGGGGGGD',
+      '.DDDDDD.',
+    ],
+    { L: '#86EFAC', G: '#22C55E', H: '#4ADE80', D: '#166534' }
+  );
+  // Window flowers outside
   ctx.fillStyle = '#F472B6';
-  ctx.fillRect(gx + 18, gy + gh - 14, 3, 3);
-  ctx.fillRect(gx + 64, gy + gh - 18, 3, 3);
-  ctx.fillRect(gx + 82, gy + gh - 12, 3, 3);
+  ctx.fillRect(gx + 14, gy + gh - 14, 3, 3);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(gx + 76, gy + gh - 12, 3, 3);
 
-  // Cafe Drape Valance & Side Curtains
+  // Warm linen drapes on left & right edges + scalloped cafe valance
   ctx.fillStyle = '#FEF3C7';
   ctx.fillRect(gx, gy, 10, gh);
   ctx.fillRect(gx + gw - 10, gy, 10, gh);
   ctx.fillStyle = '#FDE68A';
   ctx.fillRect(gx + 7, gy, 3, gh);
   ctx.fillRect(gx + gw - 10, gy, 3, gh);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(gx, gy, gw, 5);
   ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(gx, gy, gw, 6);
-  ctx.fillStyle = '#FBBF24';
-  for (let vx = gx + 2; vx < gx + gw - 4; vx += 8) {
-    ctx.fillRect(vx, gy + 6, 5, 3);
+  for (let vx = gx + 1; vx < gx + gw - 3; vx += 7) {
+    ctx.fillRect(vx, gy + 5, 5, 3);
   }
 
-  // Crisp Cross Mullions + Sunlight Glare
+  // Cross wooden mullions + crisp sunlight reflection streaks
   ctx.fillStyle = '#451A03';
   ctx.fillRect(gx + Math.floor(gw / 2) - 2, gy, 4, gh);
-  ctx.fillRect(gx, gy + Math.floor(gh * 0.56), gw, 3);
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fillRect(gx + 14, gy + 12, 6, 22);
-  ctx.fillRect(gx + 22, gy + 16, 4, 16);
-  ctx.fillRect(gx + Math.floor(gw / 2) + 8, gy + 12, 6, 20);
+  ctx.fillRect(gx, gy + Math.floor(gh * 0.54), gw, 3);
+  ctx.fillStyle = 'rgba(255,255,255,0.48)';
+  ctx.fillRect(gx + 14, gy + 12, 5, 22);
+  ctx.fillRect(gx + 21, gy + 16, 3, 15);
+  ctx.fillRect(gx + Math.floor(gw / 2) + 8, gy + 12, 5, 20);
 
-  // Deep Wooden Sill + Tiny Window Herb Pots
-  drawPixelHighlightRect(
+  // Beveled Wooden Sill + 2 Pixel HD Terracotta Herb Pots
+  drawPixelHighlightRect(ctx, 0, wh - 4, ww, 8, '#B45309', '#F59E0B', '#78350F', '#1E1B18');
+  // Herb pot 1 (mint basil)
+  drawPixelGrid(
     ctx,
-    wx - 5,
-    wy + wh - 2,
-    ww + 10,
-    8,
-    '#B45309',
-    '#F59E0B',
-    '#78350F'
+    18,
+    wh - 16,
+    2,
+    [
+      '..HHGG..',
+      '.HGGGGD.',
+      '.TTTTTT.',
+      '..TTTT..',
+      '..DDDD..',
+    ],
+    { H: '#86EFAC', G: '#22C55E', D: '#14532D', T: '#EA580C' }
   );
-  // Herb pot 1
-  drawOutlineRect(ctx, wx + 18, wy + wh - 10, 12, 8, '#D97706', '#1E1B18');
-  ctx.fillStyle = '#16A34A';
-  ctx.fillRect(wx + 19, wy + wh - 15, 10, 5);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(wx + 21, wy + wh - 17, 6, 3);
-  // Herb pot 2
-  drawOutlineRect(ctx, wx + ww - 30, wy + wh - 10, 12, 8, '#F8FAFC', '#1E1B18');
-  ctx.fillStyle = '#15803D';
-  ctx.fillRect(wx + ww - 29, wy + wh - 15, 10, 5);
-  ctx.fillStyle = '#FB7185';
-  ctx.fillRect(wx + ww - 25, wy + wh - 17, 3, 2);
+  // Herb pot 2 (flowering succulent)
+  drawPixelGrid(
+    ctx,
+    ww - 36,
+    wh - 16,
+    2,
+    [
+      '..PPGG..',
+      '.HGGGGD.',
+      '.WWWWWW.',
+      '..CCCC..',
+      '..BBBB..',
+    ],
+    { P: '#FB7185', H: '#4ADE80', G: '#16A34A', D: '#14532D', W: '#FFFFFF', C: '#CBD5E1', B: '#475569' }
+  );
+
+  return c;
 }
 
-function drawWallDecorShelf(
-  ctx: CanvasRenderingContext2D,
-  sx: number,
-  sy: number,
-  sw = 78
-) {
-  // Lower oak floating shelf with corbel brackets
-  drawOutlineRect(ctx, sx + 8, sy + 18, 6, 8, '#451A03', '#18181B');
-  drawOutlineRect(ctx, sx + sw - 14, sy + 18, 6, 8, '#451A03', '#18181B');
-  drawPixelHighlightRect(ctx, sx, sy + 12, sw, 7, '#92400E', '#D97706', '#451A03');
+function buildMenuBoardCanvas(): HTMLCanvasElement {
+  const meta = RESTAURANT_DECOR_BY_ID.menu_board;
+  const c = createCanvas(meta.widthPx, meta.heightPx);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
 
-  // Potted trailing plant on left end
-  drawOutlineRect(ctx, sx + 6, sy + 2, 12, 10, '#EA580C', '#18181B');
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(sx + 5, sy - 4, 14, 6);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(sx + 4, sy + 1, 4, 8);
+  const w = meta.widthPx;
+  const h = meta.heightPx;
 
-  // Stacked ceramic bistro plates + bowls
-  drawOutlineRect(ctx, sx + 24, sy + 7, 16, 5, '#F8FAFC', '#334155');
-  drawOutlineRect(ctx, sx + 25, sy + 2, 14, 5, '#E2E8F0', '#334155');
-  drawOutlineRect(ctx, sx + 26, sy - 3, 12, 5, '#FEF3C7', '#334155');
+  // Shadow + Walnut Frame + Brass Corner Brackets
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(3, h - 3, w - 6, 3);
+  drawPixelHighlightRect(ctx, 0, 0, w, h - 2, '#78350F', '#B45309', '#451A03', '#18181B');
+  // Brass corner studs
+  ctx.fillStyle = '#FBBF24';
+  ctx.fillRect(2, 2, 4, 4);
+  ctx.fillRect(w - 6, 2, 4, 4);
+  ctx.fillRect(2, h - 8, 4, 4);
+  ctx.fillRect(w - 6, h - 8, 4, 4);
 
-  // Wine & olive oil glass bottles
-  drawOutlineRect(ctx, sx + 46, sy - 6, 7, 18, '#166534', '#0F172A');
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(sx + 48, sy - 3, 2, 10);
-  drawOutlineRect(ctx, sx + 56, sy - 3, 7, 15, '#B45309', '#0F172A');
-  ctx.fillStyle = '#FCD34D';
-  ctx.fillRect(sx + 58, sy + 1, 3, 8);
+  // Dark slate chalkboard surface
+  drawOutlineRect(ctx, 5, 5, w - 10, h - 12, '#1E293B', '#0F172A');
 
-  // Tea tin canister
-  drawOutlineRect(ctx, sx + 66, sy + 1, 8, 11, '#0284C7', '#0F172A');
+  // Top "MENU" Ribbon Banner
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(14, 9, w - 28, 7);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(22, 11, w - 44, 3);
+
+  // Row 1: Pixel Burger Icon + Chalk Text + Price
+  drawPixelGrid(
+    ctx,
+    10,
+    20,
+    2,
+    ['.BBBB.', 'GGRRRR', '.BBBB.'],
+    { B: '#F59E0B', G: '#4ADE80', R: '#EF4444' }
+  );
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(26, 21, 30, 2);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(26, 25, 22, 2);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(64, 22, 12, 3);
+
+  // Row 2: Pixel Steaming Soup Bowl Icon + Chalk Text + Price
+  drawPixelGrid(
+    ctx,
+    10,
+    34,
+    2,
+    ['.WWWW.', 'RRRRRR', '.BBBB.'],
+    { W: '#BAE6FD', R: '#F97316', B: '#E2E8F0' }
+  );
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(26, 35, 34, 2);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(26, 39, 26, 2);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(64, 36, 12, 3);
+
+  // Row 3: Pixel Strawberry Cake Icon + Chalk Text + Price
+  drawPixelGrid(
+    ctx,
+    10,
+    48,
+    2,
+    ['.R..R.', 'WWWWWW', 'PPPPPP'],
+    { R: '#F43F5E', W: '#FFFFFF', P: '#F472B6' }
+  );
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(26, 49, 28, 2);
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillRect(26, 53, 20, 2);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(64, 50, 12, 3);
+
+  // Chalk tray ledge at bottom
+  drawOutlineRect(ctx, 14, h - 6, w - 28, 4, '#92400E', '#18181B');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(24, h - 7, 8, 2);
+  ctx.fillStyle = '#FDE047';
+  ctx.fillRect(36, h - 7, 6, 2);
+
+  return c;
+}
+
+function buildWallShelfCanvas(): HTMLCanvasElement {
+  const meta = RESTAURANT_DECOR_BY_ID.wall_shelf;
+  const c = createCanvas(meta.widthPx, meta.heightPx);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  const w = meta.widthPx;
+  // Wrought-iron brackets under shelf
+  drawOutlineRect(ctx, 10, 32, 6, 10, '#334155', '#0F172A');
+  drawOutlineRect(ctx, w - 16, 32, 6, 10, '#334155', '#0F172A');
+  // Thick layered oak shelf plank
+  drawPixelHighlightRect(ctx, 2, 24, w - 4, 9, '#92400E', '#D97706', '#451A03', '#18181B');
+
+  // 1) Cascading Trailing Ivy Plant in Terracotta Pot (x = 6)
+  drawPixelGrid(
+    ctx,
+    6,
+    4,
+    2,
+    [
+      '..HHGG..',
+      '.HGGGGD.',
+      'GGTTTTGD',
+      'H.TTTT.G',
+      'G.DDDD.H',
+      '.D....G.',
+    ],
+    { H: '#86EFAC', G: '#22C55E', D: '#14532D', T: '#EA580C' }
+  );
+
+  // 2) Stacked Ceramic Bistro Plates + Gold Rim Bowl (x = 28)
+  drawPixelGrid(
+    ctx,
+    28,
+    10,
+    2,
+    [
+      '..GGGG..',
+      '.BBBBBB.',
+      'WWWWWWWW',
+      '.CCCCCC.',
+      'WWWWWWWW',
+      '.CCCCCC.',
+      'SSSSSSSS',
+    ],
+    { G: '#FDE047', B: '#38BDF8', W: '#FFFFFF', C: '#CBD5E1', S: '#94A3B8' }
+  );
+
+  // 3) Green Wine Bottle + Amber Olive Oil Cruet (x = 50)
+  drawPixelGrid(
+    ctx,
+    50,
+    2,
+    2,
+    [
+      '.C....C.',
+      '.N....O.',
+      'GGG..AAA',
+      'GLG..AYA',
+      'GGG..AAA',
+      'GWG..AYA',
+      'GGG..AAA',
+      'GGG..AAA',
+      'GGG..AAA',
+      'DDD..BBB',
+    ],
+    {
+      C: '#D97706',
+      N: '#166534',
+      G: '#15803D',
+      L: '#4ADE80',
+      W: '#FEF3C7',
+      D: '#14532D',
+      O: '#B45309',
+      A: '#F59E0B',
+      Y: '#FDE047',
+      B: '#78350F',
+    }
+  );
+
+  // 4) Cobalt Ceramic Spice Canister (x = 74)
+  drawPixelGrid(
+    ctx,
+    74,
+    10,
+    2,
+    [
+      '.WWWWW.',
+      'BBBBBBB',
+      'BHWWWHB',
+      'BHWWWHB',
+      'BBBBBBB',
+      'DDDDDDD',
+    ],
+    { W: '#E0F2FE', B: '#0284C7', H: '#38BDF8', D: '#075985' }
+  );
+
+  return c;
+}
+
+function buildFramedArtCanvas(): HTMLCanvasElement {
+  const meta = RESTAURANT_DECOR_BY_ID.framed_art;
+  const c = createCanvas(meta.widthPx, meta.heightPx);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  const w = meta.widthPx;
+  const h = meta.heightPx;
+  ctx.fillStyle = 'rgba(0,0,0,0.20)';
+  ctx.fillRect(3, h - 2, w - 6, 2);
+
+  // Walnut + Gold Bevel Frame
+  drawPixelHighlightRect(ctx, 0, 0, w, h - 2, '#78350F', '#D97706', '#451A03', '#18181B');
+  drawOutlineRect(ctx, 4, 4, w - 8, h - 10, '#FEF3C7', '#B45309');
+
+  // Pixel HD Still-Life Canvas: Croissant, Red Apple & Wine Glass on Sky Backdrop
   ctx.fillStyle = '#E0F2FE';
-  ctx.fillRect(sx + 68, sy + 4, 4, 4);
+  ctx.fillRect(6, 6, w - 12, 12);
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillRect(6, 18, w - 12, h - 26);
+  drawPixelGrid(
+    ctx,
+    12,
+    10,
+    2,
+    [
+      '...G......C....WWWW.',
+      '.RRRRR...CCC...WRRW.',
+      'RRHRRRR.CCYCC..WRRW.',
+      'RRRRRRR..CCC....WW..',
+      '.DDDDD..........SS..',
+      '...............SSSS.',
+    ],
+    {
+      G: '#22C55E',
+      R: '#EF4444',
+      H: '#FCA5A5',
+      D: '#991B1B',
+      C: '#D97706',
+      Y: '#FBBF24',
+      W: '#FFFFFF',
+      S: '#94A3B8',
+    }
+  );
+
+  return c;
 }
 
+function buildScaledHousePlantDecor(
+  decorId: RestaurantDecorItemId,
+  furnitureId: 'floor_leafy_tree_pot' | 'floor_snake_plant' | 'bonsai_linh_sam' | 'bonsai_maple'
+): HTMLCanvasElement {
+  const meta = RESTAURANT_DECOR_BY_ID[decorId];
+  const src = getFurnitureSprite(furnitureId);
+  const c = createCanvas(meta.widthPx, meta.heightPx);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0, meta.widthPx, meta.heightPx);
+  return c;
+}
+
+export function getRestaurantDecorSprite(
+  itemId: RestaurantDecorItemId
+): HTMLCanvasElement {
+  const existing = decorSpriteCache.get(itemId);
+  if (existing) return existing;
+
+  let built: HTMLCanvasElement;
+  switch (itemId) {
+    case 'bistro_window':
+      built = buildBistroWindowCanvas();
+      break;
+    case 'menu_board':
+      built = buildMenuBoardCanvas();
+      break;
+    case 'wall_shelf':
+      built = buildWallShelfCanvas();
+      break;
+    case 'framed_art':
+      built = buildFramedArtCanvas();
+      break;
+    case 'plant_leafy_pot':
+      built = buildScaledHousePlantDecor(itemId, 'floor_leafy_tree_pot');
+      break;
+    case 'plant_snake_pot':
+      built = buildScaledHousePlantDecor(itemId, 'floor_snake_plant');
+      break;
+    case 'plant_linh_sam':
+      built = buildScaledHousePlantDecor(itemId, 'bonsai_linh_sam');
+      break;
+    case 'plant_maple_pot':
+      built = buildScaledHousePlantDecor(itemId, 'bonsai_maple');
+      break;
+  }
+  decorSpriteCache.set(itemId, built);
+  return built;
+}
+
+export function renderRestaurantDecorThumbDataUrl(
+  itemId: RestaurantDecorItemId
+): string {
+  const existing = decorThumbCache.get(itemId);
+  if (existing) return existing;
+  const sprite = getRestaurantDecorSprite(itemId);
+  const url = sprite.toDataURL();
+  decorThumbCache.set(itemId, url);
+  return url;
+}
+
+// =========================================================================
+// CLEAN FLOOR & WALLS (NO FLOOR RECTANGULAR LIGHT BOXES / MATS)
+// =========================================================================
 function drawFloorAndWalls(
   wallId: RestaurantWallId,
   floorId: RestaurantFloorId
@@ -323,53 +655,7 @@ function drawFloorAndWalls(
     drawOutlineRect(ctx, px, 117, 36, 21, wallTheme.primaryHex, wallTheme.trimHex);
   }
 
-  // Pixel HD Panoramic Bistro Windows along the spacious North Dining Wall
-  for (const wx of [514, 756, 998, 1144]) {
-    drawScenicBistroWindow(ctx, wx, 28, 106, 72);
-  }
-
-  // Hanging Floating Kitchen & Bistro Shelves + Menu Board between windows
-  drawOutlineRect(ctx, 644, 30, 88, 66, '#1E293B', '#0F172A');
-  ctx.fillStyle = '#B45309';
-  ctx.fillRect(644, 30, 88, 3);
-  ctx.fillRect(644, 93, 88, 3);
-  ctx.fillStyle = '#FDE047';
-  ctx.fillRect(654, 38, 68, 4);
-  ctx.fillStyle = '#F8FAFC';
-  ctx.fillRect(652, 48, 38, 3);
-  ctx.fillRect(652, 57, 44, 3);
-  ctx.fillRect(652, 66, 32, 3);
-  ctx.fillRect(652, 75, 40, 3);
-  ctx.fillRect(652, 84, 36, 3);
-  ctx.fillStyle = '#38BDF8';
-  ctx.fillRect(704, 48, 16, 3);
-  ctx.fillRect(704, 57, 16, 3);
-  ctx.fillRect(704, 66, 16, 3);
-  ctx.fillRect(704, 75, 16, 3);
-  ctx.fillRect(704, 84, 16, 3);
-
-  // Floating Oak Decor Shelves with Ceramic Plates, Bottles & Plants
-  drawWallDecorShelf(ctx, 884, 64, 92);
-
-  // Framed Culinary Art next to right window
-  drawOutlineRect(ctx, 898, 32, 64, 28, '#78350F', '#18181B');
-  ctx.fillStyle = '#FEF3C7';
-  ctx.fillRect(902, 35, 56, 22);
-  ctx.fillStyle = '#F43F5E';
-  ctx.fillRect(916, 42, 14, 9);
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(934, 41, 10, 10);
-
-  // Warm Brass Pendant Lamps casting glow along dining wall
-  for (const lx of [632, 872, 1124]) {
-    ctx.fillStyle = '#18181B';
-    ctx.fillRect(lx, 12, 2, 18);
-    drawOutlineRect(ctx, lx - 7, 29, 16, 7, '#D97706', '#18181B');
-    ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(lx - 4, 36, 10, 3);
-  }
-
-  // Customizable Floor Area (y = 144..736)
+  // Customizable Floor Area (y = 144..736) — Clean, crisp tiles/planks with ZERO translucent overlay boxes
   ctx.fillStyle = floorTheme.primaryHex;
   ctx.fillRect(22, 144, w - 44, h - 168);
 
@@ -465,25 +751,9 @@ function drawFloorAndWalls(
     }
   }
 
-  // Subtle ambient wall shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.09)';
-  ctx.fillRect(22, 144, w - 44, 6);
-
-  // Subtle ceramic kitchen prep-zone mat inside the L-bend
-  drawOutlineRect(ctx, 152, 200, 304, 198, 'rgba(255,255,255,0.20)', 'rgba(15,23,42,0.16)');
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(160, 208, 288, 182);
-
-  // Soft warm dining-zone area rug framing the 4 spacious fixed tables
-  drawOutlineRect(ctx, 560, 174, 536, 396, 'rgba(255,251,235,0.26)', 'rgba(120,53,15,0.18)');
-  ctx.fillStyle = 'rgba(254,243,199,0.16)';
-  ctx.fillRect(570, 184, 516, 376);
-
-  // Warm ambient light pools beneath north pendants
-  ctx.fillStyle = 'rgba(254,240,138,0.10)';
-  ctx.fillRect(592, 146, 80, 40);
-  ctx.fillRect(832, 146, 80, 40);
-  ctx.fillRect(1084, 146, 80, 40);
+  // Thin crisp baseboard shadow under north wall
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  ctx.fillRect(22, 144, w - 44, 4);
 
   // Entrance Glass Double Door & Welcome Mat at Bottom Left-Center
   const door = RESTAURANT_EXIT_DOOR;
@@ -492,7 +762,6 @@ function drawFloorAndWalls(
   ctx.fillRect(door.cx - 44, h - 42, 88, 18);
   ctx.fillStyle = '#E2E8F0';
   ctx.fillRect(door.cx - 38, h - 38, 76, 10);
-  // Glass doorway frame
   drawOutlineRect(ctx, door.cx - 50, h - 24, 100, 24, '#1E293B', '#0F172A');
   ctx.fillStyle = '#BAE6FD';
   ctx.fillRect(door.cx - 44, h - 20, 40, 16);
@@ -507,11 +776,9 @@ function drawFloorAndWalls(
   return c;
 }
 
-/**
- * Exquisite Pixel HD Modern L-Shaped Kitchen (`436x374`):
- * Tiled subway backsplash, windowed cabinet, brushed steel hood, spice shelves,
- * glass beverage fridge, simmering stockpot, double sink, espresso & dessert wing.
- */
+// =========================================================================
+// ULTRA-DETAILED PIXEL HD L-SHAPED KITCHEN (`436 x 374`)
+// =========================================================================
 function buildModernLKitchenProp(): RestaurantProp {
   const w = RESTAURANT_KITCHEN.topW;
   const h = RESTAURANT_KITCHEN.topH + RESTAURANT_KITCHEN.leftH - 2; // 374
@@ -519,8 +786,8 @@ function buildModernLKitchenProp(): RestaurantProp {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // 0) Crisp Subway-Tile Backsplash behind Top Counter (y = 0..76)
-  drawOutlineRect(ctx, 2, 0, w - 4, 76, '#F1F5F9', '#1E293B');
+  // 0) Glazed Subway Tile Backsplash (y = 0..76)
+  drawOutlineRect(ctx, 2, 0, w - 4, 76, '#F8FAFC', '#1E293B');
   ctx.fillStyle = '#CBD5E1';
   for (let ty = 8; ty < 74; ty += 8) {
     ctx.fillRect(3, ty, w - 6, 1);
@@ -530,187 +797,315 @@ function buildModernLKitchenProp(): RestaurantProp {
     }
   }
 
-  // 1A) Upper Glass-Front Display Cabinet (x = 6..124, y = 2..48)
-  drawPixelHighlightRect(ctx, 6, 2, 118, 46, '#334155', '#475569', '#1E293B', '#09090B');
-  // Left glass cabinet door showing stacked bowls & mugs
-  drawOutlineRect(ctx, 11, 6, 52, 38, '#BAE6FD', '#0F172A');
-  ctx.fillStyle = '#E0F2FE';
-  ctx.fillRect(13, 8, 48, 34);
+  // 1A) Glass-Front Wall Cabinet showing porcelain bowls & mugs (x = 6..126, y = 2..48)
+  drawPixelHighlightRect(ctx, 6, 2, 120, 46, '#334155', '#64748B', '#1E293B', '#09090B');
+  drawOutlineRect(ctx, 11, 6, 54, 38, '#E0F2FE', '#0F172A');
   ctx.fillStyle = '#475569';
-  ctx.fillRect(13, 24, 48, 2);
-  // Bowls on top shelf
-  drawOutlineRect(ctx, 16, 14, 14, 8, '#FFFFFF', '#475569');
-  drawOutlineRect(ctx, 32, 14, 14, 8, '#FEF3C7', '#92400E');
-  // Mugs on bottom shelf
-  drawOutlineRect(ctx, 17, 29, 9, 10, '#FB7185', '#881337');
-  drawOutlineRect(ctx, 30, 29, 9, 10, '#38BDF8', '#075985');
-  drawOutlineRect(ctx, 43, 29, 9, 10, '#4ADE80', '#14532D');
-  // Right wood-slat cabinet door
-  drawPixelHighlightRect(ctx, 67, 6, 52, 38, '#78350F', '#92400E', '#451A03', '#0F172A');
+  ctx.fillRect(12, 23, 52, 2);
+  // Top shelf: stacked bowls
+  drawPixelGrid(
+    ctx,
+    15,
+    10,
+    2,
+    [
+      'WWWWWW..BBBBBB..CCCCCC',
+      '.WWWW....BBBB....CCCC.',
+      '.DDDD....DDDD....DDDD.',
+    ],
+    { W: '#FFFFFF', B: '#38BDF8', C: '#FEF3C7', D: '#64748B' }
+  );
+  // Bottom shelf: coffee mugs with handles
+  drawPixelGrid(
+    ctx,
+    16,
+    28,
+    2,
+    [
+      'RRR..BBB..GGG..YYY',
+      'RWRR.BWB..GWG..YWY',
+      'RRR..BBB..GGG..YYY',
+    ],
+    { R: '#FB7185', W: '#FFFFFF', B: '#0EA5E9', G: '#22C55E', Y: '#F59E0B' }
+  );
+  // Glass reflections on cabinet
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(15, 8, 4, 32);
+  ctx.fillRect(21, 8, 2, 22);
+  // Wood slat door on right
+  drawPixelHighlightRect(ctx, 69, 6, 52, 38, '#92400E', '#D97706', '#451A03', '#0F172A');
   ctx.fillStyle = '#FCD34D';
-  ctx.fillRect(72, 20, 3, 10);
+  ctx.fillRect(74, 20, 3, 10);
 
-  // 1B) Sleek Brushed-Steel Range Hood above Stove (x = 134..242)
-  drawPixelHighlightRect(ctx, 168, 0, 40, 22, '#94A3B8', '#E2E8F0', '#64748B', '#0F172A');
-  ctx.fillStyle = '#CBD5E1';
-  ctx.fillRect(174, 2, 12, 18);
-  drawPixelHighlightRect(ctx, 136, 20, 104, 26, '#64748B', '#CBD5E1', '#334155', '#0F172A');
-  // Hood exhaust filter vents + warm LED task light
-  ctx.fillStyle = '#334155';
-  for (let vx = 144; vx < 232; vx += 8) {
+  // 1B) Brushed-Steel Range Hood above Stove (x = 136..244)
+  drawPixelHighlightRect(ctx, 170, 0, 40, 22, '#94A3B8', '#E2E8F0', '#475569', '#0F172A');
+  drawPixelHighlightRect(ctx, 138, 20, 104, 26, '#64748B', '#E2E8F0', '#334155', '#0F172A');
+  ctx.fillStyle = '#1E293B';
+  for (let vx = 146; vx < 234; vx += 7) {
     ctx.fillRect(vx, 34, 4, 8);
   }
   ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(142, 43, 92, 2);
+  ctx.fillRect(144, 43, 92, 2);
 
-  // 1C) Double Spice & Herb Shelf + Magnetic Knife/Utensil Rack (x = 248..348)
-  drawPixelHighlightRect(ctx, 250, 14, 96, 6, '#92400E', '#D97706', '#451A03', '#18181B');
-  // Spice jars & olive oil bottle
-  const jarColors = ['#EF4444', '#F59E0B', '#22C55E', '#38BDF8', '#EC4899', '#A855F7'];
-  jarColors.forEach((col, i) => {
-    const jx = 254 + i * 13;
-    drawOutlineRect(ctx, jx, 4, 10, 10, col, '#18181B');
-    ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(jx + 1, 2, 8, 2);
-  });
-  drawOutlineRect(ctx, 333, 1, 9, 13, '#65A30D', '#18181B');
-  // Magnetic knife & utensil rail below shelf
-  drawOutlineRect(ctx, 252, 28, 92, 5, '#1E293B', '#09090B');
-  // Hanging copper ladle, slotted turner, whisk, chef knife
-  ctx.fillStyle = '#E2E8F0';
-  ctx.fillRect(260, 33, 2, 14);
-  ctx.fillRect(258, 45, 6, 5); // ladle bowl
-  ctx.fillRect(276, 33, 2, 12);
-  ctx.fillRect(274, 44, 6, 6); // spatula
-  ctx.fillStyle = '#CBD5E1';
-  ctx.fillRect(294, 33, 4, 10);
-  ctx.fillRect(293, 43, 6, 4); // knife blade
-  ctx.fillStyle = '#78350F';
-  ctx.fillRect(294, 33, 4, 4); // knife handle
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(312, 33, 2, 12);
-  ctx.fillRect(310, 44, 6, 5); // whisk
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(328, 34, 10, 10); // mini hanging herb
+  // 1C) Spice Rack + Magnetic Utensil Rail (x = 248..348)
+  drawPixelHighlightRect(ctx, 250, 16, 96, 5, '#92400E', '#D97706', '#451A03', '#18181B');
+  // Corked spice jars & olive oil
+  drawPixelGrid(
+    ctx,
+    254,
+    2,
+    2,
+    [
+      '.C..C..C..C..C...C.',
+      '.R..Y..G..B..P..GGG',
+      'RRRYYYGGGBBBPPP.GLG',
+      'RRRYYYGGGBBBPPP.GGG',
+      'DRRDYYDGGDBBDPP.DDD',
+    ],
+    {
+      C: '#D97706',
+      R: '#EF4444',
+      Y: '#FACC15',
+      G: '#22C55E',
+      B: '#38BDF8',
+      P: '#EC4899',
+      L: '#86EFAC',
+      D: '#1E293B',
+    }
+  );
+  // Magnetic knife & utensil rail
+  drawOutlineRect(ctx, 252, 27, 92, 4, '#1E293B', '#09090B');
+  // Ladle, slotted turner, chef knife, whisk, mini copper pan
+  drawPixelGrid(
+    ctx,
+    256,
+    31,
+    2,
+    [
+      '.S....S....H....S...H.',
+      '.S....S....H....S...H.',
+      '.S....S....W....S..CCC',
+      '.S....S....W...SSS.CYC',
+      'SSS..SSS...W...S.S.CCC',
+      '.S...S.S...S...SSS..C.',
+    ],
+    { S: '#CBD5E1', H: '#78350F', W: '#E2E8F0', C: '#D97706', Y: '#FBBF24' }
+  );
 
-  // 1D) Tall Illuminated Glass Beverage & Pastry Display Chiller (x = 354..432, y = 2..74)
+  // 1D) Illuminated Glass Beverage & Pastry Fridge (x = 354..432, y = 2..74)
   drawPixelHighlightRect(ctx, 354, 2, 78, 72, '#0F172A', '#334155', '#09090B', '#09090B');
   ctx.fillStyle = '#E0F2FE';
   ctx.fillRect(359, 6, 68, 48);
-  ctx.fillStyle = '#BAE6FD';
-  ctx.fillRect(359, 6, 68, 10);
-  // Cold drinks row
-  const drinkColors = ['#F472B6', '#38BDF8', '#4ADE80', '#FACC15', '#FB7185', '#C084FC'];
-  drinkColors.forEach((dc, i) => {
-    drawOutlineRect(ctx, 363 + i * 10, 13, 8, 14, dc, '#1E293B');
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(365 + i * 10, 15, 2, 8);
-  });
+  // Drinks shelf
+  drawPixelGrid(
+    ctx,
+    363,
+    10,
+    2,
+    [
+      '.C..C..C..C..C..C.',
+      'RRRBBBGGGYYYPPMMM.',
+      'RWRBWBGGGYYYPPMMM.',
+      'RRRBBBGGGYYYPPMMM.',
+    ],
+    {
+      C: '#FFFFFF',
+      R: '#EF4444',
+      W: '#F8FAFC',
+      B: '#0EA5E9',
+      G: '#22C55E',
+      Y: '#FACC15',
+      P: '#F472B6',
+      M: '#A855F7',
+    }
+  );
   ctx.fillStyle = '#64748B';
-  ctx.fillRect(359, 29, 68, 2);
-  // Pastry & mousse row
-  drawOutlineRect(ctx, 364, 35, 16, 13, '#FFFDF9', '#475569');
-  ctx.fillStyle = '#F43F5E';
-  ctx.fillRect(370, 33, 4, 3);
-  drawOutlineRect(ctx, 385, 35, 16, 13, '#FDE68A', '#78350F');
-  ctx.fillStyle = '#92400E';
-  ctx.fillRect(387, 37, 12, 4);
-  drawOutlineRect(ctx, 406, 35, 16, 13, '#86EFAC', '#14532D');
-  ctx.fillStyle = '#16A34A';
-  ctx.fillRect(408, 37, 12, 3);
-  // Fridge compressor grille
+  ctx.fillRect(359, 28, 68, 2);
+  // Cake slices shelf
+  drawPixelGrid(
+    ctx,
+    364,
+    34,
+    2,
+    [
+      '.R.R...BBBB...GGG.',
+      'WWWW..YYYYYY..GGGG',
+      'PPPP..BBBBBB..WWWW',
+      'SSSS..SSSSSS..SSSS',
+    ],
+    {
+      R: '#F43F5E',
+      W: '#FFFFFF',
+      P: '#F472B6',
+      B: '#78350F',
+      Y: '#FDE68A',
+      G: '#22C55E',
+      S: '#94A3B8',
+    }
+  );
   drawOutlineRect(ctx, 362, 57, 62, 11, '#1E293B', '#09090B');
   ctx.fillStyle = '#F59E0B';
   ctx.fillRect(368, 61, 14, 3);
   ctx.fillStyle = '#38BDF8';
   ctx.fillRect(408, 61, 10, 3);
 
-  // 2) Top Horizontal Speckled Quartz Countertop (y = 66..106)
-  drawPixelHighlightRect(ctx, 2, 66, w - 4, 40, '#FFFDF9', '#FFFFFF', '#E2E8F0', '#1E293B');
-  // Subtle quartz marbling specks
+  // 2) Quartz Countertop (y = 66..108)
+  drawPixelHighlightRect(ctx, 2, 66, w - 4, 42, '#FFFDF9', '#FFFFFF', '#E2E8F0', '#1E293B');
   ctx.fillStyle = '#CBD5E1';
   for (let qx = 16; qx < w - 20; qx += 34) {
     ctx.fillRect(qx, 74, 4, 2);
-    ctx.fillRect(qx + 14, 88, 3, 2);
+    ctx.fillRect(qx + 14, 92, 3, 2);
   }
   ctx.fillStyle = '#CBD5E1';
-  ctx.fillRect(4, 101, w - 8, 4);
+  ctx.fillRect(4, 103, w - 8, 4);
 
-  // Front face of horizontal counter cabinets (y = 106..148)
-  drawOutlineRect(ctx, 2, 106, w - 4, 42, '#334155', '#0F172A');
+  // Front cabinet doors of top counter (y = 108..148)
+  drawOutlineRect(ctx, 2, 108, w - 4, 40, '#334155', '#0F172A');
   for (let cx = 108; cx < w - 58; cx += 64) {
-    drawPixelHighlightRect(ctx, cx, 111, 56, 32, '#475569', '#64748B', '#1E293B', '#0F172A');
+    drawPixelHighlightRect(ctx, cx, 113, 56, 30, '#475569', '#64748B', '#1E293B', '#0F172A');
     ctx.fillStyle = '#E2E8F0';
-    ctx.fillRect(cx + 18, 115, 20, 2);
+    ctx.fillRect(cx + 18, 117, 20, 2);
   }
 
-  // 2A) Double Stainless Steel Prep Sink + Gooseneck Faucet (x = 34..114, y = 69..99)
-  drawOutlineRect(ctx, 34, 69, 80, 28, '#94A3B8', '#334155');
-  ctx.fillStyle = '#BAE6FD';
-  ctx.fillRect(38, 73, 33, 20);
-  ctx.fillRect(76, 73, 34, 20);
+  // 2A) Double Stainless Steel Prep Sink + Plate Drying Rack (x = 18..126)
+  drawOutlineRect(ctx, 36, 69, 64, 28, '#94A3B8', '#1E293B');
+  ctx.fillStyle = '#7DD3FC';
+  ctx.fillRect(40, 73, 26, 20);
+  ctx.fillRect(70, 73, 26, 20);
   ctx.fillStyle = '#E0F2FE';
-  ctx.fillRect(42, 76, 12, 3);
-  ctx.fillRect(80, 76, 14, 3);
-  // Gooseneck faucet + soap dispenser
-  ctx.fillStyle = '#E2E8F0';
-  ctx.fillRect(72, 57, 4, 16);
-  ctx.fillRect(72, 57, 10, 3);
-  drawOutlineRect(ctx, 24, 72, 7, 12, '#38BDF8', '#0F172A');
-
-  // 2B) 4-Burner Stove + Simmering Copper Stockpot & Cast-Iron Skillet (x = 136..242)
-  drawOutlineRect(ctx, 136, 68, 104, 32, '#1E293B', '#09090B');
-  // Stove burner grates & dials
-  ctx.fillStyle = '#475569';
-  ctx.fillRect(142, 95, 92, 3);
-  for (let kx = 148; kx < 232; kx += 20) {
-    ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(kx, 96, 4, 3);
+  ctx.fillRect(43, 76, 12, 4);
+  ctx.fillRect(73, 76, 12, 4);
+  // Chrome gooseneck faucet + running water stream + soap bottle & yellow sponge
+  drawPixelGrid(
+    ctx,
+    62,
+    53,
+    2,
+    [
+      '.SSSS.',
+      '.S..S.',
+      '.S..W.',
+      '.S..W.',
+      '.S..W.',
+    ],
+    { S: '#E2E8F0', W: '#38BDF8' }
+  );
+  drawOutlineRect(ctx, 24, 72, 8, 12, '#0EA5E9', '#0F172A');
+  drawOutlineRect(ctx, 24, 86, 8, 6, '#FACC15', '#78350F');
+  // Drying rack with white ceramic plates
+  drawOutlineRect(ctx, 104, 71, 22, 22, '#92400E', '#451A03');
+  for (let px = 107; px <= 120; px += 5) {
+    drawOutlineRect(ctx, px, 72, 4, 16, '#FFFFFF', '#64748B');
   }
-  // Copper Stockpot with steaming soup
-  drawOutlineRect(ctx, 144, 64, 36, 24, '#D97706', '#451A03');
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(147, 66, 30, 6);
-  ctx.fillStyle = '#F97316';
-  ctx.fillRect(149, 71, 26, 7);
-  ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(154, 73, 6, 3);
-  // Pot side handles + pixel steam wisps
-  ctx.fillStyle = '#CBD5E1';
-  ctx.fillRect(140, 71, 4, 5);
-  ctx.fillRect(180, 71, 4, 5);
-  ctx.fillStyle = 'rgba(255,255,255,0.72)';
-  ctx.fillRect(156, 56, 3, 6);
-  ctx.fillRect(164, 53, 3, 8);
-  // Cast-iron frying pan with sizzling egg & herbs
-  drawOutlineRect(ctx, 194, 70, 32, 22, '#334155', '#09090B');
-  ctx.fillStyle = '#64748B';
-  ctx.fillRect(226, 78, 14, 4);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(202, 76, 14, 10);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(206, 78, 6, 6);
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(201, 74, 3, 3);
 
-  // 2C) Pass-Through Counter: Wooden Board, Food Cloche, Ticket Rail & Bell (x = 252..348)
-  drawOutlineRect(ctx, 254, 70, 34, 24, '#D97706', '#78350F');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(257, 73, 28, 18);
-  ctx.fillStyle = '#EF4444';
-  ctx.fillRect(262, 77, 6, 6);
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(272, 79, 8, 6);
-  // Stainless Steel Cloche Dome
-  drawOutlineRect(ctx, 296, 69, 28, 22, '#CBD5E1', '#1E293B');
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(302, 72, 10, 5);
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(308, 66, 4, 3);
+  // 2B) 4-Burner Stove with Copper Soup Pot (steam!) & Cast-Iron Skillet (egg!) (x = 138..244)
+  drawOutlineRect(ctx, 138, 68, 104, 34, '#1E293B', '#09090B');
+  // Front stove control knobs
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(144, 96, 92, 4);
+  for (let kx = 148; kx < 236; kx += 22) {
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(kx, 96, 4, 4);
+  }
+  // Left burner: Simmering Copper Soup Pot + Steam wisps + Glowing flame
+  drawPixelGrid(
+    ctx,
+    144,
+    54,
+    2,
+    [
+      '...W....W....',
+      '....W....W...',
+      '...W....W....',
+      '..BBBBBBBBBB.',
+      '.SOOOOOOOOOOS',
+      '.OYYYYGGYYYYO',
+      '.OOOOOOOOOOOO',
+      '.DDDDDDDDDDDD',
+      '..FF.FF.FF.FF',
+    ],
+    {
+      W: 'rgba(255,255,255,0.85)',
+      B: '#451A03',
+      S: '#CBD5E1',
+      O: '#D97706',
+      Y: '#FDE047',
+      G: '#22C55E',
+      D: '#92400E',
+      F: '#F97316',
+    }
+  );
+  // Right burner: Cast-Iron Frying Pan with Sunny-Side Egg + Crispy Bacon
+  drawPixelGrid(
+    ctx,
+    194,
+    68,
+    2,
+    [
+      '..BBBBBBBB....',
+      '.BWWWWWWWWB...',
+      'BBWWYYYYRRBBBB',
+      'BBWWWWWWWRRBB.',
+      '.BWWWWWWWWB...',
+      '..BBBBBBBB....',
+      '...FF..FF.....',
+    ],
+    {
+      B: '#334155',
+      W: '#FFFFFF',
+      Y: '#FACC15',
+      R: '#EF4444',
+      F: '#38BDF8',
+    }
+  );
+
+  // 2C) Pass-Through Counter: Oak Cutting Board (tomato/lettuce/knife) + Mirror Cloche + Gold Bell (x = 250..348)
+  // Cutting board with sliced tomato & chef knife
+  drawPixelGrid(
+    ctx,
+    252,
+    70,
+    2,
+    [
+      'OOOOOOOOOOOOOO',
+      'OLLLLRRRRSSSSO',
+      'OLLLLRRRRSHHHO',
+      'OLLLLRRRRSSSSO',
+      'OOOOOOOOOOOOOO',
+    ],
+    { O: '#D97706', L: '#22C55E', R: '#EF4444', S: '#E2E8F0', H: '#1E293B' }
+  );
+  // Polished Silver Cloche Dome on white porcelain plate
+  drawPixelGrid(
+    ctx,
+    292,
+    64,
+    2,
+    [
+      '.....YY.....',
+      '...SSSSSS...',
+      '..SWWSSSSS..',
+      '.SWWWSSSSSS.',
+      '.SSSSSSSSSS.',
+      'WWWWWWWWWWWW',
+      '.CCCCCCCCCC.',
+    ],
+    { Y: '#FBBF24', S: '#94A3B8', W: '#FFFFFF', C: '#CBD5E1' }
+  );
   // Brass Service Bell
-  drawOutlineRect(ctx, 330, 81, 10, 8, '#F59E0B', '#451A03');
-  ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(333, 79, 4, 2);
+  drawPixelGrid(
+    ctx,
+    328,
+    76,
+    2,
+    [
+      '..SS..',
+      '.YYYY.',
+      'YYYYYY',
+      'BBBBBB',
+    ],
+    { S: '#FEF08A', Y: '#F59E0B', B: '#451A03' }
+  );
 
   // 3) Left Vertical L-Wing Counter (x = 2..112, y = 104..372)
   drawOutlineRect(ctx, 2, 104, 110, h - 106, '#334155', '#0F172A');
@@ -720,55 +1115,89 @@ function buildModernLKitchenProp(): RestaurantProp {
   ctx.fillStyle = '#1E293B';
   ctx.fillRect(110, 146, 2, h - 150);
 
-  // Station 1: Chilled Sashimi & Fresh Salad Ice Bar
-  drawOutlineRect(ctx, 18, 134, 64, 46, '#E0F2FE', '#0369A1');
-  ctx.fillStyle = '#BAE6FD';
-  ctx.fillRect(22, 138, 56, 38);
-  ctx.fillStyle = '#FB7185';
-  ctx.fillRect(25, 143, 14, 10);
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(43, 143, 14, 10);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(61, 143, 12, 10);
-  ctx.fillStyle = '#F97316';
-  ctx.fillRect(25, 158, 22, 12);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(52, 158, 20, 12);
+  // Station 1: Chilled Sashimi & Fresh Salad Ice Bar (y = 132..182)
+  drawOutlineRect(ctx, 16, 132, 68, 48, '#0284C7', '#0F172A');
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(20, 136, 60, 40);
+  drawPixelGrid(
+    ctx,
+    22,
+    140,
+    2,
+    [
+      'RRRR.RRRR..GGGG.GGGG',
+      'RWRR.RWRR..GLLG.GLLG',
+      '....................',
+      'OOOO.OOOO..RRRR.YYYY',
+      'OWOO.OWOO..RWRR.YLLY',
+    ],
+    { R: '#FB7185', W: '#FFFFFF', G: '#22C55E', L: '#86EFAC', O: '#F97316', Y: '#FACC15' }
+  );
 
-  // Station 2: Warm Artisan Bakery & Croissant Tray
-  drawOutlineRect(ctx, 18, 192, 64, 44, '#D97706', '#78350F');
+  // Station 2: Warm Artisan Croissant & Baguette Bakery Tray (y = 190..236)
+  drawPixelHighlightRect(ctx, 16, 190, 68, 44, '#92400E', '#D97706', '#451A03', '#18181B');
   ctx.fillStyle = '#FEF3C7';
-  ctx.fillRect(22, 196, 56, 36);
-  ctx.fillStyle = '#B45309';
-  ctx.fillRect(26, 202, 18, 10);
-  ctx.fillRect(50, 202, 18, 10);
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(28, 217, 16, 10);
-  ctx.fillRect(50, 217, 16, 10);
+  ctx.fillRect(20, 194, 60, 36);
+  drawPixelGrid(
+    ctx,
+    24,
+    198,
+    2,
+    [
+      '.CCCC..CCCC..BBBBBB.',
+      'CYYYYCCYYYYC.BYYYYB.',
+      '.CCCC..CCCC..BBBBBB.',
+      '....................',
+      '.DDDD..DDDD..GGGGGG.',
+      'DWWWWDDWWWWD.GYYYYG.',
+    ],
+    { C: '#B45309', Y: '#FBBF24', B: '#92400E', D: '#D97706', W: '#FFFFFF', G: '#B45309' }
+  );
 
-  // Station 3: Espresso Machine & Coffee Prep
-  drawPixelHighlightRect(ctx, 16, 248, 66, 48, '#64748B', '#94A3B8', '#334155', '#0F172A');
-  ctx.fillStyle = '#0EA5E9';
-  ctx.fillRect(22, 255, 34, 28);
-  ctx.fillStyle = '#38BDF8';
-  ctx.fillRect(26, 258, 16, 14);
-  // Espresso group head + cups
-  drawOutlineRect(ctx, 60, 255, 16, 30, '#1E293B', '#09090B');
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(64, 274, 8, 7);
-  ctx.fillStyle = '#78350F';
-  ctx.fillRect(65, 275, 6, 3);
+  // Station 3: Stainless Espresso Machine + Steaming Latte Mugs (y = 246..296)
+  drawPixelHighlightRect(ctx, 16, 246, 68, 48, '#475569', '#94A3B8', '#1E293B', '#09090B');
+  drawPixelGrid(
+    ctx,
+    20,
+    252,
+    2,
+    [
+      'SSSSSSSSSSSS..GGGG',
+      'SBBSSSSSSSSS..GYYG',
+      'SSSSSSSSSSSS..GGGG',
+      '..HH....HH........',
+      '..CC....CC...WW..W',
+      '.CBBW..CBBW..WBBBW',
+      '.WWWW..WWWW..WWWW.',
+    ],
+    {
+      S: '#CBD5E1',
+      B: '#38BDF8',
+      G: '#1E293B',
+      Y: '#FACC15',
+      H: '#0F172A',
+      C: '#78350F',
+      W: '#FFFFFF',
+    }
+  );
 
-  // Station 4: Matcha & Dessert Plating Counter
-  drawOutlineRect(ctx, 18, 308, 64, 48, '#FCE7F3', '#BE185D');
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(24, 315, 18, 14);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(46, 315, 18, 14);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(26, 335, 22, 14);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(52, 336, 20, 12);
+  // Station 4: Dessert Plating Counter (Strawberry Cake Stand + Matcha Tiramisu) (y = 306..358)
+  drawOutlineRect(ctx, 16, 306, 68, 50, '#FCE7F3', '#BE185D');
+  drawPixelGrid(
+    ctx,
+    22,
+    312,
+    2,
+    [
+      '..R..R.....GGGGGG.',
+      '.WWWWWW....GLLLLG.',
+      '.PPPPPP....GGGGGG.',
+      '.WWWWWW....BBBBBB.',
+      '..SSSS............',
+      '.SSSSSS...........',
+    ],
+    { R: '#E11D48', W: '#FFFFFF', P: '#F472B6', S: '#94A3B8', G: '#16A34A', L: '#86EFAC', B: '#78350F' }
+  );
 
   // Subtle floor drop-shadow beside L-counter
   ctx.fillStyle = 'rgba(15,23,42,0.18)';
@@ -848,9 +1277,9 @@ function buildModernTableProp(table: RestaurantTableSpec): RestaurantProp {
   ctx.fillStyle = '#7DD3FC';
   ctx.fillRect(8, 26, table.w - 16, 1);
 
-  // Two placemats aligned with the 2 rear seats
-  drawOutlineRect(ctx, 24, 14, 24, 18, '#FEF3C7', '#CBD5E1');
-  drawOutlineRect(ctx, 72, 14, 24, 18, '#FEF3C7', '#CBD5E1');
+  // Two placemats aligned centered at (36, 23) and (84, 23)
+  drawOutlineRect(ctx, 23, 13, 26, 20, '#FEF3C7', '#CBD5E1');
+  drawOutlineRect(ctx, 71, 13, 26, 20, '#FEF3C7', '#CBD5E1');
 
   // Brass Bud Vase + Tiny Blossom
   drawOutlineRect(ctx, 55, 13, 10, 10, '#D97706', '#451A03');
@@ -870,24 +1299,6 @@ function buildModernTableProp(table: RestaurantTableSpec): RestaurantProp {
   };
 }
 
-function buildPottedFiddlePlantProp(id: string, x: number, y: number): RestaurantProp {
-  const c = createCanvas(48, 66);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = 'rgba(0,0,0,0.16)';
-  ctx.fillRect(8, 56, 32, 8);
-  drawOutlineRect(ctx, 12, 38, 24, 20, '#F8FAFC', '#334155');
-  ctx.fillStyle = '#E2E8F0';
-  ctx.fillRect(13, 52, 22, 5);
-  ctx.fillStyle = '#92400E';
-  ctx.fillRect(15, 58, 3, 5);
-  ctx.fillRect(30, 58, 3, 5);
-  drawOutlineRect(ctx, 8, 12, 15, 20, '#22C55E', '#14532D');
-  drawOutlineRect(ctx, 22, 6, 17, 22, '#16A34A', '#14532D');
-  drawOutlineRect(ctx, 15, 21, 18, 19, '#4ADE80', '#14532D');
-  return { id, x, y, groundY: y + 62, canvas: c };
-}
-
 export function buildRestaurantWorld(
   wallId: RestaurantWallId,
   floorId: RestaurantFloorId
@@ -899,8 +1310,6 @@ export function buildRestaurantWorld(
       buildRearChairsProp(t),
       buildModernTableProp(t),
     ]),
-    buildPottedFiddlePlantProp('plant_sw', 40, 632),
-    buildPottedFiddlePlantProp('plant_se', 1192, 632),
   ];
   return { floorAndWalls, props };
 }
@@ -974,7 +1383,7 @@ export function drawServedDishOnTable(
   py: number
 ) {
   const dishCanvas = getDishSpriteCanvas(dishId);
-  const drawSize = 26;
+  const drawSize = 24;
   const x = Math.round(px - drawSize / 2);
   const y = Math.round(py - drawSize / 2);
   ctx.drawImage(dishCanvas, x, y, drawSize, drawSize);

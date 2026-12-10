@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Backpack, Check } from 'lucide-react';
+import { Backpack, Check, Move, PackageMinus } from 'lucide-react';
 import { PetId } from '../data/petCatalog';
 import {
   DISH_BY_ID,
   DISH_CATALOG,
   DishId,
+  PlacedRestaurantDecorItem,
+  RESTAURANT_DECOR_BY_ID,
+  RestaurantDecorItemMeta,
   RestaurantFloorId,
   RestaurantWallId,
 } from '../data/restaurantCatalog';
@@ -31,10 +34,12 @@ import {
   buildRestaurantWorld,
   drawRestaurantCustomerNpc,
   drawServedDishOnTable,
+  getRestaurantDecorSprite,
   RestaurantCustomerRenderSpec,
 } from '../engine/restaurantRenderer';
 import {
   findRestaurantPath,
+  getFloorDecorObstacles,
   isPointInRestaurantKitchen,
   isRestaurantWalkable,
   RESTAURANT_BASE_VIEW_H,
@@ -97,6 +102,13 @@ interface RestaurantCanvasProps {
   onZoomChange: (nextZoom: number) => void;
   wallId: RestaurantWallId;
   floorId: RestaurantFloorId;
+  placedDecor: PlacedRestaurantDecorItem[];
+  isDecorEditMode: boolean;
+  selectedDecorId: string | null;
+  onSelectDecor: (instanceId: string | null) => void;
+  onMoveDecor: (instanceId: string, x: number, y: number) => void;
+  onStoreSelectedDecor: () => void;
+  onExitDecorEditMode: () => void;
   acceptedOrders: ActiveRestaurantOrder[];
   deliveringOrder: ActiveRestaurantOrder | null;
   onAcceptOrder: (order: ActiveRestaurantOrder) => void;
@@ -228,6 +240,13 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   onZoomChange,
   wallId,
   floorId,
+  placedDecor,
+  isDecorEditMode,
+  selectedDecorId,
+  onSelectDecor,
+  onMoveDecor,
+  onStoreSelectedDecor,
+  onExitDecorEditMode,
   acceptedOrders,
   deliveringOrder,
   onAcceptOrder,
@@ -262,6 +281,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   zoomRef.current = zoom;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
+  const placedDecorRef = useRef(placedDecor);
+  placedDecorRef.current = placedDecor;
+  const isDecorEditModeRef = useRef(isDecorEditMode);
+  isDecorEditModeRef.current = isDecorEditMode;
+  const selectedDecorIdRef = useRef(selectedDecorId);
+  selectedDecorIdRef.current = selectedDecorId;
+  const onSelectDecorRef = useRef(onSelectDecor);
+  onSelectDecorRef.current = onSelectDecor;
+  const onMoveDecorRef = useRef(onMoveDecor);
+  onMoveDecorRef.current = onMoveDecor;
   const onOpenCookingPanelRef = useRef(onOpenCookingPanel);
   onOpenCookingPanelRef.current = onOpenCookingPanel;
   const onCompleteDeliveryRef = useRef(onCompleteDelivery);
@@ -272,6 +301,13 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   acceptedOrdersRef.current = acceptedOrders;
   const deliveringOrderRef = useRef(deliveringOrder);
   deliveringOrderRef.current = deliveringOrder;
+
+  const decorDragRef = useRef<{
+    instanceId: string;
+    offsetX: number;
+    offsetY: number;
+    pointerId: number;
+  } | null>(null);
 
   const exitTriggeredRef = useRef(false);
   const deliveryDoneLockRef = useRef<string | null>(null);
@@ -363,7 +399,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       s.x,
       s.y,
       table.serveSpot.x,
-      table.serveSpot.y
+      table.serveSpot.y,
+      getFloorDecorObstacles(placedDecorRef.current)
     );
     s.waypoints = waypoints;
     if (manualActionRef.current) {
@@ -553,11 +590,12 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         vx = (vx / len) * speed * dt;
         vy = (vy / len) * speed * dt;
 
-        if (isRestaurantWalkable(s.x + vx, s.y)) {
+        const floorObs = getFloorDecorObstacles(placedDecorRef.current);
+        if (isRestaurantWalkable(s.x + vx, s.y, floorObs)) {
           s.x += vx;
           moving = true;
         }
-        if (isRestaurantWalkable(s.x, s.y + vy)) {
+        if (isRestaurantWalkable(s.x, s.y + vy, floorObs)) {
           s.y += vy;
           moving = true;
         }
@@ -618,7 +656,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             RESTAURANT_EXIT_DOOR.interactSpot.x,
             RESTAURANT_EXIT_DOOR.interactSpot.y - 12,
             table.serveSpot.x,
-            table.serveSpot.y
+            table.serveSpot.y,
+            getFloorDecorObstacles(placedDecorRef.current)
           );
           customersRef.current.push({
             id: `cust_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
@@ -658,7 +697,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             table ? table.serveSpot.x : c.x,
             table ? table.serveSpot.y : c.y,
             RESTAURANT_EXIT_DOOR.interactSpot.x,
-            RESTAURANT_EXIT_DOOR.interactSpot.y - 10
+            RESTAURANT_EXIT_DOOR.interactSpot.y - 10,
+            getFloorDecorObstacles(placedDecorRef.current)
           );
           c.state = 'leaving';
           c.waypoints = waypoints;
@@ -696,7 +736,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             table ? table.serveSpot.x : c.x,
             table ? table.serveSpot.y : c.y,
             RESTAURANT_EXIT_DOOR.interactSpot.x,
-            RESTAURANT_EXIT_DOOR.interactSpot.y - 10
+            RESTAURANT_EXIT_DOOR.interactSpot.y - 10,
+            getFloorDecorObstacles(placedDecorRef.current)
           );
           c.state = 'leaving';
           c.waypoints = waypoints;
@@ -981,7 +1022,56 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         vCtx.save();
         vCtx.translate(-ixCamX, -ixCamY);
 
-        if (s.clickMarker && now < s.clickMarker.until) {
+        const drawDecorOutline = (
+          item: PlacedRestaurantDecorItem,
+          meta: RestaurantDecorItemMeta
+        ) => {
+          if (!isDecorEditModeRef.current) return;
+          const isSel = selectedDecorIdRef.current === item.instanceId;
+          const rx = Math.round(item.x) - 2;
+          const ry = Math.round(item.y) - 2;
+          const rw = meta.widthPx + 4;
+          const rh = meta.heightPx + 4;
+          if (isSel) {
+            vCtx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+            vCtx.fillRect(rx, ry, rw, rh);
+            vCtx.fillStyle = '#F59E0B';
+            for (let px = rx; px < rx + rw; px += 4) {
+              vCtx.fillRect(px, ry, Math.min(2, rx + rw - px), 2);
+              vCtx.fillRect(px, ry + rh - 2, Math.min(2, rx + rw - px), 2);
+            }
+            for (let py = ry; py < ry + rh; py += 4) {
+              vCtx.fillRect(rx, py, 2, Math.min(2, ry + rh - py));
+              vCtx.fillRect(rx + rw - 2, py, 2, Math.min(2, ry + rh - py));
+            }
+            vCtx.fillStyle = '#FFFFFF';
+            vCtx.fillRect(rx - 1, ry - 1, 4, 4);
+            vCtx.fillRect(rx + rw - 3, ry - 1, 4, 4);
+            vCtx.fillRect(rx - 1, ry + rh - 3, 4, 4);
+            vCtx.fillRect(rx + rw - 3, ry + rh - 3, 4, 4);
+          } else {
+            vCtx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+            for (let px = rx; px < rx + rw; px += 6) {
+              vCtx.fillRect(px, ry, Math.min(3, rx + rw - px), 1);
+              vCtx.fillRect(px, ry + rh - 1, Math.min(3, rx + rw - px), 1);
+            }
+            for (let py = ry; py < ry + rh; py += 6) {
+              vCtx.fillRect(rx, py, 1, Math.min(3, ry + rh - py));
+              vCtx.fillRect(rx + rw - 1, py, 1, Math.min(3, ry + rh - py));
+            }
+          }
+        };
+
+        // Render movable / storable Pixel HD wall decor (windows, menu, shelf, art)
+        for (const item of placedDecorRef.current) {
+          const meta = RESTAURANT_DECOR_BY_ID[item.itemId];
+          if (!meta || meta.placement !== 'wall') continue;
+          const spr = getRestaurantDecorSprite(item.itemId);
+          vCtx.drawImage(spr, Math.round(item.x), Math.round(item.y));
+          drawDecorOutline(item, meta);
+        }
+
+        if (!isDecorEditModeRef.current && s.clickMarker && now < s.clickMarker.until) {
           drawPixelTargetRing(
             vCtx,
             s.clickMarker.x,
@@ -1024,6 +1114,12 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
 
         type DrawEntry =
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
+          | {
+              kind: 'floor_decor';
+              groundY: number;
+              item: PlacedRestaurantDecorItem;
+              meta: RestaurantDecorItemMeta;
+            }
           | { kind: 'customer'; groundY: number; cust: LiveCustomer }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'pet'; groundY: number }
@@ -1034,6 +1130,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           groundY: prop.groundY,
           prop,
         }));
+        for (const item of placedDecorRef.current) {
+          const meta = RESTAURANT_DECOR_BY_ID[item.itemId];
+          if (!meta || meta.placement !== 'floor') continue;
+          drawList.push({
+            kind: 'floor_decor',
+            groundY: item.y + meta.heightPx - 6,
+            item,
+            meta,
+          });
+        }
         for (const cust of customersRef.current) {
           drawList.push({
             kind: 'customer',
@@ -1077,6 +1183,14 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 );
               }
             }
+          } else if (entry.kind === 'floor_decor') {
+            const spr = getRestaurantDecorSprite(entry.item.itemId);
+            vCtx.drawImage(
+              spr,
+              Math.round(entry.item.x),
+              Math.round(entry.item.y)
+            );
+            drawDecorOutline(entry.item, entry.meta);
           } else if (entry.kind === 'customer') {
             drawRestaurantCustomerNpc(vCtx, entry.cust, tick);
           } else if (entry.kind === 'fire') {
@@ -1339,14 +1453,50 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     if (deliveringOrderRef.current) return;
 
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+
+    // Edit Mode: pick & drag wall decor items along the north wall
+    if (isDecorEditModeRef.current) {
+      const items = placedDecorRef.current;
+      let hitItem: PlacedRestaurantDecorItem | null = null;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        const meta = RESTAURANT_DECOR_BY_ID[it.itemId];
+        if (!meta) continue;
+        if (
+          wx >= it.x - 4 &&
+          wx <= it.x + meta.widthPx + 4 &&
+          wy >= it.y - 4 &&
+          wy <= it.y + meta.heightPx + 4
+        ) {
+          hitItem = it;
+          break;
+        }
+      }
+      if (hitItem) {
+        onSelectDecorRef.current(hitItem.instanceId);
+        decorDragRef.current = {
+          instanceId: hitItem.instanceId,
+          offsetX: wx - hitItem.x,
+          offsetY: wy - hitItem.y,
+          pointerId: e.pointerId,
+        };
+      } else {
+        onSelectDecorRef.current(null);
+      }
+      return;
+    }
+
     const s = stateRef.current;
+
+    const floorObs = getFloorDecorObstacles(placedDecorRef.current);
 
     if (isPointInRestaurantKitchen(wx, wy)) {
       const { target, waypoints } = findRestaurantPath(
         s.x,
         s.y,
         RESTAURANT_KITCHEN.cookSpot.x,
-        RESTAURANT_KITCHEN.cookSpot.y
+        RESTAURANT_KITCHEN.cookSpot.y,
+        floorObs
       );
       s.waypoints = waypoints;
       s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
@@ -1363,7 +1513,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         s.x,
         s.y,
         RESTAURANT_EXIT_DOOR.interactSpot.x,
-        RESTAURANT_EXIT_DOOR.interactSpot.y
+        RESTAURANT_EXIT_DOOR.interactSpot.y,
+        floorObs
       );
       s.waypoints = waypoints;
       s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
@@ -1373,7 +1524,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       return;
     }
 
-    const { target, waypoints } = findRestaurantPath(s.x, s.y, wx, wy);
+    const { target, waypoints } = findRestaurantPath(s.x, s.y, wx, wy, floorObs);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 850 };
     if (manualActionRef.current) {
@@ -1415,9 +1566,52 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       return;
     }
 
+    if (
+      isDecorEditModeRef.current &&
+      decorDragRef.current &&
+      decorDragRef.current.pointerId === e.pointerId
+    ) {
+      const drag = decorDragRef.current;
+      const draggedItem = placedDecorRef.current.find(
+        (d) => d.instanceId === drag.instanceId
+      );
+      const meta = draggedItem ? RESTAURANT_DECOR_BY_ID[draggedItem.itemId] : null;
+      if (meta) {
+        const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+        const minX = meta.placement === 'floor' ? 28 : 474;
+        const maxX = RESTAURANT_W - 26 - meta.widthPx;
+        const minY =
+          meta.placement === 'floor'
+            ? Math.max(82, 162 - meta.heightPx)
+            : 22;
+        const maxY =
+          meta.placement === 'floor'
+            ? RESTAURANT_H - 28 - meta.heightPx
+            : Math.max(minY, 108 - meta.heightPx);
+        const nextX = Math.round(Math.max(minX, Math.min(maxX, wx - drag.offsetX)));
+        const nextY = Math.round(Math.max(minY, Math.min(maxY, wy - drag.offsetY)));
+        onMoveDecorRef.current(drag.instanceId, nextX, nextY);
+      }
+      return;
+    }
+
     const canvas = canvasRef.current;
     if (canvas) {
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+      if (isDecorEditModeRef.current) {
+        const overDecor = placedDecorRef.current.some((it) => {
+          const meta = RESTAURANT_DECOR_BY_ID[it.itemId];
+          return (
+            meta &&
+            wx >= it.x - 4 &&
+            wx <= it.x + meta.widthPx + 4 &&
+            wy >= it.y - 4 &&
+            wy <= it.y + meta.heightPx + 4
+          );
+        });
+        canvas.style.cursor = overDecor ? 'grab' : 'default';
+        return;
+      }
       const ed = RESTAURANT_EXIT_DOOR.hitRect;
       const overKitchen = isPointInRestaurantKitchen(wx, wy);
       const overExit = wx >= ed.x1 && wx <= ed.x2 && wy >= ed.y1 && wy <= ed.y2;
@@ -1426,6 +1620,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (decorDragRef.current?.pointerId === e.pointerId) {
+      decorDragRef.current = null;
+    }
     activePointersRef.current.delete(e.pointerId);
     if (activePointersRef.current.size < 2) {
       pinchRef.current = null;
@@ -1458,7 +1655,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         s.x,
         s.y,
         RESTAURANT_KITCHEN.cookSpot.x,
-        RESTAURANT_KITCHEN.cookSpot.y
+        RESTAURANT_KITCHEN.cookSpot.y,
+        getFloorDecorObstacles(placedDecorRef.current)
       );
       s.waypoints = waypoints;
     }
@@ -1529,13 +1727,56 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         aria-label="Túi nội thất quán"
         title="Túi nội thất quán"
         onClick={onOpenDecorModal}
-        className="fixed bottom-3 left-3 z-20 w-10 h-10 rounded-xl border-2 border-slate-800 bg-white/95 hover:bg-sky-50 text-slate-900 shadow-lg flex items-center justify-center transition-transform active:scale-95"
+        className={`fixed bottom-3 left-3 z-20 w-10 h-10 rounded-xl border-2 shadow-lg flex items-center justify-center transition-transform active:scale-95 ${
+          isDecorEditMode
+            ? 'bg-sky-500 border-sky-900 text-white'
+            : 'bg-white/95 border-slate-800 hover:bg-sky-50 text-slate-900'
+        }`}
       >
         <Backpack className="w-5 h-5" />
       </button>
 
-      {/* Delivering with Cloche Banner OR Accepted Orders Quick Ticket Strip */}
-      {deliveringOrder ? (
+      {/* Decor Edit Mode Dock OR Delivering Cloche Banner OR Accepted Orders Quick Ticket Strip */}
+      {isDecorEditMode ? (
+        (() => {
+          const selItem = selectedDecorId
+            ? placedDecor.find((d) => d.instanceId === selectedDecorId)
+            : null;
+          const selMeta = selItem ? RESTAURANT_DECOR_BY_ID[selItem.itemId] : null;
+          return (
+            <div className="fixed bottom-3 left-16 z-20 flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl border-2 border-amber-500 bg-slate-900/95 text-white shadow-lg max-w-[calc(100vw-5rem)]">
+              <Move className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              {selMeta ? (
+                <>
+                  <span className="text-xs font-extrabold text-amber-200 whitespace-nowrap">
+                    {selMeta.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onStoreSelectedDecor}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-extrabold transition-colors"
+                  >
+                    <PackageMinus className="w-3.5 h-3.5" />
+                    <span>Cất</span>
+                  </button>
+                </>
+              ) : (
+                <span className="text-[11px] font-semibold text-slate-200">
+                  Kéo cửa sổ, menu, kệ, tranh, chậu cây để dời hoặc chạm để cất
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={onExitDecorEditMode}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition-colors"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>Xong</span>
+              </button>
+            </div>
+          );
+        })()
+      ) : deliveringOrder ? (
         <div className="fixed bottom-3 left-16 sm:left-1/2 sm:-translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border-2 border-emerald-600 bg-white/95 shadow-lg flex items-center gap-2 text-xs font-bold text-emerald-900 whitespace-nowrap max-w-[calc(100vw-5rem)] overflow-hidden text-ellipsis">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
           <span className="truncate">

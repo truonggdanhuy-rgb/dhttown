@@ -2414,4 +2414,99 @@ export function buildWhiteDaisyTuftProp(
   return g.toScaledCanvas(2); // 96x52 ('full') or 76x44 ('mini') Pixel HD
 }
 
+function drawRlePixelSprite(
+  g: PixelGrid,
+  rle: string,
+  palette: Record<string, RGB>,
+  offsetX = 0,
+  offsetY = 0
+) {
+  const rows = rle.split('|');
+  for (let ry = 0; ry < rows.length; ry++) {
+    const row = rows[ry];
+    let cx = offsetX;
+    let i = 0;
+    while (i < row.length) {
+      let numStr = '';
+      while (i < row.length && row[i] >= '0' && row[i] <= '9') {
+        numStr += row[i];
+        i++;
+      }
+      const count = numStr.length > 0 ? parseInt(numStr, 10) : 1;
+      const token = row[i++];
+      if (token && token !== '.') {
+        const rgb = palette[token];
+        if (rgb) {
+          for (let k = 0; k < count; k++) {
+            g.px(cx + k, offsetY + ry, rgb);
+          }
+        }
+      }
+      cx += count;
+    }
+  }
+}
+
+const BANG_TREE_RLE =
+  '45.2m2.2m37.|37.2m.2m.2m2s2mskm36.|36.mskmskmk8sm35.|34.2m6sklh5shlm35.|34.m16shm3.2m.2m27.|33.m10s4h2s2hlm.mshmsk2m25.|32.m4hlh3s2h3s4hlhlmk4s3hm24.|23.2m.5m.mk4l3s2h5sl2h3sh4s3hkm24.|23.msmk3sm2.m3lh2shl2hs2hs2l8shlhl2km2.2m19.|20.m.m6slk2mklhlklhk3l2hlhlh3sh2s4h2lk2h2mhkm18.|18.2msmh6s2hlh4s2lk3lkh2l8hshlh2k2hs5hkm17.|18.2m3s2h2s3hlh6shls2hl2k4s2h2l3h2klh3s6hm17.|20.mhs4hsh2l7sh2s2hlk7s3l2hk2lhs2hshlhlm18.|20.m2h7slh6sh2shlklh2shs4h3k2l4hl2h2lm19.|16.2m.m2lh7shs2h2s3hl2hkl3s4hlh11lh2l2km2.3m13.|15.mhkmklh9s2h2s2h2lkhlk3hshk2h2k5l2kl2klk2l3h2m2skm12.|13.2m3sh2l5s2h2sh2l4hl3klklk3h5k2l3k2sh2slhlk4h2s3hm11.|12.m4h2sh4s2h2s3h2l2hklkmkB2l3khk2lBkBAk8sh2lh5s2h2lm11.|11.m2lh3sh2sh2sl7h2lkl2kBABlklh5lBCBkh8s4h3s3h2lhk2m9.|10.m2hsh2s2hshlshlk2hk2hk5lkBCAk5h3lACk8s3h3s4hl6hlm8.|10.mk2hs2h2l2h5l2k9l2kCkl5h3lADlh3s2h2shlh3shlh2l6h2l2m6.|10.m5h3l3h11lk4lBCk3h2lhlkl3k3hlh2sh2sl5h3lhl2hlhlkhm6.|7.3m2h2lhlkh3s2h3l2s3hkl2k3lA2C3l2sl2sk3sk3l2s5hl3h5lk2lk2l2m7.|7.m3h2mlhl2h2s2h2l4s4hk2B3m2AClh10sh2l4hl3hk2lk2l4h2k3m9.|6.m2h2m2.3m5h2l5s4hkACA2.mlh2l10shlk2hlhlkhk5l6hm3.m8.|7.2m7.m3hlkh3s2hl2h3kCA.ml2h10s5hlklhl2k5l4hlhlm2.mh4m4.|16.mlh2k2hs2hshl3k2B2Cml2h6s3h3s4hl4kBA5lh2l2h3l2m3hkhkm3.|17.2mkl7h6lAC2l4h2s2hs2l2hshl3h3k2B3l3kl2kh3lhl6hlkm2.|13.3m3.m5h3l2k2l2k2l4hl4h2s2hl3h2l2h2kBCA3lmB3klk2l11hkm.|10.3mkhlm2.m2l2hl3khs2kshl2h4s3h2s2h3lh3lkl2m2Ck3l2CA3l2h2s3h2l2hl2hlm.|9.m3h2s2h2m2kl3khsl6shlh5s2l3h2l3h3lkm.ACA2km2C4l3hs3hsh3lk3m2.|7.2mlh4s3h2l4kh9s2h3shsh2lkhkl5h3lm.AC2A2CB6l4h2l3h2km5.|6.m3h4shs2h2lkhk2l9shlhshl4h2k2l3hl2hklm.A4C3k5l2k4lkh2lm6.|6.m2hsh2s4hlhl4h4s2hs4hlk2hk4hl3k2h4k3lmA2C2k3s2khlhs3k3lk2lkm5.|5.m3hl2s2hlh2l4sh4s2h2s3h2lkl2k5lk2B2k2lk4lmCkh5slk5sh2k3l2hlm5.|5.mh3l4h3lsh2s3h3slhs3h4lh2l2k2lkmCB5lk3lBkh6sh6shl2hl3h2l3m2.|5.mk2hlkl2klk2h2s3hl2h2l3hlhk2l3h2l3kmBA7lkl3k2h3s2h7s4h2kl6hm.|4.mk2hs2h4lk8hk2lkhl2h2kl5h2lkABC7l3ks2klh2s2h5s3hs4hk2l4hkm.|2.2m2h4s3h4l2hk4h3lk2ml2kl7hlkBCm6l2kh3s2hsh3l2s2h2s3hsh2lkl6hkm|.mhl2h3shs4h3lkl2k2l3km2.m2k6hl2hk2Bk5l2k2h2sh2s2hshl3hsh2shl3hk4l2hlhlm|.m3h2s2h4s3h11lk3ABk2h2khlk2lmBk6lk2h2sh2s2hs2hk2ls5h2l2h2k2lk2lm2lm|2.mhs3hs6h4l2k2lkl2hlk3B4km5k2Bk3lkml2k4hshk3h3k4hk2h3klk2l2k2m.2m.|.mhs2hl2shl3h5k2s2ks4h2lk2Bkm2k2B2k2BCBk2lm.mkl2hl3h2kh2klk3h5k4lk2lm6.|m4hl3hlmkhlksh7s4h2lkmBm.mlAC3BC2BAkm2.mk3l5kB6kh2k5l4hklk2m4.|m2h3lmhlm.2mlkh4sh3s2hl2h2kABA2.2mBCB3CBAm2.m4k2m3kBCB3kABk4l4hs2h5l2m2.|.2mklm.3m3.m2h7shlh3lk2A2BA3.AB4CBA3.m2k2m2.A2BCBAkBA3k3l11h3lm2.|3.3m7.m2h2s2hs4hl4k3BCA4.AB3CBA2.mBkm3.A2B2CAB2A2k5l2h3l4hkl2hlm2.|10.3m2l3hls2hl2hkm2AB3A2C2A3.A4CA2.ABA3.AB2C2B2A2.m2l2h5l2h2lhkl4hkm.|9.mk2h3lhl4hklh2k3A3.A2CBA2.AC2DCA.A2B4A4C2A2.2m4lh3lk2l2h2k5l2hkm|8.m5h4l2hlh3k2lkm5.A2CB3AC2D2CA2B2AB4CBAB3Am5lh3lkmlhlk9lm|8.m3lh4l2kh3k5lm6.AB2C2BC3DC4B5CB6A2B2mlk2l2km.2mk4l2km2lm.|8.2mk2h5l2m2k5lkm7.AB2CBC3D2C2B2CD2CBA6.mA2Bm3klkm3.2mk3lm.2m2.|10.m2lk2mkm2.mk3lklm9.A5C3DCB2CD2CBA9.m2k5lkm4.2mklm5.|10.ml2m2.m4.2m2l3m10.AB3C4DBC2DCBA9.m7lk2lm5.2m6.|11.m11.2m14.2A3C3DC2D2CA10.m2k3lk2mklm13.|41.A2C6D2CA10.4mklm2.3m13.|41.A2C5D2CA15.mlm18.|41.ABC5DCBA16.m19.|42.AC4D2CA37.|42.AC4D2CA37.|42.AC5DCA37.|42.AC5DCA37.|42.AC5DCA37.|42.AC5DCA37.|41.A2C5DCBA36.|41.A2C5DCBA36.|41.ACDC3D3CA36.|41.A6D3CBA35.|38.3ACDC2DC2D3CA35.|37.A5C3D2CDCB2CA34.|35.2A3C2B2D2CB2C2D2BC2A32.|34.A2CB3A2DC2B2ABCDC2A2B2A30.|35.3A3.AC3A2.3ACA.3A31.|41.2A8.A36.';
+
+const PHUONG_TREE_RLE =
+  '47.p.3p2.2p38.|46.prp2tr2p2tp37.|37.4p3.2pq4t2r3tr2p35.|36.p4rp2.p3rt3rt6r2p3.2p2.p25.|35.e2f2r2q2pq7rt6rqp3.pq2prp24.|26.p2.p3.2e2gf3q2rt2rqrtrq2rq2r5q3pr3t2rp23.|25.pq2pt3pg2ef2gep4r3qr4qfqrq2feqrt5rtrp23.|24.p2r3t2rpe2.ege2.p2rpe2fq5fepe2feqrt8rp22.|22.2p2rt4rp4.2e4.2p2.e3f2gfe3.p2qrt2rq4rprp22.|19.3p10rp2.pqp.2p4.eg2f3gf3epr2tr3tr2qrp.2p22.|15.4prt2q2rtrq2r3q2pq2tp2t3p.3e2g4fgq2r2t3rt2r2qp2.3e20.|15.pt2rt3r2q2r3q2fqr6t2rtrpe2.e3f3gq10rqrqpe3ge2.2p15.|13.2p4t4r2qrq3fqr2qrtrt7rfe.efeqf2g2fq3r2q2rq5rfgf2epqt4p11.|12.p2r2t3r3q4fgfqr3tr2t2r2q4rqBp3qtq2fgfqrq3f3q5rqfe.p2r4trp10.|9.2p2.p6rqf2e2fg2f2q3trt3rtr3qrqfq4t3r3fq2f3gfBq2rq2rqe2.prtrt3rp9.|8.p2r2p8rp2.e2fqrq3t6rt2rq3fqr3tr2trq3f5gfB2q3prBp.p8rp9.|7.pr3t6r3p4.eq4rt3rq6r3f2qrt7rq2f3gf2g2fe3.p2rpqrq3r3qrp8.|6.p2r2t6rp4.3efq8r2q2rqrq2fqt4rt5r2q2f2g2f2ge4.e6fqr2qr2tr2p6.|5.p3rt6r2qp.pe4gqf2q3rqrqf2q3fq2r2trq4r4qtqe6fe3pef6gfq3rt4rp5.|5.3p6r3q2tpt2qf3g2fq2r3q7fq5r2q2rq2rq3tq3fqtrq2t2q8gB8rp5.|8.4pr2q3r2t3rqfq3f3q2f5g5f3rq2f2q2r2t2rt2rfq2r4trqf8gfq3r2qp6.|12.p2fqrt5rq2t2qtrqf8g2fe2f2q4fq9r2fqr2t3rqf2gf3gfg2f3q3f2e4.|12.p4qrq3rqr5trq2gf6g2fAe3f3gf2q2rq2rqr2qr5t2r4qfgf2g8f3ge3.|11.prt2r2qfqrq4rt4rqf2g2f2q2fe.ABf5g2frqf3qfqr3tr3trqrtrqfgfgfe4f3g2fge2.|3.2p3.3p5rq3fq2rt5rqrq3f2qtr2qp2.e7gfq4feq2rt8r2t2rqfe2fe3f3eg2f2e2.|2.p2t3p5rqrq4fq8r4fqr3t2rtqpe7g2fq4fqrt2rq7rt3rqeBe3qfe3.3e4.|.p2rt2r3q2rqfq4gf3qrq2r2qfg2f7rt2rqgf5g3f2gfeq4r2qrq6r2qf3q2r3q3p7.|p4rq3fqr2f5gf2g2fqf2q3fg3fqf7rq2f2g2fgfe4fAB2r2q2fq2f2qrq2r2q4rt4rtrp6.|pr2qf4g2f6g2f4g2fBe3f2q2f4q3rq2rqBg4fB2fe2Bfeqrqf2g4fqr2qrqfq2rt4r2trqp5.|.pf4gfg4f3g2f4gfgf2BAfq2t2q2tqtr2qfq2rqefBA2BeB2A2fB2efgf2g10f3q3rq2t4r3p2.|.e5g2f2e5fef2gfg4f2Beqrtr5tr2q2fqrp.ABABABA3fAB2fg3fgfeq5fq2t5qrt3r2t3rp.|egf2geg2e2.e4fBfg6feBq4r2trt3rtrq3fe2.A3BA3fBC6fe2fqtq2fr4t2r2fq2rq3rt3rp.|2efge.e3.e3g6fAB2fg2fq2rt3rt2rt4rq3f2eA2CB2fefBA5fqr2q3tq2r2t4rq2f2qf4rt3rp|2.3e4.e5g2feABABf3g2f5rt5r2qr4f2gf2CBfe.ABA3e2Bq2r3t9rq2fg3f3rp2r3p|7.2prqfgfgfe2.ABA2ef2gq3r2q2rq2r2qfq3f2g2fBCBA2.3A3.Aq2rt6r3q4rpe4f2qp.2p3.|6.p3t3rq2fe3.2A2.egq2r2q2f2qeqrq4fgf3gfBCA2.AB3A.A2Bq9rfqr2qp2.e4fqe6.|4.2pr2t4rq3BA3.2A.ef2rq5fe2Bqefgf2gfe3gf2C2ACA2.2ABCApr2p2r3qrqfq3fe.e3f2gfe5.|4.p2rt4rq2fg2fe2.2A2.e2qfgf2g3f3B3f2ge.e2geB3CA4.ACA2.p2.pq2f2q4f3ge2f5ge5.|3.p2q5rqf4gfg2efB3A4f2gfg3fB2CBA2ge2.2e.A2CA4.A2CA4.e3fg3fqrqf3g2f3gf2ge4.|2.p3tr3q2f6g5fe3Bf2e2gfgf4A2CAf2e5.A2CA4.ACA4.e3f2gfqr2t2rqfgfef3gfege3.|2.prt4r2fCf3gfg6feB2ABfgfAfe4.ACBA7.A2CA3.A2CA3.AB2f2gfq2r3t2rqfe.ef2ge.e4.|.p4rqrq4f2e7f2e2A2.Aef3BA4.ABCA7.ABCA2.A2C2B3ABfgfg2f8rqp3.2ege6.|.pr2pr5fge2.eg2f2ge8.2ABCBA3.ABCBA6.ABCA.A3CB3A2f3gf2gfq2rqrq3fe4.e7.|.2p2.pf3gf2g2eg4f2ge5.2e3fA2CA3.A2CA5.AB2C2A3CBA3.e5gfgferq4f2gfe11.|5.e2gegfeg2eg4fegfe3.eg4fe2AC2A.AB2CA4.AB2CB3CBA3.e2gfgfgf2e.e4f3gfe11.|5.ege.2e.e2.e2fge.ege3.e5fe2.A2CA2B2CA4.AB3CDCBA4.3efg3e3.e3f2ge2ge11.|4.e2ge.2e3.e4ge2.e4.efgefgfe2.2A4CDCA2.ABCDCD2CA5.e2.2e5.eg3fge.egfe10.|5.2e6.egfgfege6.ege.egfe4.2A3CDC2A2BC2D2CA9.2e5.3e2fge.ege11.|13.2efge.e7.2e3.2e7.ABC2DC2BC2D2CBA10.e5.e2.3e3.e12.|15.ege24.ABCD2CBC2DCBA39.|16.e26.A2CD2C3DCA40.|44.A2CDC2D2CA40.|44.ABC5DCA40.|45.ABC4DCA40.|46.ABC3D2CA39.|46.ABC4DCA39.|47.ABC3DCA39.|47.ABC3D2CA38.|48.AB4DCA38.|48.AB5DA38.|48.AC5DCA37.|48.AB5DCA37.|48.AB5DCA37.|48.AC4D2CA37.|47.ABC4D2CA37.|47.A2C4D2CA37.|46.A2CB3DCD2CA36.|46.ABC3D2CD2CB2A34.|44.2AB2C2DCB2CDB2CB2A32.|42.2A5CDCB3ACDB6A30.|41.7ADC2A3.2ABA35.|48.2A7.A36.';
+
+/**
+ * Pixel HD Cây Bàng lá xòe tán rộng (176 x 154).
+ */
+export function buildBangTreeProp(): HTMLCanvasElement {
+  const g = new PixelGrid(88, 77);
+  g.ellipse(46, 73, 28, 3.6, [22, 54, 18], 58);
+  drawRlePixelSprite(
+    g,
+    BANG_TREE_RLE,
+    {
+      m: [21, 56, 26],
+      k: [27, 89, 34],
+      l: [48, 128, 45],
+      h: [88, 168, 56],
+      s: [146, 206, 72],
+      A: [54, 28, 16],
+      B: [98, 56, 33],
+      C: [145, 90, 54],
+      D: [184, 126, 78],
+    },
+    0,
+    0
+  );
+  return g.toScaledCanvas(2);
+}
+
+/**
+ * Pixel HD Cây Phượng vĩ hoa đỏ rực (188 x 150).
+ */
+export function buildPhuongTreeProp(): HTMLCanvasElement {
+  const g = new PixelGrid(94, 75);
+  g.ellipse(50, 71, 29, 3.6, [22, 54, 18], 58);
+  drawRlePixelSprite(
+    g,
+    PHUONG_TREE_RLE,
+    {
+      p: [112, 22, 16],
+      q: [192, 42, 24],
+      r: [239, 68, 36],
+      t: [251, 118, 44],
+      u: [253, 186, 78],
+      e: [20, 62, 26],
+      f: [44, 118, 42],
+      g: [92, 166, 54],
+      A: [54, 28, 16],
+      B: [98, 56, 33],
+      C: [145, 90, 54],
+      D: [184, 126, 78],
+    },
+    0,
+    0
+  );
+  return g.toScaledCanvas(2);
+}
+
+
 

@@ -47,13 +47,19 @@ import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
 import {
   createDefaultRestaurantState,
+  createStarterDecorInventory,
+  createStarterPlacedDecor,
   DISH_BY_ID,
   DishId,
   INGREDIENT_BY_ID,
   INGREDIENT_CATALOG,
   IngredientId,
+  PlacedRestaurantDecorItem,
+  RESTAURANT_DECOR_BY_ID,
+  RESTAURANT_DECOR_CATALOG,
   RESTAURANT_FLOOR_THEMES,
   RESTAURANT_WALL_THEMES,
+  RestaurantDecorItemId,
   RestaurantFloorId,
   RestaurantSavedState,
   RestaurantWallId,
@@ -266,6 +272,10 @@ const VALID_FLOOR_ID_SET = new Set<string>(
   RESTAURANT_FLOOR_THEMES.map((t) => t.id)
 );
 
+const VALID_DECOR_ID_SET = new Set<string>(
+  RESTAURANT_DECOR_CATALOG.map((d) => d.id)
+);
+
 function loadSavedRestaurantState(): RestaurantSavedState {
   const fallback = createDefaultRestaurantState();
   try {
@@ -310,12 +320,64 @@ function loadSavedRestaurantState(): RestaurantSavedState {
         ? (parsed.floorId as RestaurantFloorId)
         : 'light_oak';
 
+    const decorInventory = createStarterDecorInventory();
+    if (parsed?.decorInventory && typeof parsed.decorInventory === 'object') {
+      for (const d of RESTAURANT_DECOR_CATALOG) {
+        const val = parsed.decorInventory[d.id];
+        if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+          decorInventory[d.id] = Math.max(d.starterCount, Math.floor(val));
+        }
+      }
+    }
+
+    const hadPlantKey =
+      parsed?.decorInventory &&
+      typeof parsed.decorInventory === 'object' &&
+      'plant_leafy_pot' in parsed.decorInventory;
+
+    let placedDecor: PlacedRestaurantDecorItem[] = createStarterPlacedDecor();
+    if (Array.isArray(parsed?.placedDecor)) {
+      const usedCounts = Object.fromEntries(
+        RESTAURANT_DECOR_CATALOG.map((d) => [d.id, 0])
+      ) as Record<RestaurantDecorItemId, number>;
+      placedDecor = parsed.placedDecor.filter((it: unknown): it is PlacedRestaurantDecorItem => {
+        if (!it || typeof it !== 'object') return false;
+        const p = it as PlacedRestaurantDecorItem;
+        if (
+          typeof p.instanceId !== 'string' ||
+          typeof p.itemId !== 'string' ||
+          !VALID_DECOR_ID_SET.has(p.itemId) ||
+          typeof p.x !== 'number' ||
+          typeof p.y !== 'number'
+        ) {
+          return false;
+        }
+        const id = p.itemId as RestaurantDecorItemId;
+        if (usedCounts[id] >= decorInventory[id]) return false;
+        usedCounts[id]++;
+        return true;
+      });
+      if (!hadPlantKey) {
+        const starterPlants = createStarterPlacedDecor().filter(
+          (d) => RESTAURANT_DECOR_BY_ID[d.itemId]?.placement === 'floor'
+        );
+        for (const sp of starterPlants) {
+          if (usedCounts[sp.itemId] < decorInventory[sp.itemId]) {
+            placedDecor.push(sp);
+            usedCounts[sp.itemId]++;
+          }
+        }
+      }
+    }
+
     return {
       pantryStock,
       wallId,
       floorId,
       unlockedWalls: Array.from(wallSet),
       unlockedFloors: Array.from(floorSet),
+      decorInventory,
+      placedDecor,
       totalServed:
         typeof parsed?.totalServed === 'number' && parsed.totalServed >= 0
           ? Math.floor(parsed.totalServed)
@@ -1495,6 +1557,10 @@ export default function App() {
     string | null
   >(null);
   const [restaurantDecorOpen, setRestaurantDecorOpen] = useState(false);
+  const [restaurantDecorEditMode, setRestaurantDecorEditMode] = useState(false);
+  const [selectedRestaurantDecorId, setSelectedRestaurantDecorId] = useState<
+    string | null
+  >(null);
 
   const [activeMap, setActiveMap] = useState<
     'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store' | 'restaurant'
@@ -1793,6 +1859,8 @@ export default function App() {
     setShowroomOpen(false);
     setCookingPanelOpen(false);
     setRestaurantDecorOpen(false);
+    setRestaurantDecorEditMode(false);
+    setSelectedRestaurantDecorId(null);
     setDeliveringRestaurantOrder(null);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
@@ -2779,6 +2847,89 @@ export default function App() {
     setRestaurantState(nextState);
   };
 
+  const handleMoveRestaurantDecor = (
+    instanceId: string,
+    x: number,
+    y: number
+  ) => {
+    const cur = restaurantStateRef.current;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      placedDecor: cur.placedDecor.map((it) =>
+        it.instanceId === instanceId ? { ...it, x, y } : it
+      ),
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleStoreSelectedRestaurantDecor = () => {
+    if (!selectedRestaurantDecorId) return;
+    const cur = restaurantStateRef.current;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      placedDecor: cur.placedDecor.filter(
+        (it) => it.instanceId !== selectedRestaurantDecorId
+      ),
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+    setSelectedRestaurantDecorId(null);
+  };
+
+  const handlePlaceRestaurantDecorFromBag = (itemId: RestaurantDecorItemId) => {
+    const cur = restaurantStateRef.current;
+    const total = cur.decorInventory[itemId] ?? 0;
+    const placedCount = cur.placedDecor.filter(
+      (it) => it.itemId === itemId
+    ).length;
+    if (placedCount >= total) return;
+    const meta = RESTAURANT_DECOR_BY_ID[itemId];
+    if (!meta) return;
+
+    const defaults = createStarterPlacedDecor().filter(
+      (d) => d.itemId === itemId
+    );
+    const occupiedCoords = new Set(
+      cur.placedDecor.map((d) => `${Math.round(d.x)}_${Math.round(d.y)}`)
+    );
+    const unusedDefault = defaults.find(
+      (d) => !occupiedCoords.has(`${Math.round(d.x)}_${Math.round(d.y)}`)
+    );
+    let placeX: number;
+    let placeY: number;
+    if (unusedDefault) {
+      placeX = unusedDefault.x;
+      placeY = unusedDefault.y;
+    } else if (meta.placement === 'floor') {
+      placeX = Math.min(
+        1250 - meta.widthPx,
+        460 + (cur.placedDecor.length * 86) % 520
+      );
+      placeY = 588;
+    } else {
+      placeX = Math.min(
+        1254 - meta.widthPx,
+        510 + (cur.placedDecor.length * 96) % 620
+      );
+      placeY = 26;
+    }
+    const newId = `decor_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      placedDecor: [
+        ...cur.placedDecor,
+        { instanceId: newId, itemId, x: placeX, y: placeY },
+      ],
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+    setRestaurantDecorOpen(false);
+    setRestaurantDecorEditMode(true);
+    setSelectedRestaurantDecorId(newId);
+  };
+
   const handleSwapGardenPot = (slotIndex: number, newPotId: PotId) => {
     if (slotIndex < 0 || slotIndex >= GARDEN_POT_COUNT) return;
     const oldPotId = gardenPots[slotIndex];
@@ -3697,6 +3848,16 @@ export default function App() {
           onZoomChange={setZoom}
           wallId={restaurantState.wallId}
           floorId={restaurantState.floorId}
+          placedDecor={restaurantState.placedDecor}
+          isDecorEditMode={restaurantDecorEditMode}
+          selectedDecorId={selectedRestaurantDecorId}
+          onSelectDecor={setSelectedRestaurantDecorId}
+          onMoveDecor={handleMoveRestaurantDecor}
+          onStoreSelectedDecor={handleStoreSelectedRestaurantDecor}
+          onExitDecorEditMode={() => {
+            setRestaurantDecorEditMode(false);
+            setSelectedRestaurantDecorId(null);
+          }}
           acceptedOrders={acceptedRestaurantOrders}
           deliveringOrder={deliveringRestaurantOrder}
           onAcceptOrder={handleAcceptRestaurantOrder}
@@ -3704,6 +3865,8 @@ export default function App() {
             setPhoneOpen(false);
             setActionMenuOpen(false);
             setRestaurantDecorOpen(false);
+            setRestaurantDecorEditMode(false);
+            setSelectedRestaurantDecorId(null);
             setCookingPreferredOrderId(preferredOrderId ?? null);
             setCookingPanelOpen(true);
           }}
@@ -3715,6 +3878,8 @@ export default function App() {
           }}
           onCompleteDelivery={handleCompleteRestaurantDelivery}
           onExitToTown={() => {
+            setRestaurantDecorEditMode(false);
+            setSelectedRestaurantDecorId(null);
             setXomCuiSpawn({ ...RESTAURANT_STALL.exitSpawn });
             handleSwitchMap('xom_cui');
           }}
@@ -4249,6 +4414,15 @@ export default function App() {
           currentFloorId={restaurantState.floorId}
           unlockedWalls={restaurantState.unlockedWalls}
           unlockedFloors={restaurantState.unlockedFloors}
+          decorInventory={restaurantState.decorInventory}
+          placedDecor={restaurantState.placedDecor}
+          isDecorEditMode={restaurantDecorEditMode}
+          onToggleDecorEditMode={() => {
+            setRestaurantDecorEditMode((v) => !v);
+            setSelectedRestaurantDecorId(null);
+            setRestaurantDecorOpen(false);
+          }}
+          onPlaceDecorFromBag={handlePlaceRestaurantDecorFromBag}
           onBuyWall={handleBuyRestaurantWall}
           onEquipWall={handleEquipRestaurantWall}
           onBuyFloor={handleBuyRestaurantFloor}

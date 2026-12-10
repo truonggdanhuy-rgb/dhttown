@@ -143,12 +143,40 @@ export interface RestaurantThemeMeta<T extends string> {
   trimHex: string;
 }
 
+export type RestaurantDecorItemId =
+  | 'bistro_window'
+  | 'menu_board'
+  | 'wall_shelf'
+  | 'framed_art'
+  | 'plant_leafy_pot'
+  | 'plant_snake_pot'
+  | 'plant_linh_sam'
+  | 'plant_maple_pot';
+
+export interface RestaurantDecorItemMeta {
+  id: RestaurantDecorItemId;
+  name: string;
+  widthPx: number;
+  heightPx: number;
+  starterCount: number;
+  placement: 'wall' | 'floor';
+}
+
+export interface PlacedRestaurantDecorItem {
+  instanceId: string;
+  itemId: RestaurantDecorItemId;
+  x: number;
+  y: number;
+}
+
 export interface RestaurantSavedState {
   pantryStock: Record<IngredientId, number>;
   wallId: RestaurantWallId;
   floorId: RestaurantFloorId;
   unlockedWalls: RestaurantWallId[];
   unlockedFloors: RestaurantFloorId[];
+  decorInventory: Record<RestaurantDecorItemId, number>;
+  placedDecor: PlacedRestaurantDecorItem[];
   totalServed: number;
   coinsEarned: number;
 }
@@ -1089,6 +1117,103 @@ export const RESTAURANT_FLOOR_THEMES: RestaurantThemeMeta<RestaurantFloorId>[] =
   },
 ];
 
+export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
+  {
+    id: 'bistro_window',
+    name: 'Cửa Sổ Bistro',
+    widthPx: 112,
+    heightPx: 80,
+    starterCount: 4,
+    placement: 'wall',
+  },
+  {
+    id: 'menu_board',
+    name: 'Bảng Menu Phấn',
+    widthPx: 88,
+    heightPx: 68,
+    starterCount: 1,
+    placement: 'wall',
+  },
+  {
+    id: 'wall_shelf',
+    name: 'Kệ Gỗ Treo Tường',
+    widthPx: 94,
+    heightPx: 44,
+    starterCount: 1,
+    placement: 'wall',
+  },
+  {
+    id: 'framed_art',
+    name: 'Tranh Ẩm Thực',
+    widthPx: 66,
+    heightPx: 36,
+    starterCount: 1,
+    placement: 'wall',
+  },
+  {
+    id: 'plant_leafy_pot',
+    name: 'Chậu Bàng Quán Lớn',
+    widthPx: 86,
+    heightPx: 126,
+    starterCount: 2,
+    placement: 'floor',
+  },
+  {
+    id: 'plant_snake_pot',
+    name: 'Chậu Lưỡi Hổ Lớn',
+    widthPx: 72,
+    heightPx: 124,
+    starterCount: 1,
+    placement: 'floor',
+  },
+  {
+    id: 'plant_linh_sam',
+    name: 'Chậu Linh Sam Tím',
+    widthPx: 96,
+    heightPx: 106,
+    starterCount: 1,
+    placement: 'floor',
+  },
+  {
+    id: 'plant_maple_pot',
+    name: 'Chậu Phong Lá Đỏ',
+    widthPx: 104,
+    heightPx: 110,
+    starterCount: 1,
+    placement: 'floor',
+  },
+];
+
+export const RESTAURANT_DECOR_BY_ID: Record<
+  RestaurantDecorItemId,
+  RestaurantDecorItemMeta
+> = Object.fromEntries(
+  RESTAURANT_DECOR_CATALOG.map((d) => [d.id, d])
+) as Record<RestaurantDecorItemId, RestaurantDecorItemMeta>;
+
+export function createStarterDecorInventory(): Record<
+  RestaurantDecorItemId,
+  number
+> {
+  return Object.fromEntries(
+    RESTAURANT_DECOR_CATALOG.map((d) => [d.id, d.starterCount])
+  ) as Record<RestaurantDecorItemId, number>;
+}
+
+export function createStarterPlacedDecor(): PlacedRestaurantDecorItem[] {
+  return [
+    { instanceId: 'decor_win_1', itemId: 'bistro_window', x: 510, y: 24 },
+    { instanceId: 'decor_menu_1', itemId: 'menu_board', x: 644, y: 28 },
+    { instanceId: 'decor_win_2', itemId: 'bistro_window', x: 752, y: 24 },
+    { instanceId: 'decor_art_1', itemId: 'framed_art', x: 896, y: 24 },
+    { instanceId: 'decor_shelf_1', itemId: 'wall_shelf', x: 882, y: 62 },
+    { instanceId: 'decor_win_3', itemId: 'bistro_window', x: 994, y: 24 },
+    { instanceId: 'decor_win_4', itemId: 'bistro_window', x: 1136, y: 24 },
+    { instanceId: 'decor_plant_sw', itemId: 'plant_leafy_pot', x: 34, y: 586 },
+    { instanceId: 'decor_plant_se', itemId: 'plant_leafy_pot', x: 1158, y: 586 },
+  ];
+}
+
 export function createStarterPantryStock(): Record<IngredientId, number> {
   return Object.fromEntries(
     INGREDIENT_CATALOG.map((ing) => [ing.id, ing.starterQty])
@@ -1102,6 +1227,8 @@ export function createDefaultRestaurantState(): RestaurantSavedState {
     floorId: 'light_oak',
     unlockedWalls: ['modern_cream'],
     unlockedFloors: ['light_oak'],
+    decorInventory: createStarterDecorInventory(),
+    placedDecor: createStarterPlacedDecor(),
     totalServed: 0,
     coinsEarned: 0,
   };

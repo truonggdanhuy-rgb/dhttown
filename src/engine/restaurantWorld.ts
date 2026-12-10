@@ -1,3 +1,7 @@
+import {
+  PlacedRestaurantDecorItem,
+  RESTAURANT_DECOR_BY_ID,
+} from '../data/restaurantCatalog';
 import { Point2D, WorldRect } from './xomCuiWorld';
 
 // Spacious Quán Xá floor plan with generous room for decor & 4 fixed dining tables
@@ -87,8 +91,8 @@ function makeFixedTable(
       { x: x + 84, y: y + 16 },
     ],
     platePositions: [
-      { x: x + 36, y: y + 34 },
-      { x: x + 84, y: y + 34 },
+      { x: x + 36, y: y + 23 },
+      { x: x + 84, y: y + 23 },
     ],
     serveSpot: { x: x + 60, y: y + 86 },
     hitRect: { x1: x - 4, y1: y - 24, x2: x + w + 4, y2: y + 70 },
@@ -107,16 +111,34 @@ export const RESTAURANT_TABLES: RestaurantTableSpec[] = [
 export const RESTAURANT_OBSTACLES: WorldRect[] = [
   ...RESTAURANT_KITCHEN.collisionRects,
   ...RESTAURANT_TABLES.map((t) => t.collisionRect),
-  // Corner indoor potted plants in spacious far corners
-  { x1: 36, y1: 632, x2: 92, y2: 702 },
-  { x1: 1188, y1: 632, x2: 1244, y2: 702 },
 ];
+
+export function getFloorDecorObstacles(
+  placedDecor: PlacedRestaurantDecorItem[] = []
+): WorldRect[] {
+  const rects: WorldRect[] = [];
+  for (const item of placedDecor) {
+    const meta = RESTAURANT_DECOR_BY_ID[item.itemId];
+    if (!meta || meta.placement !== 'floor') continue;
+    rects.push({
+      x1: item.x + 14,
+      y1: item.y + meta.heightPx - 30,
+      x2: item.x + meta.widthPx - 14,
+      y2: item.y + meta.heightPx - 6,
+    });
+  }
+  return rects;
+}
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {
   return x >= r.x1 && x <= r.x2 && y >= r.y1 && y <= r.y2;
 }
 
-export function isRestaurantWalkable(x: number, y: number): boolean {
+export function isRestaurantWalkable(
+  x: number,
+  y: number,
+  extraObstacles: WorldRect[] = []
+): boolean {
   if (pointInRect(x, y, RESTAURANT_EXIT_DOOR.triggerRect)) {
     return true;
   }
@@ -133,19 +155,33 @@ export function isRestaurantWalkable(x: number, y: number): boolean {
       return false;
     }
   }
+  for (const obs of extraObstacles) {
+    if (
+      x >= obs.x1 - 10 &&
+      x <= obs.x2 + 10 &&
+      y >= obs.y1 - 6 &&
+      y <= obs.y2 + 8
+    ) {
+      return false;
+    }
+  }
   return true;
 }
 
 const GRID_STEP = 16;
 
-function findNearestWalkable(x: number, y: number): Point2D {
-  if (isRestaurantWalkable(x, y)) return { x, y };
+function findNearestWalkable(
+  x: number,
+  y: number,
+  extraObstacles: WorldRect[] = []
+): Point2D {
+  if (isRestaurantWalkable(x, y, extraObstacles)) return { x, y };
   for (let r = 8; r <= 140; r += 8) {
     for (let a = 0; a < 16; a++) {
       const ang = (a / 16) * Math.PI * 2;
       const cx = Math.round(x + Math.cos(ang) * r);
       const cy = Math.round(y + Math.sin(ang) * r);
-      if (isRestaurantWalkable(cx, cy)) {
+      if (isRestaurantWalkable(cx, cy, extraObstacles)) {
         return { x: cx, y: cy };
       }
     }
@@ -153,12 +189,22 @@ function findNearestWalkable(x: number, y: number): Point2D {
   return { ...RESTAURANT_SPAWN };
 }
 
-function hasLineOfSight(a: Point2D, b: Point2D): boolean {
+function hasLineOfSight(
+  a: Point2D,
+  b: Point2D,
+  extraObstacles: WorldRect[] = []
+): boolean {
   const dist = Math.hypot(b.x - a.x, b.y - a.y);
   const steps = Math.max(2, Math.ceil(dist / 8));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    if (!isRestaurantWalkable(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) {
+    if (
+      !isRestaurantWalkable(
+        a.x + (b.x - a.x) * t,
+        a.y + (b.y - a.y) * t,
+        extraObstacles
+      )
+    ) {
       return false;
     }
   }
@@ -169,12 +215,13 @@ export function findRestaurantPath(
   startX: number,
   startY: number,
   rawEndX: number,
-  rawEndY: number
+  rawEndY: number,
+  extraObstacles: WorldRect[] = []
 ): { target: Point2D; waypoints: Point2D[] } {
-  const start = findNearestWalkable(startX, startY);
-  const target = findNearestWalkable(rawEndX, rawEndY);
+  const start = findNearestWalkable(startX, startY, extraObstacles);
+  const target = findNearestWalkable(rawEndX, rawEndY, extraObstacles);
 
-  if (hasLineOfSight(start, target)) {
+  if (hasLineOfSight(start, target, extraObstacles)) {
     return { target, waypoints: [target] };
   }
 
@@ -241,7 +288,7 @@ export function findRestaurantPath(
       if (closed.has(nk)) continue;
       const wx = nx * GRID_STEP;
       const wy = ny * GRID_STEP;
-      if (!isRestaurantWalkable(wx, wy)) continue;
+      if (!isRestaurantWalkable(wx, wy, extraObstacles)) continue;
 
       const tentativeG = (gScore.get(cur) ?? Infinity) + cost;
       if (tentativeG < (gScore.get(nk) ?? Infinity)) {
@@ -279,7 +326,7 @@ export function findRestaurantPath(
   while (idx < rawPts.length) {
     let farthest = idx;
     for (let j = rawPts.length - 1; j > idx; j--) {
-      if (hasLineOfSight(anchor, rawPts[j])) {
+      if (hasLineOfSight(anchor, rawPts[j], extraObstacles)) {
         farthest = j;
         break;
       }

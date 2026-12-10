@@ -21,13 +21,15 @@ import {
   buildSanrioWelcomeStandProp,
 } from './sanrioStoreProps';
 import {
+  buildEuropeanPatioTableSetProp,
   buildRestaurantExteriorProp,
   buildRestaurantMenuEaselProp,
-  buildRestaurantPatioPlanterProp,
 } from './restaurantExteriorProps';
 import {
+  buildBangTreeProp,
   buildCherryBlossomTreeProp,
   buildClotheslineProp,
+  buildPhuongTreeProp,
   buildCratesAndSacksProp,
   buildDryingMatProp,
   buildFirewoodStackProp,
@@ -345,6 +347,55 @@ function drawSanrioJapanesePlaza(
   ctx.fillStyle = '#FDE68A';
   ctx.fillRect(cx - 29, iy1 + 4, 2, h - 8);
   ctx.fillRect(cx + 27, iy1 + 4, 2, h - 8);
+}
+
+function drawRestaurantEuropeanPlaza(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
+  const ix2 = Math.round(x2);
+  const iy2 = Math.round(y2);
+  const w = ix2 - ix1;
+  const h = iy2 - iy1;
+  if (w < 16 || h < 12) return;
+
+  // Luxury Parisian bronze & travertine limestone curb border
+  ctx.fillStyle = '#451A03';
+  ctx.fillRect(ix1 - 2, iy1 - 2, w + 4, h + 4);
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(ix1, iy1, w, h);
+
+  // Diagonal-feel European checkerboard Carrara pearl & warm champagne limestone tiles
+  const tileW = 22;
+  const tileH = 12;
+  for (let row = 0, py = iy1 + 2; py < iy2 - 2; row++, py += tileH) {
+    const th = Math.min(tileH - 1, iy2 - 2 - py);
+    if (th <= 1) break;
+    for (let col = 0, px = ix1 + 2; px < ix2 - 2; col++, px += tileW) {
+      const tw = Math.min(tileW - 1, ix2 - 2 - px);
+      if (tw <= 1) continue;
+      const alt = (row + col) % 2 === 0;
+      ctx.fillStyle = alt ? '#FAF5EE' : '#E7DCC8';
+      ctx.fillRect(px, py, tw, th);
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(px, py, tw, 1);
+    }
+  }
+
+  // Grand Crimson & Brushed Gold Parisian VIP Carpet Runner leading to Quán Xá doorway
+  const cx = Math.round((ix1 + ix2) / 2);
+  ctx.fillStyle = '#7F1D1D';
+  ctx.fillRect(cx - 32, iy1 + 2, 64, h - 4);
+  ctx.fillStyle = '#BE123C';
+  ctx.fillRect(cx - 29, iy1 + 2, 58, h - 4);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(cx - 26, iy1 + 2, 2, h - 4);
+  ctx.fillRect(cx + 24, iy1 + 2, 2, h - 4);
 }
 
 // =========================================================================
@@ -886,6 +937,15 @@ function paintProceduralTerrainSlice(
   ctx.fillRect(1220, 1078, 78, 10);
   ctx.fillStyle = '#EC4899';
   ctx.fillRect(1227, 1080, 64, 4);
+
+  // Lot 4 Luxury Parisian Carrara Marble Plaza under Quán Xá & decorative European patio dining sets
+  drawRestaurantEuropeanPlaza(ctx, 1608, 1004, 1996, 1084);
+  ctx.fillStyle = '#451A03';
+  ctx.fillRect(1782, 1076, 84, 12);
+  ctx.fillStyle = '#FAF5EE';
+  ctx.fillRect(1784, 1078, 80, 10);
+  ctx.fillStyle = '#BE123C';
+  ctx.fillRect(1791, 1080, 66, 4);
 
   // Lot 5 full-plot plaza: main brick apron + symmetrical wing stone-brick alcoves
   drawSoftBrickCourtyard(ctx, 2290, 1006, 2592, 1084);
@@ -1866,8 +1926,8 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   const orderBoard = buildXomCuiOrderBoardProp();
   const oxCart = buildOxCartProp();
   const willowTree = buildBloomingTreeProp('willow');
-  const phuongTree = buildBloomingTreeProp('phuong');
-  const greenShadeCompact = buildBloomingTreeProp('shade', true);
+  const bangTree = buildBangTreeProp();
+  const phuongTreeHD = buildPhuongTreeProp();
   const cherryBlossom = buildCherryBlossomTreeProp('sakura');
   const bangLangTree = buildCherryBlossomTreeProp('bang_lang');
   const parasolBase = buildParasolSeatBaseProp();
@@ -2077,10 +2137,12 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'sanrio_planter_r', x: 1344, y: 1026, groundY: 1078, canvas: buildSanrioPlanterProp() },
     { id: 'sanrio_toro_r', x: 1412, y: 1014, groundY: 1080, canvas: buildJapaneseToroLanternProp() },
 
-    // Lot 4 Quán Xá patio planters & chalk menu easel
-    { id: 'restaurant_planter_l', x: 1624, y: 1030, groundY: 1076, canvas: buildRestaurantPatioPlanterProp() },
-    { id: 'restaurant_menu_l', x: 1742, y: 1024, groundY: 1072, canvas: buildRestaurantMenuEaselProp() },
-    { id: 'restaurant_planter_r', x: 1974, y: 1030, groundY: 1076, canvas: buildRestaurantPatioPlanterProp() },
+    // Lot 4 Quán Xá non-sittable luxury European marble bistro sets, menu easel & flanking Phượng/Bàng trees
+    { id: 'restaurant_patio_set_l', x: 1618, y: 1010, groundY: 1078, canvas: buildEuropeanPatioTableSetProp('left') },
+    { id: 'restaurant_menu_l', x: 1740, y: 1022, groundY: 1072, canvas: buildRestaurantMenuEaselProp() },
+    { id: 'restaurant_patio_set_r', x: 1872, y: 1010, groundY: 1078, canvas: buildEuropeanPatioTableSetProp('right') },
+    { id: 'restaurant_phuong_l', x: 1488, y: 828, groundY: 972, canvas: phuongTreeHD },
+    { id: 'restaurant_bang_r', x: 1986, y: 868, groundY: 1016, canvas: bangTree },
 
     // Lot 5 Quầy Nâng Cấp flanking hibiscus blooms & front daisies
     { id: 'upgrade_flower_l', x: 2206, y: 928, groundY: 988, canvas: hibiscusRed },
@@ -2088,8 +2150,8 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'upgrade_daisy_l', x: 2248, y: 1032, groundY: 1078, canvas: daisyMini },
     { id: 'upgrade_daisy_r', x: 2584, y: 1032, groundY: 1078, canvas: daisyMini },
 
-    // Trạm Thú Cưng surrounding Phượng tree, stone rockery lantern, flowers & yellow bell trellis
-    { id: 'pet_tree_l', x: 446, y: 518, groundY: 698, canvas: phuongTree },
+    // Trạm Thú Cưng surrounding Pixel HD Phượng tree, stone rockery lantern, flowers & yellow bell trellis
+    { id: 'pet_tree_l', x: 426, y: 526, groundY: 670, canvas: phuongTreeHD },
     { id: 'flower_patch_pet_l', x: 448, y: 636, groundY: 700, canvas: flowerHydrangea },
     { id: 'trellis_pet_l', x: 442, y: 650, groundY: 758, canvas: trellisYellowBell },
     { id: 'pet_rockery_r', x: 944, y: 552, groundY: 632, canvas: rockeryLantern },
@@ -2124,9 +2186,10 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'bicycle_boutique_r', x: 3122, y: 640, groundY: 684, canvas: bicycle },
     { id: 'flower_patch_boutique_r', x: 3106, y: 696, groundY: 754, canvas: flowerRoseGarden },
 
-    // Trạm Y Tế: vibrant purple Bằng Lăng tree on left & lush green shade tree on right + tidy corner blooms
+    // Trạm Y Tế: vibrant purple Bằng Lăng tree on left, Pixel HD Cây Bàng on right & Pixel HD Cây Phượng at bare NE lawn
     { id: 'bang_lang_clinic_l', x: 3178, y: 524, groundY: 684, canvas: bangLangTree },
-    { id: 'clinic_tree_r', x: 3566, y: 524, groundY: 684, canvas: greenShadeCompact },
+    { id: 'clinic_tree_r', x: 3550, y: 530, groundY: 678, canvas: bangTree },
+    { id: 'lot1_east_phuong', x: 4096, y: 526, groundY: 670, canvas: phuongTreeHD },
     { id: 'flower_patch_clinic_l', x: 3202, y: 696, groundY: 754, canvas: flowerHydrangea },
     { id: 'flower_patch_clinic_r', x: 3598, y: 684, groundY: 754, canvas: flowerSunflower },
 

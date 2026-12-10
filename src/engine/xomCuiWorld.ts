@@ -349,16 +349,16 @@ export const SANRIO_STORE_STALL = {
   exitSpawn: { x: 1259, y: 1054 } as Point2D,
 };
 
-// Lot 4: Pixel HD Modern Bistro ("Quán Xá") with glowing windows & walk-in doors
+// Lot 4: Pixel HD 1-Story European Bistro ("Quán Xá") with Chef's Hat roof & walk-in doors
 export const RESTAURANT_STALL = {
   x: 1658,
-  y: 816,
+  y: 792,
   w: 332,
-  h: 196,
+  h: 220,
   groundY: 1012,
   doorCenterX: 1824,
   doorY: 1010,
-  hitRect: { x1: 1666, y1: 816, x2: 1982, y2: 1012 } as WorldRect,
+  hitRect: { x1: 1666, y1: 792, x2: 1982, y2: 1012 } as WorldRect,
   doorTriggerRect: { x1: 1798, y1: 990, x2: 1850, y2: 1014 } as WorldRect,
   collisionRects: [
     { x1: 1676, y1: 904, x2: 1797, y2: 1010 } as WorldRect,
@@ -475,10 +475,12 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 1344, y1: 1046, x2: 1404, y2: 1078 }, // sanrio_planter_r
   { x1: 1412, y1: 1048, x2: 1448, y2: 1080 }, // sanrio_toro_r
 
-  // Lot 4 (Quán Xá) bistro patio planters & menu easel
-  { x1: 1624, y1: 1044, x2: 1672, y2: 1076 }, // restaurant_planter_l
-  { x1: 1744, y1: 1038, x2: 1778, y2: 1072 }, // restaurant_menu_l
-  { x1: 1974, y1: 1044, x2: 2022, y2: 1076 }, // restaurant_planter_r
+  // Lot 4 (Quán Xá) non-sittable European patio table sets, menu easel & flanking Phượng/Bàng trees
+  { x1: 1624, y1: 1040, x2: 1718, y2: 1078 }, // restaurant_patio_set_l
+  { x1: 1742, y1: 1038, x2: 1776, y2: 1072 }, // restaurant_menu_l
+  { x1: 1878, y1: 1040, x2: 1972, y2: 1078 }, // restaurant_patio_set_r
+  { x1: 1564, y1: 938, x2: 1610, y2: 974 }, // restaurant_phuong_l trunk
+  { x1: 2050, y1: 982, x2: 2104, y2: 1018 }, // restaurant_bang_r trunk
 
   // Lot 5 (Quầy Nâng Cấp) flanking Pixel HD ore displays, hibiscus shrubs & bronze fire braziers
   { x1: 2210, y1: 874, x2: 2284, y2: 916 }, // upgrade_ore_rack_l
@@ -533,8 +535,9 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3128, y1: 646, x2: 3178, y2: 684 },
   { x1: 3116, y1: 724, x2: 3184, y2: 756 },
 
-  // Clinic Bằng Lăng purple tree (left), green shade tree (right), side greenery & Quầy Cần Câu yard
+  // Clinic Bằng Lăng purple tree (left), Pixel HD Cây Bàng (right), NE Lot 1 edge Cây Phượng & Quầy Cần Câu yard
   { x1: 3608, y1: 556, x2: 3662, y2: 684 },
+  { x1: 4172, y1: 636, x2: 4218, y2: 674 }, // lot1_east_phuong trunk
   { x1: 3204, y1: 556, x2: 3268, y2: 684 },
   { x1: 3210, y1: 718, x2: 3262, y2: 754 },
   { x1: 3612, y1: 722, x2: 3660, y2: 754 },
