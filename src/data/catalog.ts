@@ -2306,7 +2306,7 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'hand:sakura_fan', itemId: 'sakura_fan', category: 'hand', label: 'Quạt anh đào', price: 300 },
   { id: 'hand:retro_camera', itemId: 'retro_camera', category: 'hand', label: 'Máy ảnh cổ', price: 310 },
   { id: 'hand:plush_bunny', itemId: 'plush_bunny', category: 'hand', label: 'Thỏ bông', price: 340 },
-  { id: 'hand:sakura_parasol', itemId: 'sakura_parasol', category: 'hand', label: 'Dù anh đào', price: 380 },
+  { id: 'hand:sakura_parasol', itemId: 'sakura_parasol', category: 'hand', label: 'Dù anh đào', price: 1000 },
   { id: 'hand:crystal_scepter', itemId: 'crystal_scepter', category: 'hand', label: 'Trượng pha lê', price: 420 },
   // Phụ kiện lưng (Back)
   { id: 'back:mini_backpack', itemId: 'mini_backpack', category: 'back', label: 'Ba lô nâu', price: 280 },

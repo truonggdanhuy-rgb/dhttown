@@ -302,11 +302,12 @@ function getBase2Anim(
   const isBlinking = blinkPhase > 3260;
 
   const { leftExtended, rightExtended } = resolveHandExtension(config);
+  const isParasol = config.handId === 'sakura_parasol';
 
-  const restLeftX = leftExtended ? 28 : 33;
-  const restRightX = rightExtended ? 67 : 62;
-  const restLeftY = leftExtended ? 71 : 73;
-  const restRightY = rightExtended ? 71 : 73;
+  const restLeftX = leftExtended ? (isParasol ? 20 : 28) : 33;
+  const restRightX = rightExtended ? (isParasol ? 75 : 67) : 62;
+  const restLeftY = leftExtended ? (isParasol ? 66 : 71) : 73;
+  const restRightY = rightExtended ? (isParasol ? 66 : 71) : 73;
 
   let bodyY = 0;
   let headY = 0;
@@ -329,21 +330,21 @@ function getBase2Anim(
     headY = bodyY;
     leftLegDy = Math.round(Math.max(0, s) * -3);
     rightLegDy = Math.round(Math.max(0, -s) * -3);
-    leftHandX = restLeftX - Math.round(s * (leftExtended ? 1 : 0.8));
+    leftHandX = restLeftX - Math.round(s * (isParasol ? 0.5 : leftExtended ? 1 : 0.8));
     leftHandY =
-      restLeftY + bodyY + Math.round(s * (leftExtended ? 1.2 : 2.2));
-    rightHandX = restRightX - Math.round(s * (rightExtended ? 1 : 0.8));
+      restLeftY + bodyY + Math.round(s * (isParasol ? 0.9 : leftExtended ? 1.2 : 2.2));
+    rightHandX = restRightX - Math.round(s * (isParasol ? 0.5 : rightExtended ? 1 : 0.8));
     rightHandY =
-      restRightY + bodyY - Math.round(s * (rightExtended ? 1.2 : 2.2));
+      restRightY + bodyY - Math.round(s * (isParasol ? 0.9 : rightExtended ? 1.2 : 2.2));
   } else if (action === 'jump') {
     const phase = (tick % 680) / 680;
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
     bodyY = -arc;
     headY = -arc;
-    leftHandX = leftExtended ? 27 : 31;
-    leftHandY = 66 - arc;
-    rightHandX = rightExtended ? 68 : 64;
-    rightHandY = 66 - arc;
+    leftHandX = leftExtended ? (isParasol ? 20 : 27) : 31;
+    leftHandY = (isParasol ? 62 : 66) - arc;
+    rightHandX = rightExtended ? (isParasol ? 75 : 68) : 64;
+    rightHandY = (isParasol ? 62 : 66) - arc;
     leftLegDy = arc > 4 ? -2 : 0;
     rightLegDy = arc > 4 ? -2 : 0;
   } else if (action === 'cheer') {
@@ -377,10 +378,10 @@ function getBase2Anim(
     headY = -4 + bob;
     leftLegDy = -2 + (swing > 0 ? -1 : 0);
     rightLegDy = -2 + (swing < 0 ? -1 : 0);
-    leftHandX = leftExtended ? 29 : 34;
-    leftHandY = 69 + bob;
-    rightHandX = rightExtended ? 66 : 61;
-    rightHandY = 69 + bob;
+    leftHandX = leftExtended ? (isParasol ? 21 : 29) : 34;
+    leftHandY = (isParasol ? 63 : 69) + bob;
+    rightHandX = rightExtended ? (isParasol ? 74 : 66) : 61;
+    rightHandY = (isParasol ? 63 : 69) + bob;
   } else if (action === 'feed') {
     const bob = breath === 1 ? 1 : 0;
     const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
@@ -1423,53 +1424,132 @@ function drawHandItem(
     ];
     drawOrientedSprite(b, hx + dir * 3, hy - 5, rows, BUNNY_PAL, dir, 9, 15);
   } else if (config.handId === 'sakura_parasol') {
-    // Graceful Pixel Full HD Japanese Sakura Parasol arching above shoulder without covering eyes/face
-    const canCx = hx + dir * 13;
-    const canCy = hy - 44;
+    // Grand Pixel Full HD Upright Sakura Parasol: slender vertical pole clear of cheek/hair, wide tall dome hovering cleanly above head
+    const shaftX = Math.round(hx);
+    const rimY = Math.round(hy - 59); // canopy rim hovers safely above head & hair (y ~ 7)
 
-    // 1) Slender dark-walnut handle w/ J-hook pommel & bamboo shaft up to canopy
-    b.fillCapsule(hx, hy, canCx, canCy, 1.55, '#2A120A');
-    b.fillCapsule(hx, hy, canCx, canCy, 0.7, '#92400E');
-    // J-hook grip tip below hand
-    b.fillCircle(hx - dir * 1, hy + 4, 1.9, '#2A120A');
-    b.px(hx - dir * 1, hy + 4, '#D97706');
-    b.px(hx, hy + 2, '#B45309');
+    // 1) Sleek slender vertical pole (2px crisp width so it never looks bulky) & warm amber handle grip
+    for (let sy = rimY; sy <= hy + 7; sy++) {
+      if (sy >= hy - 4 && sy <= hy + 7) {
+        // Slim golden-amber umbrella grip handle at bottom
+        b.px(shaftX - 1, sy, '#2A120A');
+        b.px(shaftX, sy, sy === hy + 7 ? '#2A120A' : sy % 2 === 0 ? '#FACC15' : '#F59E0B');
+        b.px(shaftX + 1, sy, '#451A03');
+      } else {
+        // Ultra-sleek 2px straight lacquered rod
+        b.px(shaftX, sy, sy % 5 === 0 ? '#FDE68A' : '#D97706');
+        b.px(shaftX + dir, sy, '#3B1A08');
+      }
+    }
+    // Rounded golden grip bottom pommel
+    b.px(shaftX, hy + 8, '#2A120A');
+    b.px(shaftX - dir, hy + 7, '#B45309');
 
-    // 2) Scalloped Pixel Full HD Sakura Canopy (33x14 dome centered at canCx, canCy)
-    const PARA_PAL: Record<string, string> = {
-      o: '#3B0D26', // crisp plum-sakura outline
-      g: '#FACC15', // gold finial & ferrule tip
-      a: '#B45309', // amber finial shade
-      w: '#FFFFFF', // luminous ivory canopy highlight
-      q: '#FFF1F2', // blush sakura sheen
-      p: '#FBCFE8', // soft sakura rose
-      r: '#F472B6', // vibrant sakura trim
-      d: '#DB2777', // deep rose scalloped edge
-      k: '#92400E', // inner bamboo rib spoke
-    };
-    const canopyRows = [
-      '................o................',
-      '...............ogo...............',
-      '..............oagao..............',
-      '..........oooowqqwroooo..........',
-      '.......ooowwwqqqqppprrrooo.......',
-      '.....oowwwqqqqpqqpprrrddrroo.....',
-      '...oowwqqqqqqkppkppkrrddddrroo...',
-      '..oowqqqqppppkppkppkrrrddddrroo..',
-      '.oowqqpppppppkppkppkrrrrddddrroo.',
-      '.orppppppprrrkrrkrrkrrrrddddddro.',
-      'oooddrrdddoorrdoorrdoorrdddddoodo',
-      '.oo..oooo...oo...oo...oo..oooo...',
-    ];
-    drawOrientedSprite(b, canCx, canCy - 3, canopyRows, PARA_PAL, dir, 16, 10);
+    // 2) Tall, Wide Scalloped Pixel Full HD Sakura Canopy (55px wide × 26px tall centered cleanly on straight shaft!)
+    const halfW = 27.5;
+    const domeH = 21;
+    const xStart = Math.floor(shaftX - halfW - 1);
+    const xEnd = Math.ceil(shaftX + halfW + 1);
+    const yStart = rimY - domeH - 5;
+    const yEnd = rimY + 3;
 
-    // Drifting tiny cherry blossom petals in breeze
+    // Gold finial spire at apex
+    b.px(shaftX, rimY - domeH - 4, '#3B0D26');
+    b.px(shaftX - 1, rimY - domeH - 3, '#3B0D26');
+    b.px(shaftX, rimY - domeH - 3, '#FEF08A');
+    b.px(shaftX + 1, rimY - domeH - 3, '#3B0D26');
+    b.px(shaftX - 1, rimY - domeH - 2, '#3B0D26');
+    b.px(shaftX, rimY - domeH - 2, '#FACC15');
+    b.px(shaftX + 1, rimY - domeH - 2, '#3B0D26');
+    b.rect(shaftX - 2, rimY - domeH - 1, 5, 1, '#B45309');
+
+    // Precompute dome surface bounds per column so outlines & interior shading are pixel-crisp
+    for (let px = xStart; px <= xEnd; px++) {
+      const dx = px - shaftX;
+      const t = Math.abs(dx) / halfW;
+      if (t > 1) continue;
+
+      const topY = Math.round(rimY - domeH * Math.sqrt(Math.max(0, 1 - Math.pow(t, 1.85))));
+      const scallop = Math.abs(Math.sin(t * Math.PI * 3)) * 2.4;
+      const botY = Math.round(rimY - scallop + 1.0);
+
+      for (let py = Math.max(yStart, topY); py <= Math.min(yEnd, botY); py++) {
+        const isEdge =
+          py === topY ||
+          py === botY ||
+          Math.abs(dx) >= halfW - 1.1;
+
+        if (isEdge) {
+          b.px(px, py, '#3B0D26');
+          continue;
+        }
+
+        // Curved panel rib seams dividing canopy into 6 elegant umbrella sections
+        const seamDist = Math.min(
+          Math.abs(t - 0.0),
+          Math.abs(t - 0.35),
+          Math.abs(t - 0.70)
+        );
+        if (seamDist < 0.024 && py > topY + 1) {
+          b.px(px, py, py > botY - 3 ? '#6B1D45' : '#BE185D');
+          continue;
+        }
+
+        // Smooth Pixel Full HD sakura silk lighting gradient (upper dome luminous pearl-blush -> deep rose skirt)
+        const u = (rimY - py) / domeH;
+        const sideLit = dx * dir > 2 ? 0.14 : -0.05;
+        const light = u + sideLit;
+
+        let col =
+          py >= botY - 2
+            ? '#DB2777'
+            : light > 0.74
+              ? '#FFFFFF'
+              : light > 0.56
+                ? '#FFF1F2'
+                : light > 0.36
+                  ? '#FBCFE8'
+                  : light > 0.16
+                    ? '#F9A8D4'
+                    : '#F472B6';
+
+        // Crisp 5-petal sakura flower motifs painted on the wide canopy panels
+        const motifs: [number, number][] = [
+          [shaftX - 14, rimY - 8],
+          [shaftX, rimY - 12],
+          [shaftX + 14, rimY - 8],
+        ];
+        for (const [mx, my] of motifs) {
+          const md = Math.hypot(px - mx, py - my);
+          if (md < 0.85) {
+            col = '#FACC15';
+            break;
+          } else if (md < 2.25) {
+            col = md < 1.35 ? '#DB2777' : '#FFFFFF';
+            break;
+          }
+        }
+        b.px(px, py, col);
+      }
+
+      // Tiny golden-amber beads at rib tips along the scalloped valance
+      if (
+        Math.abs(dx) === 0 ||
+        Math.abs(Math.abs(dx) - 9) < 0.6 ||
+        Math.abs(Math.abs(dx) - 19) < 0.6 ||
+        Math.abs(Math.abs(dx) - 27) < 0.6
+      ) {
+        b.px(px, botY + 1, '#FACC15');
+      }
+    }
+
+    // Drifting tiny cherry blossom petals around the wide canopy
     if (Math.floor(tick / 380) % 2 === 0) {
-      b.px(canCx + dir * 14, canCy + 5, '#FBCFE8');
-      b.px(canCx - dir * 12, canCy + 7, '#F472B6');
+      b.px(shaftX + dir * 24, rimY + 5, '#FBCFE8');
+      b.px(shaftX - dir * 22, rimY + 7, '#F472B6');
     } else {
-      b.px(canCx + dir * 12, canCy + 8, '#F9A8D4');
-      b.px(canCx - dir * 14, canCy + 4, '#FFFFFF');
+      b.px(shaftX + dir * 21, rimY + 8, '#F9A8D4');
+      b.px(shaftX - dir * 25, rimY + 4, '#FFFFFF');
     }
   } else if (config.handId === 'crystal_scepter') {
     // Radiant Pixel Full HD Crescent-Moon & Faceted Aurora Crystal Scepter (tilted cleanly like wand!)
@@ -5744,12 +5824,13 @@ export function renderMannequinPreview(
     skipEffects: true,
   });
 
-  // Expand crop automatically for handheld item previews so floating balloons, long swords & wands stay unclipped
+  // Expand crop automatically for handheld item previews so tall parasols, floating balloons, swords & wands stay unclipped
   const isHandPreview = Boolean(patch.handId && patch.handId !== 'none');
+  const isParasolPreview = patch.handId === 'sakura_parasol';
   const cropLeftPx = (isHandPreview ? BASE2_SIDE_PAD - 36 : BASE2_SIDE_PAD) * 2;
-  const cropTopPx = (isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
+  const cropTopPx = (isParasolPreview ? BASE2_TOP_PAD - 26 : isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
   const outW = (isHandPreview ? 136 : 96) * 2;
-  const outH = (isHandPreview ? 132 : 128) * 2;
+  const outH = (isParasolPreview ? 136 : isHandPreview ? 132 : 128) * 2;
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;
