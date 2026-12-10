@@ -17,7 +17,6 @@ import {
   JewelryId,
   JewelryInventoryMap,
   JewelryMeta,
-  JewelryTier,
   ORE_BY_ID,
   ORE_CATALOG,
   OreInventoryMap,
@@ -46,7 +45,6 @@ interface ForgeModalProps {
 }
 
 type ForgeTab = 'craft' | 'sell';
-type TierFilter = 'all' | JewelryTier;
 
 export const ForgeModal: React.FC<ForgeModalProps> = ({
   coins,
@@ -63,7 +61,6 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<ForgeTab>('craft');
-  const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [craftToast, setCraftToast] = useState<string | null>(null);
   const [selectedQty, setSelectedQty] = useState<
     Partial<Record<JewelryId, number>>
@@ -90,14 +87,6 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
         0
       ),
     [jewelryInventory]
-  );
-
-  const filteredCatalog = useMemo(
-    () =>
-      tierFilter === 'all'
-        ? JEWELRY_CATALOG
-        : JEWELRY_CATALOG.filter((item) => item.tier === tierFilter),
-    [tierFilter]
   );
 
   const { totalSelectedCount, totalSelectedCoins } = useMemo(() => {
@@ -184,10 +173,10 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Warm Anvil Header + Compact Icon-Only Pickaxe Utility */}
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-gradient-to-r from-[#261B16] via-[#5C2912] to-[#9A3412] text-white border-b-2 border-stone-900">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-orange-500/25 border border-orange-300/35 flex items-center justify-center shrink-0">
-              <Anvil className="w-5 h-5 text-amber-300" />
+        <div className="flex items-center justify-between gap-2 px-4 py-2 bg-gradient-to-r from-[#261B16] via-[#5C2912] to-[#9A3412] text-white border-b-2 border-stone-900">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-orange-500/25 border border-orange-300/35 flex items-center justify-center shrink-0">
+              <Anvil className="w-4 h-4 text-amber-300" />
             </div>
             <h2 className="text-sm sm:text-base font-extrabold leading-tight truncate">
               Lò Rèn Thị Trấn
@@ -196,7 +185,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Compact Pickaxe Icon Utility (Buy / Equip / Repair) */}
-            <div className="flex items-center gap-1 rounded-xl bg-black/30 border border-white/15 p-1">
+            <div className="flex items-center gap-1 rounded-xl bg-black/30 border border-white/15 p-0.5">
               {!ownsPickaxe ? (
                 <button
                   type="button"
@@ -274,7 +263,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/35 border border-amber-200/30 text-amber-100 font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap">
-              <Coins className="w-4 h-4 text-yellow-300 shrink-0" />
+              <Coins className="w-3.5 h-3.5 text-yellow-300 shrink-0" />
               <span>{coins.toLocaleString()} Xu</span>
             </div>
 
@@ -289,104 +278,74 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
           </div>
         </div>
 
-        {/* Dominant Forge Bar: Hero "Rèn Trang Sức" + Secondary "Bán Trang Sức" */}
-        <div className="px-4 py-2.5 bg-white border-b border-stone-200 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
+        {/* Single Top Bar: Slim Mode Buttons + Inline 4 Ore Shard Stock */}
+        <div className="px-3.5 py-2 bg-white border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setTab('craft')}
-              className={`min-h-[42px] px-5 py-2 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+              className={`h-8 px-3 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'craft'
-                  ? 'bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-md ring-2 ring-orange-300/70'
+                  ? 'bg-orange-600 text-white shadow-sm'
                   : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
               }`}
             >
-              <Hammer className="w-4 h-4" />
+              <Hammer className="w-3.5 h-3.5" />
               <span>Rèn Trang Sức ({JEWELRY_CATALOG.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setTab('sell')}
-              className={`min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`h-8 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'sell'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
               }`}
             >
-              <Gem className="w-4 h-4" />
+              <Gem className="w-3.5 h-3.5" />
               <span>Bán Trang Sức ({totalJewelryOwned})</span>
             </button>
           </div>
 
-          {tab === 'craft' && (
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-stone-100 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {(
-                [
-                  { id: 'all', label: 'Tất cả' },
-                  { id: 'copper', label: 'Đồng' },
-                  { id: 'gold', label: 'Vàng' },
-                  { id: 'quartz', label: 'Thạch Anh' },
-                  { id: 'diamond', label: 'Kim Cương' },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setTierFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
-                    tierFilter === f.id
-                      ? 'bg-white text-stone-900 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {ORE_CATALOG.map((ore) => (
+              <div
+                key={ore.id}
+                title={ore.name}
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#FAF5EC] border border-stone-200/80 whitespace-nowrap"
+              >
+                <img
+                  src={getOreThumbUrl(ore.id)}
+                  alt={ore.name}
+                  className="w-5 h-5 object-contain [image-rendering:pixelated] shrink-0"
+                />
+                <span className="hidden lg:inline text-[11px] font-bold text-stone-700">
+                  {ore.name}
+                </span>
+                <span className="text-[11px] font-extrabold text-stone-950 tabular-nums">
+                  x{oreInventory[ore.id] ?? 0}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Tab 1 (Hero): Rèn Trang Sức */}
+        {/* Tab 1: 6-Per-Row Compact Jewelry Grid */}
         {tab === 'craft' && (
-          <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
-            {/* Compact Ore Stock Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white rounded-2xl border border-stone-200 p-2">
-              {ORE_CATALOG.map((ore) => (
-                <div
-                  key={ore.id}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FAF5EC] border border-stone-200/70"
-                >
-                  <img
-                    src={getOreThumbUrl(ore.id)}
-                    alt={ore.name}
-                    className="w-8 h-8 object-contain [image-rendering:pixelated] shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-stone-700 truncate">
-                      {ore.name}
-                    </div>
-                    <div className="text-xs font-extrabold text-stone-950 tabular-nums">
-                      x{oreInventory[ore.id] ?? 0}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {craftToast && (
               <div
                 role="status"
-                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 flex items-center gap-2"
+                className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800 flex items-center gap-2"
               >
-                <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>{craftToast}</span>
               </div>
             )}
 
-            {/* Recipes Showcase Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {filteredCatalog.map((item) => {
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+              {JEWELRY_CATALOG.map((item) => {
                 const craftable = canForgeJewelry(item, oreInventory);
                 const owned = jewelryInventory[item.id] ?? 0;
                 const isDiamond = item.tier === 'diamond';
@@ -394,46 +353,48 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-2xl border-2 p-3 flex items-center gap-3.5 transition-colors ${
+                    title={item.description}
+                    className={`rounded-2xl border-2 p-2 flex flex-col justify-between transition-colors ${
                       isDiamond
-                        ? 'border-sky-300 bg-gradient-to-br from-sky-50 via-white to-indigo-50 md:col-span-2'
+                        ? craftable
+                          ? 'border-sky-400 bg-gradient-to-b from-sky-50 to-white shadow-sm'
+                          : 'border-sky-200 bg-gradient-to-b from-sky-50/45 to-white'
                         : craftable
                           ? 'border-orange-300 bg-white shadow-sm'
-                          : 'border-stone-200 bg-white/80'
+                          : 'border-stone-200 bg-white/85'
                     }`}
                   >
-                    <div
-                      className={`w-[72px] h-[72px] shrink-0 rounded-2xl border flex items-center justify-center p-1.5 ${
-                        isDiamond
-                          ? 'bg-sky-100/75 border-sky-300'
-                          : craftable
-                            ? 'bg-amber-50 border-amber-200'
-                            : 'bg-[#F5EDE0] border-stone-200'
-                      }`}
-                    >
-                      <img
-                        src={getJewelryThumbUrl(item.id)}
-                        alt={item.name}
-                        className="w-full h-full object-contain [image-rendering:pixelated]"
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-extrabold text-stone-900 truncate">
-                          {item.name}
-                        </h3>
-                        <span className="text-[11px] font-bold text-stone-500 tabular-nums shrink-0">
-                          {item.tierLabel} · Có {owned}
-                        </span>
+                    <div>
+                      <div
+                        className={`relative w-full aspect-square max-h-[76px] rounded-xl border flex items-center justify-center p-1.5 ${
+                          isDiamond
+                            ? 'bg-sky-100/70 border-sky-200'
+                            : craftable
+                              ? 'bg-amber-50 border-amber-200'
+                              : 'bg-[#F5EDE0] border-stone-200'
+                        }`}
+                      >
+                        <img
+                          src={getJewelryThumbUrl(item.id)}
+                          alt={item.name}
+                          className="w-full h-full object-contain [image-rendering:pixelated]"
+                        />
+                        {owned > 0 && (
+                          <span className="absolute top-1 right-1.5 text-[10px] font-extrabold text-stone-700 tabular-nums">
+                            x{owned}
+                          </span>
+                        )}
                       </div>
 
-                      <p className="text-[11px] text-stone-600 line-clamp-1">
-                        {item.description}
-                      </p>
+                      <h3
+                        title={item.name}
+                        className="mt-1.5 text-[11px] font-extrabold text-stone-900 truncate text-center leading-tight"
+                      >
+                        {item.name}
+                      </h3>
 
-                      {/* Required Ores */}
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5">
+                      {/* Compact Required Ores */}
+                      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 min-h-[20px]">
                         {item.ingredients.map((ing) => {
                           const ore = ORE_BY_ID[ing.oreId];
                           const have = oreInventory[ing.oreId] ?? 0;
@@ -441,17 +402,18 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                           return (
                             <div
                               key={ing.oreId}
-                              className={`inline-flex items-center gap-1 text-[11px] font-extrabold tabular-nums ${
+                              title={`${ore.name}: ${have}/${ing.qty}`}
+                              className={`inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums ${
                                 enough ? 'text-emerald-700' : 'text-rose-700'
                               }`}
                             >
                               <img
                                 src={getOreThumbUrl(ing.oreId)}
                                 alt={ore.name}
-                                className="w-4 h-4 object-contain [image-rendering:pixelated]"
+                                className="w-3.5 h-3.5 object-contain [image-rendering:pixelated]"
                               />
                               <span>
-                                {ore.name}: {have}/{ing.qty}
+                                {have}/{ing.qty}
                               </span>
                             </div>
                           );
@@ -459,16 +421,17 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <div className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 tabular-nums">
-                        <Coins className="w-3.5 h-3.5 text-amber-500" />
+                    <div className="mt-1.5 pt-1.5 border-t border-stone-100 flex flex-col items-center gap-1">
+                      <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-700 tabular-nums">
+                        <Coins className="w-3 h-3 text-amber-500" />
                         <span>{item.sellPrice} Xu</span>
                       </div>
+
                       <button
                         type="button"
                         disabled={!craftable}
                         onClick={() => handleForge(item)}
-                        className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-transform active:scale-95 ${
+                        className={`w-full py-1.5 px-2 rounded-lg text-[11px] font-extrabold whitespace-nowrap transition-transform active:scale-95 ${
                           craftable
                             ? isDiamond
                               ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -489,7 +452,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
         {/* Tab 2: Bán Trang Sức */}
         {tab === 'sell' && (
           <>
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto p-3.5">
               {ownedJewelryList.length === 0 ? (
                 <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-6 text-stone-500">
                   <Gem className="w-10 h-10 text-stone-300 mb-2" />
@@ -520,7 +483,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                           onClick={() => handleToggleJewelry(item.id)}
                           className="flex items-center gap-2.5 text-left"
                         >
-                          <div className="w-14 h-14 rounded-xl bg-[#FAF1E2] border border-stone-200 flex items-center justify-center shrink-0 p-1">
+                          <div className="w-12 h-12 rounded-xl bg-[#FAF1E2] border border-stone-200 flex items-center justify-center shrink-0 p-1">
                             <img
                               src={getJewelryThumbUrl(item.id)}
                               alt={item.name}
@@ -575,12 +538,12 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
             </div>
 
             {ownedJewelryList.length > 0 && (
-              <div className="px-4 py-3 bg-white border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 bg-white border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleSelectAllJewelry}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold"
+                    className="h-9 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold"
                   >
                     Chọn tất cả
                   </button>
@@ -588,7 +551,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedQty({})}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold"
+                      className="h-9 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold"
                     >
                       Bỏ chọn
                     </button>
@@ -599,13 +562,13 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                   type="button"
                   disabled={totalSelectedCount <= 0}
                   onClick={handleConfirmSell}
-                  className={`min-h-[42px] px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-transform active:scale-95 tabular-nums ${
+                  className={`h-9 px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 tabular-nums ${
                     totalSelectedCount > 0
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
                       : 'bg-stone-200 text-stone-400 cursor-not-allowed'
                   }`}
                 >
-                  <Coins className="w-4 h-4" />
+                  <Coins className="w-3.5 h-3.5" />
                   <span>
                     {totalSelectedCount > 0
                       ? `Bán ${totalSelectedCount} món (+${totalSelectedCoins.toLocaleString()} Xu)`

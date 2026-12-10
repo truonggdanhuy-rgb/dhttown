@@ -715,216 +715,870 @@ function drawHandItem(
   tick = 0
 ) {
   if (config.handId === 'none') return;
-  const skin = SKIN_PALETTES[config.skinTone];
   const dir = isLeftSide ? -1 : 1;
 
   if (config.handId === 'star_wand') {
-    // Crisp Pixel HD Royal Star Wand: ornate wood-and-gold staff, pink bow ribbon & sculpted 5-point star with ruby gem
-    const WAND_PAL: Record<string, string> = {
-      o: '#3B1D0A', // dark walnut outline
-      w: '#78350F', // dark wood handle
-      m: '#B45309', // mid wood
-      b: '#D97706', // amber gold shade
-      g: '#F59E0B', // gold
-      y: '#FACC15', // bright gold
-      l: '#FEF08A', // star highlight
-      '*': '#FFFFFF', // crisp specular gleam
-      r: '#DB2777', // satin ribbon shade
-      p: '#F472B6', // satin ribbon bright
-      k: '#BE123C', // center ruby gem
-      e: '#FDA4AF', // gem highlight
-    };
-    const rows = [
-      '.......o.......',
-      '......oyo......',
-      '......oyo......',
-      '.....ogylo.....',
-      '.ooooogylooooo.',
-      'oyyyll*lyyyygyo',
-      '.ogylk*klyggmo.',
-      '..ogyrkryggmo..',
-      '...ogyyyggmo...',
-      '..ogylo.oggmo..',
-      '..ogoo...oogo..',
-      '.oyo.......oyo.',
-      '.oo.........oo.',
-      '......oygo.....',
-      '.....opypro....',
-      '....opoygopo...',
-      '....oo.oymo....',
-      '.......oymo....',
-      '.......owmo....',
-      '........oymo...',
-      '........owmo...',
-      '........oymo...',
-      '.........owmo..',
-      '.........ogmo..',
-      '.........owwo..',
-      '..........ooo..',
-    ];
-    // Anchor on shaft grip near bottom-right of sprite (col 10, row 21) -> angled smoothly outward
-    drawOrientedSprite(b, hx, hy, rows, WAND_PAL, dir, 10, 21);
-  } else if (config.handId === 'wooden_sword') {
-    // Crisp Pixel HD Knightly Oak Sword: multi-beveled broad blade, golden crossguard, leather grip & pommel
-    const SWORD_PAL: Record<string, string> = {
-      o: '#2E1608', // crisp deep wood outline
-      d: '#78350F', // dark wood edge / grip
-      m: '#B45309', // mid oak shade
-      a: '#D97706', // warm amber oak
-      y: '#F59E0B', // bevel gold wood
-      l: '#FDE68A', // sunlit blade ridge
-      '*': '#FFFBEB', // sharp point gleam
-      g: '#CA8A04', // brass guard shade
-      c: '#FACC15', // brass guard bright
-      r: '#E11D48', // hilt rivet
-    };
-    const rows = [
-      '.oo............',
-      'o*lo...........',
-      'olayo..........',
-      '.olayo.........',
-      '..olayo........',
-      '...olayo.......',
-      '....olayo......',
-      '.....olayo.....',
-      '......olayo....',
-      '.......olayo...',
-      '........olayo..',
-      '.........olayo.',
-      '..........olayo',
-      '...........olyo',
-      '.........o..oym',
-      '........ocoooo.',
-      '.......ogcrgyo.',
-      '........ooommo.',
-      '..........odmo.',
-      '...........odmo',
-      '...........ocgo',
-      '............oo.',
-    ];
-    drawOrientedSprite(b, hx, hy, rows, SWORD_PAL, dir, 11, 18);
-  } else if (config.handId === 'lantern') {
-    // User spec: thin slender stick held outward away from body + crisp ornate hanging lantern (zero glow effects)
-    const LANTERN_PAL: Record<string, string> = {
-      o: '#2A120A', // crisp outline
-      s: '#78350F', // slender mahogany rod
-      b: '#D97706', // amber wood highlight / brass trim
-      g: '#F59E0B', // gold lantern cap
-      y: '#FDE047', // warm lantern paper window
-      w: '#FEF9C3', // sunlit lantern center
-      r: '#B91C1C', // deep crimson lantern shade
-      c: '#EF4444', // bright vermilion lantern ribs
-      p: '#FCA5A5', // silk highlight
-      k: '#451A03', // dark hanging cord
-    };
-    const rows = [
-      '.....ooo................',
-      '....ogbgo...............',
-      '.....okoo...............',
-      '.....okooso.............',
-      '.....ok.obso............',
-      '...oogggooobso..........',
-      '..orcccccryobso.........',
-      '.orcwywywycoobso........',
-      'orcwyyyyyywcoobso.......',
-      'orcwyw*wywyco.obso......',
-      'orcwyyyyyywco..obso.....',
-      '.orcwywywyco....obso....',
-      '..orccccccro.....obso...',
-      '...oogggoo........obso..',
-      '.....oao...........obso.',
-      '....orcro...........oso.',
-      '....orpro............oo.',
-      '.....o.o................',
-    ];
-    drawOrientedSprite(
-      b,
-      hx,
-      hy,
-      rows,
-      { ...LANTERN_PAL, a: '#F59E0B', '*': '#FFFFFF' },
-      dir,
-      21,
-      15
+    // Crisp Pixel HD Celestial Star Wand: tilted pearl-gold spiral shaft, tilted pink bow, & larger tilted 5-point golden star
+    const sx0 = hx - dir * 3;
+    const sy0 = hy + 3;
+    const sx1 = hx + dir * 16;
+    const sy1 = hy - 16;
+
+    // 1) Crisp diagonal pearl-gold spiral shaft
+    b.fillCapsule(sx0, sy0, sx1, sy1, 1.85, '#3B1D0A');
+    b.fillCapsule(sx0, sy0, sx1, sy1, 0.9, '#F59E0B');
+    const shaftSteps = 18;
+    for (let i = 0; i <= shaftSteps; i++) {
+      const t = i / shaftSteps;
+      const sx = Math.round(sx0 + (sx1 - sx0) * t);
+      const sy = Math.round(sy0 + (sy1 - sy0) * t);
+      if (i === 0) {
+        b.fillCircle(sx, sy, 1.7, '#3B1D0A');
+        b.px(sx, sy, '#FACC15');
+      } else {
+        const col = i % 3 === 0 ? '#92400E' : i % 3 === 1 ? '#FEF9C3' : '#FACC15';
+        b.px(sx, sy, col);
+      }
+    }
+
+    // 2) Tilted rose-pink satin bow at the neck of the wand
+    const bowCx = hx + dir * 15;
+    const bowCy = hy - 15;
+    // Dangling tails aligned slightly downward-inward
+    b.fillCapsule(bowCx, bowCy + 1, bowCx - dir * 3, bowCy + 5, 1.15, '#581C47');
+    b.fillCapsule(bowCx, bowCy + 1, bowCx + dir * 2, bowCy + 5, 1.15, '#581C47');
+    b.fillCapsule(bowCx, bowCy + 1, bowCx - dir * 3, bowCy + 4.5, 0.55, '#F472B6');
+    b.fillCapsule(bowCx, bowCy + 1, bowCx + dir * 2, bowCy + 4.5, 0.55, '#DB2777');
+    // Perpendicular tilted bow wings (axis rotated ~39 deg matching shaft tilt)
+    const wingAxisX = 0.72;
+    const wingAxisY = dir * 0.69;
+    b.fillCapsule(
+      bowCx - wingAxisX * 4,
+      bowCy - wingAxisY * 4,
+      bowCx + wingAxisX * 4,
+      bowCy + wingAxisY * 4,
+      2.1,
+      '#581C47'
     );
-  } else if (config.handId === 'hot_cocoa') {
-    // Crisp Pixel HD Ceramic Holiday Cocoa Mug (no steam/effect), handle held directly in hand
-    const COCOA_PAL: Record<string, string> = {
-      o: '#2D1418', // deep burgundy-ink outline
-      w: '#FFFFFF', // whipped cream bright
-      s: '#E2E8F0', // whipped cream fold shadow
-      c: '#78350F', // rich chocolate / cocoa sauce
-      m: '#B45309', // cinnamon stick
-      r: '#BE123C', // deep ceramic red shade
-      e: '#E11D48', // ceramic mug red
-      p: '#FB7185', // glossy glaze highlight
-      k: '#FDA4AF', // marshmallow pink
-      g: '#FACC15', // gold rim & peppermint band
+    b.fillCircle(bowCx - wingAxisX * 2.7, bowCy - wingAxisY * 2.7, 1.35, '#F472B6');
+    b.fillCircle(bowCx + wingAxisX * 2.7, bowCy + wingAxisY * 2.7, 1.35, '#F472B6');
+    b.px(Math.round(bowCx - wingAxisX * 3), Math.round(bowCy - wingAxisY * 3), '#FBCFE8');
+    b.px(Math.round(bowCx + wingAxisX * 3), Math.round(bowCy + wingAxisY * 3), '#FBCFE8');
+    b.fillCircle(bowCx, bowCy, 1.4, '#DB2777');
+    b.px(bowCx, bowCy, '#FCE7F3');
+
+    // 3) Large Plump Tilted Pixel HD 5-Point Golden Star (~23px diameter, angled along wand shaft!)
+    const starCx = hx + dir * 23.5;
+    const starCy = hy - 23.5;
+    const rot = dir * 0.68; // ~-39 deg in front-left view so top arm leans cleanly left with wand shaft
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+    const outerR = 11.4;
+    const innerR = 5.7;
+    const sector = (2 * Math.PI) / 5;
+    const halfSector = sector / 2;
+    const tipB_x = innerR * Math.sin(halfSector);
+    const tipB_y = innerR * Math.cos(halfSector);
+    const edgeEx = tipB_x;
+    const edgeEy = tipB_y - outerR;
+    const edgeLen2 = edgeEx * edgeEx + edgeEy * edgeEy;
+
+    const minX = Math.floor(starCx - 13);
+    const maxX = Math.ceil(starCx + 13);
+    const minY = Math.floor(starCy - 13);
+    const maxY = Math.ceil(starCy + 13);
+
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = px - starCx;
+        const dy = py - starCy;
+        const lx = dx * cosR + dy * sinR;
+        const ly = -dx * sinR + dy * cosR;
+        const r = Math.hypot(lx, ly);
+        const phi = Math.atan2(lx, -ly);
+        let a = ((phi % sector) + sector) % sector;
+        if (a > halfSector) a = sector - a;
+
+        const qx = r * Math.sin(a);
+        const qy = r * Math.cos(a);
+        const cross = edgeEx * (qy - outerR) - edgeEy * qx;
+        const t = Math.max(0, Math.min(1, (qx * edgeEx + (qy - outerR) * edgeEy) / edgeLen2));
+        const projX = t * edgeEx;
+        const projY = outerR + t * edgeEy;
+        const distEdge = Math.hypot(qx - projX, qy - projY);
+        const sdf = cross <= 0 ? -distEdge : distEdge;
+
+        if (sdf > 1.15) continue;
+
+        if (sdf > -0.15) {
+          b.px(px, py, '#6B2D0B');
+        } else if (sdf > -1.3) {
+          b.px(px, py, dx + dy > 2.5 ? '#D97706' : '#F59E0B');
+        } else if (dx + dy < -2.2) {
+          b.px(px, py, '#FEF08A');
+        } else if (dx + dy > 4.2) {
+          b.px(px, py, '#F59E0B');
+        } else {
+          b.px(px, py, '#FACC15');
+        }
+      }
+    }
+
+    // Star upper glossy highlight & ruby heart gem
+    b.px(Math.round(starCx + dir * 2), Math.round(starCy - 4), '#FFFFFF');
+    b.px(Math.round(starCx + dir * 3), Math.round(starCy - 3), '#FFFFFF');
+    b.px(Math.round(starCx + dir * 1), Math.round(starCy - 4), '#FEF9C3');
+    // Crisp ruby center gem
+    const gcx = Math.round(starCx);
+    const gcy = Math.round(starCy);
+    b.rect(gcx - 1, gcy - 1, 3, 3, '#9F1239');
+    b.px(gcx, gcy, '#F43F5E');
+    b.px(gcx - 1, gcy, '#FB7185');
+    b.px(gcx, gcy - 1, '#FFFFFF');
+
+    // Subtle crisp sparkle accents
+    if (Math.floor(tick / 320) % 2 === 0) {
+      b.px(Math.round(starCx + dir * 11), Math.round(starCy - 9), '#FEF08A');
+      b.px(Math.round(starCx - dir * 10), Math.round(starCy - 10), '#FFFFFF');
+    } else {
+      b.px(Math.round(starCx + dir * 12), Math.round(starCy + 6), '#FEF08A');
+      b.px(Math.round(starCx - dir * 11), Math.round(starCy - 8), '#FFFFFF');
+    }
+  } else if (config.handId === 'wooden_sword') {
+    // Sleek Pixel HD Katana/Practice Sword: razor-slim pale ivory-gold tapered blade (~17 deg outward-downward), ornate brass tsuba & wrapped hilt
+    const tx = dir * 0.955;
+    const ty = 0.296;
+    const nx = dir * 0.296;
+    const ny = -0.955; // upward perpendicular normal from blade spine
+
+    const minX = Math.round(Math.min(hx - 10, hx + dir * 34)) - 2;
+    const maxX = Math.round(Math.max(hx + 10, hx + dir * 34)) + 2;
+    const minY = Math.round(hy - 8);
+    const maxY = Math.round(hy + 16);
+
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = px - hx;
+        const dy = py - hy;
+        // u along sword axis from behind wrist (-9) to sharp tip (+31), v upward from centerline
+        const u = dx * tx + dy * ty;
+        const v = dx * nx + dy * ny;
+
+        // 1) Ornate brass Tsuba crossguard (u in [2.6, 4.7], v in [-4.5, 4.5])
+        if (u >= 2.2 && u <= 5.1 && Math.abs(v) <= 4.7) {
+          const isBorder = u < 3.0 || u > 4.3 || Math.abs(v) > 3.7;
+          if (isBorder) {
+            b.px(px, py, '#1E1612');
+          } else if (Math.abs(v) < 0.7) {
+            b.px(px, py, '#10B981'); // emerald inlay center
+          } else if (v > 0.7) {
+            b.px(px, py, '#FEF08A');
+          } else {
+            b.px(px, py, '#F59E0B');
+          }
+          continue;
+        }
+
+        // 2) Wrapped hilt & gold kashira pommel (u in [-9.2, 2.5])
+        if (u >= -9.5 && u <= 2.5 && Math.abs(v) <= 2.25) {
+          if (u < -8.3 || Math.abs(v) > 1.25) {
+            b.px(px, py, '#1E1612');
+          } else if (u < -6.8) {
+            b.px(px, py, v > 0 ? '#FDE047' : '#D97706'); // gold pommel cap
+          } else {
+            const stripe = Math.floor(u + 12) % 2 === 0;
+            b.px(px, py, stripe ? '#DC2626' : '#292524'); // crimson & charcoal diamond wrap
+          }
+          continue;
+        }
+
+        // 3) Sleek tapering sharp blade (u in [4.7, 31.2])
+        if (u >= 4.7 && u <= 31.4) {
+          const taper = u > 24.5 ? Math.max(0.25, (31.4 - u) / 6.9) : 1;
+          const halfW = 1.48 * taper;
+          if (Math.abs(v) > halfW + 1.05 || u > 30.8) {
+            if (Math.abs(v) <= halfW + 1.05 && u <= 31.4) {
+              b.px(px, py, '#1E1B18');
+            }
+            continue;
+          }
+          if (Math.abs(v) > halfW) {
+            b.px(px, py, '#1E1B18');
+          } else if (u > 28.5 || v > 0.35) {
+            // Crisp bright sunlit ivory-cream cutting edge (matching Pixel HD katana shine)
+            b.px(px, py, u > 29.0 || v > 0.85 ? '#FFFBEB' : '#FEF3C7');
+          } else if (v > -0.45) {
+            b.px(px, py, '#FDE68A'); // polished pale honey-gold fuller
+          } else {
+            b.px(px, py, '#D97706'); // sleek warm oak spine
+          }
+        }
+      }
+    }
+  } else if (config.handId === 'lantern') {
+    // Pixel HD Generous Festival Lantern on dead-straight lacquered carrying rod
+    const rodStartX = hx - dir * 4;
+    const rodStartY = hy + 4;
+    const rodTipX = hx + dir * 23;
+    const rodTipY = hy - 22;
+
+    // 1) Straight crimson-lacquered carrying rod with crisp outline
+    b.fillCapsule(rodStartX, rodStartY, rodTipX, rodTipY, 1.9, OUTLINE);
+    b.fillCapsule(rodStartX, rodStartY, rodTipX, rodTipY, 0.9, '#DC2626');
+    b.fillCapsule(rodStartX + dir * 2, rodStartY - 2, rodTipX - dir * 1, rodTipY + 1, 0.4, '#FCA5A5');
+
+    // Gold rod ferrule cap
+    b.fillCircle(rodTipX, rodTipY, 1.8, OUTLINE);
+    b.px(rodTipX, rodTipY, '#FACC15');
+
+    // 2) Hanging cord dropping cleanly from near rod tip
+    const hangX = hx + dir * 21;
+    const cordTopY = hy - 19;
+    for (let cy = cordTopY; cy <= cordTopY + 5; cy++) {
+      b.px(hangX, cy, '#78350F');
+    }
+
+    // 3) Large Plump Glowing Pixel HD Festival Lantern
+    const LANTERN_PAL: Record<string, string> = {
+      o: '#2A120A', // deep outline
+      g: '#B45309', // gold trim shade
+      a: '#F59E0B', // gold cap
+      c: '#FACC15', // bright gold highlight
+      r: '#991B1B', // deep lantern crimson
+      v: '#DC2626', // lantern mid red
+      f: '#F97316', // warm glowing orange
+      y: '#FDE047', // radiant amber paper glow
+      w: '#FEF9C3', // bright sunlit lantern core
+      '*': '#FFFFFF', // crisp inner sparkle
+      p: '#FCA5A5', // silk tassel accent
+    };
+    const lanternRows = [
+      '.....oogaaagoo.....',
+      '....ogccaaaccgo....',
+      '..oorrvfffffvrroo..',
+      '.orrvfywwwwwyfvrro.',
+      'orvfyyww***wwyyfvro',
+      'orvfyyww*w*wwyyfvro',
+      'orvfyyywwwwwyyyfvro',
+      'orvffyyyyyyyyyffvro',
+      '.orvvfffffffffvvvo.',
+      '..oorrvvvvvvvvrroo.',
+      '....oogaaacaaaoo...',
+      '......oagggao......',
+      '.......orpro.......',
+      '.......ovpvo.......',
+      '.......orpro.......',
+      '........o.o........',
+    ];
+    drawOrientedSprite(b, hangX, cordTopY + 5, lanternRows, LANTERN_PAL, dir, 9, 0);
+
+    // Subtle crisp Pixel HD warm light sparkles around lantern
+    const lanternCy = cordTopY + 11;
+    if (Math.floor(tick / 340) % 2 === 0) {
+      b.px(hangX + dir * 11, lanternCy - 2, '#FEF08A');
+      b.px(hangX - dir * 11, lanternCy + 3, '#FEF08A');
+    } else {
+      b.px(hangX + dir * 10, lanternCy + 4, '#FEF08A');
+      b.px(hangX - dir * 10, lanternCy - 3, '#FEF08A');
+    }
+  } else if (config.handId === 'milk_tea') {
+    // True Pixel HD Boba Milk Tea Cup (no front-view hand overlay covering the pearls!)
+    const BOBA_PAL: Record<string, string> = {
+      o: '#26140D', // deep espresso ink outline
+      s: '#18181B', // wide dark boba straw
+      k: '#A1A1AA', // straw highlight
+      w: '#FFFFFF', // crisp dome & cup shine
+      g: '#E0F2FE', // translucent ice dome lid
+      l: '#BAE6FD', // dome rim shade
+      r: '#F1F5F9', // lid collar rim
+      f: '#FFFBEB', // whipped cheese foam crown
+      q: '#FEF3C7', // cheese foam shadow drip
+      m: '#F5D0A9', // creamy milk tea highlight
+      t: '#E2AC76', // classic milk tea mid
+      a: '#C68642', // warm milk tea shade
+      c: '#92400E', // brown-sugar tiger caramel swirl
+      d: '#5C280B', // deep brown-sugar syrup
+      b: '#140905', // dark glossy tapioca boba pearls
     };
     const rows = [
-      '......ooo........',
-      '.....owwwo.......',
-      '....owwswwmo.....',
-      '...owwscsmmo.....',
-      '..owkwwcwwwo.....',
-      '.oowsswwwwwo.....',
-      '.oggggggggggo....',
-      '.oeeeppeeeerooo..',
-      '.oeepweeeeerooo..',
-      '.oeeepweeeero.ro.',
-      '.oeepeweeeero.eo.',
-      '.oeeeppppeerooo..',
-      '.oeeeeeeeerero...',
-      '.orrrrrrrrrro....',
-      '..oooooooooo.....',
+      '....ooo..........',
+      '...oskso.........',
+      '....oskso........',
+      '.....oskso.......',
+      '...ooosksooo.....',
+      '..oggosksoogo....',
+      '.owwgosssooglo...',
+      '.owgggggggggglo..',
+      'oooooooooooooooo.',
+      '.orrrrrrrrrrrro..',
+      '.owfffffffffqro..',
+      '.owffqqfffqqffo..',
+      '..ocmmmmmmmmmco..',
+      '..owmcmmttmmcco..',
+      '..owmtccmmttcao..',
+      '..owmmttcmmccao..',
+      '..owmbbmtcbbmao..',
+      '...owbwbdbbwbbo..',
+      '...owbbbdwbbbbo..',
+      '...odbbwbbbbdbo..',
+      '....oddddddddo...',
+      '....oooooooooo...',
     ];
-    drawOrientedSprite(b, hx, hy, rows, COCOA_PAL, dir, 14, 9);
+    // Centered crisply beside/over hand position without blocking the cup or torso
+    drawOrientedSprite(b, hx + dir * 2, hy - 8, rows, BOBA_PAL, dir, 7, 15);
   } else if (config.handId === 'ice_bouquet') {
-    // Generous, intricately shaded Pixel HD Snow-Flower Bouquet held cleanly in hand (zero glow/particles)
+    // Lush Pixel Full HD Snow-Rose Bouquet: crisp sapphire petal creases, vivid golden centers, emerald-mint foliage & structured 3D wrap
     const BOUQUET_PAL: Record<string, string> = {
-      o: '#162A45', // crisp deep glacier-navy outline
-      w: '#FFFFFF', // pure snow petal highlight
-      i: '#E0F2FE', // frost ice petal mid
-      b: '#BAE6FD', // powder blue petal shade
-      s: '#7DD3FC', // deeper petal fold / wrapper shade
-      l: '#38BDF8', // sky satin cone wrap
-      d: '#0284C7', // cerulean cone fold & ribbon
-      r: '#1D4ED8', // royal velvet bow
-      m: '#2DD4BF', // frosted mint foliage
-      t: '#0F766E', // deep teal leaf vein
-      y: '#FACC15', // sunny gold blossom center
-      c: '#FEF9C3', // bright cream stamen dot
+      o: '#0F172A', // deep midnight ink outline
+      u: '#1D4ED8', // deep sapphire petal separator (sharp flower definition!)
+      v: '#3B82F6', // cerulean petal fold shade
+      b: '#93C5FD', // glacial blue shadow petal
+      i: '#E0F2FE', // frosted ice petal
+      w: '#FFFFFF', // snow-white highlight petal
+      y: '#FACC15', // golden blossom heart
+      a: '#D97706', // amber stamen center
+      f: '#064E3B', // deep emerald leaf outline
+      t: '#0F766E', // rich teal leaf body
+      m: '#2DD4BF', // frosted mint leaf highlight
+      s: '#64748B', // silver-slate wrap shadow
+      l: '#CBD5E1', // pearl-silver origami wrap
+      r: '#1E40AF', // royal sapphire ribbon
+      p: '#60A5FA', // ribbon bright sheen
+      c: '#BAE6FD', // sparkling ice crystal dust
     };
     const rows = [
-      '.......oooo...oooo.......',
-      '......owwwwo.owwwwo......',
-      '.....owwiwwwoowiwwwo.....',
-      '...ooowiwwbiowiwwbioo....',
-      '..owwwooywoowwooywoowwo..',
-      '.owwiwwoooowwiwwbooowiwo.',
-      '.owiwbio..owwwwo..owiwbio',
-      '..ooootmoowwiywwoomtoooo.',
-      '..oowmtoowwiwwiwootwwo...',
-      '.owwwoooowwwbiwwooowwwo..',
-      '.owiywobwwwmoombbowiywo..',
-      '.owwiwotwwoooootwowwiwo..',
-      '..ooobmoooowiwooombooo...',
-      '...oooolllowwoooooolo....',
-      '....ollllllooolllllo.....',
-      '.....ollsslllllsslo......',
-      '......olldllllldlo.......',
-      '.......olldrrdllo........',
-      '.......orrrryrrro........',
-      '........ordrrdro.........',
-      '........oorllroo.........',
-      '........oroollro.........',
-      '........o..olldo.........',
-      '...........olddo.........',
-      '............oddo.........',
-      '............odo..........',
-      '.............oo..........',
+      '...........ooooooooo...........',
+      '..........owwwuwwiiwo..........',
+      '.....ooooowiuwbybwiuwooooo.....',
+      '....owwwuwiwbyaaybwwiuwwwwo....',
+      '...owiuwbiwwuuyyuuwibwubuiwo...',
+      '..owwbyabwiuwbuubwiwwiyabywwo..',
+      '..owiuyyuiwoofttfoowiuyyuiwbo..',
+      '.oowwbuubwiofmtmmfoowwbuubwioo.',
+      'owwwuoooooofmtfftmfoooooouwwwwo',
+      'owiwiowwwuwwiwfmmfwiwwuwwiwiwbo',
+      'owbybowiuwbiuwuyyuuwibwuiwbybwo',
+      'ooyyuoowwbuwbyaaybwwubwwoouyyoo',
+      '.ooboowiuwbywuyyuuwbybwiuwoboo.',
+      '.oftfowwbuwiuwbuubwiuwubwwoftfo',
+      '.omtfowwiuwwiuuuuuuiwwuiwwofmto',
+      '..ofmoooowwbuwwiiwwubwwoooofmo.',
+      '...ooowwuowwiuwbbwuiwwoowwooo..',
+      '....owiuwwowwbuuuubwwoowiuwo...',
+      '....owbbyooolllllllloooybbwo...',
+      '.....oooo.olwwwllwwlso.oooo....',
+      '.....oftfo.olllssllso.oftfo....',
+      '......ofmo.olllssllso.omfo.....',
+      '.......oo...olrrrrlo...oo......',
+      '...........orppprppro..........',
+      '..........orprprprprro.........',
+      '..........oorrlsslrroo.........',
+      '...........orooollsoro.........',
+      '...........oo..olssso..........',
+      '...............olssso..........',
+      '...............olssso..........',
+      '................olsso..........',
+      '................olso...........',
+      '.................oo............',
     ];
-    drawOrientedSprite(b, hx, hy, rows, BOUQUET_PAL, dir, 13, 18);
+    drawOrientedSprite(b, hx + dir * 2, hy + 1, rows, BOUQUET_PAL, dir, 15, 24);
+
+    // Subtle crisp ice-crystal glints around bouquet
+    if (Math.floor(tick / 350) % 2 === 0) {
+      b.px(hx + dir * 18, hy - 22, BOUQUET_PAL.c);
+      b.px(hx - dir * 11, hy - 14, BOUQUET_PAL.w);
+    } else {
+      b.px(hx + dir * 19, hy - 11, BOUQUET_PAL.w);
+      b.px(hx - dir * 12, hy - 21, BOUQUET_PAL.c);
+    }
+  } else if (config.handId === 'star_balloons') {
+    // New Handheld: Star & Pastel Balloon Cluster floating on curved string from character's right hand (NO numbers on star)
+    const floatBob = action === 'idle' || action === 'sit' ? Math.round(Math.sin(tick / 420) * 0.8) : 0;
+    const p0x = hx;
+    const p0y = hy;
+    const p2x = hx + dir * 35;
+    const p2y = hy - 34 + floatBob;
+    const p1x = hx + dir * 26;
+    const p1y = hy - 2;
+
+    // 1) Thin crisp curved dark-brown string trailing up & away from torso
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const omt = 1 - t;
+      const sx = omt * omt * p0x + 2 * omt * t * p1x + t * t * p2x;
+      const sy = omt * omt * p0y + 2 * omt * t * p1y + t * t * p2y;
+      b.px(sx, sy, '#3B2314');
+    }
+
+    // 2) Surrounding pastel balloons behind the star (mint top, sky-blue outer, pink inner-low)
+    const mintX = p2x + dir * 2;
+    const mintY = p2y - 25;
+    b.fillCircle(mintX, mintY, 6.2, '#15803D');
+    b.fillCircle(mintX, mintY, 5.1, '#4ADE80');
+    b.fillCircle(mintX + dir * 0.8, mintY - 0.8, 4.0, '#86EFAC');
+    b.px(mintX + dir * 2, mintY - 2, '#FFFFFF');
+
+    const blueX = p2x + dir * 10;
+    const blueY = p2y - 18;
+    b.fillCircle(blueX, blueY, 6.5, '#0369A1');
+    b.fillCircle(blueX, blueY, 5.4, '#38BDF8');
+    b.fillCircle(blueX + dir * 0.9, blueY - 0.9, 4.2, '#7DD3FC');
+    b.rect(blueX + dir * 1.5, blueY - 2.5, 2, 2, '#FFFFFF');
+
+    const pinkX = p2x - dir * 9;
+    const pinkY = p2y - 13;
+    b.fillCircle(pinkX, pinkY, 6.3, '#BE185D');
+    b.fillCircle(pinkX, pinkY, 5.2, '#F472B6');
+    b.fillCircle(pinkX + dir * 0.7, pinkY - 0.8, 4.0, '#F9A8D4');
+    b.px(pinkX + dir * 2, pinkY - 2, '#FFFFFF');
+
+    // 3) Center Hero Plump Golden 5-Point Star Balloon (NO numbers, pure Pixel HD luster)
+    const STAR_PAL: Record<string, string> = {
+      o: '#92400E',
+      a: '#F59E0B',
+      y: '#FACC15',
+      l: '#FDE047',
+      c: '#FEF9C3',
+      '*': '#FFFFFF',
+    };
+    const starRows = [
+      '.........ooo.........',
+      '........olllo........',
+      '.......olccylo.......',
+      '.......ol**lyo.......',
+      '......olccyyyoo......',
+      '..oooollyyyyyyoooo...',
+      '.olccyyyyyyyyyyyyyo..',
+      '.o**lyyyyyyyyyyyaao..',
+      '..olcyyyyyyyyyyyaao..',
+      '...olyyyyyyyyyyaao...',
+      '....olyyyyyyyyyao....',
+      '....olyyyyyyyyyao....',
+      '...olyyyyyyyyyaayo...',
+      '...olyyyyyyyyyaaao...',
+      '..olyyyaaoooolyyaao..',
+      '..olyyaao....ooaaao..',
+      '..ooaaoo.......oooo..',
+    ];
+    drawOrientedSprite(b, p2x, p2y - 15, starRows, STAR_PAL, dir, 10, 8);
+
+    // 4) Pastel Blue Ribbon Bow tied at the knot
+    const BOW_PAL: Record<string, string> = {
+      o: '#1E3A8A',
+      d: '#0284C7',
+      b: '#38BDF8',
+      l: '#7DD3FC',
+      w: '#E0F2FE',
+    };
+    const bowRows = [
+      '..ooo...ooo..',
+      '.olwbo.obwlo.',
+      '.obbboobbbdo.',
+      '..oddbwbddo..',
+      '...oobwboo...',
+      '..obdo.odbo..',
+      '.oblo...oldo.',
+      '.ooo.....ooo.',
+    ];
+    drawOrientedSprite(b, p2x, p2y, bowRows, BOW_PAL, dir, 6, 3);
+
+    // 5) Crisp Pixel HD Sparkle Glints around cluster
+    const glints: [number, number, string][] = [
+      [p2x + dir * 14, p2y - 27, '#FFFFFF'],
+      [p2x - dir * 11, p2y - 24, '#FEF08A'],
+      [p2x - dir * 14, p2y - 6, '#FBCFE8'],
+      [p2x + dir * 16, p2y - 8, '#BAE6FD'],
+    ];
+    const phase = Math.floor(tick / 280) % 2;
+    glints.forEach(([gx, gy, col], idx) => {
+      if ((idx + phase) % 2 === 0) {
+        b.px(gx, gy, col);
+        b.px(gx - 1, gy, col);
+        b.px(gx + 1, gy, col);
+        b.px(gx, gy - 1, col);
+        b.px(gx, gy + 1, col);
+      } else {
+        b.px(gx, gy, col);
+      }
+    });
+  } else if (config.handId === 'strawberry_crepe') {
+    // Pixel Full HD Harajuku Strawberry & Whipped Cream Crepe Cone
+    const CREPE_PAL: Record<string, string> = {
+      o: '#2A120A', // crisp cocoa-ink outline
+      w: '#FFFFFF', // whipped cream & berry specular gloss
+      q: '#FEF9C3', // vanilla cream shadow
+      r: '#DC2626', // ruby ripe strawberry
+      b: '#EF4444', // bright strawberry highlight
+      d: '#991B1B', // strawberry shade
+      s: '#FEF08A', // golden berry seeds
+      g: '#065F46', // crisp dark mint leaf edge
+      m: '#34D399', // fresh emerald mint highlight
+      c: '#6D3214', // chocolate Pocky biscuit stick
+      h: '#A16207', // Pocky biscuit stem
+      k: '#FDE68A', // golden crepe batter light
+      a: '#F59E0B', // warm toasted crepe mid
+      t: '#B45309', // toasted crepe fold shadow
+      p: '#FDF2F8', // pastel pink parchment paper
+      l: '#FBCFE8', // parchment fold shadow
+      v: '#EC4899', // pink ribbon tie & gingham stripe
+    };
+    const rows = [
+      '.............oo....',
+      '............occho..',
+      '......ooo..occho...',
+      '.....ogmgo.occho...',
+      '....ogmmrooooho....',
+      '...oowrbrrbwwwro...',
+      '..owwwrbsbrwwwbbo..',
+      '..owqwrbbdrwqqbsro.',
+      '.oowqqddddoqqqrddo.',
+      '.owwqqqwwwwwqqqddo.',
+      '.okkkwqqwwwqqwkkko.',
+      'ookkaakkkkkkkkaakko',
+      '.okaatkkkaaakktaao.',
+      '.okaaaaaaaaaaaatto.',
+      '..opppppppppppplo..',
+      '..oplpvlpvlpvlplo..',
+      '...opppppppppplo...',
+      '...oovvvvvvvvvoo...',
+      '....ovvvwovvvlo....',
+      '....opvvplvvplo....',
+      '.....opppplplo.....',
+      '.....oppplplpo.....',
+      '......opppllo......',
+      '.......opplo.......',
+      '.......oplo........',
+      '........oo.........',
+    ];
+    drawOrientedSprite(b, hx + dir * 2, hy - 8, rows, CREPE_PAL, dir, 9, 18);
+  } else if (config.handId === 'sakura_fan') {
+    // Pixel Full HD Pleated Japanese Sakura Folding Fan (Sensu) + crimson silk tassel
+    const px0 = hx + dir * 2;
+    const py0 = hy - 1;
+    const baseAngle = -Math.PI / 2 + dir * 0.42;
+    const halfSpread = 1.04;
+    const rOuter = 21;
+    const rInner = 8.4;
+
+    // 1) Hanging crimson silk cord & tassel from pivot rivet
+    for (let ty = 2; ty <= 9; ty++) {
+      const col = ty === 3 ? '#FACC15' : ty % 2 === 0 ? '#DC2626' : '#F87171';
+      b.px(px0, py0 + ty, col);
+      if (ty >= 5) {
+        b.px(px0 - 1, py0 + ty, '#991B1B');
+        b.px(px0 + 1, py0 + ty, '#EF4444');
+      }
+    }
+
+    // 2) Pleated sakura silk fan canopy + carved bamboo ribs
+    for (let py = Math.floor(py0 - 23); py <= Math.ceil(py0 + 4); py++) {
+      for (let px = Math.floor(px0 - 23); px <= Math.ceil(px0 + 23); px++) {
+        const dx = px - px0;
+        const dy = py - py0;
+        const r = Math.hypot(dx, dy);
+        if (r < 2.2 || r > rOuter + 1.1) continue;
+
+        let da = Math.atan2(dy, dx) - baseAngle;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+
+        if (Math.abs(da) > halfSpread + 0.07) continue;
+
+        // Bamboo handle ribs below silk canopy
+        if (r < rInner) {
+          const ribIdx = ((da / halfSpread + 1) * 4);
+          const ribDist = Math.abs(ribIdx - Math.round(ribIdx));
+          if (ribDist < 0.28 || r < 3.6) {
+            b.px(px, py, r < 3.6 ? '#451A03' : ribDist < 0.14 ? '#D97706' : '#78350F');
+          }
+          continue;
+        }
+
+        // Crisp ink borders along outer arc, inner paper rim, & outer bamboo guards
+        if (r > rOuter - 0.1 || r < rInner + 0.9 || Math.abs(da) > halfSpread - 0.045) {
+          b.px(px, py, '#2A120A');
+          continue;
+        }
+
+        // Outer lacquered guard sticks
+        if (Math.abs(da) > halfSpread - 0.13) {
+          b.px(px, py, '#92400E');
+          continue;
+        }
+
+        // Accordion pleats & rosy-ivory sakura gradient
+        const pleat = ((da / halfSpread + 1) * 4.5) % 1;
+        const shade = pleat < 0.36;
+        let col =
+          r > 17.5
+            ? shade ? '#EC4899' : '#F472B6'
+            : r > 13.5
+              ? shade ? '#F9A8D4' : '#FBCFE8'
+              : shade ? '#FCE7F3' : '#FFF1F2';
+
+        // 3 painted sakura blossoms across the fan face
+        const blooms: [number, number][] = [
+          [15.4, -0.46 * dir],
+          [14.2, 0.08 * dir],
+          [16.0, 0.50 * dir],
+        ];
+        for (const [br, bda] of blooms) {
+          const bAng = baseAngle + bda;
+          const bx = br * Math.cos(bAng);
+          const by = br * Math.sin(bAng);
+          const dBloom = Math.hypot(dx - bx, dy - by);
+          if (dBloom < 0.9) {
+            col = '#FACC15';
+            break;
+          } else if (dBloom < 2.2) {
+            col = dBloom < 1.35 ? '#DB2777' : '#FFFFFF';
+            break;
+          }
+        }
+        b.px(px, py, col);
+      }
+    }
+
+    // Pivot brass rivet
+    b.fillCircle(px0, py0, 1.9, '#2A120A');
+    b.px(px0, py0, '#FACC15');
+  } else if (config.handId === 'retro_camera') {
+    // Pixel Full HD Retro Rangefinder Leather & Chrome Camera + wrist strap
+    const CAM_PAL: Record<string, string> = {
+      o: '#18181B',
+      s: '#F8FAFC',
+      m: '#CBD5E1',
+      d: '#64748B',
+      y: '#FACC15',
+      r: '#EF4444',
+      c: '#D97706',
+      b: '#92400E',
+      k: '#451A03',
+      l: '#1E293B',
+      u: '#0284C7',
+      a: '#38BDF8',
+      w: '#FFFFFF',
+    };
+    const rows = [
+      '....ooo....ooo......',
+      '...oyyyo..ossso.....',
+      '.oooooooooooooooooo.',
+      'ossssmmmddmmmsssmmdo',
+      'ommsswdommommsssmrdo',
+      'oooooooooooooooooooo',
+      'okbccccoollllooccbko',
+      'okbcbbbolwuuulobcbko',
+      'okbbbbblwaauaulbbbko',
+      'okbbbbbluauuualbbbko',
+      'okbbbbklluuuulobbbko',
+      'okkkkkkoollllookkkko',
+      '.oooooooooooooooooo.',
+    ];
+    // Soft woven brown wrist strap looping beside camera eyelet
+    const sx0 = hx + dir * 2;
+    const sy0 = hy - 2;
+    b.fillCapsule(hx - dir * 1, hy - 1, sx0 + dir * 5, sy0 - 4, 1.0, '#451A03');
+    b.px(sx0 + dir * 3, sy0 - 3, '#D97706');
+    drawOrientedSprite(b, hx + dir * 2, hy + 1, rows, CAM_PAL, dir, 10, 5);
+  } else if (config.handId === 'plush_bunny') {
+    // Ultra-cute Pixel Full HD Snow-White Plush Bunny w/ sky ribbon & golden bell
+    const BUNNY_PAL: Record<string, string> = {
+      o: '#2E1A2B',
+      w: '#FFFFFF',
+      c: '#FEF9C3',
+      s: '#CBD5E1',
+      p: '#FBCFE8',
+      k: '#F472B6',
+      e: '#1E1B2E',
+      b: '#38BDF8',
+      r: '#0284C7',
+      y: '#FACC15',
+    };
+    const rows = [
+      '....ooo.....ooo....',
+      '...owwwo...owwwo...',
+      '...owpwo...owpwo...',
+      '...owpwo...owpwo...',
+      '...owpwo...owpwo...',
+      '...owcwo...owcwo...',
+      '....ooowwwwwwooo...',
+      '...owwwwwwwwwwwco..',
+      '..owwwwwwwwwwwwcso.',
+      '..owwewwwwwwwewcso.',
+      '..owwewkwpkwewccso.',
+      '..owcwwwwwwwwwwcso.',
+      '...oowwbbbbbwwcoo..',
+      '...oobrbyybbrboo...',
+      '..owwobbrbbrbowwo..',
+      '.owwwoowwwwwowwwco.',
+      '.owcwsswwwwwwsscwo.',
+      '..oooowwwwwwwwsooo.',
+      '....owwwwwwwwwso...',
+      '....owcwwwwwwcso...',
+      '....oowwwsoowwso...',
+      '...owpwo..owpwo....',
+      '...owwwo..owwwo....',
+      '....ooo....ooo.....',
+    ];
+    drawOrientedSprite(b, hx + dir * 3, hy - 5, rows, BUNNY_PAL, dir, 9, 15);
+  } else if (config.handId === 'sakura_parasol') {
+    // Graceful Pixel Full HD Japanese Sakura Parasol arching above shoulder without covering eyes/face
+    const canCx = hx + dir * 13;
+    const canCy = hy - 44;
+
+    // 1) Slender dark-walnut handle w/ J-hook pommel & bamboo shaft up to canopy
+    b.fillCapsule(hx, hy, canCx, canCy, 1.55, '#2A120A');
+    b.fillCapsule(hx, hy, canCx, canCy, 0.7, '#92400E');
+    // J-hook grip tip below hand
+    b.fillCircle(hx - dir * 1, hy + 4, 1.9, '#2A120A');
+    b.px(hx - dir * 1, hy + 4, '#D97706');
+    b.px(hx, hy + 2, '#B45309');
+
+    // 2) Scalloped Pixel Full HD Sakura Canopy (33x14 dome centered at canCx, canCy)
+    const PARA_PAL: Record<string, string> = {
+      o: '#3B0D26', // crisp plum-sakura outline
+      g: '#FACC15', // gold finial & ferrule tip
+      a: '#B45309', // amber finial shade
+      w: '#FFFFFF', // luminous ivory canopy highlight
+      q: '#FFF1F2', // blush sakura sheen
+      p: '#FBCFE8', // soft sakura rose
+      r: '#F472B6', // vibrant sakura trim
+      d: '#DB2777', // deep rose scalloped edge
+      k: '#92400E', // inner bamboo rib spoke
+    };
+    const canopyRows = [
+      '................o................',
+      '...............ogo...............',
+      '..............oagao..............',
+      '..........oooowqqwroooo..........',
+      '.......ooowwwqqqqppprrrooo.......',
+      '.....oowwwqqqqpqqpprrrddrroo.....',
+      '...oowwqqqqqqkppkppkrrddddrroo...',
+      '..oowqqqqppppkppkppkrrrddddrroo..',
+      '.oowqqpppppppkppkppkrrrrddddrroo.',
+      '.orppppppprrrkrrkrrkrrrrddddddro.',
+      'oooddrrdddoorrdoorrdoorrdddddoodo',
+      '.oo..oooo...oo...oo...oo..oooo...',
+    ];
+    drawOrientedSprite(b, canCx, canCy - 3, canopyRows, PARA_PAL, dir, 16, 10);
+
+    // Drifting tiny cherry blossom petals in breeze
+    if (Math.floor(tick / 380) % 2 === 0) {
+      b.px(canCx + dir * 14, canCy + 5, '#FBCFE8');
+      b.px(canCx - dir * 12, canCy + 7, '#F472B6');
+    } else {
+      b.px(canCx + dir * 12, canCy + 8, '#F9A8D4');
+      b.px(canCx - dir * 14, canCy + 4, '#FFFFFF');
+    }
+  } else if (config.handId === 'crystal_scepter') {
+    // Radiant Pixel Full HD Crescent-Moon & Faceted Aurora Crystal Scepter (tilted cleanly like wand!)
+    const sx0 = hx - dir * 4;
+    const sy0 = hy + 4;
+    const sx1 = hx + dir * 16;
+    const sy1 = hy - 16;
+
+    // 1) Amethyst & pearl-silver spiral staff
+    b.fillCapsule(sx0, sy0, sx1, sy1, 1.9, '#1E1B4B');
+    b.fillCapsule(sx0, sy0, sx1, sy1, 0.9, '#A855F7');
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      const sx = Math.round(sx0 + (sx1 - sx0) * t);
+      const sy = Math.round(sy0 + (sy1 - sy0) * t);
+      if (i === 0) {
+        b.fillCircle(sx, sy, 1.8, '#1E1B4B');
+        b.px(sx, sy, '#67E8F9');
+      } else {
+        b.px(sx, sy, i % 3 === 0 ? '#7E22CE' : i % 3 === 1 ? '#F1F5F9' : '#C084FC');
+      }
+    }
+
+    // 2) Twin golden filigree wing guard at neck
+    const gx0 = hx + dir * 15.5;
+    const gy0 = hy - 15.5;
+    const wingAxisX = 0.72;
+    const wingAxisY = dir * 0.69;
+    b.fillCapsule(
+      gx0 - wingAxisX * 5.5,
+      gy0 - wingAxisY * 5.5,
+      gx0 + wingAxisX * 5.5,
+      gy0 + wingAxisY * 5.5,
+      1.9,
+      '#451A03'
+    );
+    b.fillCapsule(
+      gx0 - wingAxisX * 4.5,
+      gy0 - wingAxisY * 4.5,
+      gx0 + wingAxisX * 4.5,
+      gy0 + wingAxisY * 4.5,
+      0.9,
+      '#FACC15'
+    );
+    b.fillCircle(gx0, gy0, 1.8, '#3B1D0A');
+    b.px(gx0, gy0, '#38BDF8');
+
+    // 3) Tilted Golden Crescent Moon cradling an Iridescent Diamond Crystal
+    const moonCx = hx + dir * 23;
+    const moonCy = hy - 23;
+    const rot = dir * 0.65;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+
+    for (let py = Math.floor(moonCy - 12); py <= Math.ceil(moonCy + 12); py++) {
+      for (let px = Math.floor(moonCx - 12); px <= Math.ceil(moonCx + 12); px++) {
+        const dx = px - moonCx;
+        const dy = py - moonCy;
+        const lx = dx * cosR + dy * sinR;
+        const ly = -dx * sinR + dy * cosR;
+
+        // Faceted Aurora Crystal centered slightly forward in crescent cradle
+        const cDist = Math.abs(lx - 0.8) / 3.4 + Math.abs(ly) / 5.2;
+        if (cDist <= 1.25) {
+          if (cDist > 0.95) {
+            b.px(px, py, '#0F172A');
+          } else if (lx < 0.8 && ly < 0) {
+            b.px(px, py, '#FFFFFF');
+          } else if (ly < 0) {
+            b.px(px, py, '#67E8F9');
+          } else if (lx < 0.8) {
+            b.px(px, py, '#38BDF8');
+          } else {
+            b.px(px, py, '#C084FC');
+          }
+          continue;
+        }
+
+        // Crescent moon formed by outer circle minus offset inner cutout circle
+        const dOut = Math.hypot(lx, ly);
+        const dCut = Math.hypot(lx - 3.6, ly - 0.4);
+        const inMoon = dOut <= 9.2 && dCut >= 6.4;
+        const inBorder = dOut <= 10.3 && dCut >= 5.3;
+
+        if (inMoon) {
+          if (dOut > 8.1 || dCut < 7.4) {
+            b.px(px, py, '#F59E0B');
+          } else if (lx < -2 && ly < 2) {
+            b.px(px, py, '#FEF9C3');
+          } else {
+            b.px(px, py, '#FACC15');
+          }
+        } else if (inBorder && (dOut <= 10.3 && dCut >= 5.4)) {
+          // Ensure crisp outline around crescent horn tips
+          if (Math.hypot(lx - 0.5, ly) <= 10.2 && lx <= 4.6) {
+            b.px(px, py, '#451A03');
+          }
+        }
+      }
+    }
+
+    // Animated stardust sparkles
+    if (Math.floor(tick / 300) % 2 === 0) {
+      b.px(Math.round(moonCx + dir * 10), Math.round(moonCy - 9), '#67E8F9');
+      b.px(Math.round(moonCx - dir * 9), Math.round(moonCy - 10), '#FFFFFF');
+    } else {
+      b.px(Math.round(moonCx + dir * 11), Math.round(moonCy + 5), '#FEF08A');
+      b.px(Math.round(moonCx - dir * 10), Math.round(moonCy - 7), '#C084FC');
+    }
   } else if (config.handId === 'bamboo_rod') {
     // Long, graceful golden bamboo fishing rod with cork grip, bamboo nodes, slight tip flex & hanging bobber
     const buttX = hx - dir * 5;
@@ -1234,8 +1888,16 @@ function drawHandItem(
     }
   }
 
-  b.fillCircle(hx, hy, 2.3, skin.base);
-  b.px(hx, hy + 1, skin.shade);
+  // In front view, cosmetic handheld items render cleanly without overlapping hand/finger sprites
+  const isTool =
+    config.handId === 'bamboo_rod' ||
+    config.handId === 'wooden_pickaxe' ||
+    config.handId.startsWith('hoa_than_');
+  if (config.view !== 'front' || isTool) {
+    const skin = SKIN_PALETTES[config.skinTone];
+    b.fillCircle(hx, hy, 2.3, skin.base);
+    b.px(hx, hy + 1, skin.shade);
+  }
 }
 
 function drawMascot(
@@ -5082,11 +5744,12 @@ export function renderMannequinPreview(
     skipEffects: true,
   });
 
-  // Crop excess side/top padding so mannequin fills thumbnail card cleanly while preserving horns
-  const cropLeftPx = BASE2_SIDE_PAD * 2;
-  const cropTopPx = (BASE2_TOP_PAD - 18) * 2;
-  const outW = 96 * 2;
-  const outH = 128 * 2;
+  // Expand crop automatically for handheld item previews so floating balloons, long swords & wands stay unclipped
+  const isHandPreview = Boolean(patch.handId && patch.handId !== 'none');
+  const cropLeftPx = (isHandPreview ? BASE2_SIDE_PAD - 36 : BASE2_SIDE_PAD) * 2;
+  const cropTopPx = (isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
+  const outW = (isHandPreview ? 136 : 96) * 2;
+  const outH = (isHandPreview ? 132 : 128) * 2;
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;

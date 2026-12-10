@@ -1388,12 +1388,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Quầy Cần Câu" beside the river opens the Fishing Tackle Shop
+    // Clicking/tapping "Quầy Cần Câu" counter/stair beside the river opens the Fishing Tackle Shop
+    const fsDoor = FISHING_STALL_SPEC.doorHitRect;
     if (
-      wx >= FISHING_STALL_SPEC.x &&
-      wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
-      wy >= FISHING_STALL_SPEC.y &&
-      wy <= FISHING_STALL_SPEC.y + FISHING_STALL_SPEC.h
+      wx >= fsDoor.x1 &&
+      wx <= fsDoor.x2 &&
+      wy >= fsDoor.y1 &&
+      wy <= fsDoor.y2
     ) {
       const apronSpotX = Math.round(
         (FISHING_STALL_SPEC.apronRect.x1 + FISHING_STALL_SPEC.apronRect.x2) / 2
@@ -1468,12 +1469,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Tiệm Tóc Chị Hai" opens the Hair Salon shop
+    // Clicking/tapping "Tiệm Tóc Chị Hai" door opens the Hair Salon shop
+    const hsDoor = HAIR_SALON_SPEC.doorHitRect;
     if (
-      wx >= HAIR_SALON_SPEC.x &&
-      wx <= HAIR_SALON_SPEC.x + HAIR_SALON_SPEC.w &&
-      wy >= HAIR_SALON_SPEC.y &&
-      wy <= HAIR_SALON_SPEC.y + HAIR_SALON_SPEC.h
+      wx >= hsDoor.x1 &&
+      wx <= hsDoor.x2 &&
+      wy >= hsDoor.y1 &&
+      wy <= hsDoor.y2
     ) {
       const apronSpotX = Math.round(
         (HAIR_SALON_SPEC.apronRect.x1 + HAIR_SALON_SPEC.apronRect.x2) / 2
@@ -1494,12 +1496,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Nhà May Sài Gòn Tân Thời" opens the Fashion Set Boutique
+    // Clicking/tapping "Nhà May Sài Gòn Tân Thời" door opens the Fashion Set Boutique
+    const bqDoor = BOUTIQUE_SHOP_SPEC.doorHitRect;
     if (
-      wx >= BOUTIQUE_SHOP_SPEC.x &&
-      wx <= BOUTIQUE_SHOP_SPEC.x + BOUTIQUE_SHOP_SPEC.w &&
-      wy >= BOUTIQUE_SHOP_SPEC.y &&
-      wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h
+      wx >= bqDoor.x1 &&
+      wx <= bqDoor.x2 &&
+      wy >= bqDoor.y1 &&
+      wy <= bqDoor.y2
     ) {
       const apronSpotX = Math.round(
         (BOUTIQUE_SHOP_SPEC.apronRect.x1 + BOUTIQUE_SHOP_SPEC.apronRect.x2) / 2
@@ -1520,12 +1523,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Trạm Thú Cưng" opens the Pet Adoption & Management Station
+    // Clicking/tapping "Trạm Thú Cưng" door opens the Pet Adoption & Management Station
+    const petDoor = PET_STATION_SPEC.doorHitRect;
     if (
-      wx >= PET_STATION_SPEC.x &&
-      wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
-      wy >= PET_STATION_SPEC.y &&
-      wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h
+      wx >= petDoor.x1 &&
+      wx <= petDoor.x2 &&
+      wy >= petDoor.y1 &&
+      wy <= petDoor.y2
     ) {
       const apronSpotX = Math.round(
         (PET_STATION_SPEC.apronRect.x1 + PET_STATION_SPEC.apronRect.x2) / 2
@@ -1546,12 +1550,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
-    // Clicking/tapping "Đồ Chơi & Phụ Kiện" opens the Accessory & Toy Shop
+    // Clicking/tapping "Đồ Chơi & Phụ Kiện" door opens the Accessory & Toy Shop
+    const toyDoor = TOY_SHOP_SPEC.doorHitRect;
     if (
-      wx >= TOY_SHOP_SPEC.x &&
-      wx <= TOY_SHOP_SPEC.x + TOY_SHOP_SPEC.w &&
-      wy >= TOY_SHOP_SPEC.y &&
-      wy <= TOY_SHOP_SPEC.y + TOY_SHOP_SPEC.h
+      wx >= toyDoor.x1 &&
+      wx <= toyDoor.x2 &&
+      wy >= toyDoor.y1 &&
+      wy <= toyDoor.y2
     ) {
       const apronSpotX = Math.round(
         (TOY_SHOP_SPEC.apronRect.x1 + TOY_SHOP_SPEC.apronRect.x2) / 2
@@ -1626,11 +1631,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
       const overShowroom = wx >= sr.x1 && wx <= sr.x2 && wy >= sr.y1 && wy <= sr.y2;
       const overUpgradeStall = wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2;
+      const fsD = FISHING_STALL_SPEC.doorHitRect;
+      const hsD = HAIR_SALON_SPEC.doorHitRect;
+      const bqD = BOUTIQUE_SHOP_SPEC.doorHitRect;
+      const ptD = PET_STATION_SPEC.doorHitRect;
+      const tyD = TOY_SHOP_SPEC.doorHitRect;
       const overFishStall =
-        wx >= FISHING_STALL_SPEC.x &&
-        wx <= FISHING_STALL_SPEC.x + FISHING_STALL_SPEC.w &&
-        wy >= FISHING_STALL_SPEC.y &&
-        wy <= FISHING_STALL_SPEC.y + FISHING_STALL_SPEC.h;
+        wx >= fsD.x1 && wx <= fsD.x2 && wy >= fsD.y1 && wy <= fsD.y2;
       const overOrderBoard =
         wx >= ob.x1 && wx <= ob.x2 && wy >= ob.y1 && wy <= ob.y2;
       const overOxcart =
@@ -1638,25 +1645,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const overSalonSeat =
         wx >= hs.x1 && wx <= hs.x2 && wy >= hs.y1 && wy <= hs.y2;
       const overHairSalon =
-        wx >= HAIR_SALON_SPEC.x &&
-        wx <= HAIR_SALON_SPEC.x + HAIR_SALON_SPEC.w &&
-        wy >= HAIR_SALON_SPEC.y &&
-        wy <= HAIR_SALON_SPEC.y + HAIR_SALON_SPEC.h;
+        wx >= hsD.x1 && wx <= hsD.x2 && wy >= hsD.y1 && wy <= hsD.y2;
       const overBoutiqueShop =
-        wx >= BOUTIQUE_SHOP_SPEC.x &&
-        wx <= BOUTIQUE_SHOP_SPEC.x + BOUTIQUE_SHOP_SPEC.w &&
-        wy >= BOUTIQUE_SHOP_SPEC.y &&
-        wy <= BOUTIQUE_SHOP_SPEC.y + BOUTIQUE_SHOP_SPEC.h;
+        wx >= bqD.x1 && wx <= bqD.x2 && wy >= bqD.y1 && wy <= bqD.y2;
       const overPetStation =
-        wx >= PET_STATION_SPEC.x &&
-        wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
-        wy >= PET_STATION_SPEC.y &&
-        wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h;
+        wx >= ptD.x1 && wx <= ptD.x2 && wy >= ptD.y1 && wy <= ptD.y2;
       const overToyShop =
-        wx >= TOY_SHOP_SPEC.x &&
-        wx <= TOY_SHOP_SPEC.x + TOY_SHOP_SPEC.w &&
-        wy >= TOY_SHOP_SPEC.y &&
-        wy <= TOY_SHOP_SPEC.y + TOY_SHOP_SPEC.h;
+        wx >= tyD.x1 && wx <= tyD.x2 && wy >= tyD.y1 && wy <= tyD.y2;
       const snr = SANRIO_STORE_STALL.hitRect;
       const overSanrioStore =
         wx >= snr.x1 && wx <= snr.x2 && wy >= snr.y1 && wy <= snr.y2;

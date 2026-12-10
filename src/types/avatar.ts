@@ -19,7 +19,7 @@ export type CharacterAction =
   | 'hoa_than_spirit_fly'
   | 'serve_cloche';
 
-export const BASE2_SIDE_PAD = 44;
+export const BASE2_SIDE_PAD = 50;
 export const BASE2_TOP_PAD = 64;
 export const BASE2_CENTER_X = 48 + BASE2_SIDE_PAD;
 export const BASE2_WIDTH = 96 + BASE2_SIDE_PAD * 2;
@@ -220,8 +220,15 @@ export type HandId =
   | 'star_wand'
   | 'wooden_sword'
   | 'lantern'
-  | 'hot_cocoa'
+  | 'milk_tea'
   | 'ice_bouquet'
+  | 'star_balloons'
+  | 'strawberry_crepe'
+  | 'sakura_fan'
+  | 'retro_camera'
+  | 'plush_bunny'
+  | 'sakura_parasol'
+  | 'crystal_scepter'
   | 'bamboo_rod'
   | 'wooden_pickaxe'
   | 'hoa_than_lv1'

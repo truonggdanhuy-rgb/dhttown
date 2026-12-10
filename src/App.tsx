@@ -613,8 +613,9 @@ function loadSavedFashionState(): SavedFashionState {
     const handSet = new Set<HandId>(DEFAULT_OWNED_HANDS);
     if (Array.isArray(parsed?.ownedHands)) {
       for (const rawId of parsed.ownedHands) {
-        if (typeof rawId === 'string' && VALID_HAND_ID_SET.has(rawId as HandId)) {
-          handSet.add(rawId as HandId);
+        const hid = rawId === 'hot_cocoa' ? 'milk_tea' : rawId;
+        if (typeof hid === 'string' && VALID_HAND_ID_SET.has(hid as HandId)) {
+          handSet.add(hid as HandId);
         }
       }
     }
@@ -627,6 +628,9 @@ function loadSavedFashionState(): SavedFashionState {
       };
       if (avatarConfig.hairStyle === 'ba_ba_hair_female') {
         avatarConfig.hairStyle = 'ba_ba_non_la_female';
+      }
+      if ((avatarConfig.handId as string) === 'hot_cocoa') {
+        avatarConfig.handId = 'milk_tea';
       }
       if (
         avatarConfig.headwearId !== 'none' &&

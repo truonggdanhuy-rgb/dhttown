@@ -144,6 +144,7 @@ export interface VillageShopSpec {
   groundY: number;
   apronRect: WorldRect;
   collisionRect: WorldRect;
+  doorHitRect: WorldRect;
 }
 
 // Upgraded Town Shops filling the West & East Commercial Rows logically with clean spacing
@@ -158,6 +159,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 684,
     apronRect: { x1: 530, y1: 680, x2: 966, y2: 768 },
     collisionRect: { x1: 544, y1: 562, x2: 954, y2: 682 },
+    doorHitRect: { x1: 578, y1: 608, x2: 626, y2: 678 },
   },
   {
     id: 'tiem_do_choi',
@@ -169,6 +171,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 684,
     apronRect: { x1: 1100, y1: 680, x2: 1412, y2: 768 },
     collisionRect: { x1: 1114, y1: 558, x2: 1396, y2: 682 },
+    doorHitRect: { x1: 1139, y1: 594, x2: 1187, y2: 678 },
   },
   {
     id: 'tiem_toc_chi_hai',
@@ -180,6 +183,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 684,
     apronRect: { x1: 2270, y1: 680, x2: 2610, y2: 768 },
     collisionRect: { x1: 2286, y1: 556, x2: 2594, y2: 682 },
+    doorHitRect: { x1: 2321, y1: 600, x2: 2375, y2: 678 },
   },
   {
     id: 'sai_gon_tan_thoi',
@@ -191,6 +195,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 684,
     apronRect: { x1: 2784, y1: 680, x2: 3132, y2: 768 },
     collisionRect: { x1: 2800, y1: 558, x2: 3116, y2: 682 },
+    doorHitRect: { x1: 2931, y1: 612, x2: 2985, y2: 676 },
   },
   {
     id: 'tram_y_te',
@@ -202,6 +207,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 684,
     apronRect: { x1: 3254, y1: 680, x2: 3626, y2: 768 },
     collisionRect: { x1: 3272, y1: 556, x2: 3608, y2: 682 },
+    doorHitRect: { x1: 3402, y1: 602, x2: 3478, y2: 676 },
   },
   {
     id: 'quay_can_cau',
@@ -213,6 +219,7 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
     groundY: 1076,
     apronRect: { x1: 3742, y1: 1070, x2: 4018, y2: 1102 },
     collisionRect: { x1: 3756, y1: 958, x2: 4004, y2: 1072 },
+    doorHitRect: { x1: 3780, y1: 1010, x2: 3920, y2: 1072 },
   },
 ];
 
@@ -288,7 +295,7 @@ export const FORGE_STALL = {
   w: 296,
   h: 176,
   groundY: 1014,
-  hitRect: { x1: 102, y1: 838, x2: 398, y2: 1014 } as WorldRect,
+  hitRect: { x1: 212, y1: 922, x2: 328, y2: 1006 } as WorldRect,
   collisionRect: { x1: 112, y1: 912, x2: 388, y2: 1012 } as WorldRect,
   interactSpot: { x: 250, y: 1048 } as Point2D,
 };
@@ -300,7 +307,7 @@ export const UPGRADE_STALL = {
   w: 280,
   h: 180,
   groundY: 1012,
-  hitRect: { x1: 2301, y1: 832, x2: 2581, y2: 1012 } as WorldRect,
+  hitRect: { x1: 2389, y1: 920, x2: 2493, y2: 1008 } as WorldRect,
   collisionRect: { x1: 2311, y1: 912, x2: 2571, y2: 1010 } as WorldRect,
   interactSpot: { x: 2441, y: 1048 } as Point2D,
 };
@@ -312,7 +319,7 @@ export const SHOWROOM_STALL = {
   w: 356,
   h: 236,
   groundY: 1012,
-  hitRect: { x1: 568, y1: 776, x2: 916, y2: 1012 } as WorldRect,
+  hitRect: { x1: 697, y1: 912, x2: 757, y2: 1004 } as WorldRect,
   collisionRect: { x1: 576, y1: 874, x2: 878, y2: 1010 } as WorldRect,
   interactSpot: { x: 727, y: 1048 } as Point2D,
 };
@@ -326,7 +333,7 @@ export const SANRIO_STORE_STALL = {
   groundY: 1012,
   doorCenterX: 1259,
   doorY: 1010,
-  hitRect: { x1: 1110, y1: 816, x2: 1426, y2: 1012 } as WorldRect,
+  hitRect: { x1: 1232, y1: 900, x2: 1286, y2: 1010 } as WorldRect,
   doorTriggerRect: { x1: 1234, y1: 990, x2: 1284, y2: 1014 } as WorldRect,
   collisionRects: [
     { x1: 1116, y1: 904, x2: 1233, y2: 1010 } as WorldRect,
@@ -346,7 +353,7 @@ export const RESTAURANT_STALL = {
   groundY: 1012,
   doorCenterX: 1824,
   doorY: 1010,
-  hitRect: { x1: 1666, y1: 792, x2: 1982, y2: 1012 } as WorldRect,
+  hitRect: { x1: 1796, y1: 898, x2: 1852, y2: 1010 } as WorldRect,
   doorTriggerRect: { x1: 1798, y1: 990, x2: 1850, y2: 1014 } as WorldRect,
   collisionRects: [
     { x1: 1676, y1: 904, x2: 1797, y2: 1010 } as WorldRect,

@@ -1052,8 +1052,15 @@ export const HAND_OPTIONS: { id: HandId; label: string }[] = [
   { id: 'star_wand', label: 'Gậy sao' },
   { id: 'wooden_sword', label: 'Kiếm gỗ' },
   { id: 'lantern', label: 'Đèn lồng' },
-  { id: 'hot_cocoa', label: 'Ly ca cao' },
+  { id: 'milk_tea', label: 'Ly trà sữa' },
   { id: 'ice_bouquet', label: 'Bó hoa tuyết' },
+  { id: 'star_balloons', label: 'Bong bóng' },
+  { id: 'strawberry_crepe', label: 'Crepe dâu tây' },
+  { id: 'sakura_fan', label: 'Quạt anh đào' },
+  { id: 'retro_camera', label: 'Máy ảnh cổ' },
+  { id: 'plush_bunny', label: 'Thỏ bông' },
+  { id: 'sakura_parasol', label: 'Dù anh đào' },
+  { id: 'crystal_scepter', label: 'Trượng pha lê' },
 ];
 
 export const BACK_OPTIONS: { id: BackId; label: string }[] = [
@@ -2292,8 +2299,15 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'hand:star_wand', itemId: 'star_wand', category: 'hand', label: 'Gậy sao', price: 240 },
   { id: 'hand:wooden_sword', itemId: 'wooden_sword', category: 'hand', label: 'Kiếm gỗ', price: 220 },
   { id: 'hand:lantern', itemId: 'lantern', category: 'hand', label: 'Đèn lồng', price: 260 },
-  { id: 'hand:hot_cocoa', itemId: 'hot_cocoa', category: 'hand', label: 'Ly ca cao', price: 180 },
+  { id: 'hand:milk_tea', itemId: 'milk_tea', category: 'hand', label: 'Ly trà sữa', price: 180 },
   { id: 'hand:ice_bouquet', itemId: 'ice_bouquet', category: 'hand', label: 'Bó hoa tuyết', price: 320 },
+  { id: 'hand:star_balloons', itemId: 'star_balloons', category: 'hand', label: 'Bong bóng', price: 360 },
+  { id: 'hand:strawberry_crepe', itemId: 'strawberry_crepe', category: 'hand', label: 'Crepe dâu tây', price: 250 },
+  { id: 'hand:sakura_fan', itemId: 'sakura_fan', category: 'hand', label: 'Quạt anh đào', price: 300 },
+  { id: 'hand:retro_camera', itemId: 'retro_camera', category: 'hand', label: 'Máy ảnh cổ', price: 310 },
+  { id: 'hand:plush_bunny', itemId: 'plush_bunny', category: 'hand', label: 'Thỏ bông', price: 340 },
+  { id: 'hand:sakura_parasol', itemId: 'sakura_parasol', category: 'hand', label: 'Dù anh đào', price: 380 },
+  { id: 'hand:crystal_scepter', itemId: 'crystal_scepter', category: 'hand', label: 'Trượng pha lê', price: 420 },
   // Phụ kiện lưng (Back)
   { id: 'back:mini_backpack', itemId: 'mini_backpack', category: 'back', label: 'Ba lô nâu', price: 280 },
   { id: 'back:academy_backpack', itemId: 'academy_backpack', category: 'back', label: 'Balo học viện', price: 340 },
