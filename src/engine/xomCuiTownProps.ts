@@ -423,37 +423,39 @@ function buildHdRooftopEmblem(
   }
 
   if (kind === 'clinic') {
-    // 20x12 -> 40x24 Pixel HD beveled marble shield crest with emerald cross & herb sprigs
-    const g = new PixelGrid(20, 12);
-    const out: RGB = [32, 64, 56];
-    const marble: RGB = [248, 252, 249];
-    const marbleShade: RGB = [208, 224, 216];
-    const emDark: RGB = [5, 122, 85];
+    // 32x16 -> 64x32 Pixel HD arched cobalt-blue & white rooftop pediment with bold emerald medical cross
+    const g = new PixelGrid(32, 16);
+    const out: RGB = [24, 52, 112];
+    const blueDark: RGB = [29, 78, 216];
+    const blueMid: RGB = [59, 130, 246];
+    const blueHi: RGB = [147, 197, 253];
+    const white: RGB = [248, 252, 255];
+    const ice: RGB = [219, 234, 254];
+    const emOut: RGB = [6, 95, 70];
     const emMid: RGB = [16, 185, 129];
     const emHi: RGB = [110, 231, 183];
-    const leaf: RGB = [74, 168, 72];
 
-    // Arch crest plaque
-    g.rect(3, 1, 14, 10, out);
-    g.rect(5, 0, 10, 2, out);
-    g.rect(4, 2, 12, 8, marble);
-    g.rect(6, 1, 8, 2, marble);
-    g.rect(4, 9, 12, 1, marbleShade);
+    // Base plinth shoulders + curved arched roof crest
+    g.rect(1, 12, 30, 4, out);
+    g.rect(2, 13, 28, 2, blueMid);
+    g.rect(2, 12, 28, 1, blueHi);
 
-    // Emerald cross with crisp highlight
-    g.rect(8, 3, 4, 6, emDark);
-    g.rect(7, 4, 6, 4, emDark);
-    g.rect(9, 3, 2, 6, emMid);
-    g.rect(7, 5, 6, 2, emMid);
-    g.px(9, 3, emHi);
-    g.px(8, 5, emHi);
+    g.ellipse(16, 11, 11, 10, out);
+    g.ellipse(16, 11, 10, 9, blueDark);
+    g.ellipse(16, 10.5, 9.2, 8.2, blueMid);
+    g.ellipse(16, 10, 8.2, 7.2, blueHi);
+    g.ellipse(16, 10.5, 6.8, 6.2, white);
+    g.ellipse(16, 11.2, 6.2, 5.2, ice);
+    g.ellipse(16, 10, 5.6, 4.8, white);
 
-    // Twin herbal leaves flanking base
-    g.px(5, 7, leaf);
-    g.px(6, 8, leaf);
-    g.px(14, 7, leaf);
-    g.px(13, 8, leaf);
-    return g.toScaledCanvas(2); // 40 x 24
+    // Bold centered emerald medical "+" cross
+    g.rect(14, 6, 4, 8, emOut);
+    g.rect(12, 8, 8, 4, emOut);
+    g.rect(15, 6, 2, 8, emMid);
+    g.rect(13, 9, 6, 2, emMid);
+    g.px(15, 7, emHi);
+    g.px(14, 9, emHi);
+    return g.toScaledCanvas(2); // 64 x 32
   }
 
   // 'tackle' — 18x18 -> 36x36 Pixel HD carved ocean medallion with leaping golden koi
@@ -2386,206 +2388,318 @@ function buildSaigonBoutiqueProp(): HTMLCanvasElement {
 }
 
 // =========================================================================
-// 6. TRẠM Y TẾ & VƯỜN THẢO DƯỢC THỊ TRẤN (360 x 206, KHÔNG CÒN XE CỨU THƯƠNG)
+// 6. TRẠM Y TẾ THỊ TRẤN — HIỆN ĐẠI 2 TẦNG TRẮNG XANH PIXEL HD (352 x 216)
 // =========================================================================
 
 function buildMedicalClinicProp(): HTMLCanvasElement {
-  const w = 360;
-  const h = 206;
+  const w = 352;
+  const h = 216;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  ctx.fillStyle = 'rgba(26, 48, 20, 0.22)';
-  ctx.fillRect(10, h - 9, 232, 9);
-  ctx.fillRect(248, h - 9, 102, 9);
+  const bx1 = 14;
+  const bx2 = w - 14; // 338
+  const bw = bx2 - bx1; // 324
+  const centerX = Math.round(w / 2); // 176
 
-  // Main Clinic Wing (x = 12..242) — wall top meets fascia cleanly at y=94
-  drawOutlineRect(ctx, 12, h - 16, 228, 11, '#D2DED8', '#4A5C56');
-  drawOutlineRect(ctx, 16, 92, 220, h - 108, '#FAF9F4', '#3B4A54');
-  // Gentle soothing mint-jade clinic wainscot
-  ctx.fillStyle = '#C9E4DB';
-  ctx.fillRect(18, h - 40, 216, 22);
-  ctx.fillStyle = '#7FB4A2';
-  ctx.fillRect(18, h - 41, 216, 2);
+  // 1. Soft ground contact shadow
+  ctx.fillStyle = 'rgba(20, 48, 28, 0.24)';
+  ctx.fillRect(bx1 - 6, h - 10, bw + 12, 10);
 
-  // Double welcoming clinic glass doors + smooth ramp step
-  drawOutlineRect(ctx, 102, 124, 48, 66, '#4E8278', '#25423E');
-  drawOutlineRect(ctx, 106, 129, 18, 46, '#E8F6F4', '#25423E');
-  drawOutlineRect(ctx, 128, 129, 18, 46, '#E8F6F4', '#25423E');
-  // Emerald wellness cross on door
-  ctx.fillStyle = '#10B981';
-  ctx.fillRect(113, 144, 4, 10);
-  ctx.fillRect(110, 147, 10, 4);
-  drawOutlineRect(ctx, 98, h - 8, 56, 7, '#E4ECE8', '#4A5C56');
+  // 2. Rooftop mechanical/skylight accents + Central Arched Emerald-Cross Pediment
+  drawOutlineRect(ctx, 40, 20, 24, 8, '#CBD5E1', '#334155');
+  drawOutlineRect(ctx, w - 64, 20, 24, 8, '#CBD5E1', '#334155');
 
-  // Bright clinic apothecary windows showing herb jars & wooden chest ("Tủ thuốc nam")
-  for (const wx of [28, 164]) {
-    drawOutlineRect(ctx, wx, 118, 58, 40, '#4E8278', '#25423E');
-    ctx.fillStyle = '#EEF8F6';
-    ctx.fillRect(wx + 4, 122, 50, 32);
-    ctx.fillStyle = '#8F5B38';
-    ctx.fillRect(wx + 8, 138, 42, 2);
-    // Herbal tonic & flower essence jars
-    ctx.fillStyle = '#34D399';
-    ctx.fillRect(wx + 12, 129, 6, 9);
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(wx + 22, 130, 6, 8);
-    ctx.fillStyle = '#F472B6';
-    ctx.fillRect(wx + 32, 128, 6, 10);
+  // Modern flat roof coping slab & rich royal/sky-blue cornice fascia (y = 26..47)
+  drawOutlineRect(ctx, bx1 - 4, 26, bw + 8, 8, '#F8FAFC', '#1E3A8A');
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillRect(bx1 - 3, 31, bw + 6, 2);
+
+  drawOutlineRect(ctx, bx1 - 2, 33, bw + 4, 12, '#2563EB', '#1E3A8A');
+  ctx.fillStyle = '#60A5FA';
+  ctx.fillRect(bx1 - 1, 34, bw + 2, 3);
+  ctx.fillStyle = '#1D4ED8';
+  ctx.fillRect(bx1 - 1, 41, bw + 2, 3);
+  // Subtle white fascia ribs along upper roof band
+  ctx.fillStyle = '#93C5FD';
+  for (let rx = bx1 + 12; rx < bx2 - 12; rx += 32) {
+    ctx.fillRect(rx, 35, 2, 8);
+  }
+
+  // Arched rooftop medical crest centered cleanly atop cornice (y = 2..34)
+  ctx.drawImage(buildHdRooftopEmblem('clinic'), centerX - 32, 2);
+
+  // Clean white under-eave soffit molding
+  drawOutlineRect(ctx, bx1, 45, bw, 4, '#E2E8F0', '#334155');
+
+  // 3. 2ND FLOOR: CRISP SNOW-WHITE & SKY-BLUE CLINICAL FACADE (y = 48..106)
+  drawOutlineRect(ctx, bx1 + 2, 48, bw - 4, 58, '#F8FAFC', '#1E3A8A');
+  // Subtle crisp white wall highlight & pale sky-blue architectural pilasters
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(bx1 + 4, 50, bw - 8, 52);
+  for (const px of [bx1 + 3, 118, 173, 228, bx2 - 9]) {
+    ctx.fillStyle = '#DBEAFE';
+    ctx.fillRect(px, 49, 6, 56);
+    ctx.fillStyle = '#93C5FD';
+    ctx.fillRect(px + 4, 49, 2, 56);
+  }
+
+  const drawClinicGlassWindow = (
+    wx: number,
+    wy: number,
+    ww: number,
+    wh: number,
+    cols: number,
+    interiorKind: 'ward' | 'pharmacy_l' | 'pharmacy_r'
+  ) => {
+    drawOutlineRect(ctx, wx, wy, ww, wh, '#1D4ED8', '#0F295C');
+    // Light inner aluminum bezel
     ctx.fillStyle = '#60A5FA';
-    ctx.fillRect(wx + 41, 130, 6, 8);
-  }
-  drawTerracottaPlanterBox(ctx, 32, 161, 50, ['#FFFFFF', '#6EE7B7']);
-  drawTerracottaPlanterBox(ctx, 168, 161, 50, ['#FDE047', '#FFFFFF']);
+    ctx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+    // Bright clinic glass interior fill
+    const gx = wx + 4;
+    const gy = wy + 4;
+    const gw = ww - 8;
+    const gh = wh - 8;
+    ctx.fillStyle = '#1E40AF';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillRect(gx + 1, gy + 1, gw - 2, gh - 2);
+    ctx.fillStyle = '#7DD3FC';
+    ctx.fillRect(gx + 1, gy + 1, gw - 2, Math.floor(gh * 0.58));
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillRect(gx + 2, gy + 2, gw - 4, Math.floor(gh * 0.25));
 
-  // Dedicated Fascia Beam (drawn first) + Teal-Jade Roof seated seamlessly OVER top edge (y = 24..80)
-  drawOutlineRect(ctx, 14, 76, 224, 21, '#34665C', '#1A3832');
-  drawCountrysideTileRoof(ctx, 6, 24, 240, 55, '#4C857A', '#21423B');
-  ctx.drawImage(buildHdRooftopEmblem('clinic'), 126 - 20, 1);
+    // Warm indoor clinic lights & shelves/furniture silhouettes visible behind glass
+    ctx.fillStyle = '#FEF9C3';
+    ctx.fillRect(gx + 5, gy + 2, Math.max(8, Math.floor(gw * 0.26)), 3);
+    if (gw > 46) {
+      ctx.fillRect(gx + gw - 17, gy + 2, 12, 3);
+    }
 
-  drawWoodenFasciaSign(
-    ctx,
-    126,
-    77,
-    124,
-    20,
-    'TRẠM Y TẾ',
-    '#275A50',
-    '#14302A',
-    '#FFFFFF',
-    11
-  );
-  drawClothAwning(ctx, 14, 96, 224, 10, '#589C8E', '#F8F7F2', '#21423B');
-
-  // PIXEL HD HEALING HERBAL PERGOLA & GARDEN ON RIGHT SIDE ("Vườn Thảo Dược Nghỉ Dưỡng")
-  // Crafted via 56x62 half-res PixelGrid -> 2x scaled (112x124) for crisp Desert-grade Pixel HD detail!
-  const pg = new PixelGrid(56, 62);
-  const stoneOut: RGB = [64, 76, 66];
-  const stoneDark: RGB = [138, 152, 138];
-  const stoneMid: RGB = [178, 192, 178];
-  const stoneHi: RGB = [214, 226, 212];
-  const woodOut: RGB = [52, 28, 14];
-  const woodDark: RGB = [104, 60, 32];
-  const woodMid: RGB = [148, 90, 48];
-  const woodHi: RGB = [186, 124, 72];
-  const leafOut: RGB = [28, 66, 30];
-  const leafDark: RGB = [48, 114, 46];
-  const leafMid: RGB = [78, 156, 62];
-  const leafHi: RGB = [122, 196, 86];
-
-  // 1. Flagstone garden patio floor with beveled slabs
-  pg.rect(2, 52, 52, 8, stoneOut);
-  pg.rect(3, 53, 50, 6, stoneDark);
-  pg.rect(3, 53, 50, 3, stoneMid);
-  pg.rect(4, 53, 48, 1, stoneHi);
-  for (let sx = 12; sx < 50; sx += 11) {
-    pg.rect(sx, 53, 1, 5, stoneOut);
-  }
-
-  // 2. Sturdy timber pergola columns with stone footings & arched corner braces
-  for (const px of [5, 47]) {
-    pg.rect(px - 1, 50, 6, 4, stoneOut);
-    pg.rect(px, 51, 4, 2, stoneHi);
-    pg.rect(px, 14, 4, 37, woodOut);
-    pg.rect(px + 1, 15, 2, 35, woodMid);
-    pg.rect(px + 1, 15, 1, 35, woodHi);
-  }
-  // Curved corner knee braces & rustic back lattice railing
-  pg.line(8, 24, 15, 16, woodOut, 3);
-  pg.line(8, 24, 15, 16, woodMid, 1);
-  pg.line(48, 24, 41, 16, woodOut, 3);
-  pg.line(48, 24, 41, 16, woodMid, 1);
-  pg.rect(9, 44, 38, 2, woodDark);
-  for (let lx = 13; lx < 45; lx += 8) {
-    pg.rect(lx, 36, 1, 15, woodDark);
-  }
-
-  // 3. Contoured wooden healing bench (left half) with sage cushion
-  pg.rect(10, 38, 21, 13, woodOut);
-  pg.rect(11, 39, 19, 5, woodMid); // backrest
-  pg.rect(12, 40, 17, 2, woodHi);
-  pg.rect(11, 45, 19, 3, [104, 174, 146]); // comfy sage cushion
-  pg.rect(12, 45, 17, 1, [156, 216, 188]);
-  pg.rect(11, 49, 3, 4, woodDark);
-  pg.rect(27, 49, 3, 4, woodDark);
-
-  // 4. Low cedar tea table (right half) + celadon herbal teapot & ceramic cups
-  pg.rect(33, 44, 12, 9, woodOut);
-  pg.rect(34, 45, 10, 2, woodHi);
-  pg.rect(35, 47, 8, 5, woodDark);
-  pg.rect(35, 39, 5, 5, [16, 122, 88]); // teapot
-  pg.rect(36, 40, 3, 3, [52, 211, 153]);
-  pg.px(37, 38, [236, 253, 245]); // teapot lid knob
-  pg.rect(42, 41, 3, 3, [226, 232, 240]); // teacup
-
-  // 5. Lush spiky Aloe Vera & Blooming Golden Chrysanthemum in terracotta pots
-  // Left Aloe Vera pot
-  pg.rect(3, 45, 7, 7, [74, 36, 22]);
-  pg.rect(4, 46, 5, 5, [196, 100, 62]);
-  pg.line(6, 45, 3, 38, leafOut, 2);
-  pg.line(6, 45, 3, 38, leafMid, 1);
-  pg.line(6, 45, 6, 36, leafHi, 1);
-  pg.line(6, 45, 9, 39, leafMid, 1);
-  // Right Chrysanthemum pot
-  pg.rect(46, 45, 7, 7, [74, 36, 22]);
-  pg.rect(47, 46, 5, 5, [196, 100, 62]);
-  pg.ellipse(49, 41, 4, 3, leafDark);
-  pg.rect(47, 38, 2, 2, [250, 204, 21]);
-  pg.rect(50, 39, 2, 2, [254, 240, 138]);
-
-  // 6. Overhead timber pergola rafters + organic hash2d dithered chamomile/jasmine vine canopy
-  pg.rect(2, 12, 52, 5, woodOut);
-  pg.rect(3, 13, 50, 3, woodMid);
-  for (let rx = 4; rx <= 50; rx += 6) {
-    pg.rect(rx, 10, 3, 3, woodHi);
-  }
-  const vMask = new Uint8Array(56 * 62);
-  const vTufts: Array<[number, number, number, number]> = [
-    [10, 9, 8, 5],
-    [22, 8, 9, 6],
-    [35, 8, 9, 6],
-    [46, 9, 8, 5],
-    [6, 16, 4, 7],
-    [50, 16, 4, 7],
-  ];
-  for (const [vx, vy, rx, ry] of vTufts) {
-    for (let y = Math.max(1, vy - ry - 1); y <= Math.min(58, vy + ry + 1); y++) {
-      for (let x = Math.max(1, vx - rx - 1); x <= Math.min(54, vx + rx + 1); x++) {
-        const d = Math.hypot((x - vx) / rx, (y - vy) / ry);
-        if (d <= 0.92 || (d <= 1.1 && hash2d(x, y) > 0.42)) vMask[y * 56 + x] = 1;
+    if (interiorKind === 'ward') {
+      // Soft curtains & medical chart/cabinet silhouette inside 2nd-floor rooms
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.fillRect(gx + 2, gy + 2, 5, gh - 4);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.fillRect(gx + 8, gy + gh - 12, gw - 14, 10);
+      ctx.fillStyle = '#34D399';
+      ctx.fillRect(gx + 11, gy + gh - 15, 4, 4);
+    } else {
+      // Ground-floor Apothecary / Pharmacy glass showcases with colorful medicine bottles!
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(gx + 4, gy + 12, gw - 8, 2);
+      ctx.fillRect(gx + 4, gy + 23, gw - 8, 2);
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(gx + 3, gy + gh - 8, gw - 6, 7);
+      const bottleColors =
+        interiorKind === 'pharmacy_l'
+          ? ['#10B981', '#EF4444', '#3B82F6', '#F59E0B', '#EC4899', '#22C55E']
+          : ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#06B6D4', '#A855F7'];
+      for (let bi = 0; bi < bottleColors.length; bi++) {
+        const bx = gx + 7 + bi * Math.max(9, Math.floor((gw - 16) / bottleColors.length));
+        if (bx + 5 < gx + gw - 4) {
+          ctx.fillStyle = bottleColors[bi];
+          ctx.fillRect(bx, gy + 7, 4, 5);
+          ctx.fillStyle = bottleColors[(bi + 2) % bottleColors.length];
+          ctx.fillRect(bx + 1, gy + 17, 4, 6);
+        }
       }
     }
-  }
-  for (let y = 1; y < 59; y++) {
-    for (let x = 1; x < 55; x++) {
-      if (vMask[y * 56 + x]) {
-        const n = hash2d(x, y);
-        pg.px(x, y, y < 9 && n > 0.35 ? leafHi : n > 0.45 ? leafMid : leafDark);
-      } else if (
-        vMask[y * 56 + x - 1] ||
-        vMask[y * 56 + x + 1] ||
-        vMask[(y - 1) * 56 + x] ||
-        vMask[(y + 1) * 56 + x]
-      ) {
-        pg.px(x, y, leafOut);
-      }
+
+    // Crisp horizontal transom & vertical pane muntins
+    ctx.fillStyle = '#1E40AF';
+    ctx.fillRect(gx, gy + Math.floor(gh * 0.52), gw, 2);
+    ctx.fillStyle = '#93C5FD';
+    ctx.fillRect(gx, gy + Math.floor(gh * 0.52) - 1, gw, 1);
+    for (let ci = 1; ci < cols; ci++) {
+      const mx = gx + Math.round((gw * ci) / cols);
+      ctx.fillStyle = '#1E40AF';
+      ctx.fillRect(mx - 1, gy, 2, gh);
+      ctx.fillStyle = '#93C5FD';
+      ctx.fillRect(mx - 1, gy, 1, gh);
     }
+
+    // Diagonal glossy glass gleam
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fillRect(gx + 3, gy + 3, 9, 2);
+    ctx.fillRect(gx + 5, gy + 6, 5, 2);
+  };
+
+  // Left Wing 2nd-floor windows (x = 28..112)
+  drawClinicGlassWindow(28, 53, 39, 38, 2, 'ward');
+  drawClinicGlassWindow(73, 53, 39, 38, 2, 'ward');
+  // Center Bay 2nd-floor twin windows (x = 129..223)
+  drawClinicGlassWindow(130, 53, 39, 37, 2, 'ward');
+  drawClinicGlassWindow(183, 53, 39, 37, 2, 'ward');
+  // Right Wing 2nd-floor windows (x = 240..324)
+  drawClinicGlassWindow(240, 53, 39, 38, 2, 'ward');
+  drawClinicGlassWindow(285, 53, 39, 38, 2, 'ward');
+
+  // Crisp 2nd-floor balcony rail & wing window planter boxes (y = 92..105)
+  ctx.fillStyle = '#3B82F6';
+  ctx.fillRect(24, 94, bw - 48, 2);
+  ctx.fillStyle = '#1E3A8A';
+  for (let rx = 28; rx <= w - 30; rx += 9) {
+    ctx.fillRect(rx, 94, 2, 7);
   }
-  // White chamomile blossoms & hanging bundled medicinal herbs
-  for (const [fx, fy] of [[9, 8], [18, 6], [28, 9], [38, 7], [46, 9], [6, 19], [50, 18]]) {
-    pg.rect(fx - 1, fy - 1, 3, 3, [255, 255, 255]);
-    pg.px(fx, fy, [250, 204, 21]);
-  }
-  for (const [hx, col] of [[15, [132, 204, 22]] as const, [23, [192, 132, 252]] as const, [39, [101, 163, 13]] as const]) {
-    pg.rect(hx, 15, 1, 3, woodOut);
-    pg.rect(hx - 1, 18, 3, 6, leafOut);
-    pg.rect(hx, 19, 1, 4, col);
-    pg.px(hx, 18, [217, 119, 6]);
+  drawOutlineRect(ctx, bx1 - 1, 100, bw + 2, 6, '#DBEAFE', '#1E3A8A');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(bx1, 101, bw, 2);
+  // Subtle trimmed greenery along 2nd-floor left & right ledges
+  drawTerracottaPlanterBox(ctx, 42, 92, 54, ['#FFFFFF', '#60A5FA']);
+  drawTerracottaPlanterBox(ctx, w - 96, 92, 54, ['#FFFFFF', '#34D399']);
+
+  // 4. PROJECTING MEDICAL CANOPY FASCIA & HERO SIGNBOARD ("+ TRẠM Y TẾ +") (y = 104..131)
+  drawOutlineRect(ctx, bx1 - 3, 106, bw + 6, 14, '#2563EB', '#0F295C');
+  ctx.fillStyle = '#93C5FD';
+  ctx.fillRect(bx1 - 2, 107, bw + 4, 3);
+  ctx.fillStyle = '#1E40AF';
+  ctx.fillRect(bx1 - 2, 117, bw + 4, 2);
+  // Recessed warm soffit downlights under canopy lip
+  for (let lx = bx1 + 16; lx <= bx2 - 20; lx += 28) {
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(lx, 120, 6, 2);
   }
 
-  const pergolaCanvas = pg.toScaledCanvas(2); // 112 x 124 crisp Pixel HD
-  ctx.drawImage(pergolaCanvas, 244, h - 124);
+  // Hero Center Signboard: [ + TRẠM Y TẾ + ] (166 x 25 centered at centerX = 176)
+  const signW = 166;
+  const signH = 25;
+  const signX = Math.round(centerX - signW / 2);
+  const signY = 103;
+  drawOutlineRect(ctx, signX, signY, signW, signH, '#60A5FA', '#0F295C');
+  drawOutlineRect(ctx, signX + 2, signY + 2, signW - 4, signH - 4, '#1D5FD6', '#1E3A8A');
+  ctx.fillStyle = '#3B82F6';
+  ctx.fillRect(signX + 3, signY + 3, signW - 6, 2);
+
+  // Left & Right White Square Badges with Vivid RED "+" Medical Crosses
+  for (const badgeX of [signX + 7, signX + signW - 23]) {
+    drawOutlineRect(ctx, badgeX, signY + 4, 16, 17, '#FFFFFF', '#1E3A8A');
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(badgeX + 6, signY + 7, 4, 11);
+    ctx.fillRect(badgeX + 3, signY + 10, 10, 5);
+    ctx.fillStyle = '#F87171';
+    ctx.fillRect(badgeX + 7, signY + 8, 2, 3);
+  }
+
+  // Bold Pure-White "TRẠM Y TẾ" centered cleanly between the two red crosses
+  ctx.save();
+  ctx.font = 'bold 12px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0F295C';
+  ctx.fillText('TRẠM Y TẾ', centerX + 1, signY + signH / 2 + 1);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('TRẠM Y TẾ', centerX, signY + signH / 2);
+  ctx.restore();
+
+  // 5. 1ST FLOOR: BRIGHT WHITE PHARMACY WINGS & COLUMNED ENTRANCE PORTICO (y = 128..208)
+  drawOutlineRect(ctx, bx1 + 2, 128, bw - 4, 78, '#FFFFFF', '#1E3A8A');
+  // Soothing sky-blue clinic lower tile dado/wainscot
+  ctx.fillStyle = '#DBEAFE';
+  ctx.fillRect(bx1 + 4, 178, bw - 8, 26);
+  ctx.fillStyle = '#60A5FA';
+  ctx.fillRect(bx1 + 4, 177, bw - 8, 2);
+  ctx.fillStyle = '#BFDBFE';
+  for (let tx = bx1 + 14; tx < bx2 - 14; tx += 14) {
+    ctx.fillRect(tx, 179, 1, 25);
+  }
+
+  // Left & Right Ground Panoramic Pharmacy/Clinic Windows
+  drawClinicGlassWindow(26, 132, 84, 46, 3, 'pharmacy_l');
+  drawClinicGlassWindow(w - 110, 132, 84, 46, 3, 'pharmacy_r');
+
+  // Front Rectangular Wood-Slat Shrub Planter Boxes (matching reference photo!)
+  for (const plX of [24, w - 112]) {
+    // Neat trimmed evergreen hedge cushion + tiny cheerful blooms
+    drawOutlineRect(ctx, plX + 2, 178, 84, 14, '#16A34A', '#14532D');
+    ctx.fillStyle = '#22C55E';
+    ctx.fillRect(plX + 4, 179, 80, 7);
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(plX + 8, 179, 26, 3);
+    ctx.fillRect(plX + 50, 179, 26, 3);
+    for (const [fx, fcol] of [
+      [plX + 12, '#FFFFFF'],
+      [plX + 28, '#F472B6'],
+      [plX + 44, '#FDE047'],
+      [plX + 60, '#FFFFFF'],
+      [plX + 74, '#F472B6'],
+    ] as const) {
+      ctx.fillStyle = fcol;
+      ctx.fillRect(fx, 181, 4, 4);
+    }
+    // Warm cedar timber planter box below shrubs
+    drawOutlineRect(ctx, plX, 188, 88, 18, '#B45309', '#451A03');
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(plX + 2, 190, 84, 3);
+    ctx.fillStyle = '#78350F';
+    ctx.fillRect(plX + 2, 196, 84, 2);
+    ctx.fillRect(plX + 2, 202, 84, 2);
+    for (let sx = plX + 14; sx < plX + 80; sx += 18) {
+      ctx.fillRect(sx, 190, 2, 14);
+    }
+  }
+
+  // Central Entrance Portico: Twin White Architectural Columns + Double Glass Clinic Doors
+  for (const colX of [120, 220]) {
+    drawOutlineRect(ctx, colX, 128, 12, 78, '#F8FAFC', '#1E3A8A');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(colX + 2, 130, 4, 72);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(colX + 8, 130, 2, 72);
+    // Blue capital & plinth trim
+    drawOutlineRect(ctx, colX - 2, 128, 16, 6, '#60A5FA', '#1E3A8A');
+    drawOutlineRect(ctx, colX - 2, 198, 16, 8, '#93C5FD', '#1E3A8A');
+  }
+
+  // Glowing clinic porch wall sconces flanking the pillars
+  for (const sconceX of [112, 234]) {
+    drawOutlineRect(ctx, sconceX, 142, 6, 10, '#FEF08A', '#1E3A8A');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sconceX + 2, 144, 2, 4);
+  }
+
+  // Double Sliding Clinic Glass Doors (x = 138..214, y = 134..204)
+  const doorX = centerX - 38;
+  const doorW = 76;
+  drawOutlineRect(ctx, doorX, 134, doorW, 70, '#1D4ED8', '#0F295C');
+  // Warm bright clinic lobby interior seen through glass doors
+  ctx.fillStyle = '#EFF6FF';
+  ctx.fillRect(doorX + 4, 138, doorW - 8, 44);
+  ctx.fillStyle = '#DBEAFE';
+  ctx.fillRect(doorX + 4, 182, doorW - 8, 18);
+  // Subtle lobby desk & warm light inside
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(doorX + 14, 139, doorW - 28, 4);
+  drawOutlineRect(ctx, doorX + 18, 174, doorW - 36, 12, '#3B82F6', '#1E3A8A');
+
+  // Tinted glass door overlay + crisp center divider + stainless push-handles
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.42)';
+  ctx.fillRect(doorX + 4, 138, doorW - 8, 62);
+  ctx.fillStyle = '#1E3A8A';
+  ctx.fillRect(centerX - 1, 136, 2, 66);
+  ctx.fillStyle = '#93C5FD';
+  ctx.fillRect(doorX + 5, 139, 6, 48);
+  // Silver vertical push handles
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(centerX - 6, 162, 2, 16);
+  ctx.fillRect(centerX + 4, 162, 2, 16);
+
+  // Twin Crisp RED "+" Medical Crosses centered on BOTH Left & Right Glass Door Panes!
+  for (const crossCx of [doorX + 18, doorX + doorW - 18]) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(crossCx - 6, 155, 12, 12);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(crossCx - 2, 157, 4, 8);
+    ctx.fillRect(crossCx - 4, 159, 8, 4);
+  }
+
+  // Stepped White Marble Clinic Porch Stairs (y = 202..214)
+  drawOutlineRect(ctx, 118, 202, 116, 6, '#F8FAFC', '#334155');
+  drawOutlineRect(ctx, 112, 207, 128, 7, '#E2E8F0', '#334155');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(114, 208, 124, 2);
 
   return c;
 }
@@ -3309,7 +3423,7 @@ export function buildWoodenUtilityPoleProp(): HTMLCanvasElement {
  * Rebuilt using PixelGrid (just like Cây Đa!) for cohesive organic foliage & blossoms.
  */
 export function buildBloomingTreeProp(
-  variant: 'phuong' | 'hoa_su' | 'mango' | 'willow',
+  variant: 'phuong' | 'hoa_su' | 'mango' | 'willow' | 'shade',
   compact = false
 ): HTMLCanvasElement {
   // True Desert-grade Pixel HD (86x90 native -> 2x 172x180, or compact 60x80 -> 120x160)
@@ -3778,19 +3892,18 @@ export function drawShopAnimatedAccent(
       ctx.fillRect(px - 1, py - 1, 3, 3);
     }
   } else if (propId === 'tram_y_te') {
-    // Gentle rising herbal tea steam wisps above healing pergola tea table
-    const tx = CLINIC_SHOP.x + 318;
-    const ty = CLINIC_SHOP.y + CLINIC_SHOP.h - 46;
-    for (let i = 0; i < 2; i++) {
-      const p = ((tick * 0.0007 + i * 0.5) % 1);
-      const sy = Math.round(ty - p * 16);
-      const sx = Math.round(tx + Math.sin(p * Math.PI * 2 + i) * 3);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, (1 - p) * 0.55);
-      ctx.fillStyle = '#ECFDF5';
-      ctx.fillRect(sx, sy, 3, 3);
-      ctx.restore();
-    }
+    // Gentle emerald beacon gleam on the rooftop clinic crest & subtle porch light warmth
+    const pulse = 0.5 + 0.5 * Math.sin(tick * 0.0045);
+    ctx.save();
+    ctx.globalAlpha = 0.28 + pulse * 0.34;
+    ctx.fillStyle = '#6EE7B7';
+    ctx.fillRect(CLINIC_SHOP.x + Math.round(CLINIC_SHOP.w / 2) - 2, CLINIC_SHOP.y + 14, 4, 16);
+    ctx.fillRect(CLINIC_SHOP.x + Math.round(CLINIC_SHOP.w / 2) - 6, CLINIC_SHOP.y + 20, 12, 4);
+    ctx.globalAlpha = 0.22 + pulse * 0.22;
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(CLINIC_SHOP.x + 112, CLINIC_SHOP.y + 142, 6, 10);
+    ctx.fillRect(CLINIC_SHOP.x + 234, CLINIC_SHOP.y + 142, 6, 10);
+    ctx.restore();
   } else if (propId === 'quay_can_cau') {
     // Warm sunlit shimmer on lantern & lively splash glint in bait tub
     const pulse = 0.55 + 0.45 * Math.sin(tick * 0.005);

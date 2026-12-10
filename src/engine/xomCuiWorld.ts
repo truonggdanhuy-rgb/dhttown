@@ -195,13 +195,13 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
   {
     id: 'tram_y_te',
     name: 'Trạm Y Tế',
-    x: 3260,
-    y: 478,
-    w: 360,
-    h: 206,
+    x: 3264,
+    y: 468,
+    w: 352,
+    h: 216,
     groundY: 684,
     apronRect: { x1: 3254, y1: 680, x2: 3626, y2: 768 },
-    collisionRect: { x1: 3268, y1: 556, x2: 3612, y2: 682 },
+    collisionRect: { x1: 3272, y1: 556, x2: 3608, y2: 682 },
   },
   {
     id: 'quay_can_cau',
@@ -490,11 +490,11 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3128, y1: 646, x2: 3178, y2: 684 },
   { x1: 3116, y1: 724, x2: 3184, y2: 756 },
 
-  // Clinic mango tree, rockery lantern, side greenery & Quầy Cần Câu yard (Horizontal rod rack & fish racks)
-  { x1: 3610, y1: 556, x2: 3658, y2: 684 },
-  { x1: 3206, y1: 600, x2: 3264, y2: 626 },
-  { x1: 3212, y1: 648, x2: 3262, y2: 684 },
-  { x1: 3610, y1: 722, x2: 3660, y2: 754 },
+  // Clinic Bằng Lăng purple tree (left), green shade tree (right), side greenery & Quầy Cần Câu yard
+  { x1: 3608, y1: 556, x2: 3662, y2: 684 },
+  { x1: 3204, y1: 556, x2: 3268, y2: 684 },
+  { x1: 3210, y1: 718, x2: 3262, y2: 754 },
+  { x1: 3612, y1: 722, x2: 3660, y2: 754 },
   { x1: 3722, y1: 866, x2: 3802, y2: 900 }, // fruit_stall_tackle
   { x1: 3832, y1: 874, x2: 3956, y2: 916 }, // horizontal_rod_rack_tackle
   { x1: 3998, y1: 886, x2: 4108, y2: 930 }, // fish_rack_tackle_ne

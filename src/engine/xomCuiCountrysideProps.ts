@@ -1671,9 +1671,11 @@ export function buildHorizontalFishingRodRackProp(): HTMLCanvasElement {
 }
 
 /**
- * 19. CÂY HOA ANH ĐÀO PIXEL HD ("Cây Sakura Tiệm Tóc Chị Hai") — 144 x 160 (72x80 -> 2x)
+ * 19. CÂY HOA ANH ĐÀO / BẰNG LĂNG TÍM PIXEL HD — 144 x 160 (72x80 -> 2x)
  */
-export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
+export function buildCherryBlossomTreeProp(
+  palette: 'sakura' | 'bang_lang' = 'sakura'
+): HTMLCanvasElement {
   const gw = 72;
   const gh = 80;
   const g = new PixelGrid(gw, gh);
@@ -1688,7 +1690,7 @@ export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
   const barkMid: RGB = [124, 76, 60];
   const barkHi: RGB = [156, 102, 82];
 
-  // Gnarled sakura trunk & spreading surface roots
+  // Gnarled trunk & spreading surface roots
   for (const [dx, col] of [[-7, barkHi], [-2, barkMid], [3, barkDark], [7, barkDark]] as const) {
     g.line(cx + Math.round(dx * 0.4), baseY - 5, cx + dx, baseY + 1, barkOut, 3);
     g.line(cx + Math.round(dx * 0.4), baseY - 5, cx + dx, baseY, col, 2);
@@ -1696,7 +1698,7 @@ export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
   for (let y = 34; y <= baseY; y++) {
     const t = (y - 34) / (baseY - 34);
     const hw = Math.round(2.5 + t * t * 3.5);
-    const curve = Math.round(Math.sin(t * Math.PI) * 2);
+    const curve = Math.round(Math.sin(t * Math.PI) * (palette === 'bang_lang' ? -2 : 2));
     g.rect(cx + curve - hw - 1, y, hw * 2 + 3, 1, barkOut);
     for (let x = cx + curve - hw; x <= cx + curve + hw; x++) {
       const rel = (x - (cx + curve)) / Math.max(1, hw);
@@ -1709,12 +1711,13 @@ export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
   g.line(cx + 1, 38, cx + 15, 26, barkOut, 4);
   g.line(cx + 1, 38, cx + 15, 26, barkDark, 2);
 
-  // Lush hash2d-dithered cherry-blossom canopy clusters
-  const pOut: RGB = [138, 42, 86];
-  const pDeep: RGB = [206, 84, 134];
-  const pMid: RGB = [244, 146, 184];
-  const pLight: RGB = [252, 198, 222];
-  const pSun: RGB = [255, 238, 246];
+  // Lush hash2d-dithered blossom canopy clusters
+  const isBangLang = palette === 'bang_lang';
+  const pOut: RGB = isBangLang ? [92, 18, 98] : [138, 42, 86];
+  const pDeep: RGB = isBangLang ? [162, 34, 174] : [206, 84, 134];
+  const pMid: RGB = isBangLang ? [217, 70, 239] : [244, 146, 184];
+  const pLight: RGB = isBangLang ? [240, 171, 252] : [252, 198, 222];
+  const pSun: RGB = isBangLang ? [252, 232, 255] : [255, 238, 246];
 
   const tufts: Array<[number, number, number, number]> = [
     [cx - 18, 28, 13, 9],
@@ -1767,10 +1770,13 @@ export function buildCherryBlossomTreeProp(): HTMLCanvasElement {
     }
   }
 
-  // Richer deep-rose blossom highlights & drifting falling sakura petals
+  // Richer deep blossom highlights & drifting falling petals (plus subtle green leaf clusters on Bằng Lăng)
   for (const [bx, by] of [[24, 19], [35, 11], [47, 20], [31, 28], [43, 27], [18, 29]]) {
-    g.px(bx, by, [219, 39, 119]);
+    g.px(bx, by, isBangLang ? [134, 25, 143] : [219, 39, 119]);
     g.px(bx - 1, by, pSun);
+    if (isBangLang) {
+      g.px(bx + 1, by + 1, [62, 142, 68]);
+    }
   }
   for (const [px, py] of [[18, 46], [23, 55], [48, 49], [53, 60], [21, 74], [30, 76], [44, 75], [50, 73]]) {
     g.px(px, py, pLight);

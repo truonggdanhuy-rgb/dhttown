@@ -1789,8 +1789,9 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   const oxCart = buildOxCartProp();
   const willowTree = buildBloomingTreeProp('willow');
   const phuongTree = buildBloomingTreeProp('phuong');
-  const mangoTreeCompact = buildBloomingTreeProp('mango', true);
-  const cherryBlossom = buildCherryBlossomTreeProp();
+  const greenShadeCompact = buildBloomingTreeProp('shade', true);
+  const cherryBlossom = buildCherryBlossomTreeProp('sakura');
+  const bangLangTree = buildCherryBlossomTreeProp('bang_lang');
   const parasolBase = buildParasolSeatBaseProp();
   const parasolCanopy = buildParasolCanopyProp();
   const giraffeMascot = buildGiraffeMascotProp();
@@ -2012,10 +2013,10 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'bicycle_boutique_r', x: 3122, y: 640, groundY: 684, canvas: bicycle },
     { id: 'flower_patch_boutique_r', x: 3106, y: 696, groundY: 754, canvas: flowerRoseGarden },
 
-    // Trạm Y Tế compact mango shade tree, stone rockery lantern & soothing healing garden
-    { id: 'clinic_tree_r', x: 3554, y: 524, groundY: 684, canvas: mangoTreeCompact },
-    { id: 'rockery_clinic_l', x: 3196, y: 544, groundY: 624, canvas: rockeryLantern },
-    { id: 'flower_patch_clinic_l', x: 3198, y: 626, groundY: 684, canvas: flowerHydrangea },
+    // Trạm Y Tế: vibrant purple Bằng Lăng tree on left & lush green shade tree on right + tidy corner blooms
+    { id: 'bang_lang_clinic_l', x: 3178, y: 524, groundY: 684, canvas: bangLangTree },
+    { id: 'clinic_tree_r', x: 3566, y: 524, groundY: 684, canvas: greenShadeCompact },
+    { id: 'flower_patch_clinic_l', x: 3202, y: 696, groundY: 754, canvas: flowerHydrangea },
     { id: 'flower_patch_clinic_r', x: 3598, y: 684, groundY: 754, canvas: flowerSunflower },
 
     // Quầy Bán Cần Câu yard: fruit stall, horizontal billiard-style multi-rod rack, twin fish drying racks & coastal flora
