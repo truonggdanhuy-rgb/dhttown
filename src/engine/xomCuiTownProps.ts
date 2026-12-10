@@ -6,6 +6,7 @@ import {
   XOM_CUI_SHOPS,
 } from './xomCuiWorld';
 import { drawSanrioStreetAnimatedEffects } from './sanrioStoreProps';
+import { drawFurnitureStoreAnimatedAccent } from './furnitureStoreProps';
 
 type RGB = readonly [number, number, number];
 
@@ -4032,5 +4033,11 @@ export function drawShopAnimatedAccent(
     propId === 'sanrio_vending_r'
   ) {
     drawSanrioStreetAnimatedEffects(ctx, propId, tick);
+  } else if (
+    propId === 'furniture_store' ||
+    propId === 'furniture_store_lounge_l' ||
+    propId === 'furniture_store_display_r'
+  ) {
+    drawFurnitureStoreAnimatedAccent(ctx, propId, tick);
   }
 }

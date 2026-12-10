@@ -8,7 +8,6 @@ import {
   RotateCw,
   Smartphone,
   Smile,
-  Store,
   Sun,
   Trees,
 } from 'lucide-react';
@@ -30,7 +29,7 @@ import { RestaurantDecorModal } from './components/RestaurantDecorModal';
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { PetStationModal } from './components/PetStationModal';
 import { SanrioStoreCanvas } from './components/SanrioStoreCanvas';
-import { ShopModal } from './components/ShopModal';
+import { FurnitureStoreModal } from './components/FurnitureStoreModal';
 import { ShowroomModal } from './components/ShowroomModal';
 import { ToyShopModal } from './components/ToyShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
@@ -1062,7 +1061,7 @@ export default function App() {
   const [placedItems, setPlacedItems] = useState<PlacedFurnitureItem[]>(
     () => initialHouse.placedItems
   );
-  const [shopOpen, setShopOpen] = useState(false);
+  const [furnitureStoreOpen, setFurnitureStoreOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(
@@ -1406,7 +1405,7 @@ export default function App() {
     }
     setActiveMap(nextMap);
     setBagOpen(false);
-    setShopOpen(false);
+    setFurnitureStoreOpen(false);
     setForgeOpen(false);
     setUpgradeStallOpen(false);
     setFishingStallOpen(false);
@@ -1731,7 +1730,10 @@ export default function App() {
     const isPaint =
       meta.category === 'floor_paint' || meta.category === 'wall_paint';
     if (isPaint && (inventoryCountsRef.current[itemId] ?? 0) >= 5) return;
-    if (!spendCoins(meta.price)) return;
+    if (!spendCoins(meta.price)) {
+      showCoinWarning(`Hết xu! Cần ${meta.price} Xu để mua ${meta.name}.`);
+      return;
+    }
 
     const nextInv = {
       ...inventoryCountsRef.current,
@@ -2439,6 +2441,25 @@ export default function App() {
     setRestaurantState(nextState);
   };
 
+  const handleBuyRestaurantDecor = (itemId: RestaurantDecorItemId) => {
+    const meta = RESTAURANT_DECOR_BY_ID[itemId];
+    if (!meta) return;
+    if (!spendCoins(meta.price)) {
+      showCoinWarning(`Hết xu! Cần ${meta.price} Xu để mua ${meta.name}.`);
+      return;
+    }
+    const cur = restaurantStateRef.current;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      decorInventory: {
+        ...cur.decorInventory,
+        [itemId]: (cur.decorInventory[itemId] ?? 0) + 1,
+      },
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
   const handleMoveRestaurantDecor = (
     instanceId: string,
     x: number,
@@ -2567,7 +2588,6 @@ export default function App() {
     setPlacedItems((prev) => [...prev, newInstance]);
     setSelectedInstanceId(newInstance.instanceId);
     setBagOpen(false);
-    setShopOpen(false);
     setPhoneOpen(false);
     setActionMenuOpen(false);
     setIsEditMode(true);
@@ -2692,6 +2712,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setForgeOpen(true);
           }}
           onOpenUpgradeStall={() => {
@@ -2706,6 +2727,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setUpgradeStallOpen(true);
           }}
           onOpenFishingStall={() => {
@@ -2720,6 +2742,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setFishingStallOpen(true);
           }}
           onOpenOrderBoard={() => {
@@ -2734,6 +2757,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             const today = getLocalDateKey();
             setVillageOrders((prev) =>
               prev.dateKey === today ? prev : generateDailyVillageOrder(today)
@@ -2752,6 +2776,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setOxcartOrderOpen(true);
           }}
           onOpenHairSalon={() => {
@@ -2766,6 +2791,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setHairSalonOpen(true);
           }}
           onOpenBoutiqueShop={() => {
@@ -2780,6 +2806,7 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setBoutiqueShopOpen(true);
           }}
           onOpenPetStation={() => {
@@ -2794,6 +2821,7 @@ export default function App() {
             setBoutiqueShopOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setPetStationOpen(true);
           }}
           onOpenToyShop={() => {
@@ -2808,6 +2836,7 @@ export default function App() {
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
             setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
             setToyShopOpen(true);
           }}
           onOpenShowroom={() => {
@@ -2822,7 +2851,23 @@ export default function App() {
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
             setToyShopOpen(false);
+            setFurnitureStoreOpen(false);
             setShowroomOpen(true);
+          }}
+          onOpenFurnitureStore={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setForgeOpen(false);
+            setUpgradeStallOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
+            setToyShopOpen(false);
+            setShowroomOpen(false);
+            setFurnitureStoreOpen(true);
           }}
           onEnterSanrioStore={() => {
             setXomCuiSpawn(SANRIO_STORE_STALL.exitSpawn);
@@ -3000,43 +3045,22 @@ export default function App() {
           )}
 
           {activeMap === 'house' && (
-            <>
-              <button
-                type="button"
-                aria-label="Túi nội thất"
-                onClick={() => {
-                  setShopOpen(false);
-                  setPhoneOpen(false);
-                  setActionMenuOpen(false);
-                  setBagOpen((v) => !v);
-                }}
-                className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-                  bagOpen || isEditMode
-                    ? 'bg-sky-500 border-sky-900 text-white'
-                    : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
-                }`}
-              >
-                <Backpack className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Shop nội thất"
-                onClick={() => {
-                  setBagOpen(false);
-                  setPhoneOpen(false);
-                  setActionMenuOpen(false);
-                  setShopOpen((v) => !v);
-                }}
-                className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
-                  shopOpen
-                    ? 'bg-amber-400 border-amber-800 text-slate-900'
-                    : 'bg-white/95 border-slate-700 text-amber-800 hover:bg-amber-50'
-                }`}
-              >
-                <Store className="w-4 h-4" />
-              </button>
-            </>
+            <button
+              type="button"
+              aria-label="Túi nội thất"
+              onClick={() => {
+                setPhoneOpen(false);
+                setActionMenuOpen(false);
+                setBagOpen((v) => !v);
+              }}
+              className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+                bagOpen || isEditMode
+                  ? 'bg-sky-500 border-sky-900 text-white'
+                  : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-sky-50'
+              }`}
+            >
+              <Backpack className="w-4 h-4" />
+            </button>
           )}
         </div>
 
@@ -3054,7 +3078,7 @@ export default function App() {
           aria-label="Hành động"
           onClick={() => {
             setPhoneOpen(false);
-            setShopOpen(false);
+            setFurnitureStoreOpen(false);
             setBagOpen(false);
             setMapMenuOpen(false);
             setActionMenuOpen((v) => !v);
@@ -3073,7 +3097,7 @@ export default function App() {
           aria-label="Điện thoại"
           onClick={() => {
             setActionMenuOpen(false);
-            setShopOpen(false);
+            setFurnitureStoreOpen(false);
             setBagOpen(false);
             setPhoneOpen((v) => !v);
           }}
@@ -3091,7 +3115,6 @@ export default function App() {
       {activeMap === 'house' &&
         isEditMode &&
         !bagOpen &&
-        !shopOpen &&
         !phoneOpen && (
           <EditModeDock
             inventoryCounts={inventoryCounts}
@@ -3313,21 +3336,25 @@ export default function App() {
             setRestaurantDecorOpen(false);
           }}
           onPlaceDecorFromBag={handlePlaceRestaurantDecorFromBag}
-          onBuyWall={handleBuyRestaurantWall}
           onEquipWall={handleEquipRestaurantWall}
-          onBuyFloor={handleBuyRestaurantFloor}
           onEquipFloor={handleEquipRestaurantFloor}
           onClose={() => setRestaurantDecorOpen(false)}
         />
       )}
 
-      {/* Furniture Shop Modal */}
-      {activeMap === 'house' && shopOpen && (
-        <ShopModal
+      {/* Unified Furniture Store Modal (Tiệm Nội Thất ở Thị Trấn) */}
+      {activeMap === 'xom_cui' && furnitureStoreOpen && (
+        <FurnitureStoreModal
           coins={coins}
-          inventoryCounts={inventoryCounts}
-          onBuyItem={handleBuyItem}
-          onClose={() => setShopOpen(false)}
+          houseInventoryCounts={inventoryCounts}
+          restaurantDecorInventory={restaurantState.decorInventory}
+          unlockedRestaurantWalls={restaurantState.unlockedWalls}
+          unlockedRestaurantFloors={restaurantState.unlockedFloors}
+          onBuyHouseItem={handleBuyItem}
+          onBuyRestaurantDecor={handleBuyRestaurantDecor}
+          onBuyRestaurantWall={handleBuyRestaurantWall}
+          onBuyRestaurantFloor={handleBuyRestaurantFloor}
+          onClose={() => setFurnitureStoreOpen(false)}
         />
       )}
 

@@ -25,6 +25,14 @@ import {
   buildRestaurantMenuEaselProp,
 } from './restaurantExteriorProps';
 import {
+  buildFurnitureStoreOutdoorLoungeProp,
+  buildFurnitureStorePlanterProp,
+  buildFurnitureStoreProp,
+  buildFurnitureStoreSideDisplayProp,
+  buildFurnitureStoreTreeProp,
+  drawFurnitureStorePlaza,
+} from './furnitureStoreProps';
+import {
   buildBangTreeProp,
   buildCherryBlossomTreeProp,
   buildClotheslineProp,
@@ -59,6 +67,7 @@ import {
   CAY_DA_POS,
   CONG_LANG_POS,
   FORGE_STALL,
+  FURNITURE_STORE_STALL,
   MIEU_POS,
   PIER_WALK_RECT,
   RESTAURANT_STALL,
@@ -958,6 +967,13 @@ function paintProceduralTerrainSlice(
       shop.apronRect.y2
     );
   }
+  drawFurnitureStorePlaza(
+    ctx,
+    FURNITURE_STORE_STALL.apronRect.x1,
+    FURNITURE_STORE_STALL.apronRect.y1,
+    FURNITURE_STORE_STALL.apronRect.x2,
+    FURNITURE_STORE_STALL.apronRect.y2
+  );
 
   // Cute chalk hopscotch grid ("Nhảy lò cò") in front of Tiệm Đồ Chơi
   const hx = 1218;
@@ -1996,6 +2012,14 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'upgrade_ore_rack_r', x: 2592, y: 838, groundY: 916, canvas: upgradeOreRight },
     { id: 'upgrade_brazier_l', x: 2206, y: 990, groundY: 1078, canvas: upgradeBrazier },
     { id: 'upgrade_brazier_r', x: 2622, y: 990, groundY: 1078, canvas: upgradeBrazier },
+    // Unified Furniture Boutique ("Tiệm Nội Thất") left of Trạm Thú Cưng
+    {
+      id: 'furniture_store',
+      x: FURNITURE_STORE_STALL.x,
+      y: FURNITURE_STORE_STALL.y,
+      groundY: FURNITURE_STORE_STALL.groundY,
+      canvas: buildFurnitureStoreProp(),
+    },
     // All 6 upgraded town shops (Trạm Thú Cưng, Tiệm Đồ Chơi, Tiệm Tóc Chị Hai, Sài Gòn Tân Thời, Trạm Y Tế, Quầy Cần Câu)
     ...XOM_CUI_SHOPS.map((shop) => ({
       id: shop.id,
@@ -2132,6 +2156,50 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'upgrade_daisy_l', x: 2248, y: 1032, groundY: 1078, canvas: daisyMini },
     { id: 'upgrade_daisy_r', x: 2584, y: 1032, groundY: 1078, canvas: daisyMini },
 
+    // Tiệm Nội Thất (left of Trạm Thú Cưng) lush trees, planters & outdoor display furniture
+    {
+      id: 'furniture_store_tree_l',
+      x: 64,
+      y: 526,
+      groundY: 682,
+      canvas: buildFurnitureStoreTreeProp('left'),
+    },
+    {
+      id: 'furniture_store_tree_r',
+      x: 368,
+      y: 534,
+      groundY: 682,
+      canvas: buildFurnitureStoreTreeProp('right'),
+    },
+    {
+      id: 'furniture_store_lounge_l',
+      x: 85,
+      y: 670,
+      groundY: 758,
+      canvas: buildFurnitureStoreOutdoorLoungeProp(),
+    },
+    {
+      id: 'furniture_store_planter_l',
+      x: 162,
+      y: 706,
+      groundY: 756,
+      canvas: buildFurnitureStorePlanterProp(0),
+    },
+    {
+      id: 'furniture_store_planter_r',
+      x: 306,
+      y: 706,
+      groundY: 756,
+      canvas: buildFurnitureStorePlanterProp(1),
+    },
+    {
+      id: 'furniture_store_display_r',
+      x: 362,
+      y: 686,
+      groundY: 758,
+      canvas: buildFurnitureStoreSideDisplayProp(),
+    },
+
     // Trạm Thú Cưng surrounding Pixel HD Phượng tree, stone rockery lantern, flowers & yellow bell trellis
     { id: 'pet_tree_l', x: 426, y: 526, groundY: 670, canvas: phuongTreeHD },
     { id: 'flower_patch_pet_l', x: 448, y: 636, groundY: 700, canvas: flowerHydrangea },
@@ -2200,7 +2268,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'daisy_ox_1', x: 1804, y: 514, groundY: 566, canvas: daisyFull },
     { id: 'daisy_ox_2', x: 1906, y: 516, groundY: 560, canvas: daisyMini },
     { id: 'daisy_ox_3', x: 1986, y: 514, groundY: 566, canvas: daisyFull },
-    { id: 'daisy_pot_sw', x: 52, y: 698, groundY: 750, canvas: daisyFull },
+    { id: 'daisy_pot_sw', x: 42, y: 716, groundY: 766, canvas: daisyFull },
     { id: 'daisy_toy_sw', x: 1052, y: 704, groundY: 748, canvas: daisyMini },
     { id: 'daisy_salon_ne', x: 2616, y: 518, groundY: 562, canvas: daisyMini },
     { id: 'daisy_clinic_nw', x: 3206, y: 512, groundY: 556, canvas: daisyMini },

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Backpack, Check, Coins, Move, ShoppingBag, X } from 'lucide-react';
+import { Backpack, Check, Coins, Move, X } from 'lucide-react';
 import {
   PlacedRestaurantDecorItem,
   RESTAURANT_DECOR_CATALOG,
@@ -22,9 +22,7 @@ interface RestaurantDecorModalProps {
   isDecorEditMode: boolean;
   onToggleDecorEditMode: () => void;
   onPlaceDecorFromBag: (itemId: RestaurantDecorItemId) => void;
-  onBuyWall: (id: RestaurantWallId) => void;
   onEquipWall: (id: RestaurantWallId) => void;
-  onBuyFloor: (id: RestaurantFloorId) => void;
   onEquipFloor: (id: RestaurantFloorId) => void;
   onClose: () => void;
 }
@@ -40,9 +38,7 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
   isDecorEditMode,
   onToggleDecorEditMode,
   onPlaceDecorFromBag,
-  onBuyWall,
   onEquipWall,
-  onBuyFloor,
   onEquipFloor,
   onClose,
 }) => {
@@ -56,6 +52,16 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
     Object.fromEntries(
       RESTAURANT_DECOR_CATALOG.map((d) => [d.id, 0])
     ) as Record<RestaurantDecorItemId, number>
+  );
+
+  const ownedDecorItems = RESTAURANT_DECOR_CATALOG.filter(
+    (item) => (decorInventory[item.id] ?? 0) > 0 || (placedCounts[item.id] ?? 0) > 0
+  );
+  const ownedWallThemes = RESTAURANT_WALL_THEMES.filter((theme) =>
+    unlockedWalls.includes(theme.id)
+  );
+  const ownedFloorThemes = RESTAURANT_FLOOR_THEMES.filter((theme) =>
+    unlockedFloors.includes(theme.id)
   );
 
   return (
@@ -114,123 +120,127 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('decor')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'decor'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Đồ Decor ({RESTAURANT_DECOR_CATALOG.length})
+              Đồ Decor ({ownedDecorItems.length})
             </button>
             <button
               type="button"
               onClick={() => setTab('wall')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'wall'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Tường Quán ({RESTAURANT_WALL_THEMES.length})
+              Tường Quán ({ownedWallThemes.length})
             </button>
             <button
               type="button"
               onClick={() => setTab('floor')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors ${
                 tab === 'floor'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Sàn Quán ({RESTAURANT_FLOOR_THEMES.length})
+              Sàn Quán ({ownedFloorThemes.length})
             </button>
           </div>
 
           <span className="text-[11px] font-semibold text-slate-500">
-            4 bàn &amp; 2 ghế sau bàn giữ vị trí cố định
+            Mua thêm nội thất tại Tiệm Nội Thất ở Thị Trấn
           </span>
         </div>
 
         {/* Strictly 6 items per row */}
         <div className="flex-1 overflow-y-auto p-2.5 sm:p-4">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
-            {tab === 'decor'
-              ? RESTAURANT_DECOR_CATALOG.map((item) => {
-                  const total = decorInventory[item.id] ?? 0;
-                  const placed = placedCounts[item.id] ?? 0;
-                  const available = Math.max(0, total - placed);
-                  return (
-                    <div
-                      key={item.id}
-                      title={item.name}
-                      className="rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 p-1.5 flex flex-col justify-between transition-all"
-                    >
-                      <div>
-                        <div className="w-full aspect-square rounded-xl border border-slate-200 bg-[#FAF3DC] flex items-center justify-center relative overflow-hidden p-1">
-                          <img
-                            src={renderRestaurantDecorThumbDataUrl(item.id)}
-                            alt={item.name}
-                            className="max-w-[90%] max-h-[90%] object-contain"
-                            style={{ imageRendering: 'pixelated' }}
-                          />
-                          <span className="absolute top-1 right-1 px-1 py-0.5 rounded-md bg-slate-900/80 text-white text-[9px] font-bold tabular-nums">
-                            {available}/{total}
-                          </span>
-                        </div>
-                        <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
-                          {item.name}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={available <= 0}
-                        onClick={() => onPlaceDecorFromBag(item.id)}
-                        className={`mt-1.5 w-full py-1 px-1 rounded-xl text-[10px] font-extrabold transition-colors ${
-                          available > 0
-                            ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                            : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                        }`}
-                      >
-                        {available > 0 ? 'Đặt' : 'Đã đặt'}
-                      </button>
-                    </div>
-                  );
-                })
-              : tab === 'wall'
-                ? RESTAURANT_WALL_THEMES.map((theme) => {
-                    const owned = unlockedWalls.includes(theme.id);
-                    const equipped = currentWallId === theme.id;
-                    const canAfford = coins >= theme.price;
+          {tab === 'decor' && ownedDecorItems.length === 0 ? (
+            <div className="py-10 text-center text-slate-500">
+              <p className="text-sm font-bold">
+                Chưa có đồ decor nào trong túi. Ghé Tiệm Nội Thất ở Thị Trấn để mua thêm nhé!
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
+              {tab === 'decor'
+                ? ownedDecorItems.map((item) => {
+                    const total = decorInventory[item.id] ?? 0;
+                    const placed = placedCounts[item.id] ?? 0;
+                    const available = Math.max(0, total - placed);
                     return (
                       <div
-                        key={theme.id}
-                        title={theme.name}
-                        className={`rounded-2xl border-2 p-1.5 flex flex-col justify-between transition-all ${
-                          equipped
-                            ? 'border-emerald-600 bg-emerald-50/70 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
+                        key={item.id}
+                        title={item.name}
+                        className="rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 p-1.5 flex flex-col justify-between transition-all"
                       >
                         <div>
-                          <div
-                            className="w-full aspect-square rounded-xl border border-slate-300 relative overflow-hidden"
-                            style={{ backgroundColor: theme.primaryHex }}
-                          >
-                            <div
-                              className="absolute inset-x-0 bottom-0 h-[32%] border-t-2"
-                              style={{
-                                backgroundColor: theme.secondaryHex,
-                                borderColor: theme.trimHex,
-                              }}
+                          <div className="w-full aspect-square rounded-xl border border-slate-200 bg-[#FAF3DC] flex items-center justify-center relative overflow-hidden p-1">
+                            <img
+                              src={renderRestaurantDecorThumbDataUrl(item.id)}
+                              alt={item.name}
+                              className="max-w-[90%] max-h-[90%] object-contain"
+                              style={{ imageRendering: 'pixelated' }}
                             />
+                            <span className="absolute top-1 right-1 px-1 py-0.5 rounded-md bg-slate-900/80 text-white text-[9px] font-bold tabular-nums">
+                              {available}/{total}
+                            </span>
                           </div>
                           <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
-                            {theme.name}
+                            {item.name}
                           </p>
                         </div>
 
-                        {owned ? (
+                        <button
+                          type="button"
+                          disabled={available <= 0}
+                          onClick={() => onPlaceDecorFromBag(item.id)}
+                          className={`mt-1.5 w-full py-1 px-1 rounded-xl text-[10px] font-extrabold transition-colors ${
+                            available > 0
+                              ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                          }`}
+                        >
+                          {available > 0 ? 'Đặt' : 'Đã đặt'}
+                        </button>
+                      </div>
+                    );
+                  })
+                : tab === 'wall'
+                  ? ownedWallThemes.map((theme) => {
+                      const equipped = currentWallId === theme.id;
+                      return (
+                        <div
+                          key={theme.id}
+                          title={theme.name}
+                          className={`rounded-2xl border-2 p-1.5 flex flex-col justify-between transition-all ${
+                            equipped
+                              ? 'border-emerald-600 bg-emerald-50/70 shadow-sm'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <div>
+                            <div
+                              className="w-full aspect-square rounded-xl border border-slate-300 relative overflow-hidden"
+                              style={{ backgroundColor: theme.primaryHex }}
+                            >
+                              <div
+                                className="absolute inset-x-0 bottom-0 h-[32%] border-t-2"
+                                style={{
+                                  backgroundColor: theme.secondaryHex,
+                                  borderColor: theme.trimHex,
+                                }}
+                              />
+                            </div>
+                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
+                              {theme.name}
+                            </p>
+                          </div>
+
                           <button
                             type="button"
                             disabled={equipped}
@@ -246,62 +256,44 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
                               {equipped ? 'Dùng' : 'Áp'}
                             </span>
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!canAfford}
-                            onClick={() => onBuyWall(theme.id)}
-                            className={`mt-1.5 w-full py-1 px-1 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-0.5 tabular-nums transition-colors ${
-                              canAfford
-                                ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            }`}
-                          >
-                            <ShoppingBag className="w-3 h-3 shrink-0" />
-                            <span>{theme.price}</span>
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })
-                : RESTAURANT_FLOOR_THEMES.map((theme) => {
-                    const owned = unlockedFloors.includes(theme.id);
-                    const equipped = currentFloorId === theme.id;
-                    const canAfford = coins >= theme.price;
-                    return (
-                      <div
-                        key={theme.id}
-                        title={theme.name}
-                        className={`rounded-2xl border-2 p-1.5 flex flex-col justify-between transition-all ${
-                          equipped
-                            ? 'border-emerald-600 bg-emerald-50/70 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div
-                            className="w-full aspect-square rounded-xl border border-slate-300 grid grid-cols-3 grid-rows-3 overflow-hidden"
-                            style={{ backgroundColor: theme.primaryHex }}
-                          >
-                            {Array.from({ length: 9 }).map((_, idx) => (
-                              <div
-                                key={idx}
-                                className="border border-black/10"
-                                style={{
-                                  backgroundColor:
-                                    idx % 2 === 0
-                                      ? theme.primaryHex
-                                      : theme.secondaryHex,
-                                }}
-                              />
-                            ))}
-                          </div>
-                          <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
-                            {theme.name}
-                          </p>
                         </div>
+                      );
+                    })
+                  : ownedFloorThemes.map((theme) => {
+                      const equipped = currentFloorId === theme.id;
+                      return (
+                        <div
+                          key={theme.id}
+                          title={theme.name}
+                          className={`rounded-2xl border-2 p-1.5 flex flex-col justify-between transition-all ${
+                            equipped
+                              ? 'border-emerald-600 bg-emerald-50/70 shadow-sm'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <div>
+                            <div
+                              className="w-full aspect-square rounded-xl border border-slate-300 grid grid-cols-3 grid-rows-3 overflow-hidden"
+                              style={{ backgroundColor: theme.primaryHex }}
+                            >
+                              {Array.from({ length: 9 }).map((_, idx) => (
+                                <div
+                                  key={idx}
+                                  className="border border-black/10"
+                                  style={{
+                                    backgroundColor:
+                                      idx % 2 === 0
+                                        ? theme.primaryHex
+                                        : theme.secondaryHex,
+                                  }}
+                                />
+                              ))}
+                            </div>
+                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
+                              {theme.name}
+                            </p>
+                          </div>
 
-                        {owned ? (
                           <button
                             type="button"
                             disabled={equipped}
@@ -317,25 +309,11 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
                               {equipped ? 'Dùng' : 'Áp'}
                             </span>
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!canAfford}
-                            onClick={() => onBuyFloor(theme.id)}
-                            className={`mt-1.5 w-full py-1 px-1 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-0.5 tabular-nums transition-colors ${
-                              canAfford
-                                ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            }`}
-                          >
-                            <ShoppingBag className="w-3 h-3 shrink-0" />
-                            <span>{theme.price}</span>
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-          </div>
+                        </div>
+                      );
+                    })}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -312,6 +312,19 @@ export const UPGRADE_STALL = {
   interactSpot: { x: 2441, y: 1048 } as Point2D,
 };
 
+// Unified Furniture Boutique ("Tiệm Nội Thất") positioned cleanly to the left of Trạm Thú Cưng
+export const FURNITURE_STORE_STALL = {
+  x: 124,
+  y: 468,
+  w: 264,
+  h: 216,
+  groundY: 684,
+  apronRect: { x1: 86, y1: 680, x2: 416, y2: 768 } as WorldRect,
+  hitRect: { x1: 140, y1: 572, x2: 372, y2: 682 } as WorldRect,
+  collisionRect: { x1: 132, y1: 558, x2: 380, y2: 682 } as WorldRect,
+  interactSpot: { x: 256, y: 714 } as Point2D,
+};
+
 // Lot 2: 2000s Saigon 2-story Modern Showroom ("Showroom · Thú Cưỡi")
 export const SHOWROOM_STALL = {
   x: 562,
@@ -415,6 +428,12 @@ export const XOM_CUI_BUILDING_BODIES: WorldRect[] = [
     y2: FORGE_STALL.groundY,
   },
   {
+    x1: FURNITURE_STORE_STALL.x,
+    y1: FURNITURE_STORE_STALL.y,
+    x2: FURNITURE_STORE_STALL.x + FURNITURE_STORE_STALL.w,
+    y2: FURNITURE_STORE_STALL.groundY,
+  },
+  {
     x1: SHOWROOM_STALL.x,
     y1: SHOWROOM_STALL.y,
     x2: SHOWROOM_STALL.x + SHOWROOM_STALL.w,
@@ -476,8 +495,9 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 3634, y1: 418, x2: 3692, y2: 472 },
   { x1: 4086, y1: 418, x2: 4158, y2: 472 },
 
-  // Upgraded Lò Rèn, Showroom (Lot 2), Sanrio Store (Lot 3), Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
+  // Upgraded Lò Rèn, Tiệm Nội Thất, Showroom (Lot 2), Sanrio Store (Lot 3), Quầy Nâng Cấp (Lot 5) & All 6 Village Shops
   FORGE_STALL.collisionRect,
+  FURNITURE_STORE_STALL.collisionRect,
   SHOWROOM_STALL.collisionRect,
   ...SANRIO_STORE_STALL.collisionRects,
   ...RESTAURANT_STALL.collisionRects,
@@ -536,6 +556,14 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 80, y1: 1054, x2: 140, y2: 1078 },
   { x1: 368, y1: 984, x2: 416, y2: 1012 },
   { x1: 372, y1: 1054, x2: 416, y2: 1078 },
+
+  // Tiệm Nội Thất (left of Trạm Thú Cưng) lush trees, outdoor lounge bench/lamp & front planters
+  { x1: 82, y1: 604, x2: 124, y2: 682 }, // furniture_store_tree_l
+  { x1: 382, y1: 592, x2: 418, y2: 682 }, // furniture_store_tree_r
+  { x1: 88, y1: 718, x2: 148, y2: 758 }, // furniture_store_lounge_l
+  { x1: 164, y1: 734, x2: 204, y2: 756 }, // furniture_store_planter_l
+  { x1: 308, y1: 734, x2: 348, y2: 756 }, // furniture_store_planter_r
+  { x1: 364, y1: 718, x2: 416, y2: 758 }, // furniture_store_display_r
 
   // Pet Station Phượng tree, stone rockery lantern, side greenery & flower trellis (blocking behind tall canopy)
   { x1: 454, y1: 560, x2: 536, y2: 758 },

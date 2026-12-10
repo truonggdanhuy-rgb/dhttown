@@ -156,6 +156,7 @@ export type RestaurantDecorItemId =
 export interface RestaurantDecorItemMeta {
   id: RestaurantDecorItemId;
   name: string;
+  price: number;
   widthPx: number;
   heightPx: number;
   starterCount: number;
@@ -1121,6 +1122,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'bistro_window',
     name: 'Cửa Sổ Bistro',
+    price: 160,
     widthPx: 112,
     heightPx: 80,
     starterCount: 4,
@@ -1129,6 +1131,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'menu_board',
     name: 'Bảng Menu Phấn',
+    price: 180,
     widthPx: 88,
     heightPx: 68,
     starterCount: 1,
@@ -1137,6 +1140,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'wall_shelf',
     name: 'Kệ Gỗ Treo Tường',
+    price: 150,
     widthPx: 94,
     heightPx: 44,
     starterCount: 1,
@@ -1145,6 +1149,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'framed_art',
     name: 'Tranh Ẩm Thực',
+    price: 140,
     widthPx: 66,
     heightPx: 36,
     starterCount: 1,
@@ -1153,6 +1158,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'plant_leafy_pot',
     name: 'Chậu Bàng Quán Lớn',
+    price: 170,
     widthPx: 86,
     heightPx: 126,
     starterCount: 2,
@@ -1161,6 +1167,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'plant_snake_pot',
     name: 'Chậu Lưỡi Hổ Lớn',
+    price: 165,
     widthPx: 72,
     heightPx: 124,
     starterCount: 1,
@@ -1169,6 +1176,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'plant_linh_sam',
     name: 'Chậu Linh Sam Tím',
+    price: 260,
     widthPx: 96,
     heightPx: 106,
     starterCount: 1,
@@ -1177,6 +1185,7 @@ export const RESTAURANT_DECOR_CATALOG: RestaurantDecorItemMeta[] = [
   {
     id: 'plant_maple_pot',
     name: 'Chậu Phong Lá Đỏ',
+    price: 290,
     widthPx: 104,
     heightPx: 110,
     starterCount: 1,

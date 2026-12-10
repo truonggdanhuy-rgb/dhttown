@@ -47,6 +47,7 @@ import {
 import {
   findXomCuiPath,
   FORGE_STALL,
+  FURNITURE_STORE_STALL,
   HAIR_SALON_SEAT,
   isXomCuiWalkable,
   Point2D,
@@ -118,6 +119,7 @@ interface XomCuiCanvasProps {
   onOpenPetStation?: () => void;
   onOpenToyShop?: () => void;
   onOpenShowroom?: () => void;
+  onOpenFurnitureStore?: () => void;
   onEnterSanrioStore?: () => void;
   onEnterRestaurant?: () => void;
   initialSpawn?: Point2D | null;
@@ -186,6 +188,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenPetStation,
   onOpenToyShop,
   onOpenShowroom,
+  onOpenFurnitureStore,
   onEnterSanrioStore,
   onEnterRestaurant,
   initialSpawn = null,
@@ -317,6 +320,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenToyShopRef.current = onOpenToyShop;
   const onOpenShowroomRef = useRef(onOpenShowroom);
   onOpenShowroomRef.current = onOpenShowroom;
+  const onOpenFurnitureStoreRef = useRef(onOpenFurnitureStore);
+  onOpenFurnitureStoreRef.current = onOpenFurnitureStore;
   const onEnterSanrioStoreRef = useRef(onEnterSanrioStore);
   onEnterSanrioStoreRef.current = onEnterSanrioStore;
   const onEnterRestaurantRef = useRef(onEnterRestaurant);
@@ -1393,6 +1398,24 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Tiệm Nội Thất" opens the unified Furniture Store modal
+    const fns = FURNITURE_STORE_STALL.hitRect;
+    if (wx >= fns.x1 && wx <= fns.x2 && wy >= fns.y1 && wy <= fns.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        FURNITURE_STORE_STALL.interactSpot.x,
+        FURNITURE_STORE_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenFurnitureStoreRef.current?.();
+      return;
+    }
+
     // Clicking/tapping "Sanrio Store" on Lot 3 walks straight into the open doorway and enters inside
     const sn = SANRIO_STORE_STALL.hitRect;
     if (wx >= sn.x1 && wx <= sn.x2 && wy >= sn.y1 && wy <= sn.y2) {
@@ -1689,12 +1712,15 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const fg = FORGE_STALL.hitRect;
       const sr = SHOWROOM_STALL.hitRect;
+      const fns = FURNITURE_STORE_STALL.hitRect;
       const ug = UPGRADE_STALL.hitRect;
       const ob = XOM_CUI_ORDER_BOARD.hitRect;
       const oc = XOM_CUI_OXCART.hitRect;
       const hs = HAIR_SALON_SEAT.hitRect;
       const overForgeStall = wx >= fg.x1 && wx <= fg.x2 && wy >= fg.y1 && wy <= fg.y2;
       const overShowroom = wx >= sr.x1 && wx <= sr.x2 && wy >= sr.y1 && wy <= sr.y2;
+      const overFurnitureStore =
+        wx >= fns.x1 && wx <= fns.x2 && wy >= fns.y1 && wy <= fns.y2;
       const overUpgradeStall = wx >= ug.x1 && wx <= ug.x2 && wy >= ug.y1 && wy <= ug.y2;
       const fsD = FISHING_STALL_SPEC.doorHitRect;
       const hsD = HAIR_SALON_SPEC.doorHitRect;
@@ -1726,6 +1752,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       canvas.style.cursor =
         overForgeStall ||
         overShowroom ||
+        overFurnitureStore ||
         overSanrioStore ||
         overRestaurant ||
         overUpgradeStall ||
