@@ -1,12 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  ChefHat,
-  DoorOpen,
-  Paintbrush,
-  Sparkles,
-  Utensils,
-} from 'lucide-react';
+import { Backpack, Check } from 'lucide-react';
 import { PetId } from '../data/petCatalog';
 import {
   DISH_BY_ID,
@@ -42,6 +35,7 @@ import {
 } from '../engine/restaurantRenderer';
 import {
   findRestaurantPath,
+  isPointInRestaurantKitchen,
   isRestaurantWalkable,
   RESTAURANT_BASE_VIEW_H,
   RESTAURANT_EXIT_DOOR,
@@ -83,8 +77,17 @@ import {
   updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
 import { Point2D } from '../engine/xomCuiWorld';
-import { AvatarConfig, CharacterAction } from '../types/avatar';
+import {
+  AvatarConfig,
+  BottomId,
+  CharacterAction,
+  HairStyleId,
+  ShoesId,
+  SkinToneId,
+  TopId,
+} from '../types/avatar';
 import { ActiveRestaurantOrder } from './CookingPanelModal';
+import { DishPlateArt } from './RestaurantFoodArt';
 
 interface RestaurantCanvasProps {
   config: AvatarConfig;
@@ -133,15 +136,89 @@ interface CoinPopupOverlay {
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
-const MAX_ACTIVE_CUSTOMERS = 3;
+const MAX_ACTIVE_CUSTOMERS = 4;
+// Hidden 10-minute patience timeout if order hasn't been accepted yet
+const ORDER_WAIT_TIMEOUT_MS = 10 * 60 * 1000;
 
-const NPC_PALETTES = [
-  { hair: '#3B2314', shirt: '#38BDF8', pants: '#1E293B', skin: '#F7C9A6' },
-  { hair: '#1E1B18', shirt: '#F472B6', pants: '#334155', skin: '#FDE2C8' },
-  { hair: '#78350F', shirt: '#4ADE80', pants: '#475569', skin: '#ECC19C' },
-  { hair: '#D97706', shirt: '#A78BFA', pants: '#1E293B', skin: '#F9D3B4' },
-  { hair: '#0F172A', shirt: '#FB923C', pants: '#334155', skin: '#F5C49E' },
+const CUSTOMER_SKIN_POOL: SkinToneId[] = ['peach', 'fair', 'porcelain', 'warm_tan'];
+const CUSTOMER_HAIR_COLORS = [
+  '#2D241E',
+  '#1E293B',
+  '#9A5B3C',
+  '#F3D9B1',
+  '#C7B8AE',
+  '#F5D67B',
+  '#F4A5B8',
 ];
+const CUSTOMER_MALE_HAIRS: HairStyleId[] = [
+  'm_fluffy_messy',
+  'm_curtain_part',
+  'm_side_swept',
+  'm_neat_part',
+  'm_layered_part',
+  'm_bowl_cut',
+  'm_short_crown',
+];
+const CUSTOMER_FEMALE_HAIRS: HairStyleId[] = [
+  'f_long_wavy_part',
+  'f_long_straight_bangs',
+  'f_medium_wavy',
+  'f_side_ponytail',
+  'f_high_bun',
+  'u_fluffy_bob',
+  'f_headband_bob',
+  'u_short_ahoge',
+];
+const CUSTOMER_MALE_OUTFITS: { topId: TopId; bottomId: BottomId; shoesId: ShoesId }[] = [
+  { topId: 'starter_tee', bottomId: 'denim_jeans', shoesId: 'white_sneakers' },
+  { topId: 'tee_ringer_navy', bottomId: 'cargo_shorts_khaki', shoesId: 'white_sneakers' },
+  { topId: 'hoodie_sky', bottomId: 'sweatpants_black', shoesId: 'white_sneakers' },
+  { topId: 'shirt_sky_casual', bottomId: 'cream_joggers', shoesId: 'brown_loafers' },
+  { topId: 'tee_a_black', bottomId: 'sweatpants_grey', shoesId: 'white_sneakers' },
+  { topId: 'turtleneck_cream', bottomId: 'denim_jeans', shoesId: 'brown_loafers' },
+  { topId: 'tuoi_tre_male_top', bottomId: 'tuoi_tre_male_bottom', shoesId: 'white_sneakers' },
+];
+const CUSTOMER_FEMALE_OUTFITS: { topId: TopId; bottomId: BottomId; shoesId: ShoesId }[] = [
+  { topId: 'tee_striped_coral', bottomId: 'chiffon_skirt_cream', shoesId: 'white_sneakers' },
+  { topId: 'hoodie_cream_black', bottomId: 'denim_jeans', shoesId: 'white_sneakers' },
+  { topId: 'shirt_white_plain', bottomId: 'chiffon_skirt_black', shoesId: 'brown_loafers' },
+  { topId: 'tee_ringer_cream', bottomId: 'cream_joggers', shoesId: 'white_sneakers' },
+  { topId: 'tuoi_tre_female_top', bottomId: 'tuoi_tre_female_bottom', shoesId: 'white_sneakers' },
+  { topId: 'turtleneck_cream', bottomId: 'chiffon_skirt_blush', shoesId: 'brown_loafers' },
+  { topId: 'tee_a_white', bottomId: 'shorts_black_white_cord', shoesId: 'white_sneakers' },
+];
+
+function createRandomCustomerAvatar(): AvatarConfig {
+  const isFemale = Math.random() < 0.52;
+  const hairs = isFemale ? CUSTOMER_FEMALE_HAIRS : CUSTOMER_MALE_HAIRS;
+  const outfits = isFemale ? CUSTOMER_FEMALE_OUTFITS : CUSTOMER_MALE_OUTFITS;
+  const outfit = outfits[Math.floor(Math.random() * outfits.length)];
+  const hairStyle = hairs[Math.floor(Math.random() * hairs.length)];
+  const hairColor =
+    CUSTOMER_HAIR_COLORS[Math.floor(Math.random() * CUSTOMER_HAIR_COLORS.length)];
+  const skinTone =
+    CUSTOMER_SKIN_POOL[Math.floor(Math.random() * CUSTOMER_SKIN_POOL.length)];
+
+  return {
+    name: 'Khách',
+    view: 'front',
+    skinTone,
+    headwearId: 'none',
+    hairStyle,
+    hairColor,
+    eyeStyle: Math.random() < 0.5 ? 'round_shine' : 'classic',
+    eyeColor: '#1E1B18',
+    mouthStyle: 'gentle_smile',
+    blush: isFemale && Math.random() < 0.45,
+    topId: outfit.topId,
+    bottomId: outfit.bottomId,
+    setId: 'none',
+    mascotId: 'none',
+    shoesId: outfit.shoesId,
+    handId: 'none',
+    backId: 'none',
+  };
+}
 
 export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   config,
@@ -396,20 +473,19 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       bakedRef.current = buildRestaurantWorld(wallId, floorId);
     }
 
-    // Seed initial restaurant customers immediately so the room feels lively
+    // Seed initial restaurant customers immediately at 2 of the 4 fixed tables
     if (customersRef.current.length === 0) {
       const t0 = RESTAURANT_TABLES[0];
-      const pal0 = NPC_PALETTES[0];
-      const d0 = DISH_CATALOG[0]; // Súp Tôm Nấm
+      const seat0: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
+      const d0 = DISH_CATALOG[Math.floor(Math.random() * DISH_CATALOG.length)];
       customersRef.current.push({
         id: `cust_init_1`,
         tableId: t0.id,
-        x: t0.seatPos.x,
-        y: t0.seatPos.y,
-        hairColor: pal0.hair,
-        shirtColor: pal0.shirt,
-        pantsColor: pal0.pants,
-        skinColor: pal0.skin,
+        seatIndex: seat0,
+        x: t0.seatPositions[seat0].x,
+        y: t0.seatPositions[seat0].y,
+        view: 'front',
+        avatarConfig: createRandomCustomerAvatar(),
         state: 'ordering',
         dishId: d0.id,
         waypoints: [],
@@ -417,18 +493,17 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         eatingUntil: 0,
       });
 
-      const t1 = RESTAURANT_TABLES[3];
-      const pal1 = NPC_PALETTES[1];
-      const d1 = DISH_CATALOG[1]; // Bánh Kem Dâu Tây
+      const t1 = RESTAURANT_TABLES[2];
+      const seat1: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
+      const d1 = DISH_CATALOG[Math.floor(Math.random() * DISH_CATALOG.length)];
       customersRef.current.push({
         id: `cust_init_2`,
         tableId: t1.id,
-        x: t1.seatPos.x,
-        y: t1.seatPos.y,
-        hairColor: pal1.hair,
-        shirtColor: pal1.shirt,
-        pantsColor: pal1.pants,
-        skinColor: pal1.skin,
+        seatIndex: seat1,
+        x: t1.seatPositions[seat1].x,
+        y: t1.seatPositions[seat1].y,
+        view: 'front',
+        avatarConfig: createRandomCustomerAvatar(),
         state: 'ordering',
         dishId: d1.id,
         waypoints: [],
@@ -525,7 +600,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       const nowMs = Date.now();
       const occupiedTables = new Set(customersRef.current.map((c) => c.tableId));
 
-      // Spawn new customers up to MAX_ACTIVE_CUSTOMERS
+      // Customers automatically enter & find an available fixed table (4 table slots)
       if (
         customersRef.current.length < MAX_ACTIVE_CUSTOMERS &&
         nowPerf >= nextSpawnAtRef.current
@@ -535,8 +610,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         );
         if (freeTables.length > 0) {
           const table = freeTables[Math.floor(Math.random() * freeTables.length)];
-          const pal =
-            NPC_PALETTES[Math.floor(Math.random() * NPC_PALETTES.length)];
+          const seatIndex: 0 | 1 = Math.random() < 0.5 ? 0 : 1;
+          const seatPos = table.seatPositions[seatIndex];
           const dish =
             DISH_CATALOG[Math.floor(Math.random() * DISH_CATALOG.length)];
           const { waypoints } = findRestaurantPath(
@@ -548,15 +623,14 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           customersRef.current.push({
             id: `cust_${nowMs}_${Math.random().toString(36).slice(2, 6)}`,
             tableId: table.id,
+            seatIndex,
             x: RESTAURANT_EXIT_DOOR.interactSpot.x,
             y: RESTAURANT_EXIT_DOOR.interactSpot.y - 12,
-            hairColor: pal.hair,
-            shirtColor: pal.shirt,
-            pantsColor: pal.pants,
-            skinColor: pal.skin,
+            view: 'back',
+            avatarConfig: createRandomCustomerAvatar(),
             state: 'walking_in',
             dishId: dish.id,
-            waypoints: [...waypoints, { ...table.seatPos }],
+            waypoints: [...waypoints, { ...seatPos }],
             orderedAt: nowMs,
             eatingUntil: 0,
           });
@@ -567,12 +641,27 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       const npcSpeed = 98;
       const survivors: LiveCustomer[] = [];
       for (const c of customersRef.current) {
-        // Sync waiting_food if this order is already in acceptedOrders
         if (
           c.state === 'ordering' &&
           acceptedOrdersRef.current.some((o) => o.customerId === c.id)
         ) {
           c.state = 'waiting_food';
+        }
+
+        // Hidden 10-minute wait timeout: if order isn't accepted within 10 mins, customer quietly leaves
+        if (
+          c.state === 'ordering' &&
+          nowMs - c.orderedAt >= ORDER_WAIT_TIMEOUT_MS
+        ) {
+          const table = RESTAURANT_TABLES.find((t) => t.id === c.tableId);
+          const { waypoints } = findRestaurantPath(
+            table ? table.serveSpot.x : c.x,
+            table ? table.serveSpot.y : c.y,
+            RESTAURANT_EXIT_DOOR.interactSpot.x,
+            RESTAURANT_EXIT_DOOR.interactSpot.y - 10
+          );
+          c.state = 'leaving';
+          c.waypoints = waypoints;
         }
 
         if (c.state === 'walking_in' || c.state === 'leaving') {
@@ -582,6 +671,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             const dy = wp.y - c.y;
             const dist = Math.hypot(dx, dy);
             const stepDist = npcSpeed * dt;
+            if (dy < -0.5) c.view = 'back';
+            else if (dy > 0.5) c.view = 'front';
             if (dist <= stepDist + 0.6) {
               c.x = wp.x;
               c.y = wp.y;
@@ -593,9 +684,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           } else {
             if (c.state === 'walking_in') {
               c.state = 'ordering';
+              c.view = 'front';
               c.orderedAt = nowMs;
             } else {
-              // Exited out the door
               continue;
             }
           }
@@ -663,7 +754,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               id: `${curDeliver.orderId}_${now}`,
               text: `+${totalGain} Xu · +${dish.expReward} EXP`,
               worldX: targetTable.x + targetTable.w / 2,
-              worldY: targetTable.y - 10,
+              worldY: targetTable.y - 16,
               expiresAt: now + 2200,
             });
             onCompleteDeliveryRef.current(curDeliver, tipBonus);
@@ -946,10 +1037,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         for (const cust of customersRef.current) {
           drawList.push({
             kind: 'customer',
-            groundY:
-              cust.state === 'walking_in' || cust.state === 'leaving'
-                ? cust.y
-                : cust.y + 4,
+            groundY: cust.y,
             cust,
           });
         }
@@ -971,7 +1059,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         for (const entry of drawList) {
           if (entry.kind === 'prop') {
             vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
-            // Draw served food plate on table while customer is eating
+            // Draw served Pixel HD dish on table while customer is eating
             const eatingCust = customersRef.current.find(
               (c) => c.tableId === entry.prop.id && c.state === 'eating'
             );
@@ -980,11 +1068,12 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 (t) => t.id === entry.prop.id
               );
               if (tableSpec) {
+                const pPos = tableSpec.platePositions[eatingCust.seatIndex];
                 drawServedDishOnTable(
                   vCtx,
                   eatingCust.dishId,
-                  tableSpec.platePos.x,
-                  tableSpec.platePos.y
+                  pPos.x,
+                  pPos.y
                 );
               }
             }
@@ -1149,18 +1238,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         );
       }
 
-      // Sync anchored HTML order buttons & coin popups
+      // Sync anchored HTML dish-icon bubbles & coin popups cleanly above customer hair
       const nextBubbles: FloatingBubbleOverlay[] = [];
       for (const cust of customersRef.current) {
-        if (
-          cust.state === 'ordering' ||
-          cust.state === 'waiting_food' ||
-          cust.state === 'eating'
-        ) {
+        if (cust.state === 'ordering' || cust.state === 'waiting_food') {
           const table = RESTAURANT_TABLES.find((t) => t.id === cust.tableId);
           if (!table) continue;
-          const leftPct = ((table.x + table.w / 2 - cam.camX) / cam.viewW) * 100;
-          const topPct = ((table.y - 10 - cam.camY) / cam.viewH) * 100;
+          const anchorX = cust.x;
+          const anchorY = cust.y - 98;
+          const leftPct = ((anchorX - cam.camX) / cam.viewW) * 100;
+          const topPct = ((anchorY - cam.camY) / cam.viewH) * 100;
           if (leftPct < -10 || leftPct > 110 || topPct < -10 || topPct > 110) {
             continue;
           }
@@ -1254,9 +1341,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
     const s = stateRef.current;
 
-    // Clicking the Fixed Modern L-Shaped Kitchen walks to cookSpot & opens CookingPanelModal
-    const kr = RESTAURANT_KITCHEN.hitRect;
-    if (wx >= kr.x1 && wx <= kr.x2 && wy >= kr.y1 && wy <= kr.y2) {
+    if (isPointInRestaurantKitchen(wx, wy)) {
       const { target, waypoints } = findRestaurantPath(
         s.x,
         s.y,
@@ -1272,7 +1357,6 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       return;
     }
 
-    // Clicking Exit Door walks to door & exits back to Xóm Củi
     const ed = RESTAURANT_EXIT_DOOR.hitRect;
     if (wx >= ed.x1 && wx <= ed.x2 && wy >= ed.y1 && wy <= ed.y2) {
       const { target, waypoints } = findRestaurantPath(
@@ -1334,9 +1418,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     const canvas = canvasRef.current;
     if (canvas) {
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
-      const kr = RESTAURANT_KITCHEN.hitRect;
       const ed = RESTAURANT_EXIT_DOOR.hitRect;
-      const overKitchen = wx >= kr.x1 && wx <= kr.x2 && wy >= kr.y1 && wy <= kr.y2;
+      const overKitchen = isPointInRestaurantKitchen(wx, wy);
       const overExit = wx >= ed.x1 && wx <= ed.x2 && wy >= ed.y1 && wy <= ed.y2;
       canvas.style.cursor = overKitchen || overExit ? 'pointer' : 'default';
     }
@@ -1394,7 +1477,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         className="w-full h-full block touch-none select-none"
       />
 
-      {/* Anchored Customer Order Buttons & Dining Status Overlays */}
+      {/* Anchored Customer Order Icon Bubbles & Coin Popups */}
       <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden">
         {bubbles.map((b) => {
           const dish = DISH_BY_ID[b.dishId];
@@ -1407,33 +1490,23 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               {b.state === 'ordering' ? (
                 <button
                   type="button"
+                  aria-label={`Nhận món ${dish.name}`}
+                  title={dish.name}
                   onClick={() => handleClickAcceptCustomerOrder(b)}
-                  className="px-2.5 py-1.5 rounded-xl border-2 border-slate-900 bg-white hover:bg-amber-50 shadow-lg flex items-center gap-2 transition-transform hover:scale-105 active:scale-95"
+                  className="w-11 h-11 rounded-2xl border-2 border-slate-900 bg-white/95 hover:bg-amber-50 shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
                 >
-                  <Utensils className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <div className="text-left leading-tight">
-                    <p className="text-[11px] font-extrabold text-slate-900 whitespace-nowrap">
-                      {dish.name}
-                    </p>
-                    <p className="text-[10px] font-bold text-emerald-700 whitespace-nowrap">
-                      Bấm Nhận đơn · +{dish.sellPrice} Xu
-                    </p>
-                  </div>
-                </button>
-              ) : b.state === 'waiting_food' ? (
-                <button
-                  type="button"
-                  onClick={() => handleWalkAndOpenKitchen(`ord_${b.customerId}`)}
-                  className="px-2.5 py-1 rounded-xl border border-amber-500 bg-amber-50/95 shadow-md text-[10px] font-bold text-amber-950 whitespace-nowrap inline-flex items-center gap-1 hover:bg-amber-100"
-                >
-                  <ChefHat className="w-3 h-3 text-amber-700" />
-                  <span>Chờ: {dish.name}</span>
+                  <DishPlateArt dishId={b.dishId} size={30} />
                 </button>
               ) : (
-                <div className="px-2.5 py-1 rounded-xl border border-emerald-500 bg-emerald-50/95 shadow-md text-[10px] font-bold text-emerald-800 whitespace-nowrap inline-flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-emerald-600" />
-                  <span>Đang thưởng thức!</span>
-                </div>
+                <button
+                  type="button"
+                  aria-label={`Nấu món ${dish.name}`}
+                  title={`Đang chờ: ${dish.name}`}
+                  onClick={() => handleWalkAndOpenKitchen(`ord_${b.customerId}`)}
+                  className="w-10 h-10 rounded-2xl border-2 border-amber-500 bg-amber-50/95 hover:bg-amber-100 shadow-md flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                >
+                  <DishPlateArt dishId={b.dishId} size={26} />
+                </button>
               )}
             </div>
           );
@@ -1450,52 +1523,28 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         ))}
       </div>
 
-      {/* Top-Center Compact Quán Xá Controls */}
-      <div className="fixed top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => handleWalkAndOpenKitchen()}
-          className="px-3 py-1.5 rounded-xl border border-slate-800 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95"
-        >
-          <ChefHat className="w-4 h-4 shrink-0" />
-          <span>Bếp Chữ L</span>
-          {acceptedOrders.length > 0 && (
-            <span className="ml-0.5 px-1.5 py-0.5 rounded-md bg-slate-900 text-amber-300 text-[10px] font-extrabold tabular-nums">
-              {acceptedOrders.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenDecorModal}
-          className="px-3 py-1.5 rounded-xl border border-slate-800 bg-white/95 hover:bg-slate-100 text-slate-900 text-xs font-bold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95"
-        >
-          <Paintbrush className="w-3.5 h-3.5 shrink-0" />
-          <span>Decor Tường / Sàn</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onExitToTown}
-          className="px-3 py-1.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95"
-        >
-          <DoorOpen className="w-3.5 h-3.5 shrink-0" />
-          <span>Rời Quán</span>
-        </button>
-      </div>
+      {/* Bottom-Left Icon-Only Túi Nội Thất Quán Button */}
+      <button
+        type="button"
+        aria-label="Túi nội thất quán"
+        title="Túi nội thất quán"
+        onClick={onOpenDecorModal}
+        className="fixed bottom-3 left-3 z-20 w-10 h-10 rounded-xl border-2 border-slate-800 bg-white/95 hover:bg-sky-50 text-slate-900 shadow-lg flex items-center justify-center transition-transform active:scale-95"
+      >
+        <Backpack className="w-5 h-5" />
+      </button>
 
       {/* Delivering with Cloche Banner OR Accepted Orders Quick Ticket Strip */}
       {deliveringOrder ? (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border-2 border-emerald-600 bg-white/95 shadow-lg flex items-center gap-2 text-xs font-bold text-emerald-900 whitespace-nowrap">
+        <div className="fixed bottom-3 left-16 sm:left-1/2 sm:-translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border-2 border-emerald-600 bg-white/95 shadow-lg flex items-center gap-2 text-xs font-bold text-emerald-900 whitespace-nowrap max-w-[calc(100vw-5rem)] overflow-hidden text-ellipsis">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>
+          <span className="truncate">
             Đang bưng lồng inox mang {DISH_BY_ID[deliveringOrder.dishId].name} ra{' '}
             {deliveringOrder.tableLabel}...
           </span>
         </div>
       ) : acceptedOrders.length > 0 ? (
-        <div className="fixed bottom-3 left-3 z-20 flex flex-wrap items-center gap-1.5 max-w-[calc(100vw-8rem)]">
+        <div className="fixed bottom-3 left-16 z-20 flex flex-wrap items-center gap-1.5 max-w-[calc(100vw-5rem)]">
           {acceptedOrders.map((ord) => {
             const dish = DISH_BY_ID[ord.dishId];
             return (
@@ -1505,7 +1554,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 onClick={() => handleWalkAndOpenKitchen(ord.orderId)}
                 className="px-2.5 py-1.5 rounded-xl border border-slate-800 bg-white/95 hover:bg-amber-50 text-slate-900 text-xs font-bold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95"
               >
-                <ChefHat className="w-3.5 h-3.5 text-amber-600" />
+                <DishPlateArt dishId={ord.dishId} size={18} />
                 <span>
                   {ord.tableLabel}: {dish.name}
                 </span>

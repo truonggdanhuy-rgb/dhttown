@@ -1,39 +1,50 @@
 import { Point2D, WorldRect } from './xomCuiWorld';
 
-export const RESTAURANT_W = 920;
-export const RESTAURANT_H = 560;
-export const RESTAURANT_BASE_VIEW_H = 560;
+// Spacious Quán Xá floor plan with generous room for decor & 4 fixed dining tables
+export const RESTAURANT_W = 1280;
+export const RESTAURANT_H = 760;
+export const RESTAURANT_BASE_VIEW_H = 600;
 
 export const RESTAURANT_SPAWN: Point2D = {
-  x: 224,
-  y: 446,
+  x: 288,
+  y: 642,
 };
 
 export const RESTAURANT_EXIT_DOOR = {
-  cx: 224,
-  y: 528,
-  hitRect: { x1: 174, y1: 494, x2: 274, y2: 556 } as WorldRect,
-  triggerRect: { x1: 186, y1: 516, x2: 262, y2: 542 } as WorldRect,
-  interactSpot: { x: 224, y: 524 } as Point2D,
+  cx: 288,
+  y: 728,
+  hitRect: { x1: 234, y1: 692, x2: 342, y2: 756 } as WorldRect,
+  triggerRect: { x1: 246, y1: 714, x2: 330, y2: 744 } as WorldRect,
+  interactSpot: { x: 288, y: 722 } as Point2D,
 };
 
-// Fixed Modern L-Shaped Kitchen occupying the upper-left corner
+// Fixed Pixel HD L-Shaped Kitchen occupying the upper-left corner
+// Hit detection strictly follows the two L-shaped legs (does not cover empty inner floor)
 export const RESTAURANT_KITCHEN = {
   topX: 28,
-  topY: 46,
-  topW: 368,
-  topH: 132,
+  topY: 44,
+  topW: 436,
+  topH: 148,
   leftX: 28,
-  leftY: 176,
-  leftW: 98,
-  leftH: 184,
-  hitRect: { x1: 28, y1: 46, x2: 396, y2: 360 } as WorldRect,
-  collisionRects: [
-    { x1: 28, y1: 92, x2: 396, y2: 180 } as WorldRect, // Horizontal kitchen run
-    { x1: 28, y1: 176, x2: 126, y2: 360 } as WorldRect, // Vertical L-wing run
+  leftY: 190,
+  leftW: 114,
+  leftH: 228,
+  hitRects: [
+    { x1: 28, y1: 44, x2: 464, y2: 192 } as WorldRect, // Horizontal kitchen run
+    { x1: 28, y1: 190, x2: 142, y2: 418 } as WorldRect, // Vertical L-wing run
   ],
-  cookSpot: { x: 226, y: 214 } as Point2D,
+  collisionRects: [
+    { x1: 28, y1: 108, x2: 464, y2: 192 } as WorldRect, // Horizontal kitchen counter collision
+    { x1: 28, y1: 190, x2: 142, y2: 418 } as WorldRect, // Vertical L-wing counter collision
+  ],
+  cookSpot: { x: 264, y: 228 } as Point2D,
 };
+
+export function isPointInRestaurantKitchen(wx: number, wy: number): boolean {
+  return RESTAURANT_KITCHEN.hitRects.some(
+    (r) => wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2
+  );
+}
 
 export interface RestaurantTableSpec {
   id: string;
@@ -42,93 +53,63 @@ export interface RestaurantTableSpec {
   y: number;
   w: number;
   h: number;
+  chairTopY: number;
+  chairGroundY: number;
   groundY: number;
-  seatPos: Point2D;
+  seatPositions: [Point2D, Point2D];
+  platePositions: [Point2D, Point2D];
   serveSpot: Point2D;
-  platePos: Point2D;
   hitRect: WorldRect;
   collisionRect: WorldRect;
 }
 
+function makeFixedTable(
+  id: string,
+  label: string,
+  x: number,
+  y: number
+): RestaurantTableSpec {
+  const w = 120;
+  const h = 72;
+  return {
+    id,
+    label,
+    x,
+    y,
+    w,
+    h,
+    chairTopY: y - 22,
+    chairGroundY: y + 8,
+    groundY: y + 64,
+    // Strictly 2 chairs placed BEHIND the table (front/back game orientation only)
+    seatPositions: [
+      { x: x + 36, y: y + 16 },
+      { x: x + 84, y: y + 16 },
+    ],
+    platePositions: [
+      { x: x + 36, y: y + 34 },
+      { x: x + 84, y: y + 34 },
+    ],
+    serveSpot: { x: x + 60, y: y + 86 },
+    hitRect: { x1: x - 4, y1: y - 24, x2: x + w + 4, y2: y + 70 },
+    collisionRect: { x1: x + 4, y1: y - 10, x2: x + w - 4, y2: y + 62 },
+  };
+}
+
+// Exactly 4 fixed table slots in the spacious dining hall (non-movable, 2 rear chairs per table)
 export const RESTAURANT_TABLES: RestaurantTableSpec[] = [
-  {
-    id: 'table_1',
-    label: 'Bàn 1',
-    x: 492,
-    y: 168,
-    w: 84,
-    h: 72,
-    groundY: 240,
-    seatPos: { x: 534, y: 186 },
-    serveSpot: { x: 534, y: 266 },
-    platePos: { x: 534, y: 204 },
-    hitRect: { x1: 486, y1: 148, x2: 582, y2: 254 },
-    collisionRect: { x1: 492, y1: 172, x2: 576, y2: 240 },
-  },
-  {
-    id: 'table_2',
-    label: 'Bàn 2',
-    x: 706,
-    y: 168,
-    w: 84,
-    h: 72,
-    groundY: 240,
-    seatPos: { x: 748, y: 186 },
-    serveSpot: { x: 748, y: 266 },
-    platePos: { x: 748, y: 204 },
-    hitRect: { x1: 700, y1: 148, x2: 796, y2: 254 },
-    collisionRect: { x1: 706, y1: 172, x2: 790, y2: 240 },
-  },
-  {
-    id: 'table_3',
-    label: 'Bàn 3',
-    x: 418,
-    y: 344,
-    w: 84,
-    h: 72,
-    groundY: 416,
-    seatPos: { x: 460, y: 362 },
-    serveSpot: { x: 460, y: 444 },
-    platePos: { x: 460, y: 380 },
-    hitRect: { x1: 412, y1: 324, x2: 508, y2: 430 },
-    collisionRect: { x1: 418, y1: 348, x2: 502, y2: 416 },
-  },
-  {
-    id: 'table_4',
-    label: 'Bàn 4',
-    x: 598,
-    y: 344,
-    w: 84,
-    h: 72,
-    groundY: 416,
-    seatPos: { x: 640, y: 362 },
-    serveSpot: { x: 640, y: 444 },
-    platePos: { x: 640, y: 380 },
-    hitRect: { x1: 592, y1: 324, x2: 688, y2: 430 },
-    collisionRect: { x1: 598, y1: 348, x2: 682, y2: 416 },
-  },
-  {
-    id: 'table_5',
-    label: 'Bàn 5',
-    x: 774,
-    y: 344,
-    w: 84,
-    h: 72,
-    groundY: 416,
-    seatPos: { x: 816, y: 362 },
-    serveSpot: { x: 816, y: 444 },
-    platePos: { x: 816, y: 380 },
-    hitRect: { x1: 768, y1: 324, x2: 864, y2: 430 },
-    collisionRect: { x1: 774, y1: 348, x2: 858, y2: 416 },
-  },
+  makeFixedTable('table_1', 'Bàn 1', 610, 214),
+  makeFixedTable('table_2', 'Bàn 2', 920, 214),
+  makeFixedTable('table_3', 'Bàn 3', 610, 446),
+  makeFixedTable('table_4', 'Bàn 4', 920, 446),
 ];
 
 export const RESTAURANT_OBSTACLES: WorldRect[] = [
   ...RESTAURANT_KITCHEN.collisionRects,
   ...RESTAURANT_TABLES.map((t) => t.collisionRect),
-  // Corner indoor potted plants & waiting bench
-  { x1: 30, y1: 452, x2: 84, y2: 516 },
-  { x1: 846, y1: 452, x2: 892, y2: 516 },
+  // Corner indoor potted plants in spacious far corners
+  { x1: 36, y1: 632, x2: 92, y2: 702 },
+  { x1: 1188, y1: 632, x2: 1244, y2: 702 },
 ];
 
 function pointInRect(x: number, y: number, r: WorldRect): boolean {
@@ -139,7 +120,7 @@ export function isRestaurantWalkable(x: number, y: number): boolean {
   if (pointInRect(x, y, RESTAURANT_EXIT_DOOR.triggerRect)) {
     return true;
   }
-  if (x < 34 || x > RESTAURANT_W - 34 || y < 146 || y > RESTAURANT_H - 42) {
+  if (x < 36 || x > RESTAURANT_W - 36 || y < 154 || y > RESTAURANT_H - 42) {
     return false;
   }
   for (const obs of RESTAURANT_OBSTACLES) {
@@ -159,7 +140,7 @@ const GRID_STEP = 16;
 
 function findNearestWalkable(x: number, y: number): Point2D {
   if (isRestaurantWalkable(x, y)) return { x, y };
-  for (let r = 8; r <= 120; r += 8) {
+  for (let r = 8; r <= 140; r += 8) {
     for (let a = 0; a < 16; a++) {
       const ang = (a / 16) * Math.PI * 2;
       const cx = Math.round(x + Math.cos(ang) * r);
@@ -232,7 +213,7 @@ export function findRestaurantPath(
 
   let foundKey: number | null = null;
   let guard = 0;
-  while (open.length > 0 && guard < 2400) {
+  while (open.length > 0 && guard < 3600) {
     guard++;
     let bestIdx = 0;
     let bestF = fScore.get(open[0]) ?? Infinity;
@@ -291,7 +272,7 @@ export function findRestaurantPath(
     rawPts.push(target);
   }
 
-  // Simple path smoothing
+  // Path smoothing
   const smoothed: Point2D[] = [];
   let anchor = start;
   let idx = 0;

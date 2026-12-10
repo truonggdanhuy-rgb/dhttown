@@ -8,6 +8,8 @@ export type IngredientId =
   | 'ca_hoi'
   | 'uc_ga'
   | 'thit_xay'
+  | 'thit_ba_roi'
+  | 'muc_tuoi'
   | 'trung_ga'
   | 'nam_huong'
   | 'ca_chua'
@@ -20,16 +22,19 @@ export type IngredientId =
   | 'kem_beo'
   | 'dau_tay'
   | 'socola'
+  | 'tra_xanh'
   | 'banh_mi_burger'
   | 'mi_y'
   | 'com_trang'
+  | 'banh_pho'
   | 'muoi'
   | 'duong'
   | 'tieu'
   | 'dau_an'
   | 'nuoc_tuong'
   | 'sot_ca'
-  | 'tuong_ot';
+  | 'tuong_ot'
+  | 'toi_bam';
 
 export type CookingMethodId = 'soup' | 'fry' | 'stirfry' | 'bake';
 
@@ -45,7 +50,13 @@ export type DishId =
   | 'banh_tart_socola_dau'
   | 'pudding_trung_caramen'
   | 'sup_bong_cai_pho_mai'
-  | 'nam_xao_bo';
+  | 'nam_xao_bo'
+  | 'pho_bo_tai'
+  | 'muc_chien_gion'
+  | 'com_suon_nuong'
+  | 'matcha_tiramisu'
+  | 'banh_mi_chao'
+  | 'mi_xao_hai_san';
 
 export interface VesselMeta {
   id: VesselId;
@@ -72,6 +83,11 @@ export interface CookingMethodMeta {
   applianceName: string;
   durationMs: number;
   accentHex: string;
+  minTemp: number;
+  maxTemp: number;
+  targetMinTemp: number;
+  targetMaxTemp: number;
+  needlePeriodMs: number;
 }
 
 export interface DishMeta {
@@ -96,7 +112,13 @@ export type RestaurantWallId =
   | 'oak_slat'
   | 'sage_bistro'
   | 'marble_luxe'
-  | 'espresso_chic';
+  | 'espresso_chic'
+  | 'brick_loft'
+  | 'sakura_pastel'
+  | 'mint_ceramic'
+  | 'warm_cedar'
+  | 'sky_striped'
+  | 'terracotta_wall';
 
 export type RestaurantFloorId =
   | 'light_oak'
@@ -104,7 +126,13 @@ export type RestaurantFloorId =
   | 'terrazzo_pastel'
   | 'bistro_checker'
   | 'walnut_herringbone'
-  | 'slate_modern';
+  | 'slate_modern'
+  | 'bamboo_tatami'
+  | 'mosaic_blue'
+  | 'cream_travertine'
+  | 'retro_check_red'
+  | 'granite_speckle'
+  | 'honey_parquet';
 
 export interface RestaurantThemeMeta<T extends string> {
   id: T;
@@ -129,25 +157,25 @@ export const VESSEL_CATALOG: VesselMeta[] = [
   {
     id: 'to_su',
     name: 'Tô Sứ Sâu',
-    shortDesc: 'Dùng cho các món Súp & Pudding',
+    shortDesc: 'Dùng cho Phở, Súp & Pudding',
     accentHex: '#0EA5E9',
   },
   {
     id: 'dia_tron',
     name: 'Dĩa Tròn Lớn',
-    shortDesc: 'Dùng cho Burger, Mì Ý, Cơm chiên & Gà giòn',
+    shortDesc: 'Dùng cho Burger, Mì Ý, Cơm & Món Chiên',
     accentHex: '#F97316',
   },
   {
     id: 'dia_dai',
     name: 'Dĩa Dài Gốm Sứ',
-    shortDesc: 'Dùng cho Bít tết, Cá hồi & Món áp chảo',
+    shortDesc: 'Dùng cho Bít tết, Cá hồi, Bò né & Mì xào',
     accentHex: '#10B981',
   },
   {
     id: 'khuon_banh',
     name: 'Khuôn & Đế Bánh',
-    shortDesc: 'Dùng cho Bánh kem & Bánh Tart ngọt',
+    shortDesc: 'Dùng cho Bánh kem, Tart & Tiramisu',
     accentHex: '#EC4899',
   },
 ];
@@ -163,6 +191,11 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
     applianceName: 'Nồi Hầm Inox',
     durationMs: 1600,
     accentHex: '#0284C7',
+    minTemp: 40,
+    maxTemp: 240,
+    targetMinTemp: 98,
+    targetMaxTemp: 138,
+    needlePeriodMs: 1850,
   },
   {
     id: 'fry',
@@ -170,6 +203,11 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
     applianceName: 'Chảo Gang Nóng',
     durationMs: 1700,
     accentHex: '#EA580C',
+    minTemp: 40,
+    maxTemp: 240,
+    targetMinTemp: 158,
+    targetMaxTemp: 196,
+    needlePeriodMs: 1650,
   },
   {
     id: 'stirfry',
@@ -177,13 +215,23 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
     applianceName: 'Chảo Wok Sâu Lòng',
     durationMs: 1550,
     accentHex: '#DC2626',
+    minTemp: 40,
+    maxTemp: 240,
+    targetMinTemp: 180,
+    targetMaxTemp: 218,
+    needlePeriodMs: 1550,
   },
   {
     id: 'bake',
     label: 'Đánh Bột & Nướng',
-    applianceName: 'Máy Đánh & Lò Nướng',
+    applianceName: 'Lò Nướng Đối Lưu',
     durationMs: 1850,
     accentHex: '#DB2777',
+    minTemp: 40,
+    maxTemp: 240,
+    targetMinTemp: 145,
+    targetMaxTemp: 182,
+    needlePeriodMs: 1750,
   },
 ];
 
@@ -193,7 +241,7 @@ export const COOKING_METHOD_BY_ID: Record<CookingMethodId, CookingMethodMeta> =
   ) as Record<CookingMethodId, CookingMethodMeta>;
 
 export const INGREDIENT_CATALOG: IngredientMeta[] = [
-  // Hải sản & Thịt & Trứng
+  // Hải sản, Thịt & Trứng (8)
   {
     id: 'tom_tuoi',
     name: 'Tôm tươi',
@@ -250,6 +298,28 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     accentHex: '#B91C1C',
   },
   {
+    id: 'thit_ba_roi',
+    name: 'Sườn cốt lết',
+    category: 'protein',
+    unitPrice: 5,
+    restockQty: 6,
+    restockPackPrice: 30,
+    starterQty: 8,
+    colorHex: '#F87171',
+    accentHex: '#B91C1C',
+  },
+  {
+    id: 'muc_tuoi',
+    name: 'Mực tươi',
+    category: 'protein',
+    unitPrice: 5,
+    restockQty: 6,
+    restockPackPrice: 30,
+    starterQty: 8,
+    colorHex: '#FDE2E4',
+    accentHex: '#BE123C',
+  },
+  {
     id: 'trung_ga',
     name: 'Trứng gà',
     category: 'protein',
@@ -261,7 +331,7 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     accentHex: '#F59E0B',
   },
 
-  // Rau củ & Nấm & Phô mai
+  // Rau củ, Nấm & Bơ Phô mai (6)
   {
     id: 'nam_huong',
     name: 'Nấm hương',
@@ -329,7 +399,7 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     accentHex: '#CA8A04',
   },
 
-  // Bột, Sữa, Tinh bột & Đồ ngọt
+  // Bột, Sữa, Tinh bột & Đồ ngọt (10)
   {
     id: 'bot_mi',
     name: 'Bột mì',
@@ -386,6 +456,17 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     accentHex: '#451A03',
   },
   {
+    id: 'tra_xanh',
+    name: 'Bột Matcha',
+    category: 'sweet',
+    unitPrice: 4,
+    restockQty: 8,
+    restockPackPrice: 32,
+    starterQty: 8,
+    colorHex: '#4ADE80',
+    accentHex: '#166534',
+  },
+  {
     id: 'banh_mi_burger',
     name: 'Vỏ Burger',
     category: 'sweet',
@@ -418,8 +499,19 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     colorHex: '#FFFFFF',
     accentHex: '#94A3B8',
   },
+  {
+    id: 'banh_pho',
+    name: 'Bánh phở',
+    category: 'sweet',
+    unitPrice: 2,
+    restockQty: 10,
+    restockPackPrice: 20,
+    starterQty: 10,
+    colorHex: '#F8FAFC',
+    accentHex: '#94A3B8',
+  },
 
-  // Gia vị & Nước sốt
+  // Gia vị & Nước sốt (8)
   {
     id: 'muoi',
     name: 'Muối',
@@ -496,6 +588,17 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     starterQty: 12,
     colorHex: '#EA580C',
     accentHex: '#B91C1C',
+  },
+  {
+    id: 'toi_bam',
+    name: 'Tỏi băm',
+    category: 'seasoning',
+    unitPrice: 1,
+    restockQty: 12,
+    restockPackPrice: 12,
+    starterQty: 12,
+    colorHex: '#FEF9C3',
+    accentHex: '#A16207',
   },
 ];
 
@@ -677,13 +780,103 @@ export const DISH_CATALOG: DishMeta[] = [
     vesselId: 'dia_dai',
     mainIngredients: ['nam_huong', 'pho_mai', 'hanh_tay'],
     cookingMethod: 'stirfry',
-    seasonings: ['nuoc_tuong', 'muoi', 'tieu'],
+    seasonings: ['toi_bam', 'nuoc_tuong', 'tieu'],
     sellPrice: 45,
     tipBonusMax: 7,
     expReward: 3,
     accentHex: '#A16207',
     platePrimaryHex: '#D6B384',
     plateSecondaryHex: '#22C55E',
+  },
+  {
+    id: 'pho_bo_tai',
+    name: 'Phở Bò Tái Nạm',
+    categoryLabel: 'Món Nước',
+    vesselId: 'to_su',
+    mainIngredients: ['banh_pho', 'thit_bo', 'hanh_tay'],
+    cookingMethod: 'soup',
+    seasonings: ['muoi', 'nuoc_tuong', 'tieu'],
+    sellPrice: 58,
+    tipBonusMax: 9,
+    expReward: 4,
+    accentHex: '#B45309',
+    platePrimaryHex: '#FEF3C7',
+    plateSecondaryHex: '#991B1B',
+  },
+  {
+    id: 'muc_chien_gion',
+    name: 'Mực Vòng Chiên Giòn',
+    categoryLabel: 'Món Chiên',
+    vesselId: 'dia_tron',
+    mainIngredients: ['muc_tuoi', 'bot_mi', 'trung_ga'],
+    cookingMethod: 'fry',
+    seasonings: ['dau_an', 'muoi', 'tuong_ot'],
+    sellPrice: 56,
+    tipBonusMax: 8,
+    expReward: 4,
+    accentHex: '#F59E0B',
+    platePrimaryHex: '#FDE047',
+    plateSecondaryHex: '#FB7185',
+  },
+  {
+    id: 'com_suon_nuong',
+    name: 'Cơm Tấm Sườn Trứng',
+    categoryLabel: 'Món Cơm',
+    vesselId: 'dia_tron',
+    mainIngredients: ['com_trang', 'thit_ba_roi', 'trung_ga', 'ca_chua'],
+    cookingMethod: 'fry',
+    seasonings: ['nuoc_tuong', 'duong', 'toi_bam'],
+    sellPrice: 60,
+    tipBonusMax: 9,
+    expReward: 4,
+    accentHex: '#D97706',
+    platePrimaryHex: '#FFFFFF',
+    plateSecondaryHex: '#B45309',
+  },
+  {
+    id: 'matcha_tiramisu',
+    name: 'Bánh Matcha Tiramisu',
+    categoryLabel: 'Món Ngọt',
+    vesselId: 'khuon_banh',
+    mainIngredients: ['bot_mi', 'tra_xanh', 'kem_beo', 'sua_tuoi'],
+    cookingMethod: 'bake',
+    seasonings: ['duong'],
+    sellPrice: 64,
+    tipBonusMax: 10,
+    expReward: 5,
+    accentHex: '#16A34A',
+    platePrimaryHex: '#BBF7D0',
+    plateSecondaryHex: '#166534',
+  },
+  {
+    id: 'banh_mi_chao',
+    name: 'Bò Né Chảo Nóng',
+    categoryLabel: 'Món Âu',
+    vesselId: 'dia_dai',
+    mainIngredients: ['thit_bo', 'trung_ga', 'khoai_tay', 'pho_mai'],
+    cookingMethod: 'fry',
+    seasonings: ['toi_bam', 'sot_ca', 'tieu'],
+    sellPrice: 66,
+    tipBonusMax: 10,
+    expReward: 5,
+    accentHex: '#DC2626',
+    platePrimaryHex: '#991B1B',
+    plateSecondaryHex: '#FDE047',
+  },
+  {
+    id: 'mi_xao_hai_san',
+    name: 'Mì Xào Hải Sản',
+    categoryLabel: 'Món Xào',
+    vesselId: 'dia_dai',
+    mainIngredients: ['mi_y', 'tom_tuoi', 'muc_tuoi', 'bong_cai'],
+    cookingMethod: 'stirfry',
+    seasonings: ['dau_an', 'toi_bam', 'nuoc_tuong'],
+    sellPrice: 62,
+    tipBonusMax: 9,
+    expReward: 4,
+    accentHex: '#0EA5E9',
+    platePrimaryHex: '#FDE047',
+    plateSecondaryHex: '#FB7185',
   },
 ];
 
@@ -701,7 +894,7 @@ export const DRINK_COMING_SOON_PREVIEW = [
 export const RESTAURANT_WALL_THEMES: RestaurantThemeMeta<RestaurantWallId>[] = [
   {
     id: 'modern_cream',
-    name: 'Kem Hiện Đại (Mặc định)',
+    name: 'Kem Hiện Đại',
     price: 0,
     primaryHex: '#FAF5EC',
     secondaryHex: '#EDE2D0',
@@ -747,12 +940,60 @@ export const RESTAURANT_WALL_THEMES: RestaurantThemeMeta<RestaurantWallId>[] = [
     secondaryHex: '#1E293B',
     trimHex: '#F59E0B',
   },
+  {
+    id: 'brick_loft',
+    name: 'Gạch Đỏ Loft',
+    price: 140,
+    primaryHex: '#C86D51',
+    secondaryHex: '#A65239',
+    trimHex: '#5C2C1D',
+  },
+  {
+    id: 'sakura_pastel',
+    name: 'Hồng Phấn Sakura',
+    price: 150,
+    primaryHex: '#FCE7F3',
+    secondaryHex: '#FBCFE8',
+    trimHex: '#DB2777',
+  },
+  {
+    id: 'mint_ceramic',
+    name: 'Gạch Men Bạc Hà',
+    price: 135,
+    primaryHex: '#D1FAE5',
+    secondaryHex: '#A7F3D0',
+    trimHex: '#059669',
+  },
+  {
+    id: 'warm_cedar',
+    name: 'Gỗ Tuyết Tùng Ấm',
+    price: 160,
+    primaryHex: '#B47B48',
+    secondaryHex: '#8E5A30',
+    trimHex: '#4A2B13',
+  },
+  {
+    id: 'sky_striped',
+    name: 'Kẻ Sọc Trời Xanh',
+    price: 125,
+    primaryHex: '#E0F2FE',
+    secondaryHex: '#BAE6FD',
+    trimHex: '#0284C7',
+  },
+  {
+    id: 'terracotta_wall',
+    name: 'Vữa Đất Nung Ấm',
+    price: 145,
+    primaryHex: '#EED2BE',
+    secondaryHex: '#DDB192',
+    trimHex: '#9A4B28',
+  },
 ];
 
 export const RESTAURANT_FLOOR_THEMES: RestaurantThemeMeta<RestaurantFloorId>[] = [
   {
     id: 'light_oak',
-    name: 'Sàn Gỗ Sồi (Mặc định)',
+    name: 'Sàn Gỗ Sồi',
     price: 0,
     primaryHex: '#D8B384',
     secondaryHex: '#C59A68',
@@ -768,7 +1009,7 @@ export const RESTAURANT_FLOOR_THEMES: RestaurantThemeMeta<RestaurantFloorId>[] =
   },
   {
     id: 'terrazzo_pastel',
-    name: 'Gạch Terrazzo Hiện Đại',
+    name: 'Gạch Terrazzo',
     price: 125,
     primaryHex: '#F5F0EB',
     secondaryHex: '#E5DBD2',
@@ -797,6 +1038,54 @@ export const RESTAURANT_FLOOR_THEMES: RestaurantThemeMeta<RestaurantFloorId>[] =
     primaryHex: '#475569',
     secondaryHex: '#334155',
     trimHex: '#1E293B',
+  },
+  {
+    id: 'bamboo_tatami',
+    name: 'Chiếu Tre Nhật',
+    price: 130,
+    primaryHex: '#E5DFB7',
+    secondaryHex: '#D5CE9B',
+    trimHex: '#6B7C45',
+  },
+  {
+    id: 'mosaic_blue',
+    name: 'Mosaic Xanh Biển',
+    price: 150,
+    primaryHex: '#E0F2FE',
+    secondaryHex: '#7DD3FC',
+    trimHex: '#0369A1',
+  },
+  {
+    id: 'cream_travertine',
+    name: 'Đá Travertine Kem',
+    price: 155,
+    primaryHex: '#F7EFE2',
+    secondaryHex: '#EADCCB',
+    trimHex: '#C2A88B',
+  },
+  {
+    id: 'retro_check_red',
+    name: 'Ô Cờ Retro Đỏ',
+    price: 145,
+    primaryHex: '#FFF1F2',
+    secondaryHex: '#BE123C',
+    trimHex: '#881337',
+  },
+  {
+    id: 'granite_speckle',
+    name: 'Đá Granite Xám',
+    price: 160,
+    primaryHex: '#CBD5E1',
+    secondaryHex: '#94A3B8',
+    trimHex: '#64748B',
+  },
+  {
+    id: 'honey_parquet',
+    name: 'Gỗ Mật Ong Bóng',
+    price: 170,
+    primaryHex: '#E3B469',
+    secondaryHex: '#CD994B',
+    trimHex: '#8E6224',
   },
 ];
 
