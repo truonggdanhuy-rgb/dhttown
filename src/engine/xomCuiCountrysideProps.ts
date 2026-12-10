@@ -893,60 +893,104 @@ export function buildFlowerTrellisProp(
 }
 
 /**
- * 12. CỤM ĐỒ CHƠI & CHONG CHÓNG PIXEL HD TRƯỚC TIỆM ĐỒ CHƠI
- * - 'balloons_left': 84 x 108 (42x54 -> 2x)
+ * 12. CỤM BÓNG BAY, ĐỒ CHƠI & PHỤ KIỆN PIXEL HD QUANH TIỆM ĐỒ CHƠI & PHỤ KIỆN
+ * - 'balloons_left': 84 x 120 (42x60 -> 2x)
+ * - 'balloons_right': 76 x 116 (38x58 -> 2x)
  * - 'pinwheels_right': 92 x 104 (46x52 -> 2x), aligned at (1396, 696) for spinning pinwheel hubs!
  */
 export function buildToyYardClusterProp(
-  variant: 'balloons_left' | 'pinwheels_right'
+  variant: 'balloons_left' | 'pinwheels_right' | 'balloons_right'
 ): HTMLCanvasElement {
   if (variant === 'balloons_left') {
     const gw = 42;
-    const gh = 54;
+    const gh = 60;
     const g = new PixelGrid(gw, gh);
-    g.ellipse(21, 50, 16, 3, [24, 52, 20], 70);
+    g.ellipse(21, 56, 16, 3, [24, 52, 20], 70);
 
-    // Glossy festive balloons + curved strings
+    // Lush 6-balloon pastel & glossy festive bouquet
     const balloons: Array<[number, number, RGB, RGB, RGB]> = [
-      [10, 17, [185, 28, 28], [239, 68, 68], [254, 202, 202]],
-      [21, 9, [202, 138, 4], [250, 204, 21], [254, 249, 195]],
-      [32, 15, [2, 132, 199], [56, 189, 248], [224, 242, 254]],
-      [15, 23, [22, 163, 74], [74, 222, 128], [220, 252, 231]],
-      [27, 22, [190, 24, 93], [244, 114, 182], [252, 231, 243]],
+      [8, 19, [190, 24, 93], [244, 114, 182], [252, 231, 243]],
+      [19, 8, [2, 132, 199], [56, 189, 248], [224, 242, 254]],
+      [31, 14, [202, 138, 4], [250, 204, 21], [254, 249, 195]],
+      [13, 25, [124, 58, 237], [167, 139, 250], [237, 233, 254]],
+      [25, 22, [22, 163, 74], [74, 222, 128], [220, 252, 231]],
+      [34, 26, [225, 29, 72], [251, 113, 133], [255, 228, 230]],
     ];
     for (const [bx, by, dark, mid, hi] of balloons) {
-      g.line(bx, by + 5, 20, 38, [120, 90, 62], 1);
-      g.ellipse(bx, by, 5, 6, [52, 28, 18]);
+      g.line(bx, by + 5, 19, 44, [120, 90, 62], 1);
+      g.ellipse(bx, by, 5, 6, [48, 26, 18]);
       g.ellipse(bx, by, 4, 5, dark);
       g.ellipse(bx - 1, by - 1, 3, 4, mid);
       g.rect(bx - 2, by - 3, 1, 2, hi);
       g.px(bx, by + 5, mid);
     }
 
-    // Painted wooden toy chest on left
-    g.rect(6, 40, 14, 10, [68, 36, 18]);
-    g.rect(7, 41, 12, 8, [198, 134, 72]);
-    g.rect(7, 41, 12, 3, [226, 168, 102]);
-    g.rect(12, 43, 2, 2, [250, 204, 21]); // brass lock
+    // Painted wooden toy & ribbon gift chest on left
+    g.rect(5, 46, 15, 10, [68, 36, 18]);
+    g.rect(6, 47, 13, 8, [198, 134, 72]);
+    g.rect(6, 47, 13, 3, [226, 168, 102]);
+    g.rect(11, 49, 2, 2, [250, 204, 21]);
 
-    // Stacked colorful ABC wooden blocks
-    g.rect(20, 42, 8, 8, [58, 22, 16]);
-    g.rect(21, 43, 6, 6, [224, 83, 72]);
-    g.rect(28, 43, 8, 7, [24, 48, 68]);
-    g.rect(29, 44, 6, 5, [78, 143, 184]);
-    g.rect(23, 35, 8, 8, [78, 56, 14]);
-    g.rect(24, 36, 6, 6, [238, 198, 78]);
+    // Stacked colorful ABC wooden blocks & pink ribbon box
+    g.rect(20, 48, 8, 8, [58, 22, 16]);
+    g.rect(21, 49, 6, 6, [224, 83, 72]);
+    g.rect(28, 49, 8, 7, [24, 48, 68]);
+    g.rect(29, 50, 6, 5, [78, 143, 184]);
+    g.rect(23, 41, 8, 8, [131, 24, 67]);
+    g.rect(24, 42, 6, 6, [244, 114, 182]);
+    g.rect(26, 42, 2, 6, [250, 204, 21]);
 
-    // Cute plush teddy bear sitting on toy chest
-    g.rect(10, 34, 6, 6, [82, 44, 22]);
-    g.rect(11, 35, 4, 4, [186, 128, 76]);
-    g.rect(10, 29, 6, 5, [82, 44, 22]);
-    g.rect(11, 30, 4, 3, [206, 148, 92]);
-    g.px(10, 29, [166, 108, 60]);
-    g.px(15, 29, [166, 108, 60]);
-    g.px(12, 32, [252, 232, 202]);
+    // Cute plush teddy bear sitting on chest
+    g.rect(9, 40, 6, 6, [82, 44, 22]);
+    g.rect(10, 41, 4, 4, [186, 128, 76]);
+    g.rect(9, 35, 6, 5, [82, 44, 22]);
+    g.rect(10, 36, 4, 3, [206, 148, 92]);
+    g.px(9, 35, [166, 108, 60]);
+    g.px(14, 35, [166, 108, 60]);
+    g.px(11, 38, [252, 232, 202]);
 
-    return g.toScaledCanvas(2); // 84 x 108 Pixel HD
+    return g.toScaledCanvas(2); // 84 x 120 Pixel HD
+  }
+
+  if (variant === 'balloons_right') {
+    const gw = 38;
+    const gh = 58;
+    const g = new PixelGrid(gw, gh);
+    g.ellipse(19, 54, 14, 3, [24, 52, 20], 70);
+
+    // 5 colorful accessory balloons rising from an outdoor accessory display pedestal
+    const balloons: Array<[number, number, RGB, RGB, RGB]> = [
+      [8, 17, [2, 132, 199], [56, 189, 248], [224, 242, 254]],
+      [19, 8, [190, 24, 93], [244, 114, 182], [252, 231, 243]],
+      [29, 16, [202, 138, 4], [250, 204, 21], [254, 249, 195]],
+      [14, 24, [13, 148, 136], [45, 212, 191], [204, 251, 241]],
+      [25, 25, [124, 58, 237], [167, 139, 250], [237, 233, 254]],
+    ];
+    for (const [bx, by, dark, mid, hi] of balloons) {
+      g.line(bx, by + 5, 18, 42, [120, 90, 62], 1);
+      g.ellipse(bx, by, 5, 6, [48, 26, 18]);
+      g.ellipse(bx, by, 4, 5, dark);
+      g.ellipse(bx - 1, by - 1, 3, 4, mid);
+      g.rect(bx - 2, by - 3, 1, 2, hi);
+      g.px(bx, by + 5, mid);
+    }
+
+    // Pastel-cream & wood boutique accessory display table
+    g.rect(7, 42, 24, 13, [68, 36, 18]);
+    g.rect(8, 43, 22, 11, [244, 232, 206]);
+    g.rect(8, 43, 22, 3, [214, 164, 96]);
+    g.rect(10, 48, 18, 4, [244, 114, 182]);
+    // Displayed Crown + Pastel Bow Headband + Star Wand on table
+    g.rect(10, 38, 6, 4, [68, 36, 18]);
+    g.rect(11, 39, 4, 2, [250, 204, 21]);
+    g.px(11, 38, [254, 240, 138]);
+    g.px(14, 38, [254, 240, 138]);
+    g.rect(20, 36, 2, 6, [120, 53, 15]);
+    g.rect(19, 33, 4, 3, [250, 204, 21]);
+    g.rect(25, 38, 5, 4, [190, 24, 93]);
+    g.rect(26, 39, 3, 2, [252, 207, 232]);
+
+    return g.toScaledCanvas(2); // 76 x 116 Pixel HD
   }
 
   // 'pinwheels_right' — 46x52 -> 92x104 Pixel HD

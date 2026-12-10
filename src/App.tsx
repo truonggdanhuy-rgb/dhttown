@@ -16,6 +16,10 @@ import {
 import { ActionMenu } from './components/ActionMenu';
 import { AnimalActionModal } from './components/AnimalActionModal';
 import { BagModal, EditModeDock } from './components/BagModal';
+import {
+  ActiveRestaurantOrder,
+  CookingPanelModal,
+} from './components/CookingPanelModal';
 import { DesertCanvas } from './components/DesertCanvas';
 import { FarmBusShopModal } from './components/FarmBusShopModal';
 import { FarmKitchenModal } from './components/FarmKitchenModal';
@@ -28,28 +32,49 @@ import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { OxcartOrderModal } from './components/OxcartOrderModal';
 import { CodeRedeemResult, PhoneOverlay } from './components/PhoneOverlay';
 import { GardenDragTool, PlantRadialMenu } from './components/PlantRadialMenu';
+import { ActiveGardenSlotAction, PotSlotModal } from './components/PotSlotModal';
 import { PotShopModal } from './components/PotShopModal';
-import {
-  ActiveGardenSlotAction,
-  PotSlotModal,
-} from './components/PotSlotModal';
+import { RestaurantCanvas } from './components/RestaurantCanvas';
+import { RestaurantDecorModal } from './components/RestaurantDecorModal';
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
 import { PetStationModal } from './components/PetStationModal';
 import { SanrioStoreCanvas } from './components/SanrioStoreCanvas';
 import { ShopModal } from './components/ShopModal';
 import { ShowroomModal } from './components/ShowroomModal';
+import { ToyShopModal } from './components/ToyShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
-import { Point2D, SANRIO_STORE_STALL } from './engine/xomCuiWorld';
 import {
+  createDefaultRestaurantState,
+  DISH_BY_ID,
+  DishId,
+  INGREDIENT_BY_ID,
+  INGREDIENT_CATALOG,
+  IngredientId,
+  RESTAURANT_FLOOR_THEMES,
+  RESTAURANT_WALL_THEMES,
+  RestaurantFloorId,
+  RestaurantSavedState,
+  RestaurantWallId,
+} from './data/restaurantCatalog';
+import {
+  Point2D,
+  RESTAURANT_STALL,
+  SANRIO_STORE_STALL,
+} from './engine/xomCuiWorld';
+import {
+  BACK_OPTIONS,
   BOTTOM_OPTIONS,
   BoutiqueSingleBottomItem,
   BoutiqueSingleTopItem,
   DEFAULT_AVATAR_CONFIG,
   DEFAULT_HOUSE_THEMES,
+  DEFAULT_OWNED_BACKS,
   DEFAULT_OWNED_BOTTOMS,
   DEFAULT_OWNED_HAIRS,
+  DEFAULT_OWNED_HANDS,
+  DEFAULT_OWNED_HEADWEAR,
   DEFAULT_OWNED_PRESETS,
   DEFAULT_OWNED_TOPS,
   FashionSetBundle,
@@ -57,8 +82,11 @@ import {
   getUnlockedFashionParts,
   HAIR_OPTIONS,
   HairSalonItem,
+  HAND_OPTIONS,
+  HEADWEAR_OPTIONS,
   PRESET_OPTIONS,
   TOP_OPTIONS,
+  ToyShopItem,
 } from './data/catalog';
 import { findGiftCode, normalizeGiftCode } from './data/giftCodes';
 import {
@@ -185,11 +213,14 @@ import {
 import { HOUSE_ROOMS_META, RoomDef, RoomId } from './engine/houseWorld';
 import {
   AvatarConfig,
+  BackId,
   BottomId,
   CharacterAction,
   FloorPatternId,
   FurnitureItemId,
   HairStyleId,
+  HandId,
+  HeadwearId,
   HouseThemeMap,
   PlacedFurnitureItem,
   TopId,
@@ -228,6 +259,76 @@ const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
 const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
 const STORAGE_KEY_PETS = 'dhttown_pets_v1';
 const STORAGE_KEY_HOUSE = 'dhttown_house_state_v1';
+const STORAGE_KEY_RESTAURANT = 'dhttown_restaurant_state_v1';
+
+const VALID_WALL_ID_SET = new Set<string>(RESTAURANT_WALL_THEMES.map((t) => t.id));
+const VALID_FLOOR_ID_SET = new Set<string>(
+  RESTAURANT_FLOOR_THEMES.map((t) => t.id)
+);
+
+function loadSavedRestaurantState(): RestaurantSavedState {
+  const fallback = createDefaultRestaurantState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_RESTAURANT);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+
+    const pantryStock = { ...fallback.pantryStock };
+    if (parsed?.pantryStock && typeof parsed.pantryStock === 'object') {
+      for (const ing of INGREDIENT_CATALOG) {
+        const val = parsed.pantryStock[ing.id];
+        if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+          pantryStock[ing.id] = Math.floor(val);
+        }
+      }
+    }
+
+    const wallSet = new Set<RestaurantWallId>(['modern_cream']);
+    if (Array.isArray(parsed?.unlockedWalls)) {
+      for (const wid of parsed.unlockedWalls) {
+        if (typeof wid === 'string' && VALID_WALL_ID_SET.has(wid)) {
+          wallSet.add(wid as RestaurantWallId);
+        }
+      }
+    }
+    const wallId: RestaurantWallId =
+      typeof parsed?.wallId === 'string' && wallSet.has(parsed.wallId as RestaurantWallId)
+        ? (parsed.wallId as RestaurantWallId)
+        : 'modern_cream';
+
+    const floorSet = new Set<RestaurantFloorId>(['light_oak']);
+    if (Array.isArray(parsed?.unlockedFloors)) {
+      for (const fid of parsed.unlockedFloors) {
+        if (typeof fid === 'string' && VALID_FLOOR_ID_SET.has(fid)) {
+          floorSet.add(fid as RestaurantFloorId);
+        }
+      }
+    }
+    const floorId: RestaurantFloorId =
+      typeof parsed?.floorId === 'string' &&
+      floorSet.has(parsed.floorId as RestaurantFloorId)
+        ? (parsed.floorId as RestaurantFloorId)
+        : 'light_oak';
+
+    return {
+      pantryStock,
+      wallId,
+      floorId,
+      unlockedWalls: Array.from(wallSet),
+      unlockedFloors: Array.from(floorSet),
+      totalServed:
+        typeof parsed?.totalServed === 'number' && parsed.totalServed >= 0
+          ? Math.floor(parsed.totalServed)
+          : 0,
+      coinsEarned:
+        typeof parsed?.coinsEarned === 'number' && parsed.coinsEarned >= 0
+          ? Math.floor(parsed.coinsEarned)
+          : 0,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 const VALID_FURNITURE_ID_SET = new Set<string>(
   FURNITURE_CATALOG.map((item) => item.id)
@@ -408,12 +509,20 @@ const VALID_PRESET_ID_SET = new Set(PRESET_OPTIONS.map((p) => p.id));
 const VALID_HAIR_ID_SET = new Set<HairStyleId>(HAIR_OPTIONS.map((h) => h.id));
 const VALID_TOP_ID_SET = new Set<TopId>(TOP_OPTIONS.map((t) => t.id));
 const VALID_BOTTOM_ID_SET = new Set<BottomId>(BOTTOM_OPTIONS.map((b) => b.id));
+const VALID_HEADWEAR_ID_SET = new Set<HeadwearId>(
+  HEADWEAR_OPTIONS.map((h) => h.id)
+);
+const VALID_BACK_ID_SET = new Set<BackId>(BACK_OPTIONS.map((b) => b.id));
+const VALID_HAND_ID_SET = new Set<HandId>(HAND_OPTIONS.map((h) => h.id));
 
 interface SavedFashionState {
   ownedPresets: string[];
   ownedHairs: HairStyleId[];
   ownedTops: TopId[];
   ownedBottoms: BottomId[];
+  ownedHeadwear: HeadwearId[];
+  ownedBacks: BackId[];
+  ownedHands: HandId[];
   avatarConfig: AvatarConfig;
 }
 
@@ -423,6 +532,9 @@ function loadSavedFashionState(): SavedFashionState {
     ownedHairs: [...DEFAULT_OWNED_HAIRS],
     ownedTops: [...DEFAULT_OWNED_TOPS],
     ownedBottoms: [...DEFAULT_OWNED_BOTTOMS],
+    ownedHeadwear: [...DEFAULT_OWNED_HEADWEAR],
+    ownedBacks: [...DEFAULT_OWNED_BACKS],
+    ownedHands: [...DEFAULT_OWNED_HANDS],
     avatarConfig: { ...DEFAULT_AVATAR_CONFIG },
   };
   try {
@@ -473,6 +585,36 @@ function loadSavedFashionState(): SavedFashionState {
       }
     }
 
+    const headSet = new Set<HeadwearId>(DEFAULT_OWNED_HEADWEAR);
+    if (Array.isArray(parsed?.ownedHeadwear)) {
+      for (const rawId of parsed.ownedHeadwear) {
+        if (
+          typeof rawId === 'string' &&
+          VALID_HEADWEAR_ID_SET.has(rawId as HeadwearId)
+        ) {
+          headSet.add(rawId as HeadwearId);
+        }
+      }
+    }
+
+    const backSet = new Set<BackId>(DEFAULT_OWNED_BACKS);
+    if (Array.isArray(parsed?.ownedBacks)) {
+      for (const rawId of parsed.ownedBacks) {
+        if (typeof rawId === 'string' && VALID_BACK_ID_SET.has(rawId as BackId)) {
+          backSet.add(rawId as BackId);
+        }
+      }
+    }
+
+    const handSet = new Set<HandId>(DEFAULT_OWNED_HANDS);
+    if (Array.isArray(parsed?.ownedHands)) {
+      for (const rawId of parsed.ownedHands) {
+        if (typeof rawId === 'string' && VALID_HAND_ID_SET.has(rawId as HandId)) {
+          handSet.add(rawId as HandId);
+        }
+      }
+    }
+
     let avatarConfig = fallback.avatarConfig;
     if (parsed?.avatarConfig && typeof parsed.avatarConfig === 'object') {
       avatarConfig = {
@@ -482,6 +624,24 @@ function loadSavedFashionState(): SavedFashionState {
       if (avatarConfig.hairStyle === 'ba_ba_hair_female') {
         avatarConfig.hairStyle = 'ba_ba_non_la_female';
       }
+      if (
+        avatarConfig.headwearId !== 'none' &&
+        VALID_HEADWEAR_ID_SET.has(avatarConfig.headwearId)
+      ) {
+        headSet.add(avatarConfig.headwearId);
+      }
+      if (
+        avatarConfig.backId !== 'none' &&
+        VALID_BACK_ID_SET.has(avatarConfig.backId)
+      ) {
+        backSet.add(avatarConfig.backId);
+      }
+      if (
+        avatarConfig.handId !== 'none' &&
+        VALID_HAND_ID_SET.has(avatarConfig.handId)
+      ) {
+        handSet.add(avatarConfig.handId);
+      }
     }
 
     return {
@@ -489,6 +649,9 @@ function loadSavedFashionState(): SavedFashionState {
       ownedHairs: Array.from(hairSet),
       ownedTops: Array.from(topSet),
       ownedBottoms: Array.from(bottomSet),
+      ownedHeadwear: Array.from(headSet),
+      ownedBacks: Array.from(backSet),
+      ownedHands: Array.from(handSet),
       avatarConfig,
     };
   } catch {
@@ -991,6 +1154,15 @@ export default function App() {
   const [ownedBottoms, setOwnedBottoms] = useState<BottomId[]>(
     () => initialFashion.ownedBottoms
   );
+  const [ownedHeadwear, setOwnedHeadwear] = useState<HeadwearId[]>(
+    () => initialFashion.ownedHeadwear
+  );
+  const [ownedBacks, setOwnedBacks] = useState<BackId[]>(
+    () => initialFashion.ownedBacks
+  );
+  const [ownedHands, setOwnedHands] = useState<HandId[]>(
+    () => initialFashion.ownedHands
+  );
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
   );
@@ -1183,6 +1355,7 @@ export default function App() {
   const [hairSalonOpen, setHairSalonOpen] = useState(false);
   const [boutiqueShopOpen, setBoutiqueShopOpen] = useState(false);
   const [petStationOpen, setPetStationOpen] = useState(false);
+  const [toyShopOpen, setToyShopOpen] = useState(false);
   const [showroomOpen, setShowroomOpen] = useState(false);
   const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
     loadSavedPetsState()
@@ -1304,12 +1477,42 @@ export default function App() {
   const [dragTool, setDragTool] = useState<GardenDragTool | null>(null);
   const dragToolRef = useRef<GardenDragTool | null>(null);
 
+  const [restaurantState, setRestaurantState] = useState<RestaurantSavedState>(() =>
+    loadSavedRestaurantState()
+  );
+  const restaurantStateRef = useRef<RestaurantSavedState>(restaurantState);
+  useEffect(() => {
+    restaurantStateRef.current = restaurantState;
+  }, [restaurantState]);
+
+  const [acceptedRestaurantOrders, setAcceptedRestaurantOrders] = useState<
+    ActiveRestaurantOrder[]
+  >([]);
+  const [deliveringRestaurantOrder, setDeliveringRestaurantOrder] =
+    useState<ActiveRestaurantOrder | null>(null);
+  const [cookingPanelOpen, setCookingPanelOpen] = useState(false);
+  const [cookingPreferredOrderId, setCookingPreferredOrderId] = useState<
+    string | null
+  >(null);
+  const [restaurantDecorOpen, setRestaurantDecorOpen] = useState(false);
+
   const [activeMap, setActiveMap] = useState<
-    'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store'
+    'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store' | 'restaurant'
   >('xom_cui');
   const [xomCuiSpawn, setXomCuiSpawn] = useState<Point2D | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_RESTAURANT,
+        JSON.stringify(restaurantState)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [restaurantState]);
 
   useEffect(() => {
     try {
@@ -1399,13 +1602,25 @@ export default function App() {
           ownedHairs,
           ownedTops,
           ownedBottoms,
+          ownedHeadwear,
+          ownedBacks,
+          ownedHands,
           avatarConfig: config,
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [ownedPresets, ownedHairs, ownedTops, ownedBottoms, config]);
+  }, [
+    ownedPresets,
+    ownedHairs,
+    ownedTops,
+    ownedBottoms,
+    ownedHeadwear,
+    ownedBacks,
+    ownedHands,
+    config,
+  ]);
 
   useEffect(() => {
     try {
@@ -1502,11 +1717,11 @@ export default function App() {
 
   const hasCookingKitchenSlot = kitchenState.slots.some((s) => s !== null);
   useEffect(() => {
-    if (activeMap !== 'garden' || !hasCookingKitchenSlot) return;
+    if (!hasCookingKitchenSlot) return;
     setKitchenTickNow(Date.now());
     const id = window.setInterval(() => setKitchenTickNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [activeMap, hasCookingKitchenSlot]);
+  }, [hasCookingKitchenSlot]);
 
   const kitchenReadyCount = useMemo(() => {
     let count = 0;
@@ -1545,11 +1760,21 @@ export default function App() {
   }, [farmAnimals.length]);
 
   const handleSwitchMap = (
-    nextMap: 'xom_cui' | 'garden' | 'desert' | 'house' | 'sanrio_store'
+    nextMap:
+      | 'xom_cui'
+      | 'garden'
+      | 'desert'
+      | 'house'
+      | 'sanrio_store'
+      | 'restaurant'
   ) => {
     setMapMenuOpen(false);
     if (nextMap === activeMap) return;
-    if (nextMap === 'xom_cui' && activeMap !== 'sanrio_store') {
+    if (
+      nextMap === 'xom_cui' &&
+      activeMap !== 'sanrio_store' &&
+      activeMap !== 'restaurant'
+    ) {
       setXomCuiSpawn(null);
     }
     setActiveMap(nextMap);
@@ -1564,7 +1789,11 @@ export default function App() {
     setHairSalonOpen(false);
     setBoutiqueShopOpen(false);
     setPetStationOpen(false);
+    setToyShopOpen(false);
     setShowroomOpen(false);
+    setCookingPanelOpen(false);
+    setRestaurantDecorOpen(false);
+    setDeliveringRestaurantOrder(null);
     setActiveFarmBuilding(null);
     setActiveAnimalId(null);
     setActiveGardenSlot(null);
@@ -1963,6 +2192,86 @@ export default function App() {
     setConfig((prev) => ({ ...prev, bottomId, setId: 'none' }));
   };
 
+  const handleBuyToyAccessory = (item: ToyShopItem) => {
+    if (item.category === 'hand') {
+      const hid = item.itemId as HandId;
+      if (ownedHands.includes(hid)) return;
+      if (!spendCoins(item.price)) {
+        showCoinWarning(
+          `Hết xu! Cần ${item.price.toLocaleString()} Xu để mua ${item.label}.`
+        );
+        return;
+      }
+      setOwnedHands((prev) => (prev.includes(hid) ? prev : [...prev, hid]));
+      if (isHoaThanEquipped) {
+        setUpgradeState((u) =>
+          u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+        );
+      }
+      setConfig((prev) => ({ ...prev, handId: hid }));
+      return;
+    }
+
+    if (item.category === 'back') {
+      const bid = item.itemId as BackId;
+      if (ownedBacks.includes(bid)) return;
+      if (!spendCoins(item.price)) {
+        showCoinWarning(
+          `Hết xu! Cần ${item.price.toLocaleString()} Xu để mua ${item.label}.`
+        );
+        return;
+      }
+      setOwnedBacks((prev) => (prev.includes(bid) ? prev : [...prev, bid]));
+      setConfig((prev) => ({ ...prev, backId: bid }));
+      return;
+    }
+
+    const headId = item.itemId as HeadwearId;
+    if (ownedHeadwear.includes(headId)) return;
+    if (!spendCoins(item.price)) {
+      showCoinWarning(
+        `Hết xu! Cần ${item.price.toLocaleString()} Xu để mua ${item.label}.`
+      );
+      return;
+    }
+    setOwnedHeadwear((prev) =>
+      prev.includes(headId) ? prev : [...prev, headId]
+    );
+    setConfig((prev) => ({ ...prev, headwearId: headId }));
+  };
+
+  const handleEquipToyAccessory = (item: ToyShopItem) => {
+    const unlocked = getUnlockedFashionParts(
+      ownedPresets,
+      ownedHairs,
+      ownedTops,
+      ownedBottoms,
+      ownedHeadwear,
+      ownedBacks,
+      ownedHands
+    );
+    if (item.category === 'hand') {
+      const hid = item.itemId as HandId;
+      if (!unlocked.ownedHandIds.has(hid)) return;
+      if (isHoaThanEquipped) {
+        setUpgradeState((u) =>
+          u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
+        );
+      }
+      setConfig((prev) => ({ ...prev, handId: hid }));
+      return;
+    }
+    if (item.category === 'back') {
+      const bid = item.itemId as BackId;
+      if (!unlocked.ownedBackIds.has(bid)) return;
+      setConfig((prev) => ({ ...prev, backId: bid }));
+      return;
+    }
+    const headId = item.itemId as HeadwearId;
+    if (!unlocked.ownedHeadwearIds.has(headId)) return;
+    setConfig((prev) => ({ ...prev, headwearId: headId }));
+  };
+
   const handleToggleBambooRod = () => {
     if (!ownsBambooRod) return;
     if (isHoaThanEquipped) {
@@ -2312,6 +2621,162 @@ export default function App() {
           : s
       ),
     }));
+  };
+
+  // ======================== QUÁN XÁ HANDLERS ========================
+  const handleAcceptRestaurantOrder = (order: ActiveRestaurantOrder) => {
+    setAcceptedRestaurantOrders((prev) =>
+      prev.some((o) => o.orderId === order.orderId) ? prev : [...prev, order]
+    );
+  };
+
+  const handleConsumeRestaurantIngredient = (ingId: IngredientId): boolean => {
+    const cur = restaurantStateRef.current;
+    const stock = cur.pantryStock[ingId] ?? 0;
+    if (stock <= 0) return false;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      pantryStock: {
+        ...cur.pantryStock,
+        [ingId]: stock - 1,
+      },
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+    return true;
+  };
+
+  const handleRestockRestaurantIngredient = (ingId: IngredientId) => {
+    const meta = INGREDIENT_BY_ID[ingId];
+    if (!meta) return;
+    if (!spendCoins(meta.restockPackPrice)) {
+      showCoinWarning(
+        `Hết xu! Cần ${meta.restockPackPrice} Xu để nhập thêm ${meta.name}.`
+      );
+      return;
+    }
+    const cur = restaurantStateRef.current;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      pantryStock: {
+        ...cur.pantryStock,
+        [ingId]: (cur.pantryStock[ingId] ?? 0) + meta.restockQty,
+      },
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleRestockMissingForOrder = (dishId: DishId) => {
+    const dish = DISH_BY_ID[dishId];
+    if (!dish) return;
+    const cur = restaurantStateRef.current;
+    const missing = [...dish.mainIngredients, ...dish.seasonings].filter(
+      (id) => (cur.pantryStock[id] ?? 0) <= 0
+    );
+    if (missing.length === 0) return;
+    const totalCost = missing.reduce(
+      (sum, id) => sum + (INGREDIENT_BY_ID[id]?.restockPackPrice ?? 0),
+      0
+    );
+    if (!spendCoins(totalCost)) {
+      showCoinWarning(
+        `Hết xu! Cần ${totalCost} Xu để châm đủ nguyên liệu thiếu.`
+      );
+      return;
+    }
+    const nextStock = { ...cur.pantryStock };
+    for (const id of missing) {
+      const meta = INGREDIENT_BY_ID[id];
+      if (meta) {
+        nextStock[id] = (nextStock[id] ?? 0) + meta.restockQty;
+      }
+    }
+    const nextState: RestaurantSavedState = { ...cur, pantryStock: nextStock };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleServeFinishedDish = (order: ActiveRestaurantOrder) => {
+    setAcceptedRestaurantOrders((prev) =>
+      prev.filter((o) => o.orderId !== order.orderId)
+    );
+    setCookingPanelOpen(false);
+    setCookingPreferredOrderId(null);
+    setDeliveringRestaurantOrder(order);
+  };
+
+  const handleCompleteRestaurantDelivery = (
+    order: ActiveRestaurantOrder,
+    tipBonus: number
+  ) => {
+    setDeliveringRestaurantOrder(null);
+    const dish = DISH_BY_ID[order.dishId];
+    if (!dish) return;
+    const gain = dish.sellPrice + Math.max(0, tipBonus);
+    addCoins(gain);
+    gainExp(dish.expReward);
+
+    const cur = restaurantStateRef.current;
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      totalServed: cur.totalServed + 1,
+      coinsEarned: cur.coinsEarned + gain,
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleBuyRestaurantWall = (id: RestaurantWallId) => {
+    const theme = RESTAURANT_WALL_THEMES.find((t) => t.id === id);
+    if (!theme) return;
+    const cur = restaurantStateRef.current;
+    if (cur.unlockedWalls.includes(id)) return;
+    if (!spendCoins(theme.price)) {
+      showCoinWarning(`Hết xu! Cần ${theme.price} Xu để đổi tường ${theme.name}.`);
+      return;
+    }
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      wallId: id,
+      unlockedWalls: [...cur.unlockedWalls, id],
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleEquipRestaurantWall = (id: RestaurantWallId) => {
+    const cur = restaurantStateRef.current;
+    if (!cur.unlockedWalls.includes(id)) return;
+    const nextState: RestaurantSavedState = { ...cur, wallId: id };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleBuyRestaurantFloor = (id: RestaurantFloorId) => {
+    const theme = RESTAURANT_FLOOR_THEMES.find((t) => t.id === id);
+    if (!theme) return;
+    const cur = restaurantStateRef.current;
+    if (cur.unlockedFloors.includes(id)) return;
+    if (!spendCoins(theme.price)) {
+      showCoinWarning(`Hết xu! Cần ${theme.price} Xu để lát sàn ${theme.name}.`);
+      return;
+    }
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      floorId: id,
+      unlockedFloors: [...cur.unlockedFloors, id],
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
+  const handleEquipRestaurantFloor = (id: RestaurantFloorId) => {
+    const cur = restaurantStateRef.current;
+    if (!cur.unlockedFloors.includes(id)) return;
+    const nextState: RestaurantSavedState = { ...cur, floorId: id };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
   };
 
   const handleSwapGardenPot = (slotIndex: number, newPotId: PotId) => {
@@ -2966,11 +3431,13 @@ export default function App() {
           ? 'bg-[#6D945D]'
           : activeMap === 'garden'
             ? 'bg-[#85B970]'
-            : activeMap === 'desert'
-              ? 'bg-[#9C6639]'
-              : activeMap === 'sanrio_store'
-                ? 'bg-[#3B1D2A]'
-                : 'bg-[#4A3423]'
+            : activeMap === 'restaurant'
+              ? 'bg-[#18181B]'
+              : activeMap === 'desert'
+                ? 'bg-[#9C6639]'
+                : activeMap === 'sanrio_store'
+                  ? 'bg-[#3B1D2A]'
+                  : 'bg-[#4A3423]'
       }`}
     >
       {/* Fullscreen Gameplay Map */}
@@ -2996,6 +3463,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setPotShopOpen(true);
           }}
@@ -3010,6 +3478,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setForgeOpen(true);
           }}
@@ -3024,6 +3493,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setUpgradeStallOpen(true);
           }}
@@ -3038,6 +3508,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setFishingStallOpen(true);
           }}
@@ -3052,6 +3523,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             const today = getLocalDateKey();
             setVillageOrders((prev) =>
@@ -3070,6 +3542,7 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setOxcartOrderOpen(true);
           }}
@@ -3084,6 +3557,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setHairSalonOpen(true);
           }}
@@ -3098,6 +3572,7 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setBoutiqueShopOpen(true);
           }}
@@ -3112,8 +3587,24 @@ export default function App() {
             setOxcartOrderOpen(false);
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(false);
             setPetStationOpen(true);
+          }}
+          onOpenToyShop={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setPotShopOpen(false);
+            setForgeOpen(false);
+            setUpgradeStallOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
+            setShowroomOpen(false);
+            setToyShopOpen(true);
           }}
           onOpenShowroom={() => {
             setPhoneOpen(false);
@@ -3127,11 +3618,16 @@ export default function App() {
             setHairSalonOpen(false);
             setBoutiqueShopOpen(false);
             setPetStationOpen(false);
+            setToyShopOpen(false);
             setShowroomOpen(true);
           }}
           onEnterSanrioStore={() => {
             setXomCuiSpawn(SANRIO_STORE_STALL.exitSpawn);
             handleSwitchMap('sanrio_store');
+          }}
+          onEnterRestaurant={() => {
+            setXomCuiSpawn(RESTAURANT_STALL.exitSpawn);
+            handleSwitchMap('restaurant');
           }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
@@ -3143,9 +3639,6 @@ export default function App() {
           config={effectiveConfig}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
-          hoaThanCastTrigger={hoaThanCastTrigger}
-          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
-          equippedPetId={petsState.equippedPetId}
           gardenPots={gardenPots}
           gardenPlants={gardenPlants}
           animals={farmAnimals}
@@ -3184,11 +3677,50 @@ export default function App() {
             setActiveFarmBuilding(null);
             setActiveAnimalId(animalId);
           }}
-          onClearSlotSelection={() => setActiveGardenSlot(null)}
+          onClearSlotSelection={() => {
+            setActiveGardenSlot(null);
+          }}
           onCatchFish={handleCatchFish}
           fishingStamina={fishingStaminaState.stamina}
           fishingStaminaUpdatedAt={fishingStaminaState.updatedAt}
           onSpendFishingStamina={handleSpendFishingStamina}
+          hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          equippedPetId={petsState.equippedPetId}
+        />
+      ) : activeMap === 'restaurant' ? (
+        <RestaurantCanvas
+          config={effectiveConfig}
+          manualAction={manualAction}
+          onClearManualAction={() => setManualAction(null)}
+          zoom={zoom}
+          onZoomChange={setZoom}
+          wallId={restaurantState.wallId}
+          floorId={restaurantState.floorId}
+          acceptedOrders={acceptedRestaurantOrders}
+          deliveringOrder={deliveringRestaurantOrder}
+          onAcceptOrder={handleAcceptRestaurantOrder}
+          onOpenCookingPanel={(preferredOrderId) => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setRestaurantDecorOpen(false);
+            setCookingPreferredOrderId(preferredOrderId ?? null);
+            setCookingPanelOpen(true);
+          }}
+          onOpenDecorModal={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setCookingPanelOpen(false);
+            setRestaurantDecorOpen(true);
+          }}
+          onCompleteDelivery={handleCompleteRestaurantDelivery}
+          onExitToTown={() => {
+            setXomCuiSpawn({ ...RESTAURANT_STALL.exitSpawn });
+            handleSwitchMap('xom_cui');
+          }}
+          equippedPetId={petsState.equippedPetId}
+          hoaThanCastTrigger={hoaThanCastTrigger}
+          hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
@@ -3575,6 +4107,22 @@ export default function App() {
         />
       )}
 
+      {/* Đồ Chơi & Phụ Kiện Modal */}
+      {activeMap === 'xom_cui' && toyShopOpen && (
+        <ToyShopModal
+          coins={coins}
+          ownedHands={ownedHands}
+          ownedBacks={ownedBacks}
+          ownedHeadwear={ownedHeadwear}
+          currentHandId={effectiveConfig.handId}
+          currentBackId={effectiveConfig.backId}
+          currentHeadwearId={effectiveConfig.headwearId}
+          onBuyAccessory={handleBuyToyAccessory}
+          onEquipAccessory={handleEquipToyAccessory}
+          onClose={() => setToyShopOpen(false)}
+        />
+      )}
+
       {/* Showroom · Thú Cưỡi (Coming soon) Modal on Lot 2 */}
       {activeMap === 'xom_cui' && showroomOpen && (
         <ShowroomModal
@@ -3583,71 +4131,39 @@ export default function App() {
         />
       )}
 
-      {/* Garden Pot Info/Swap Modal OR Modern Radial Fan Planting & Sickle Drag Menu */}
-      {activeMap === 'garden' &&
-        (activeGardenSlot?.mode === 'plant' || dragTool) && (
-          <PlantRadialMenu
-            slotIndex={
-              activeGardenSlot?.slotIndex ?? dragTool?.originSlotIndex ?? 0
-            }
-            currentPotId={
-              gardenPots[
-                activeGardenSlot?.slotIndex ?? dragTool?.originSlotIndex ?? 0
-              ] ?? 'dat_nung'
-            }
-            anchorX={activeGardenSlot?.anchorX ?? 0}
-            anchorY={activeGardenSlot?.anchorY ?? 0}
-            coins={coins}
-            plantedCrop={
-              activeGardenSlot
-                ? (gardenPlants[activeGardenSlot.slotIndex] ?? null)
-                : null
-            }
-            dragTool={dragTool}
-            onSelectPlantTap={handleSelectGardenPlant}
-            onHarvestOrClearTap={handleHarvestOrClearPlant}
-            onStartDragTool={handleStartDragTool}
-            onOutOfCoins={(neededCoins, itemName) => {
-              setActiveGardenSlot(null);
-              showCoinWarning(
-                `Hết xu! Cần ${neededCoins} Xu để ${itemName}.`
-              );
-            }}
-            onClose={() => {
-              dragToolRef.current = null;
-              setDragTool(null);
-              setActiveGardenSlot(null);
-            }}
-          />
-        )}
-
-      {activeMap === 'garden' &&
-        !dragTool &&
-        activeGardenSlot &&
-        activeGardenSlot.mode === 'pot' && (
-          <PotSlotModal
-            action={activeGardenSlot}
-            currentPotId={gardenPots[activeGardenSlot.slotIndex] ?? 'dat_nung'}
-            potInventory={potInventory}
-            onSwapPot={handleSwapGardenPot}
-            onGoToPotShop={() => {
-              handleSwitchMap('xom_cui');
-              setPotShopOpen(true);
-            }}
-            onClose={() => setActiveGardenSlot(null)}
-          />
-        )}
-
-      {/* Farm Buildings Modals: Nhà Kho, Nhà Bếp, Xe Bus Lưu Động & Vật Nuôi */}
-      {activeMap === 'garden' && activeFarmBuilding === 'warehouse' && (
-        <FarmWarehouseModal
+      {/* Garden Modals (Vườn): Plant Radial, Pot Swap, Farm Kitchen, Warehouse, Bus Shop & Animal Care */}
+      {activeMap === 'garden' && activeGardenSlot?.mode === 'plant' && (
+        <PlantRadialMenu
+          slotIndex={activeGardenSlot.slotIndex}
+          currentPotId={gardenPots[activeGardenSlot.slotIndex] ?? 'dat_nung'}
+          anchorX={activeGardenSlot.anchorX}
+          anchorY={activeGardenSlot.anchorY}
           coins={coins}
-          farmInventory={farmInventory}
+          plantedCrop={gardenPlants[activeGardenSlot.slotIndex] ?? null}
+          dragTool={dragTool}
+          onSelectPlantTap={handleSelectGardenPlant}
+          onHarvestOrClearTap={handleHarvestOrClearPlant}
+          onStartDragTool={handleStartDragTool}
+          onOutOfCoins={(neededCoins, itemName) =>
+            showCoinWarning(`Hết xu! Cần ${neededCoins} Xu cho ${itemName}.`)
+          }
+          onClose={() => setActiveGardenSlot(null)}
+        />
+      )}
+
+      {activeMap === 'garden' && activeGardenSlot?.mode === 'pot' && (
+        <PotSlotModal
+          action={activeGardenSlot}
+          currentPotId={gardenPots[activeGardenSlot.slotIndex] ?? 'dat_nung'}
           potInventory={potInventory}
-          onSellCrop={handleSellFarmCrop}
-          onSellProduce={handleSellFarmProduce}
-          onSellProduct={handleSellFarmProduct}
-          onClose={() => setActiveFarmBuilding(null)}
+          onSwapPot={handleSwapGardenPot}
+          onGoToPotShop={() => {
+            setActiveGardenSlot(null);
+            handleSwitchMap('xom_cui');
+            setXomCuiSpawn({ x: 240, y: 716 });
+            setPotShopOpen(true);
+          }}
+          onClose={() => setActiveGardenSlot(null)}
         />
       )}
 
@@ -3659,6 +4175,18 @@ export default function App() {
           onUnlockSlot={handleUnlockKitchenSlot}
           onStartCook={handleStartKitchenCook}
           onCollectSlot={handleCollectKitchenSlot}
+          onClose={() => setActiveFarmBuilding(null)}
+        />
+      )}
+
+      {activeMap === 'garden' && activeFarmBuilding === 'warehouse' && (
+        <FarmWarehouseModal
+          coins={coins}
+          farmInventory={farmInventory}
+          potInventory={potInventory}
+          onSellCrop={handleSellFarmCrop}
+          onSellProduce={handleSellFarmProduce}
+          onSellProduct={handleSellFarmProduct}
           onClose={() => setActiveFarmBuilding(null)}
         />
       )}
@@ -3679,28 +4207,55 @@ export default function App() {
 
       {activeMap === 'garden' &&
         activeAnimalId &&
-        (() => {
-          const selectedAnimal = farmAnimals.find(
-            (a) => a.id === activeAnimalId
-          );
-          if (!selectedAnimal) return null;
-          return (
-            <AnimalActionModal
-              animal={selectedAnimal}
-              allAnimals={farmAnimals}
-              farmInventory={farmInventory}
-              onConfirmCureAll={handleConfirmCureAll}
-              onConfirmFeedGroup={handleConfirmFeedGroup}
-              onUseTestMedicine={handleUseTestMedicine}
-              onSellAnimal={handleSellAnimal}
-              onGoToBusShop={() => {
-                setActiveAnimalId(null);
-                setActiveFarmBuilding('bus_shop');
-              }}
-              onClose={() => setActiveAnimalId(null)}
-            />
-          );
-        })()}
+        farmAnimals.find((a) => a.id === activeAnimalId) && (
+          <AnimalActionModal
+            animal={farmAnimals.find((a) => a.id === activeAnimalId)!}
+            allAnimals={farmAnimals}
+            farmInventory={farmInventory}
+            onConfirmCureAll={handleConfirmCureAll}
+            onConfirmFeedGroup={handleConfirmFeedGroup}
+            onUseTestMedicine={handleUseTestMedicine}
+            onSellAnimal={handleSellAnimal}
+            onGoToBusShop={() => {
+              setActiveAnimalId(null);
+              setActiveFarmBuilding('bus_shop');
+            }}
+            onClose={() => setActiveAnimalId(null)}
+          />
+        )}
+
+      {/* Quán Xá Cooking Panel & Decor Wall/Floor Modals (Lô số 4 Thị Trấn) */}
+      {activeMap === 'restaurant' && cookingPanelOpen && (
+        <CookingPanelModal
+          coins={coins}
+          acceptedOrders={acceptedRestaurantOrders}
+          initialOrderId={cookingPreferredOrderId}
+          pantryStock={restaurantState.pantryStock}
+          onConsumeIngredient={handleConsumeRestaurantIngredient}
+          onRestockIngredient={handleRestockRestaurantIngredient}
+          onRestockMissingForOrder={handleRestockMissingForOrder}
+          onServeFinishedDish={handleServeFinishedDish}
+          onClose={() => {
+            setCookingPanelOpen(false);
+            setCookingPreferredOrderId(null);
+          }}
+        />
+      )}
+
+      {activeMap === 'restaurant' && restaurantDecorOpen && (
+        <RestaurantDecorModal
+          coins={coins}
+          currentWallId={restaurantState.wallId}
+          currentFloorId={restaurantState.floorId}
+          unlockedWalls={restaurantState.unlockedWalls}
+          unlockedFloors={restaurantState.unlockedFloors}
+          onBuyWall={handleBuyRestaurantWall}
+          onEquipWall={handleEquipRestaurantWall}
+          onBuyFloor={handleBuyRestaurantFloor}
+          onEquipFloor={handleEquipRestaurantFloor}
+          onClose={() => setRestaurantDecorOpen(false)}
+        />
+      )}
 
       {/* Furniture Shop Modal */}
       {activeMap === 'house' && shopOpen && (
@@ -3754,6 +4309,9 @@ export default function App() {
           ownedHairs={ownedHairs}
           ownedTops={ownedTops}
           ownedBottoms={ownedBottoms}
+          ownedHeadwear={ownedHeadwear}
+          ownedBacks={ownedBacks}
+          ownedHands={ownedHands}
           ownedPets={petsState.ownedPets}
           equippedPetId={petsState.equippedPetId}
           onToggleEquipPet={handleToggleEquipPet}

@@ -2273,25 +2273,73 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'u_fluffy_bob', label: 'Bob bồng mái bay', gender: 'unisex', price: 780 },
 ];
 
+export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
+export const DEFAULT_OWNED_BACKS: BackId[] = ['none'];
+export const DEFAULT_OWNED_HANDS: HandId[] = ['none'];
+
+export type ToyShopCategory = 'hand' | 'back' | 'headwear';
+
+export interface ToyShopItem {
+  id: string;
+  itemId: HandId | BackId | HeadwearId;
+  category: ToyShopCategory;
+  label: string;
+  price: number;
+}
+
+export const TOY_SHOP_CATALOG: ToyShopItem[] = [
+  // Phụ kiện tay (Hand)
+  { id: 'hand:star_wand', itemId: 'star_wand', category: 'hand', label: 'Gậy sao', price: 240 },
+  { id: 'hand:wooden_sword', itemId: 'wooden_sword', category: 'hand', label: 'Kiếm gỗ', price: 220 },
+  { id: 'hand:lantern', itemId: 'lantern', category: 'hand', label: 'Đèn lồng', price: 260 },
+  { id: 'hand:hot_cocoa', itemId: 'hot_cocoa', category: 'hand', label: 'Ly ca cao', price: 180 },
+  { id: 'hand:ice_bouquet', itemId: 'ice_bouquet', category: 'hand', label: 'Bó hoa tuyết', price: 320 },
+  // Phụ kiện lưng (Back)
+  { id: 'back:mini_backpack', itemId: 'mini_backpack', category: 'back', label: 'Ba lô nâu', price: 280 },
+  { id: 'back:academy_backpack', itemId: 'academy_backpack', category: 'back', label: 'Balo học viện', price: 340 },
+  { id: 'back:winter_scarf', itemId: 'winter_scarf', category: 'back', label: 'Khăn choàng', price: 260 },
+  { id: 'back:royal_cape', itemId: 'royal_cape', category: 'back', label: 'Áo choàng đỏ', price: 420 },
+  { id: 'back:snow_prince_cape', itemId: 'snow_prince_cape', category: 'back', label: 'Áo choàng tuyết', price: 480 },
+  { id: 'back:bat_wings', itemId: 'bat_wings', category: 'back', label: 'Cánh dơi', price: 460 },
+  { id: 'back:snow_wings', itemId: 'snow_wings', category: 'back', label: 'Cánh tuyết', price: 540 },
+  // Phụ kiện đầu (Headwear)
+  { id: 'head:cat_headband', itemId: 'cat_headband', category: 'headwear', label: 'Tai mèo đen', price: 200 },
+  { id: 'head:snow_beret', itemId: 'snow_beret', category: 'headwear', label: 'Mũ nồi tuyết', price: 240 },
+  { id: 'head:academy_cap', itemId: 'academy_cap', category: 'headwear', label: 'Mũ học viện', price: 260 },
+  { id: 'head:academy_brim_hat', itemId: 'academy_brim_hat', category: 'headwear', label: 'Mũ vành nữ', price: 280 },
+  { id: 'head:reindeer_antlers', itemId: 'reindeer_antlers', category: 'headwear', label: 'Sừng tuần lộc', price: 300 },
+  { id: 'head:reindeer_antlers_bow', itemId: 'reindeer_antlers_bow', category: 'headwear', label: 'Sừng nơ đỏ', price: 320 },
+  { id: 'head:santa_hat', itemId: 'santa_hat', category: 'headwear', label: 'Mũ Noel đỏ', price: 280 },
+  { id: 'head:gold_crown', itemId: 'gold_crown', category: 'headwear', label: 'Vương miện', price: 520 },
+];
+
 export function getUnlockedFashionParts(
   ownedPresets: string[],
   ownedHairs: HairStyleId[],
   ownedTops: TopId[] = DEFAULT_OWNED_TOPS,
-  ownedBottoms: BottomId[] = DEFAULT_OWNED_BOTTOMS
+  ownedBottoms: BottomId[] = DEFAULT_OWNED_BOTTOMS,
+  ownedHeadwear: HeadwearId[] = DEFAULT_OWNED_HEADWEAR,
+  ownedBacks: BackId[] = DEFAULT_OWNED_BACKS,
+  ownedHands: HandId[] = DEFAULT_OWNED_HANDS
 ): {
   ownedPresetSet: Set<string>;
   ownedSetIds: Set<SetId>;
   ownedHairSet: Set<HairStyleId>;
   ownedHeadwearIds: Set<HeadwearId>;
   ownedBackIds: Set<BackId>;
+  ownedHandIds: Set<HandId>;
   ownedTopIds: Set<TopId>;
   ownedBottomIds: Set<BottomId>;
 } {
   const ownedPresetSet = new Set<string>(ownedPresets);
   const ownedSetIds = new Set<SetId>(['none']);
   const ownedHairSet = new Set<HairStyleId>(ownedHairs);
-  const ownedHeadwearIds = new Set<HeadwearId>(['none']);
-  const ownedBackIds = new Set<BackId>(['none']);
+  const ownedHeadwearIds = new Set<HeadwearId>([
+    ...DEFAULT_OWNED_HEADWEAR,
+    ...ownedHeadwear,
+  ]);
+  const ownedBackIds = new Set<BackId>([...DEFAULT_OWNED_BACKS, ...ownedBacks]);
+  const ownedHandIds = new Set<HandId>([...DEFAULT_OWNED_HANDS, ...ownedHands]);
   const ownedTopIds = new Set<TopId>([...DEFAULT_OWNED_TOPS, ...ownedTops]);
   const ownedBottomIds = new Set<BottomId>([
     ...DEFAULT_OWNED_BOTTOMS,
@@ -2325,6 +2373,7 @@ export function getUnlockedFashionParts(
     ownedHairSet,
     ownedHeadwearIds,
     ownedBackIds,
+    ownedHandIds,
     ownedTopIds,
     ownedBottomIds,
   };

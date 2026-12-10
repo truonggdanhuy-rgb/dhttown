@@ -161,14 +161,14 @@ export const XOM_CUI_SHOPS: VillageShopSpec[] = [
   },
   {
     id: 'tiem_do_choi',
-    name: 'Tiệm Đồ Chơi',
-    x: 1114,
-    y: 488,
-    w: 288,
-    h: 196,
+    name: 'Đồ Chơi & Phụ Kiện',
+    x: 1106,
+    y: 472,
+    w: 304,
+    h: 212,
     groundY: 684,
-    apronRect: { x1: 1108, y1: 680, x2: 1408, y2: 768 },
-    collisionRect: { x1: 1122, y1: 562, x2: 1394, y2: 682 },
+    apronRect: { x1: 1100, y1: 680, x2: 1412, y2: 768 },
+    collisionRect: { x1: 1114, y1: 558, x2: 1396, y2: 682 },
   },
   {
     id: 'tiem_toc_chi_hai',
@@ -263,13 +263,6 @@ export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
     collisionRect: { x1: 3944, y1: 642, x2: 3992, y2: 672 },
   },
   {
-    id: 'lot_4',
-    lotNumber: 4,
-    cx: 1824,
-    groundY: 968,
-    collisionRect: { x1: 1800, y1: 942, x2: 1848, y2: 972 },
-  },
-  {
     id: 'lot_6',
     lotNumber: 6,
     cx: 2957,
@@ -336,24 +329,44 @@ export const SHOWROOM_STALL = {
   interactSpot: { x: 727, y: 1048 } as Point2D,
 };
 
-// Lot 3: Pixel HD Luxury Japanese Boutique ("Sanrio Store") with side Melody sign & walk-in doors
+// Lot 3: Pixel HD White 1-Story Luxury Japanese Boutique ("Sanrio Store") with side Melody sign & walk-in doors
 export const SANRIO_STORE_STALL = {
   x: 1094,
-  y: 774,
+  y: 816,
   w: 332,
-  h: 238,
+  h: 196,
   groundY: 1012,
   doorCenterX: 1259,
   doorY: 1010,
-  hitRect: { x1: 1110, y1: 774, x2: 1426, y2: 1012 } as WorldRect,
+  hitRect: { x1: 1110, y1: 816, x2: 1426, y2: 1012 } as WorldRect,
   doorTriggerRect: { x1: 1234, y1: 990, x2: 1284, y2: 1014 } as WorldRect,
   collisionRects: [
-    { x1: 1116, y1: 874, x2: 1233, y2: 1010 } as WorldRect,
-    { x1: 1233, y1: 874, x2: 1285, y2: 990 } as WorldRect,
-    { x1: 1285, y1: 874, x2: 1400, y2: 1010 } as WorldRect,
+    { x1: 1116, y1: 904, x2: 1233, y2: 1010 } as WorldRect,
+    { x1: 1233, y1: 904, x2: 1285, y2: 990 } as WorldRect,
+    { x1: 1285, y1: 904, x2: 1400, y2: 1010 } as WorldRect,
   ],
   interactSpot: { x: 1259, y: 1002 } as Point2D,
   exitSpawn: { x: 1259, y: 1054 } as Point2D,
+};
+
+// Lot 4: Pixel HD Modern Bistro ("Quán Xá") with glowing windows & walk-in doors
+export const RESTAURANT_STALL = {
+  x: 1658,
+  y: 816,
+  w: 332,
+  h: 196,
+  groundY: 1012,
+  doorCenterX: 1824,
+  doorY: 1010,
+  hitRect: { x1: 1666, y1: 816, x2: 1982, y2: 1012 } as WorldRect,
+  doorTriggerRect: { x1: 1798, y1: 990, x2: 1850, y2: 1014 } as WorldRect,
+  collisionRects: [
+    { x1: 1676, y1: 904, x2: 1797, y2: 1010 } as WorldRect,
+    { x1: 1797, y1: 904, x2: 1851, y2: 990 } as WorldRect,
+    { x1: 1851, y1: 904, x2: 1972, y2: 1010 } as WorldRect,
+  ],
+  interactSpot: { x: 1824, y: 1002 } as Point2D,
+  exitSpawn: { x: 1824, y: 1054 } as Point2D,
 };
 
 // Large Cáo Thị Notice Board ("Đơn hàng Thị Trấn") in the cleared plaza in front of Cái Miễu
@@ -428,6 +441,7 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   FORGE_STALL.collisionRect,
   SHOWROOM_STALL.collisionRect,
   ...SANRIO_STORE_STALL.collisionRects,
+  ...RESTAURANT_STALL.collisionRects,
   UPGRADE_STALL.collisionRect,
   ...XOM_CUI_SHOPS.map((s) => s.collisionRect),
 
@@ -436,7 +450,7 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   XOM_CUI_OXCART.collisionRect,
   HAIR_SALON_SEAT.collisionRect,
 
-  // Numbered empty lot wooden signposts (Lô số 1, 4, 6, 7)
+  // Numbered empty lot wooden signposts (Lô số 1, 6, 7)
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
 
   // Built-lot & riverside greenery / props (NEVER inside Lots 1, 3, 4, 6, 7!)
@@ -460,6 +474,11 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 1306, y1: 1042, x2: 1334, y2: 1068 }, // sanrio_postbox_r
   { x1: 1344, y1: 1046, x2: 1404, y2: 1078 }, // sanrio_planter_r
   { x1: 1412, y1: 1048, x2: 1448, y2: 1080 }, // sanrio_toro_r
+
+  // Lot 4 (Quán Xá) bistro patio planters & menu easel
+  { x1: 1624, y1: 1044, x2: 1672, y2: 1076 }, // restaurant_planter_l
+  { x1: 1744, y1: 1038, x2: 1778, y2: 1072 }, // restaurant_menu_l
+  { x1: 1974, y1: 1044, x2: 2022, y2: 1076 }, // restaurant_planter_r
 
   // Lot 5 (Quầy Nâng Cấp) flanking Pixel HD ore displays, hibiscus shrubs & bronze fire braziers
   { x1: 2210, y1: 874, x2: 2284, y2: 916 }, // upgrade_ore_rack_l
@@ -488,11 +507,11 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 962, y1: 646, x2: 1012, y2: 684 },
   { x1: 954, y1: 722, x2: 1012, y2: 754 },
 
-  // Toy shop Giraffe mascot (in front patio!), pinwheels & tidy side flowers flanking Tiệm Đồ Chơi
-  { x1: 1062, y1: 656, x2: 1118, y2: 688 },
-  { x1: 1330, y1: 706, x2: 1388, y2: 744 },
-  { x1: 1404, y1: 662, x2: 1468, y2: 696 },
-  { x1: 1404, y1: 726, x2: 1460, y2: 758 },
+  // Đồ Chơi & Phụ Kiện surrounding balloons, Giraffe mascot, pinwheels & accessory stands
+  { x1: 1058, y1: 642, x2: 1112, y2: 686 }, // toy_balloons_left
+  { x1: 1330, y1: 706, x2: 1388, y2: 744 }, // toy_giraffe_mascot
+  { x1: 1396, y1: 650, x2: 1464, y2: 696 }, // toy_pinwheels_right
+  { x1: 1398, y1: 718, x2: 1460, y2: 758 }, // toy_balloons_right
 
   // Miễu plaza side greenery, crates/sacks beside Order Board & stone rockery lantern
   { x1: 1504, y1: 724, x2: 1554, y2: 756 },

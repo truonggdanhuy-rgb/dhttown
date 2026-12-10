@@ -21,6 +21,11 @@ import {
   buildSanrioWelcomeStandProp,
 } from './sanrioStoreProps';
 import {
+  buildRestaurantExteriorProp,
+  buildRestaurantMenuEaselProp,
+  buildRestaurantPatioPlanterProp,
+} from './restaurantExteriorProps';
+import {
   buildCherryBlossomTreeProp,
   buildClotheslineProp,
   buildCratesAndSacksProp,
@@ -57,6 +62,7 @@ import {
   MIEU_POS,
   PIER_WALK_RECT,
   POT_SHOP_STALL,
+  RESTAURANT_STALL,
   RIVER_SHORE_Y,
   RIVER_TOP_Y,
   RoofAntennaType,
@@ -1876,7 +1882,9 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   const daisyMini = buildWhiteDaisyTuftProp('mini');
   const trellisBougainvillea = buildFlowerTrellisProp('bougainvillea');
   const trellisYellowBell = buildFlowerTrellisProp('yellow_bell');
+  const toyBalloonsLeft = buildToyYardClusterProp('balloons_left');
   const toyPinwheelsRight = buildToyYardClusterProp('pinwheels_right');
+  const toyBalloonsRight = buildToyYardClusterProp('balloons_right');
   const flowerHydrangea = buildLushFlowerPatchProp('hydrangea');
   const flowerSunflower = buildLushFlowerPatchProp('sunflower');
   const flowerRoseGarden = buildLushFlowerPatchProp('rose_garden');
@@ -1920,6 +1928,14 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       y: SANRIO_STORE_STALL.y,
       groundY: SANRIO_STORE_STALL.groundY,
       canvas: buildSanrioStoreProp(),
+    },
+    // Lot 4: Pixel HD Modern Bistro ("Quán Xá")
+    {
+      id: 'restaurant_stall',
+      x: RESTAURANT_STALL.x,
+      y: RESTAURANT_STALL.y,
+      groundY: RESTAURANT_STALL.groundY,
+      canvas: buildRestaurantExteriorProp(),
     },
     // Lot 5 Seasonal Upgrade Booth ("Quầy Nâng Cấp") + full-plot Pixel HD plaza props
     {
@@ -2061,6 +2077,11 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'sanrio_planter_r', x: 1344, y: 1026, groundY: 1078, canvas: buildSanrioPlanterProp() },
     { id: 'sanrio_toro_r', x: 1412, y: 1014, groundY: 1080, canvas: buildJapaneseToroLanternProp() },
 
+    // Lot 4 Quán Xá patio planters & chalk menu easel
+    { id: 'restaurant_planter_l', x: 1624, y: 1030, groundY: 1076, canvas: buildRestaurantPatioPlanterProp() },
+    { id: 'restaurant_menu_l', x: 1742, y: 1024, groundY: 1072, canvas: buildRestaurantMenuEaselProp() },
+    { id: 'restaurant_planter_r', x: 1974, y: 1030, groundY: 1076, canvas: buildRestaurantPatioPlanterProp() },
+
     // Lot 5 Quầy Nâng Cấp flanking hibiscus blooms & front daisies
     { id: 'upgrade_flower_l', x: 2206, y: 928, groundY: 988, canvas: hibiscusRed },
     { id: 'upgrade_flower_r', x: 2594, y: 928, groundY: 988, canvas: hibiscusPeach },
@@ -2075,11 +2096,11 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'hibiscus_pet_r', x: 952, y: 630, groundY: 684, canvas: hibiscusRed },
     { id: 'flower_patch_pet_r', x: 944, y: 684, groundY: 754, canvas: flowerSunflower },
 
-    // Tiệm Đồ Chơi Pixel HD Giraffe mascot right in front of the shop + spinning pinwheels & tidy flanking flora
-    { id: 'flower_patch_toy_l', x: 1052, y: 628, groundY: 686, canvas: flowerRoseGarden },
+    // Đồ Chơi & Phụ Kiện surrounding balloons, Giraffe mascot, pinwheels & accessory display stand
+    { id: 'toy_balloons_left', x: 1054, y: 566, groundY: 686, canvas: toyBalloonsLeft },
     { id: 'toy_giraffe_mascot', x: 1316, y: 618, groundY: 742, canvas: giraffeMascot },
     { id: 'toy_pinwheels_right', x: 1396, y: 592, groundY: 696, canvas: toyPinwheelsRight },
-    { id: 'hibiscus_toy_r', x: 1398, y: 704, groundY: 758, canvas: hibiscusPeach },
+    { id: 'toy_balloons_right', x: 1396, y: 642, groundY: 758, canvas: toyBalloonsRight },
 
     // Miễu plaza: uncluttered walkway, wooden crates & burlap sacks flanking Order Board, rockery lantern
     { id: 'hibiscus_mieu_l', x: 1492, y: 702, groundY: 756, canvas: hibiscusRed },

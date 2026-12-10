@@ -435,6 +435,17 @@ function getBase2Anim(
     leftHandY = leftExtended ? 34 + sway : 68;
     rightHandX = rightExtended ? 69 : 64;
     rightHandY = rightExtended ? 34 + sway : 68;
+  } else if (action === 'serve_cloche') {
+    // Fixed waiter serving pose with smooth walk leg cycle carrying the stainless-steel cloche
+    const s = Math.sin(walkPhase * Math.PI * 2);
+    bodyY = -Math.abs(Math.round(s * 1.4));
+    headY = bodyY;
+    leftLegDy = Math.round(Math.max(0, s) * -3);
+    rightLegDy = Math.round(Math.max(0, -s) * -3);
+    leftHandX = 33;
+    leftHandY = 73 + bodyY;
+    rightHandX = 68;
+    rightHandY = 59 + bodyY;
   }
 
   return {
@@ -668,6 +679,32 @@ function drawBackAccessory(
   }
 }
 
+function drawOrientedSprite(
+  b: CrispPixelBuffer,
+  anchorX: number,
+  anchorY: number,
+  rows: string[],
+  palette: Record<string, string | undefined>,
+  dir: number,
+  gripCol: number,
+  gripRow: number
+) {
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    const py = anchorY + (r - gripRow);
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === '.' || ch === ' ') continue;
+      const col = palette[ch];
+      if (!col) continue;
+      // du > 0 pushes outward (away from body) in both left (dir=-1) and right (dir=+1) hands
+      const du = gripCol - c;
+      const px = anchorX + dir * du;
+      b.px(px, py, col);
+    }
+  }
+}
+
 function drawHandItem(
   b: CrispPixelBuffer,
   config: AvatarConfig,
@@ -682,64 +719,212 @@ function drawHandItem(
   const dir = isLeftSide ? -1 : 1;
 
   if (config.handId === 'star_wand') {
-    const tipX = hx + dir * 7;
-    const tipY = hy - 18;
-    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 2.0, OUTLINE);
-    b.fillCapsule(hx - dir * 1, hy + 4, tipX, tipY, 1.0, '#A16207');
-    b.fillCircle(tipX, tipY, 5.2, OUTLINE);
-    b.fillCircle(tipX, tipY, 4.0, '#FACC15');
-    b.rect(tipX - 5, tipY - 1, 11, 2, '#FACC15');
-    b.rect(tipX - 1, tipY - 5, 2, 11, '#FACC15');
-    b.rect(tipX - 2, tipY - 2, 3, 3, '#FEF08A');
+    // Crisp Pixel HD Royal Star Wand: ornate wood-and-gold staff, pink bow ribbon & sculpted 5-point star with ruby gem
+    const WAND_PAL: Record<string, string> = {
+      o: '#3B1D0A', // dark walnut outline
+      w: '#78350F', // dark wood handle
+      m: '#B45309', // mid wood
+      b: '#D97706', // amber gold shade
+      g: '#F59E0B', // gold
+      y: '#FACC15', // bright gold
+      l: '#FEF08A', // star highlight
+      '*': '#FFFFFF', // crisp specular gleam
+      r: '#DB2777', // satin ribbon shade
+      p: '#F472B6', // satin ribbon bright
+      k: '#BE123C', // center ruby gem
+      e: '#FDA4AF', // gem highlight
+    };
+    const rows = [
+      '.......o.......',
+      '......oyo......',
+      '......oyo......',
+      '.....ogylo.....',
+      '.ooooogylooooo.',
+      'oyyyll*lyyyygyo',
+      '.ogylk*klyggmo.',
+      '..ogyrkryggmo..',
+      '...ogyyyggmo...',
+      '..ogylo.oggmo..',
+      '..ogoo...oogo..',
+      '.oyo.......oyo.',
+      '.oo.........oo.',
+      '......oygo.....',
+      '.....opypro....',
+      '....opoygopo...',
+      '....oo.oymo....',
+      '.......oymo....',
+      '.......owmo....',
+      '........oymo...',
+      '........owmo...',
+      '........oymo...',
+      '.........owmo..',
+      '.........ogmo..',
+      '.........owwo..',
+      '..........ooo..',
+    ];
+    // Anchor on shaft grip near bottom-right of sprite (col 10, row 21) -> angled smoothly outward
+    drawOrientedSprite(b, hx, hy, rows, WAND_PAL, dir, 10, 21);
   } else if (config.handId === 'wooden_sword') {
-    const tipX = hx + dir * 6;
-    const tipY = hy - 22;
-    b.fillCapsule(hx - dir * 2, hy + 5, hx, hy - 1, 2.0, OUTLINE);
-    b.fillCapsule(hx - dir * 2, hy + 5, hx, hy - 1, 1.0, '#78350F');
-    b.fillCapsule(hx + dir * 1, hy - 4, tipX, tipY, 2.6, OUTLINE);
-    b.fillCapsule(hx + dir * 1, hy - 4, tipX, tipY, 1.5, '#D97706');
-    b.fillCapsule(
-      hx + dir * 1,
-      hy - 4,
-      tipX - dir * 0.5,
-      tipY + 1,
-      0.7,
-      '#FCD34D'
-    );
-    b.fillCapsule(hx - 4, hy - 3, hx + 4, hy - 3, 2.0, OUTLINE);
-    b.fillCapsule(hx - 4, hy - 3, hx + 4, hy - 3, 1.0, '#92400E');
+    // Crisp Pixel HD Knightly Oak Sword: multi-beveled broad blade, golden crossguard, leather grip & pommel
+    const SWORD_PAL: Record<string, string> = {
+      o: '#2E1608', // crisp deep wood outline
+      d: '#78350F', // dark wood edge / grip
+      m: '#B45309', // mid oak shade
+      a: '#D97706', // warm amber oak
+      y: '#F59E0B', // bevel gold wood
+      l: '#FDE68A', // sunlit blade ridge
+      '*': '#FFFBEB', // sharp point gleam
+      g: '#CA8A04', // brass guard shade
+      c: '#FACC15', // brass guard bright
+      r: '#E11D48', // hilt rivet
+    };
+    const rows = [
+      '.oo............',
+      'o*lo...........',
+      'olayo..........',
+      '.olayo.........',
+      '..olayo........',
+      '...olayo.......',
+      '....olayo......',
+      '.....olayo.....',
+      '......olayo....',
+      '.......olayo...',
+      '........olayo..',
+      '.........olayo.',
+      '..........olayo',
+      '...........olyo',
+      '.........o..oym',
+      '........ocoooo.',
+      '.......ogcrgyo.',
+      '........ooommo.',
+      '..........odmo.',
+      '...........odmo',
+      '...........ocgo',
+      '............oo.',
+    ];
+    drawOrientedSprite(b, hx, hy, rows, SWORD_PAL, dir, 11, 18);
   } else if (config.handId === 'lantern') {
-    const stickX = hx + dir * 6;
-    const stickY = hy - 8;
-    b.fillCapsule(hx - dir * 1, hy + 2, stickX, stickY, 1.8, OUTLINE);
-    b.fillCapsule(hx - dir * 1, hy + 2, stickX, stickY, 0.8, '#92400E');
-    b.rect(stickX, stickY, 1, 5, OUTLINE);
-    b.fillRoundedRect(stickX - 5, stickY + 5, 11, 12, 4, OUTLINE);
-    b.fillRoundedRect(stickX - 4, stickY + 6, 9, 10, 3, '#DC2626');
-    b.fillRoundedRect(stickX - 2, stickY + 8, 5, 6, 2, '#FDE047');
-    b.rect(stickX - 3, stickY + 5, 7, 2, '#F59E0B');
-    b.rect(stickX - 3, stickY + 15, 7, 2, '#F59E0B');
+    // User spec: thin slender stick held outward away from body + crisp ornate hanging lantern (zero glow effects)
+    const LANTERN_PAL: Record<string, string> = {
+      o: '#2A120A', // crisp outline
+      s: '#78350F', // slender mahogany rod
+      b: '#D97706', // amber wood highlight / brass trim
+      g: '#F59E0B', // gold lantern cap
+      y: '#FDE047', // warm lantern paper window
+      w: '#FEF9C3', // sunlit lantern center
+      r: '#B91C1C', // deep crimson lantern shade
+      c: '#EF4444', // bright vermilion lantern ribs
+      p: '#FCA5A5', // silk highlight
+      k: '#451A03', // dark hanging cord
+    };
+    const rows = [
+      '.....ooo................',
+      '....ogbgo...............',
+      '.....okoo...............',
+      '.....okooso.............',
+      '.....ok.obso............',
+      '...oogggooobso..........',
+      '..orcccccryobso.........',
+      '.orcwywywycoobso........',
+      'orcwyyyyyywcoobso.......',
+      'orcwyw*wywyco.obso......',
+      'orcwyyyyyywco..obso.....',
+      '.orcwywywyco....obso....',
+      '..orccccccro.....obso...',
+      '...oogggoo........obso..',
+      '.....oao...........obso.',
+      '....orcro...........oso.',
+      '....orpro............oo.',
+      '.....o.o................',
+    ];
+    drawOrientedSprite(
+      b,
+      hx,
+      hy,
+      rows,
+      { ...LANTERN_PAL, a: '#F59E0B', '*': '#FFFFFF' },
+      dir,
+      21,
+      15
+    );
   } else if (config.handId === 'hot_cocoa') {
-    const mx = hx + dir * 4;
-    const my = hy - 5;
-    b.fillRoundedRect(mx - 4, my, 9, 10, 2, OUTLINE);
-    b.fillRoundedRect(mx - 3, my + 1, 7, 8, 1.5, '#E11D48');
-    b.rect(mx - 2, my + 2, 5, 2, '#78350F');
-    b.px(mx, my + 2, '#FFFFFF');
-    b.px(mx - 1, my - 2, '#E2E8F0');
-    b.px(mx + 1, my - 4, '#FFFFFF');
+    // Crisp Pixel HD Ceramic Holiday Cocoa Mug (no steam/effect), handle held directly in hand
+    const COCOA_PAL: Record<string, string> = {
+      o: '#2D1418', // deep burgundy-ink outline
+      w: '#FFFFFF', // whipped cream bright
+      s: '#E2E8F0', // whipped cream fold shadow
+      c: '#78350F', // rich chocolate / cocoa sauce
+      m: '#B45309', // cinnamon stick
+      r: '#BE123C', // deep ceramic red shade
+      e: '#E11D48', // ceramic mug red
+      p: '#FB7185', // glossy glaze highlight
+      k: '#FDA4AF', // marshmallow pink
+      g: '#FACC15', // gold rim & peppermint band
+    };
+    const rows = [
+      '......ooo........',
+      '.....owwwo.......',
+      '....owwswwmo.....',
+      '...owwscsmmo.....',
+      '..owkwwcwwwo.....',
+      '.oowsswwwwwo.....',
+      '.oggggggggggo....',
+      '.oeeeppeeeerooo..',
+      '.oeepweeeeerooo..',
+      '.oeeepweeeero.ro.',
+      '.oeepeweeeero.eo.',
+      '.oeeeppppeerooo..',
+      '.oeeeeeeeerero...',
+      '.orrrrrrrrrro....',
+      '..oooooooooo.....',
+    ];
+    drawOrientedSprite(b, hx, hy, rows, COCOA_PAL, dir, 14, 9);
   } else if (config.handId === 'ice_bouquet') {
-    const fx = hx + dir * 4;
-    const fy = hy - 9;
-    b.fillCapsule(hx, hy + 2, fx, fy + 2, 2.2, OUTLINE);
-    b.fillCapsule(hx, hy + 2, fx, fy + 2, 1.2, '#38BDF8');
-    b.fillCircle(fx - 3, fy - 2, 4, OUTLINE);
-    b.fillCircle(fx + 3, fy - 1, 4, OUTLINE);
-    b.fillCircle(fx, fy - 5, 4, OUTLINE);
-    b.fillCircle(fx - 3, fy - 2, 3, '#E0F2FE');
-    b.fillCircle(fx + 3, fy - 1, 3, '#BAE6FD');
-    b.fillCircle(fx, fy - 5, 3, '#FFFFFF');
-    b.px(fx, fy - 5, '#FACC15');
+    // Generous, intricately shaded Pixel HD Snow-Flower Bouquet held cleanly in hand (zero glow/particles)
+    const BOUQUET_PAL: Record<string, string> = {
+      o: '#162A45', // crisp deep glacier-navy outline
+      w: '#FFFFFF', // pure snow petal highlight
+      i: '#E0F2FE', // frost ice petal mid
+      b: '#BAE6FD', // powder blue petal shade
+      s: '#7DD3FC', // deeper petal fold / wrapper shade
+      l: '#38BDF8', // sky satin cone wrap
+      d: '#0284C7', // cerulean cone fold & ribbon
+      r: '#1D4ED8', // royal velvet bow
+      m: '#2DD4BF', // frosted mint foliage
+      t: '#0F766E', // deep teal leaf vein
+      y: '#FACC15', // sunny gold blossom center
+      c: '#FEF9C3', // bright cream stamen dot
+    };
+    const rows = [
+      '.......oooo...oooo.......',
+      '......owwwwo.owwwwo......',
+      '.....owwiwwwoowiwwwo.....',
+      '...ooowiwwbiowiwwbioo....',
+      '..owwwooywoowwooywoowwo..',
+      '.owwiwwoooowwiwwbooowiwo.',
+      '.owiwbio..owwwwo..owiwbio',
+      '..ooootmoowwiywwoomtoooo.',
+      '..oowmtoowwiwwiwootwwo...',
+      '.owwwoooowwwbiwwooowwwo..',
+      '.owiywobwwwmoombbowiywo..',
+      '.owwiwotwwoooootwowwiwo..',
+      '..ooobmoooowiwooombooo...',
+      '...oooolllowwoooooolo....',
+      '....ollllllooolllllo.....',
+      '.....ollsslllllsslo......',
+      '......olldllllldlo.......',
+      '.......olldrrdllo........',
+      '.......orrrryrrro........',
+      '........ordrrdro.........',
+      '........oorllroo.........',
+      '........oroollro.........',
+      '........o..olldo.........',
+      '...........olddo.........',
+      '............oddo.........',
+      '............odo..........',
+      '.............oo..........',
+    ];
+    drawOrientedSprite(b, hx, hy, rows, BOUQUET_PAL, dir, 13, 18);
   } else if (config.handId === 'bamboo_rod') {
     // Long, graceful golden bamboo fishing rod with cork grip, bamboo nodes, slight tip flex & hanging bobber
     const buttX = hx - dir * 5;
@@ -4806,6 +4991,35 @@ export function renderBase2ToCanvas(
     buf.rect(bx - 2, by + 4, 5, 2, '#FEF9C3');
     buf.rect(bx - 3, by - 4, 7, 3, '#D97706');
     buf.fillCircle(bx, by, 2.3, SKIN_PALETTES[config.skinTone].base);
+  } else if (action === 'serve_cloche') {
+    // Gleaming Pixel HD stainless-steel serving tray & dome cloche ("Lồng đậy đồ ăn inox")
+    const cx = Math.round(anim.rightHandX) + 1;
+    const baseY = Math.round(anim.rightHandY) - 1;
+    const CL_PAL: Record<string, string> = {
+      o: '#1E293B', // crisp dark steel outline
+      d: '#475569', // brushed steel deep shade
+      m: '#94A3B8', // mid stainless steel
+      s: '#CBD5E1', // bright satin silver
+      l: '#F1F5F9', // polished highlight
+      '*': '#FFFFFF', // crisp specular gleam
+      t: '#64748B', // tray underside shadow
+    };
+    const clocheRows = [
+      '.......ooo.......',
+      '......ol*mo......',
+      '.......ooo.......',
+      '.....ool*soo.....',
+      '...ool**sssmdoo..',
+      '..ol**ssssmmmddo.',
+      '.ol*ssssssmmmmddo',
+      '.osssssssmmmmdddo',
+      '.ommmmmmmddddtddo',
+      'ooooooooooooooooo',
+      'ollllllllllssssdo',
+      'ooooooooooooooooo',
+    ];
+    buf.bitmap(cx - 8, baseY - 11, clocheRows, CL_PAL);
+    buf.fillCircle(anim.rightHandX, anim.rightHandY + 1, 2.3, SKIN_PALETTES[config.skinTone].base);
   } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
       drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true, action, tick);

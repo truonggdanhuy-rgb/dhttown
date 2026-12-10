@@ -16,7 +16,8 @@ export type CharacterAction =
   | 'fish_bite'
   | 'mine'
   | 'hoa_than_cast'
-  | 'hoa_than_spirit_fly';
+  | 'hoa_than_spirit_fly'
+  | 'serve_cloche';
 
 export const BASE2_SIDE_PAD = 44;
 export const BASE2_TOP_PAD = 64;

@@ -29,6 +29,7 @@ import {
 } from '../engine/xomCuiRenderer';
 import { drawShopAnimatedAccent } from '../engine/xomCuiTownProps';
 import { drawSanrioDoorAndWelcomeOverlay } from '../engine/sanrioStoreProps';
+import { drawRestaurantDoorAndWelcomeOverlay } from '../engine/restaurantExteriorProps';
 import {
   createXomCuiNpcs,
   drawVillageNpc,
@@ -42,6 +43,7 @@ import {
   isXomCuiWalkable,
   Point2D,
   POT_SHOP_STALL,
+  RESTAURANT_STALL,
   RIVER_TOP_Y,
   SANRIO_STORE_STALL,
   SHOWROOM_STALL,
@@ -107,8 +109,10 @@ interface XomCuiCanvasProps {
   onOpenHairSalon?: () => void;
   onOpenBoutiqueShop?: () => void;
   onOpenPetStation?: () => void;
+  onOpenToyShop?: () => void;
   onOpenShowroom?: () => void;
   onEnterSanrioStore?: () => void;
+  onEnterRestaurant?: () => void;
   initialSpawn?: Point2D | null;
   equippedPetId?: PetId | null;
   onCatchFish?: (fish: FishSpeciesMeta) => void;
@@ -154,6 +158,7 @@ const FISHING_STALL_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'quay_can_cau')!;
 const HAIR_SALON_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_toc_chi_hai')!;
 const BOUTIQUE_SHOP_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'sai_gon_tan_thoi')!;
 const PET_STATION_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tram_thu_cung')!;
+const TOY_SHOP_SPEC = XOM_CUI_SHOPS.find((s) => s.id === 'tiem_do_choi')!;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
@@ -173,8 +178,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenHairSalon,
   onOpenBoutiqueShop,
   onOpenPetStation,
+  onOpenToyShop,
   onOpenShowroom,
   onEnterSanrioStore,
+  onEnterRestaurant,
   initialSpawn = null,
   equippedPetId = null,
   onCatchFish,
@@ -301,13 +308,20 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenBoutiqueShopRef.current = onOpenBoutiqueShop;
   const onOpenPetStationRef = useRef(onOpenPetStation);
   onOpenPetStationRef.current = onOpenPetStation;
+  const onOpenToyShopRef = useRef(onOpenToyShop);
+  onOpenToyShopRef.current = onOpenToyShop;
   const onOpenShowroomRef = useRef(onOpenShowroom);
   onOpenShowroomRef.current = onOpenShowroom;
   const onEnterSanrioStoreRef = useRef(onEnterSanrioStore);
   onEnterSanrioStoreRef.current = onEnterSanrioStore;
+  const onEnterRestaurantRef = useRef(onEnterRestaurant);
+  onEnterRestaurantRef.current = onEnterRestaurant;
   const sanrioDoorOpenRef = useRef(0);
   const sanrioChimePlayedRef = useRef(false);
   const sanrioEnterTriggeredRef = useRef(false);
+  const restaurantDoorOpenRef = useRef(0);
+  const restaurantChimePlayedRef = useRef(false);
+  const restaurantEnterTriggeredRef = useRef(false);
   const startSpawn = initialSpawn ?? XOM_CUI_SPAWN;
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -603,6 +617,47 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         s.waypoints = [];
         s.keys.clear();
         onEnterSanrioStoreRef.current?.();
+      }
+
+      // Quán Xá (Lot 4) proximity door-opening & walk-in entrance trigger
+      const distToRestaurantDoor = Math.hypot(
+        s.x - RESTAURANT_STALL.doorCenterX,
+        s.y - RESTAURANT_STALL.doorY
+      );
+      const nearRestaurantDoor = distToRestaurantDoor <= 112;
+      if (nearRestaurantDoor) {
+        restaurantDoorOpenRef.current = Math.min(1, restaurantDoorOpenRef.current + dt * 4.8);
+        if (!restaurantChimePlayedRef.current && restaurantDoorOpenRef.current > 0.16) {
+          restaurantChimePlayedRef.current = true;
+          playSanrioDoorChime();
+        }
+      } else {
+        restaurantDoorOpenRef.current = Math.max(0, restaurantDoorOpenRef.current - dt * 4.2);
+        if (restaurantDoorOpenRef.current <= 0.05) {
+          restaurantChimePlayedRef.current = false;
+        }
+      }
+
+      const restRect = RESTAURANT_STALL.doorTriggerRect;
+      const pressingUpIntoRestDoor =
+        (s.keys.has('w') || s.keys.has('arrowup')) &&
+        s.x >= restRect.x1 &&
+        s.x <= restRect.x2 &&
+        s.y <= restRect.y2 + 6 &&
+        s.y >= restRect.y1 - 4;
+      const steppedInsideRestDoorway =
+        s.x >= restRect.x1 &&
+        s.x <= restRect.x2 &&
+        s.y >= restRect.y1 &&
+        s.y <= restRect.y2 - 2;
+      if (
+        !restaurantEnterTriggeredRef.current &&
+        (steppedInsideRestDoorway || pressingUpIntoRestDoor)
+      ) {
+        restaurantEnterTriggeredRef.current = true;
+        s.waypoints = [];
+        s.keys.clear();
+        onEnterRestaurantRef.current?.();
       }
 
       if (moving) {
@@ -1137,6 +1192,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
             if (entry.prop.id === 'sanrio_store') {
               drawSanrioDoorAndWelcomeOverlay(vCtx, sanrioDoorOpenRef.current, tick);
+            } else if (entry.prop.id === 'restaurant_stall') {
+              drawRestaurantDoorAndWelcomeOverlay(vCtx, restaurantDoorOpenRef.current, tick);
             }
             drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
           } else if (entry.kind === 'npc') {
@@ -1310,6 +1367,23 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         s.y,
         SANRIO_STORE_STALL.interactSpot.x,
         SANRIO_STORE_STALL.interactSpot.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      return;
+    }
+
+    // Clicking/tapping "Quán Xá" on Lot 4 walks into the open glass doorway
+    const rs = RESTAURANT_STALL.hitRect;
+    if (wx >= rs.x1 && wx <= rs.x2 && wy >= rs.y1 && wy <= rs.y2) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        RESTAURANT_STALL.interactSpot.x,
+        RESTAURANT_STALL.interactSpot.y
       );
       s.waypoints = waypoints;
       s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
@@ -1495,6 +1569,32 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping "Đồ Chơi & Phụ Kiện" opens the Accessory & Toy Shop
+    if (
+      wx >= TOY_SHOP_SPEC.x &&
+      wx <= TOY_SHOP_SPEC.x + TOY_SHOP_SPEC.w &&
+      wy >= TOY_SHOP_SPEC.y &&
+      wy <= TOY_SHOP_SPEC.y + TOY_SHOP_SPEC.h
+    ) {
+      const apronSpotX = Math.round(
+        (TOY_SHOP_SPEC.apronRect.x1 + TOY_SHOP_SPEC.apronRect.x2) / 2
+      );
+      const apronSpotY = Math.round(TOY_SHOP_SPEC.apronRect.y1 + 22);
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        apronSpotX,
+        apronSpotY
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenToyShopRef.current?.();
+      return;
+    }
+
     const { target, waypoints } = findXomCuiPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 950 };
@@ -1577,14 +1677,23 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         wx <= PET_STATION_SPEC.x + PET_STATION_SPEC.w &&
         wy >= PET_STATION_SPEC.y &&
         wy <= PET_STATION_SPEC.y + PET_STATION_SPEC.h;
+      const overToyShop =
+        wx >= TOY_SHOP_SPEC.x &&
+        wx <= TOY_SHOP_SPEC.x + TOY_SHOP_SPEC.w &&
+        wy >= TOY_SHOP_SPEC.y &&
+        wy <= TOY_SHOP_SPEC.y + TOY_SHOP_SPEC.h;
       const snr = SANRIO_STORE_STALL.hitRect;
       const overSanrioStore =
         wx >= snr.x1 && wx <= snr.x2 && wy >= snr.y1 && wy <= snr.y2;
+      const rsr = RESTAURANT_STALL.hitRect;
+      const overRestaurant =
+        wx >= rsr.x1 && wx <= rsr.x2 && wy >= rsr.y1 && wy <= rsr.y2;
       canvas.style.cursor =
         overPotStall ||
         overForgeStall ||
         overShowroom ||
         overSanrioStore ||
+        overRestaurant ||
         overUpgradeStall ||
         overFishStall ||
         overOrderBoard ||
@@ -1592,7 +1701,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         overSalonSeat ||
         overHairSalon ||
         overBoutiqueShop ||
-        overPetStation
+        overPetStation ||
+        overToyShop
           ? 'pointer'
           : 'default';
     }

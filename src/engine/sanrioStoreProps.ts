@@ -188,13 +188,13 @@ function drawSideMelodySignboard(ctx: CanvasRenderingContext2D, anchorX: number,
 }
 
 /**
- * Builds the Pixel HD Luxury Japanese Boutique "SANRIO STORE" exterior sprite (332 x 238).
+ * Builds the Pixel HD White 1-Story Luxury Japanese Boutique "SANRIO STORE" exterior sprite (332 x 196).
  * Main facade spans x = 24..306 (center = 165 -> world x = 1259).
- * Doorway vestibule spans local x = 139..191, y = 140..220 (doors rendered dynamically in XomCuiCanvas).
+ * Doorway vestibule spans local x = 140..190, y = 85..177 (doors rendered dynamically in XomCuiCanvas).
  */
 export function buildSanrioStoreProp(): HTMLCanvasElement {
   const w = SANRIO_STORE_STALL.w; // 332
-  const h = SANRIO_STORE_STALL.h; // 238
+  const h = SANRIO_STORE_STALL.h; // 196
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
@@ -205,299 +205,262 @@ export function buildSanrioStoreProp(): HTMLCanvasElement {
   const cx = Math.round((bx1 + bx2) / 2); // 165
 
   // 1. Soft architectural plaza shadow
-  ctx.fillStyle = 'rgba(74, 36, 56, 0.22)';
+  ctx.fillStyle = 'rgba(71, 85, 105, 0.20)';
   ctx.fillRect(bx1 - 6, h - 10, bw + 12, 10);
 
-  // 2. Luxury Rooftop Boutique Signboard ("SANRIO STORE") with gold bezel & center pink bow
-  drawOutlineRect(ctx, cx - 84, 6, 168, 25, '#FFF5F8', '#5E243B');
-  drawOutlineRect(ctx, cx - 82, 8, 164, 21, '#F9A8D4', '#D9A441');
-  ctx.fillStyle = '#FDF2F8';
-  ctx.fillRect(cx - 80, 10, 160, 17);
-  // Gold corner rivets
+  // 2. Luxury White Rooftop Boutique Signboard ("SANRIO STORE") with champagne gold bezel & ribbon bow
+  drawOutlineRect(ctx, cx - 86, 6, 172, 26, '#FFFFFF', '#64748B');
+  drawOutlineRect(ctx, cx - 84, 8, 168, 22, '#FFFFFF', '#D9A441');
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(cx - 82, 10, 164, 18);
+  // Subtle champagne gold corner rivets
   for (const [rx, ry] of [
-    [cx - 78, 11],
-    [cx + 76, 11],
-    [cx - 78, 24],
-    [cx + 76, 24],
+    [cx - 80, 11],
+    [cx + 78, 11],
+    [cx - 80, 25],
+    [cx + 78, 25],
   ]) {
     ctx.fillStyle = '#D97706';
     ctx.fillRect(rx, ry, 2, 2);
   }
   drawPixelLabel(ctx, 'SANRIO STORE', cx, 14, 2, '#9D174D', '#FBCFE8');
-  drawMiniBow(ctx, cx, 6, '#EC4899', '#F9A8D4', '#5E243B');
+  drawMiniBow(ctx, cx, 6, '#EC4899', '#FBCFE8', '#5E243B');
 
-  // 3. Luxury French-Japanese Mansard Roof (dusty rose-mauve shingle tiles + champagne gold trim)
+  // 3. Single-Story Pure Pearl-White Sloped Mansard Roof & Cornice (y = 29..58)
   for (let row = 0; row < 20; row++) {
     const ry = 29 + row;
     const inset = Math.max(0, Math.round((19 - row) * 0.65));
     const rx = bx1 - 4 + inset;
     const rw = bw + 8 - inset * 2;
-    ctx.fillStyle = row === 0 || row === 19 ? '#4A2434' : row % 4 === 0 ? '#9D4E6E' : row % 2 === 0 ? '#BE6A8B' : '#D282A1';
+    ctx.fillStyle =
+      row === 0 || row === 19
+        ? '#64748B'
+        : row % 4 === 0
+          ? '#E2E8F0'
+          : row % 2 === 0
+            ? '#F8FAFC'
+            : '#FFFFFF';
     ctx.fillRect(rx, ry, rw, 1);
   }
-  // Vertical standing-seam gold roof ribs & finial peaks
-  for (let gx = bx1 + 20; gx <= bx2 - 20; gx += 34) {
-    ctx.fillStyle = '#EAB308';
-    ctx.fillRect(gx, 32, 2, 16);
-  }
-  // Ornamental gold roof cornice molding
-  drawOutlineRect(ctx, bx1 - 6, 47, bw + 12, 8, '#FFFBEB', '#5E243B');
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(bx1 - 5, 51, bw + 10, 2);
-
-  // 4. Second Floor: Warm Pearl-Cream Luxury Boutique Facade (y = 55..118)
-  drawOutlineRect(ctx, bx1, 55, bw, 63, '#FFF8F3', '#4A2434');
-  // Subtle cream vertical stone paneling
-  ctx.fillStyle = '#F5E6DF';
-  for (let px = bx1 + 18; px < bx2 - 12; px += 22) {
-    ctx.fillRect(px, 57, 1, 59);
-  }
-  // Champagne-gold fluted flanking corner pilasters
-  for (const px of [bx1 + 2, bx2 - 16]) {
-    drawOutlineRect(ctx, px, 56, 14, 61, '#FDE68A', '#78350F');
-    ctx.fillStyle = '#FEF9C3';
-    ctx.fillRect(px + 2, 58, 3, 57);
-    ctx.fillStyle = '#D97706';
-    ctx.fillRect(px + 10, 58, 2, 57);
-  }
-
-  // Twin 2nd Floor Arched French-Japanese Boutique Windows with Juliet Balconies & Chandeliers
-  for (const wx of [54, 128, 202]) {
-    const ww = 74;
-    const isCenter = wx === 128;
-    // Arched stone-gold frame
-    drawOutlineRect(ctx, wx, 61, ww, 45, '#D9A441', '#5E243B');
-    ctx.fillStyle = '#4A2434';
-    ctx.fillRect(wx + 2, 63, ww - 4, 41);
-    // Warm sunlit boutique upper room interior + pastel drapes
-    ctx.fillStyle = isCenter ? '#FFFBEB' : '#FFF1F2';
-    ctx.fillRect(wx + 4, 65, ww - 8, 37);
-    // Pastel sakura pink side curtains
-    ctx.fillStyle = '#F472B6';
-    ctx.fillRect(wx + 4, 65, 11, 35);
-    ctx.fillRect(wx + ww - 15, 65, 11, 35);
-    ctx.fillStyle = '#FBCFE8';
-    ctx.fillRect(wx + 7, 65, 4, 35);
-    ctx.fillRect(wx + ww - 11, 65, 4, 35);
-    // Glowing mini chandelier inside window
-    ctx.fillStyle = '#D97706';
-    ctx.fillRect(wx + Math.floor(ww / 2) - 1, 65, 2, 5);
-    ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(wx + Math.floor(ww / 2) - 6, 70, 12, 4);
-    ctx.fillRect(wx + Math.floor(ww / 2) - 3, 74, 6, 3);
-    // Gold mullions & glass reflection
+  // Vertical subtle silver & gold architectural standing seams on white roof
+  for (let gx = bx1 + 18; gx <= bx2 - 18; gx += 30) {
+    ctx.fillStyle = '#CBD5E1';
+    ctx.fillRect(gx, 32, 2, 15);
     ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(wx + Math.floor(ww / 2) - 1, 64, 2, 39);
-    ctx.fillRect(wx + 3, 84, ww - 6, 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-    ctx.fillRect(wx + 16, 67, 8, 30);
-
-    // Ornate wrought-iron Juliet balcony + blooming pink sakura flower box
-    ctx.fillStyle = '#3B232E';
-    ctx.fillRect(wx - 2, 95, ww + 4, 3);
-    for (let rx = wx; rx <= wx + ww - 2; rx += 7) {
-      ctx.fillRect(rx, 96, 2, 12);
-    }
-    ctx.fillStyle = '#FDE68A';
-    ctx.fillRect(wx - 1, 96, ww + 2, 1);
-    drawOutlineRect(ctx, wx + 8, 100, ww - 16, 9, '#FFF5F8', '#5E2434');
-    ctx.fillStyle = '#4CAF50';
-    ctx.fillRect(wx + 10, 96, ww - 20, 5);
-    for (let fx = wx + 13; fx < wx + ww - 14; fx += 9) {
-      ctx.fillStyle = fx % 2 === 0 ? '#F472B6' : '#FB7185';
-      ctx.fillRect(fx, 95, 5, 4);
-      ctx.fillStyle = '#FFF1F2';
-      ctx.fillRect(fx + 1, 96, 2, 2);
-    }
+    ctx.fillRect(gx, 32, 1, 15);
   }
-
-  // 5. Side Hanging My Melody Signboard on Right Facade ("tấm biển treo bên hông hình Melody")
-  drawSideMelodySignboard(ctx, bx2, 74);
-
-  // Left Side Decorative Japanese Lantern Bracket balancing silhouette
-  ctx.fillStyle = '#3B232E';
-  ctx.fillRect(bx1 - 14, 82, 14, 3);
+  // White & gold ornamental crown cornice molding
+  drawOutlineRect(ctx, bx1 - 6, 48, bw + 12, 10, '#FFFFFF', '#475569');
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(bx1 - 4, 50, bw + 8, 3);
   ctx.fillStyle = '#D9A441';
-  ctx.fillRect(bx1 - 13, 83, 12, 1);
-  // Hanging pink chōchin paper lantern on left upper bracket
-  drawOutlineRect(ctx, bx1 - 16, 85, 11, 14, '#F472B6', '#5E243B');
-  ctx.fillStyle = '#FBCFE8';
-  ctx.fillRect(bx1 - 14, 87, 7, 10);
-  ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(bx1 - 12, 89, 3, 6);
-  ctx.fillStyle = '#3B232E';
-  ctx.fillRect(bx1 - 14, 85, 7, 2);
-  ctx.fillRect(bx1 - 14, 97, 7, 2);
+  ctx.fillRect(bx1 - 5, 54, bw + 10, 2);
 
-  // 6. Luxury Scalloped Pastel-Rose & Cream Striped Storefront Awning (y = 117..136)
-  drawOutlineRect(ctx, bx1 - 8, 117, bw + 16, 18, '#FCE7F3', '#5E243B');
+  // 4. Side Hanging My Melody Signboard on Right Facade ("tấm biển treo bên hông hình Melody")
+  drawSideMelodySignboard(ctx, bx2, 62);
+
+  // Left Side Decorative White-Gold Bracket + Soft Pastel Pink Chōchin Lantern
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(bx1 - 14, 68, 14, 3);
+  ctx.fillStyle = '#D9A441';
+  ctx.fillRect(bx1 - 13, 69, 12, 1);
+  drawOutlineRect(ctx, bx1 - 16, 71, 11, 14, '#FFFFFF', '#64748B');
+  ctx.fillStyle = '#FCE7F3';
+  ctx.fillRect(bx1 - 14, 73, 7, 10);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(bx1 - 12, 75, 3, 6);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(bx1 - 14, 71, 7, 2);
+  ctx.fillRect(bx1 - 14, 83, 7, 2);
+
+  // 5. Crisp Pure White & Blush-Rose Scalloped Storefront Awning (y = 58..77)
+  drawOutlineRect(ctx, bx1 - 8, 58, bw + 16, 18, '#FFFFFF', '#475569');
   const stripeW = 14;
   for (let sx = bx1 - 6, idx = 0; sx < bx2 + 6; sx += stripeW, idx++) {
     const sw = Math.min(stripeW, bx2 + 6 - sx);
-    ctx.fillStyle = idx % 2 === 0 ? '#F472B6' : '#FFFBF7';
-    ctx.fillRect(sx, 119, sw, 14);
-    ctx.fillStyle = idx % 2 === 0 ? '#DB2777' : '#FBCFE8';
-    ctx.fillRect(sx, 130, sw, 3);
+    // Crisp gleaming white stripes alternating with delicate pale sakura-blush stripes
+    ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FBCFE8';
+    ctx.fillRect(sx, 60, sw, 13);
+    ctx.fillStyle = idx % 2 === 0 ? '#E2E8F0' : '#F472B6';
+    ctx.fillRect(sx, 71, sw, 3);
     // Scalloped bottom fringe
-    ctx.fillStyle = '#5E243B';
-    ctx.fillRect(sx, 135, sw, 2);
-    ctx.fillStyle = idx % 2 === 0 ? '#F472B6' : '#FFFBF7';
-    ctx.fillRect(sx + 1, 133, Math.max(1, sw - 2), 3);
-    ctx.fillStyle = '#FACC15';
-    ctx.fillRect(sx + Math.floor(sw / 2), 135, 2, 2);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(sx, 76, sw, 2);
+    ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#FBCFE8';
+    ctx.fillRect(sx + 1, 74, Math.max(1, sw - 2), 3);
+    ctx.fillStyle = '#EAB308';
+    ctx.fillRect(sx + Math.floor(sw / 2), 76, 2, 2);
   }
 
-  // Twin Glowing Pink Chōchin Lanterns flanking the doorway under the awning
+  // 6. Single-Story Pure Pearl-White Luxury Boutique Facade (y = 77..182)
+  drawOutlineRect(ctx, bx1, 77, bw, 105, '#FFFFFF', '#475569');
+  // Subtle crisp architectural marble paneling lines
+  ctx.fillStyle = '#F1F5F9';
+  for (let px = bx1 + 18; px < bx2 - 12; px += 22) {
+    ctx.fillRect(px, 79, 2, 100);
+  }
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(bx1 + 2, 174, bw - 4, 6);
+
+  // Fluted White-Marble & Champagne-Gold Flanking Corner Pilasters
+  for (const px of [bx1 + 2, bx2 - 14]) {
+    drawOutlineRect(ctx, px, 78, 12, 102, '#FFFFFF', '#64748B');
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(px + 2, 80, 2, 98);
+    ctx.fillRect(px + 6, 80, 2, 98);
+    ctx.fillStyle = '#D9A441';
+    ctx.fillRect(px + 9, 80, 2, 98);
+    // Gold capital & base
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(px + 1, 79, 10, 4);
+    ctx.fillRect(px + 1, 175, 10, 4);
+  }
+
+  // Twin Glowing Pastel Chōchin Lanterns flanking doorway under the awning
   for (const lx of [126, 194]) {
-    drawOutlineRect(ctx, lx, 136, 10, 15, '#FB7185', '#5E243B');
-    ctx.fillStyle = '#FFE4E6';
-    ctx.fillRect(lx + 2, 138, 6, 11);
+    drawOutlineRect(ctx, lx, 78, 10, 15, '#FFFFFF', '#475569');
+    ctx.fillStyle = '#FCE7F3';
+    ctx.fillRect(lx + 2, 80, 6, 11);
     ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(lx + 3, 141, 4, 5);
-    ctx.fillStyle = '#4A2434';
-    ctx.fillRect(lx + 2, 136, 6, 2);
-    ctx.fillRect(lx + 2, 149, 6, 2);
+    ctx.fillRect(lx + 3, 83, 4, 5);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(lx + 2, 78, 6, 2);
+    ctx.fillRect(lx + 2, 91, 6, 2);
   }
 
-  // 7. Ground Floor: Luxury Boutique Display Windows & Center Open Vestibule (y = 136..226)
-  drawOutlineRect(ctx, bx1, 136, bw, 88, '#FFF5F8', '#4A2434');
-  // Polished rose-marble & gold wall trim pillars
-  drawOutlineRect(ctx, bx1 + 2, 136, 10, 86, '#FBCFE8', '#5E243B');
-  drawOutlineRect(ctx, bx2 - 12, 136, 10, 86, '#FBCFE8', '#5E243B');
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(bx1 + 10, 137, 2, 84);
-  ctx.fillRect(bx2 - 12, 137, 2, 84);
-
-  // Helper to paint luxury showcase window displays
+  // Helper to paint gleaming white luxury boutique display windows
   const drawShowcaseBay = (x: number, isRight: boolean) => {
-    const bwBay = 94;
-    drawOutlineRect(ctx, x, 140, bwBay, 76, '#D9A441', '#4A2434');
-    // Warm cream-pink boutique wall & marble podium floor inside glass
-    ctx.fillStyle = '#FFFDF9';
-    ctx.fillRect(x + 3, 143, bwBay - 6, 52);
-    ctx.fillStyle = '#FCE7F3';
-    ctx.fillRect(x + 3, 195, bwBay - 6, 18);
-    // Warm halogen spotlights at window ceiling
+    const bwBay = 92;
+    drawOutlineRect(ctx, x, 85, bwBay, 87, '#D9A441', '#475569');
+    // Bright pure white gallery wall & pearl marble podium inside glass
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x + 3, 88, bwBay - 6, 61);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(x + 3, 149, bwBay - 6, 20);
+    // Warm recessed boutique halogen downlights
     ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(x + 18, 143, 8, 3);
-    ctx.fillRect(x + 44, 143, 8, 3);
-    ctx.fillRect(x + 68, 143, 8, 3);
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.42)';
-    ctx.fillRect(x + 12, 146, 22, 49);
-    ctx.fillRect(x + 38, 146, 22, 49);
-    ctx.fillRect(x + 62, 146, 22, 49);
+    ctx.fillRect(x + 17, 88, 8, 3);
+    ctx.fillRect(x + 42, 88, 8, 3);
+    ctx.fillRect(x + 67, 88, 8, 3);
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.36)';
+    ctx.fillRect(x + 11, 91, 20, 58);
+    ctx.fillRect(x + 36, 91, 20, 58);
+    ctx.fillRect(x + 61, 91, 20, 58);
 
-    // Pastel display shelves inside window
-    drawOutlineRect(ctx, x + 8, 168, bwBay - 16, 4, '#F9A8D4', '#9D174D');
-    drawOutlineRect(ctx, x + 10, 198, bwBay - 20, 9, '#FBCFE8', '#9D174D');
+    // Floating white glass shelf & white marble pedestal
+    drawOutlineRect(ctx, x + 8, 120, bwBay - 16, 4, '#FFFFFF', '#94A3B8');
+    drawOutlineRect(ctx, x + 10, 152, bwBay - 20, 10, '#F1F5F9', '#64748B');
 
     if (!isRight) {
-      // Left bay: Plush Kitty & Melody display + ribbon gift boxes
-      // White Kitty plush silhouette on top shelf
+      // Left showcase bay: Hello Kitty, My Melody & Cinnamoroll plushies + pastel bow gift boxes
+      // White Kitty plush on top shelf
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 15, 106, 13, 13);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x + 16, 155, 11, 12);
-      ctx.fillRect(x + 16, 152, 3, 3);
-      ctx.fillRect(x + 24, 152, 3, 3);
+      ctx.fillRect(x + 16, 107, 11, 11);
+      ctx.fillRect(x + 16, 104, 3, 3);
+      ctx.fillRect(x + 24, 104, 3, 3);
       ctx.fillStyle = '#EF4444';
-      ctx.fillRect(x + 23, 152, 4, 3);
+      ctx.fillRect(x + 23, 104, 4, 3);
       ctx.fillStyle = '#1E1B18';
-      ctx.fillRect(x + 18, 158, 2, 2);
-      ctx.fillRect(x + 22, 158, 2, 2);
-      // Pink Melody plush on top shelf
+      ctx.fillRect(x + 18, 110, 2, 2);
+      ctx.fillRect(x + 22, 110, 2, 2);
+
+      // My Melody plush on top shelf
       ctx.fillStyle = '#F472B6';
-      ctx.fillRect(x + 39, 153, 11, 14);
-      ctx.fillRect(x + 39, 149, 4, 5);
-      ctx.fillRect(x + 46, 149, 4, 5);
+      ctx.fillRect(x + 39, 105, 11, 14);
+      ctx.fillRect(x + 39, 101, 4, 5);
+      ctx.fillRect(x + 46, 101, 4, 5);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x + 41, 156, 7, 6);
-      // Pastel blue Cinnamoroll-like bunny plush
+      ctx.fillRect(x + 41, 108, 7, 6);
+
+      // Pastel blue Cinnamoroll puppy plush
       ctx.fillStyle = '#E0F2FE';
-      ctx.fillRect(x + 64, 156, 13, 11);
-      ctx.fillRect(x + 59, 158, 5, 5);
-      ctx.fillRect(x + 77, 158, 5, 5);
+      ctx.fillRect(x + 63, 108, 13, 11);
+      ctx.fillRect(x + 58, 110, 5, 5);
+      ctx.fillRect(x + 76, 110, 5, 5);
       ctx.fillStyle = '#38BDF8';
-      ctx.fillRect(x + 67, 160, 2, 2);
-      ctx.fillRect(x + 72, 160, 2, 2);
+      ctx.fillRect(x + 66, 112, 2, 2);
+      ctx.fillRect(x + 71, 112, 2, 2);
 
-      // Lower podium: Pastel strawberry cake & wrapped gift boxes
-      drawOutlineRect(ctx, x + 18, 184, 16, 14, '#F472B6', '#831843');
-      ctx.fillStyle = '#FACC15';
-      ctx.fillRect(x + 25, 184, 2, 14);
-      ctx.fillRect(x + 18, 190, 16, 2);
-
-      drawOutlineRect(ctx, x + 42, 186, 14, 12, '#A78BFA', '#4C1D95');
-      ctx.fillStyle = '#FDE68A';
-      ctx.fillRect(x + 48, 186, 2, 12);
-
-      drawOutlineRect(ctx, x + 64, 182, 16, 16, '#FFF1F2', '#9D174D');
+      // Lower marble pedestal: Wrapped luxury Sanrio gift boxes
+      drawOutlineRect(ctx, x + 16, 138, 16, 14, '#FFFFFF', '#9D174D');
       ctx.fillStyle = '#EC4899';
-      ctx.fillRect(x + 65, 184, 14, 4);
+      ctx.fillRect(x + 23, 138, 2, 14);
+      ctx.fillRect(x + 16, 144, 16, 2);
+
+      drawOutlineRect(ctx, x + 40, 140, 14, 12, '#FCE7F3', '#702446');
+      ctx.fillStyle = '#D9A441';
+      ctx.fillRect(x + 46, 140, 2, 12);
+
+      drawOutlineRect(ctx, x + 62, 136, 16, 16, '#E0F2FE', '#0369A1');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x + 69, 136, 2, 16);
     } else {
-      // Right bay: Luxury bow headbands, pastel tote bags, star wand & perfume bottles
+      // Right showcase bay: White & pastel designer headbands, handbags & Sanrio totes
       for (const [bx, col] of [
-        [x + 16, '#EC4899'],
-        [x + 38, '#F59E0B'],
-        [x + 60, '#38BDF8'],
+        [x + 15, '#FFFFFF'],
+        [x + 37, '#FBCFE8'],
+        [x + 59, '#E0F2FE'],
       ] as const) {
-        drawOutlineRect(ctx, bx, 154, 14, 13, col, '#4A2434');
-        ctx.fillStyle = '#FFFDF9';
-        ctx.fillRect(bx + 4, 150, 6, 4);
+        drawOutlineRect(ctx, bx, 105, 14, 13, col, '#475569');
+        ctx.fillStyle = '#EC4899';
+        ctx.fillRect(bx + 4, 101, 6, 4);
       }
-      // Lower podium: Luxury boutique shopping bags & star cushions
-      drawOutlineRect(ctx, x + 16, 181, 16, 17, '#FBCFE8', '#831843');
-      ctx.fillStyle = '#DB2777';
-      ctx.fillRect(x + 21, 177, 6, 4);
-      drawOutlineRect(ctx, x + 40, 184, 15, 14, '#FDE68A', '#78350F');
+      // Lower pedestal: Boutique luxury bags & bow hats
+      drawOutlineRect(ctx, x + 15, 136, 16, 16, '#FFFFFF', '#475569');
       ctx.fillStyle = '#EC4899';
-      ctx.fillRect(x + 45, 180, 5, 4);
-      drawOutlineRect(ctx, x + 63, 182, 16, 16, '#DDD6FE', '#4C1D95');
-      ctx.fillStyle = '#F472B6';
-      ctx.fillRect(x + 68, 186, 6, 6);
+      ctx.fillRect(x + 20, 132, 6, 4);
+      drawOutlineRect(ctx, x + 39, 138, 15, 14, '#FCE7F3', '#9D174D');
+      ctx.fillStyle = '#D9A441';
+      ctx.fillRect(x + 44, 134, 5, 4);
+      drawOutlineRect(ctx, x + 62, 137, 16, 15, '#FFFFFF', '#475569');
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(x + 67, 141, 6, 6);
     }
 
     // Crisp diagonal glass shine
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
-    ctx.fillRect(x + 7, 145, 12, 66);
-    ctx.fillRect(x + 23, 145, 5, 66);
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+    ctx.fillRect(x + 7, 90, 12, 76);
+    ctx.fillRect(x + 23, 90, 5, 76);
   };
 
-  drawShowcaseBay(38, false);
+  drawShowcaseBay(40, false);
   drawShowcaseBay(198, true);
 
-  // --- CENTER LUXURY OPEN VESTIBULE (x = 139..191, y = 140..222) ---
-  // Animated sliding/swinging glass doors are drawn on top in drawSanrioDoorAndWelcomeOverlay!
-  drawOutlineRect(ctx, 137, 138, 56, 86, '#D9A441', '#4A2434');
-  // Warm glowing pastel interior seen inside when doors open
-  ctx.fillStyle = '#FFF1F2';
-  ctx.fillRect(140, 141, 50, 54);
-  // Warm interior chandelier glow & cute back display shelf silhouette
+  // --- CENTER LUXURY WHITE VESTIBULE (x = 140..190, y = 85..177) ---
+  // Animated parting glass doors are rendered on top in drawSanrioDoorAndWelcomeOverlay!
+  drawOutlineRect(ctx, 137, 82, 56, 98, '#D9A441', '#475569');
+  // Bright sunlit white & pastel interior seen inside when doors slide open
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(140, 85, 50, 62);
   ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(157, 142, 16, 4);
-  ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
-  ctx.fillRect(146, 146, 38, 36);
-  drawOutlineRect(ctx, 147, 168, 36, 22, '#FBCFE8', '#9D174D');
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(151, 173, 8, 6);
-  ctx.fillRect(162, 173, 8, 6);
-  ctx.fillRect(173, 173, 6, 6);
-  // Pastel marble vestibule floor & pink welcome mat
-  ctx.fillStyle = '#FCE7F3';
-  ctx.fillRect(140, 195, 50, 26);
-  drawOutlineRect(ctx, 146, 206, 38, 13, '#F472B6', '#831843');
-  ctx.fillStyle = '#FDF2F8';
-  ctx.fillRect(150, 209, 30, 7);
+  ctx.fillRect(157, 86, 16, 4);
+  ctx.fillStyle = 'rgba(254, 249, 195, 0.42)';
+  ctx.fillRect(146, 90, 38, 42);
+  drawOutlineRect(ctx, 147, 120, 36, 22, '#FFFFFF', '#9D174D');
+  ctx.fillStyle = '#FBCFE8';
+  ctx.fillRect(151, 125, 8, 6);
+  ctx.fillRect(162, 125, 8, 6);
+  ctx.fillRect(173, 125, 6, 6);
+  // White marble foyer floor & pastel pink welcome mat
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(140, 147, 50, 32);
+  drawOutlineRect(ctx, 146, 164, 38, 12, '#F472B6', '#831843');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(150, 167, 30, 6);
   ctx.fillStyle = '#EC4899';
-  ctx.fillRect(163, 211, 4, 3);
+  ctx.fillRect(163, 169, 4, 2);
 
-  // 8. Granite-Rose Storefront Plinth & Entrance Threshold Steps (y = 222..236)
-  drawOutlineRect(ctx, bx1 - 2, 222, bw + 4, 11, '#F5E6DF', '#4A2434');
-  ctx.fillStyle = '#FFFDF9';
-  ctx.fillRect(bx1, 223, bw, 3);
-  // Pink-gold entrance step carpet right at doorway
-  drawOutlineRect(ctx, 135, 221, 60, 13, '#F472B6', '#831843');
+  // 7. Pure White Granite Storefront Plinth & Entrance Threshold Steps (y = 180..194)
+  drawOutlineRect(ctx, bx1 - 2, 180, bw + 4, 11, '#F1F5F9', '#475569');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(bx1, 181, bw, 4);
+  // Crisp white & blush-pink entrance carpet right at doorway
+  drawOutlineRect(ctx, 135, 179, 60, 13, '#F472B6', '#831843');
   ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(137, 223, 56, 2);
-  ctx.fillRect(137, 230, 56, 2);
+  ctx.fillRect(137, 181, 56, 2);
+  ctx.fillRect(137, 188, 56, 2);
 
   return c;
 }
@@ -514,9 +477,9 @@ export function drawSanrioDoorAndWelcomeOverlay(
   const sx = SANRIO_STORE_STALL.x;
   const sy = SANRIO_STORE_STALL.y;
   const doorX = sx + 140;
-  const doorY = sy + 141;
+  const doorY = sy + 85;
   const fullDoorW = 50;
-  const doorH = 80;
+  const doorH = 92;
   const halfW = fullDoorW / 2; // 25
 
   const clamped = Math.max(0, Math.min(1, doorOpenProgress));
@@ -525,37 +488,37 @@ export function drawSanrioDoorAndWelcomeOverlay(
   const slideOffset = Math.round(eased * (halfW - 4)); // leaves 4px glass edge tucked neatly in frame
   const leafVisibleW = Math.max(4, halfW - slideOffset);
 
-  // 1. Left Glass Boutique Door Leaf
+  // 1. Left White-Gold Glass Boutique Door Leaf
   ctx.save();
-  drawOutlineRect(ctx, doorX, doorY, leafVisibleW, doorH, '#D9A441', '#4A2434');
+  drawOutlineRect(ctx, doorX, doorY, leafVisibleW, doorH, '#FFFFFF', '#475569');
   if (leafVisibleW > 4) {
-    ctx.fillStyle = 'rgba(255, 228, 240, 0.56)';
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
     ctx.fillRect(doorX + 2, doorY + 2, leafVisibleW - 4, doorH - 4);
-    // Diagonal sheen
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+    // Diagonal glass sheen
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.fillRect(doorX + 3, doorY + 4, Math.max(1, Math.min(5, leafVisibleW - 6)), doorH - 12);
     // Cute pink door ribbon emblem + gold handle near inner seam
     if (leafVisibleW >= 12) {
       ctx.fillStyle = '#F472B6';
-      ctx.fillRect(doorX + Math.floor(leafVisibleW / 2) - 3, doorY + 22, 6, 4);
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(doorX + leafVisibleW - 4, doorY + 38, 2, 12);
+      ctx.fillRect(doorX + Math.floor(leafVisibleW / 2) - 3, doorY + 26, 6, 4);
+      ctx.fillStyle = '#D9A441';
+      ctx.fillRect(doorX + leafVisibleW - 4, doorY + 44, 2, 13);
     }
   }
 
-  // 2. Right Glass Boutique Door Leaf
+  // 2. Right White-Gold Glass Boutique Door Leaf
   const rightLeafX = doorX + fullDoorW - leafVisibleW;
-  drawOutlineRect(ctx, rightLeafX, doorY, leafVisibleW, doorH, '#D9A441', '#4A2434');
+  drawOutlineRect(ctx, rightLeafX, doorY, leafVisibleW, doorH, '#FFFFFF', '#475569');
   if (leafVisibleW > 4) {
-    ctx.fillStyle = 'rgba(255, 228, 240, 0.56)';
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
     ctx.fillRect(rightLeafX + 2, doorY + 2, leafVisibleW - 4, doorH - 4);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.fillRect(rightLeafX + 3, doorY + 4, Math.max(1, Math.min(5, leafVisibleW - 6)), doorH - 12);
     if (leafVisibleW >= 12) {
       ctx.fillStyle = '#F472B6';
-      ctx.fillRect(rightLeafX + Math.floor(leafVisibleW / 2) - 3, doorY + 22, 6, 4);
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(rightLeafX + 2, doorY + 38, 2, 12);
+      ctx.fillRect(rightLeafX + Math.floor(leafVisibleW / 2) - 3, doorY + 26, 6, 4);
+      ctx.fillStyle = '#D9A441';
+      ctx.fillRect(rightLeafX + 2, doorY + 44, 2, 13);
     }
   }
   ctx.restore();
@@ -572,7 +535,7 @@ export function drawSanrioDoorAndWelcomeOverlay(
     ctx.fillRect(doorX + 2, doorY + doorH - 2, fullDoorW - 4, 16);
     ctx.globalAlpha = clamped * (0.7 + pulse * 0.3);
     // Little golden-pink step-in chevron arrows pointing into the open door
-    const ay = sy + 226 + Math.round(Math.sin(tick * 0.01) * 2);
+    const ay = sy + 184 + Math.round(Math.sin(tick * 0.01) * 2);
     ctx.fillStyle = '#BE185D';
     ctx.fillRect(SANRIO_STORE_STALL.doorCenterX - 5, ay + 2, 10, 2);
     ctx.fillRect(SANRIO_STORE_STALL.doorCenterX - 3, ay, 6, 2);
@@ -582,10 +545,9 @@ export function drawSanrioDoorAndWelcomeOverlay(
     for (let i = 0; i < 4; i++) {
       const p = ((tick * 0.001 + i * 0.25) % 1);
       const hx = Math.round(SANRIO_STORE_STALL.doorCenterX + Math.sin(p * 6 + i * 1.9) * 22);
-      const hy = Math.round(doorY + 52 - p * 48);
+      const hy = Math.round(doorY + 56 - p * 48);
       ctx.globalAlpha = clamped * Math.max(0, 1 - p) * 0.9;
       if (i % 2 === 0) {
-        // Tiny pixel heart
         ctx.fillStyle = '#EC4899';
         ctx.fillRect(hx - 2, hy, 2, 2);
         ctx.fillRect(hx + 1, hy, 2, 2);
@@ -593,26 +555,23 @@ export function drawSanrioDoorAndWelcomeOverlay(
         ctx.fillRect(hx - 1, hy + 3, 3, 1);
         ctx.fillRect(hx, hy + 4, 1, 1);
       } else {
-        // Golden sparkle star
         ctx.fillStyle = '#FEF08A';
         ctx.fillRect(hx - 2, hy, 5, 1);
         ctx.fillRect(hx, hy - 2, 1, 5);
       }
     }
 
-    // Cute floating Pixel HD Welcome Bubble ("Chào mừng!") above the awning
+    // Cute floating Pixel HD Welcome Bubble ("Mời vào ♥") above the awning
     const bx = SANRIO_STORE_STALL.doorCenterX - 42;
-    const by = sy + 94 + bounceY;
+    const by = sy + 36 + bounceY;
     ctx.globalAlpha = Math.min(1, clamped * 1.2);
-    drawOutlineRect(ctx, bx, by, 84, 21, '#FFFDF9', '#831843');
-    ctx.fillStyle = '#FCE7F3';
+    drawOutlineRect(ctx, bx, by, 84, 21, '#FFFFFF', '#831843');
+    ctx.fillStyle = '#FDF2F8';
     ctx.fillRect(bx + 2, by + 2, 80, 17);
-    // Bubble tail
     ctx.fillStyle = '#831843';
     ctx.fillRect(SANRIO_STORE_STALL.doorCenterX - 3, by + 20, 6, 4);
-    ctx.fillStyle = '#FCE7F3';
+    ctx.fillStyle = '#FDF2F8';
     ctx.fillRect(SANRIO_STORE_STALL.doorCenterX - 2, by + 19, 4, 3);
-    // Tiny Kitty silhouette + "CHAO MUNG" / cute pixel hearts
     ctx.fillStyle = '#EC4899';
     ctx.fillRect(bx + 6, by + 7, 3, 3);
     ctx.fillRect(bx + 10, by + 7, 3, 3);
@@ -868,9 +827,9 @@ export function drawSanrioStreetAnimatedEffects(
     // Warm chōchin lantern glow
     ctx.globalAlpha = 0.24 + pulse * 0.24;
     ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(sx + 128, sy + 140, 6, 7);
-    ctx.fillRect(sx + 196, sy + 140, 6, 7);
-    ctx.fillRect(sx + 11, sy + 88, 5, 7);
+    ctx.fillRect(sx + 128, sy + 82, 6, 7);
+    ctx.fillRect(sx + 196, sy + 82, 6, 7);
+    ctx.fillRect(sx + 11, sy + 74, 5, 7);
 
     // Subtle rooftop signboard golden twinkle
     const tw = Math.floor(tick / 420) % 3;
@@ -884,7 +843,7 @@ export function drawSanrioStreetAnimatedEffects(
     for (let i = 0; i < 6; i++) {
       const p = ((tick * 0.00038 + i * 0.17) % 1);
       const px = Math.round(sx + 20 + ((i * 58 + p * 74 + Math.sin(p * 6 + i) * 14) % 296));
-      const py = Math.round(sy + 48 + p * 195);
+      const py = Math.round(sy + 26 + p * 168);
       ctx.globalAlpha = Math.sin(p * Math.PI) * 0.85;
       ctx.fillStyle = i % 2 === 0 ? '#F9A8D4' : '#FBCFE8';
       ctx.fillRect(px, py, 3, 2);

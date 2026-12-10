@@ -91,9 +91,9 @@ export const POT_RANK_STATS: Record<PotRank, PotRankStats> = {
 };
 
 export const POT_SHEET_URLS: Record<PotRank, string> = {
-  B: './assets/aistudio/6_ch_u_3716c62d.webp',
-  A: './assets/aistudio/6_ch_u_b_c_A_cb972953.webp',
-  S: './assets/aistudio/3_ch_u_S_8f5d4721.webp',
+  B: './assets/aistudio/6_ch_u_3716c62d.png',
+  A: './assets/aistudio/6_ch_u_b_c_A_cb972953.png',
+  S: './assets/aistudio/3_ch_u_S_8f5d4721.png',
 };
 
 export const GARDEN_ROWS = 5;

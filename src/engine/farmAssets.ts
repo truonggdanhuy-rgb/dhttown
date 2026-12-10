@@ -9,8 +9,8 @@ import {
 
 type RGB = readonly [number, number, number];
 
-const FARM_BUILDINGS_URL = './assets/aistudio/nh__kho_nh__b_p_08ecd137.webp';
-const FARM_BACK_URL = './assets/aistudio/back_e2a47d90.webp';
+const FARM_BUILDINGS_URL = './assets/aistudio/nh__kho_nh__b_p_08ecd137.png';
+const FARM_BACK_URL = './assets/aistudio/back_e2a47d90.png';
 
 function createCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');

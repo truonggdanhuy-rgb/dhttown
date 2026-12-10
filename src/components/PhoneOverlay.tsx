@@ -78,8 +78,11 @@ import {
 import { getExpRequiredForLevel } from '../data/levelSystem';
 import {
   AvatarConfig,
+  BackId,
   BottomId,
   HairStyleId,
+  HandId,
+  HeadwearId,
   TopId,
   WardrobeCategoryId,
 } from '../types/avatar';
@@ -127,6 +130,9 @@ interface PhoneOverlayProps {
   ownedHairs: HairStyleId[];
   ownedTops?: TopId[];
   ownedBottoms?: BottomId[];
+  ownedHeadwear?: HeadwearId[];
+  ownedBacks?: BackId[];
+  ownedHands?: HandId[];
   onClose: () => void;
 }
 
@@ -466,6 +472,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownedHairs,
   ownedTops,
   ownedBottoms,
+  ownedHeadwear,
+  ownedBacks,
+  ownedHands,
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
@@ -498,9 +507,18 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     ownedHairSet,
     ownedHeadwearIds,
     ownedBackIds,
+    ownedHandIds,
     ownedTopIds,
     ownedBottomIds,
-  } = getUnlockedFashionParts(ownedPresets, ownedHairs, ownedTops, ownedBottoms);
+  } = getUnlockedFashionParts(
+    ownedPresets,
+    ownedHairs,
+    ownedTops,
+    ownedBottoms,
+    ownedHeadwear,
+    ownedBacks,
+    ownedHands
+  );
 
   const expNeeded = getExpRequiredForLevel(level);
   const expPct = Math.min(100, Math.max(0, Math.round((exp / expNeeded) * 100)));
@@ -663,37 +681,43 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
         ownedHeadwearIds.has(item.id)
       );
       return (
-        <div className="grid grid-cols-6 gap-2">
-          {visibleHeadwear.map((item) => {
-            const active = config.headwearId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  onUpdateConfig((prev) => ({
-                    ...prev,
-                    headwearId: item.id,
-                  }))
-                }
-                className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
-                  active
-                    ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                    : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
-                }`}
-              >
-                <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
-                  <MannequinThumb
-                    patch={{ headwearId: item.id }}
-                    alt={item.label}
-                  />
-                </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-2">
+            {visibleHeadwear.map((item) => {
+              const active = config.headwearId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({
+                      ...prev,
+                      headwearId: item.id,
+                    }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
+                    active
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{ headwearId: item.id }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-[#7D5D40]">
+            Mua thêm Phụ kiện đầu tại{' '}
+            <span className="font-bold text-sky-800">Đồ Chơi &amp; Phụ Kiện</span> ở Thị Trấn.
+          </p>
         </div>
       );
     }
@@ -1087,16 +1111,63 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'hand') {
+      const visibleHands = HAND_OPTIONS.filter((item) =>
+        ownedHandIds.has(item.id)
+      );
       return (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-6 gap-2">
+            {visibleHands.map((item) => {
+              const active = config.handId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateConfig((prev) => ({ ...prev, handId: item.id }))
+                  }
+                  className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
+                    active
+                      ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
+                      : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                  }`}
+                >
+                  <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
+                    <MannequinThumb
+                      patch={{ handId: item.id }}
+                      alt={item.label}
+                    />
+                  </div>
+                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] font-medium text-[#7D5D40]">
+            Mua thêm Phụ kiện tay tại{' '}
+            <span className="font-bold text-sky-800">Đồ Chơi &amp; Phụ Kiện</span> ở Thị Trấn.
+          </p>
+        </div>
+      );
+    }
+
+    const visibleBacks = BACK_OPTIONS.filter((item) => ownedBackIds.has(item.id));
+    return (
+      <div className="space-y-2.5">
         <div className="grid grid-cols-6 gap-2">
-          {HAND_OPTIONS.map((item) => {
-            const active = config.handId === item.id;
+          {visibleBacks.map((item) => {
+            const active = config.backId === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() =>
-                  onUpdateConfig((prev) => ({ ...prev, handId: item.id }))
+                  onUpdateConfig((prev) => ({
+                    ...prev,
+                    backId: item.id,
+                  }))
                 }
                 className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                   active
@@ -1106,7 +1177,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               >
                 <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                   <MannequinThumb
-                    patch={{ handId: item.id }}
+                    patch={{
+                      backId: item.id,
+                      view: item.id === 'none' ? 'front' : 'back',
+                    }}
                     alt={item.label}
                   />
                 </div>
@@ -1117,45 +1191,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             );
           })}
         </div>
-      );
-    }
-
-    const visibleBacks = BACK_OPTIONS.filter((item) => ownedBackIds.has(item.id));
-    return (
-      <div className="grid grid-cols-6 gap-2">
-        {visibleBacks.map((item) => {
-          const active = config.backId === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() =>
-                onUpdateConfig((prev) => ({
-                  ...prev,
-                  backId: item.id,
-                }))
-              }
-              className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
-                active
-                  ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                  : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
-              }`}
-            >
-              <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
-                <MannequinThumb
-                  patch={{
-                    backId: item.id,
-                    view: item.id === 'none' ? 'front' : 'back',
-                  }}
-                  alt={item.label}
-                />
-              </div>
-              <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
+        <p className="text-[11px] font-medium text-[#7D5D40]">
+          Mua thêm Phụ kiện lưng tại{' '}
+          <span className="font-bold text-sky-800">Đồ Chơi &amp; Phụ Kiện</span> ở Thị Trấn.
+        </p>
       </div>
     );
   };

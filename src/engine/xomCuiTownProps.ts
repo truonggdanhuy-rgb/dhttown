@@ -291,44 +291,52 @@ function buildHdRooftopEmblem(
   kind: 'pet' | 'toy' | 'salon' | 'boutique' | 'clinic' | 'tackle'
 ): HTMLCanvasElement {
   if (kind === 'toy') {
-    // 18x11 -> 36x22 Pixel HD shaded golden gift box with pleated crimson bow & ribbon tails
-    const g = new PixelGrid(18, 11);
-    const out: RGB = [74, 38, 16];
+    // 22x13 -> 44x26 Pixel HD Toy & Accessory Crest: golden gift box topped with royal mini crown & star gem
+    const g = new PixelGrid(22, 13);
+    const out: RGB = [68, 34, 14];
     const goldDark: RGB = [194, 134, 34];
-    const goldMid: RGB = [238, 184, 62];
-    const goldHi: RGB = [253, 224, 128];
-    const ribOut: RGB = [108, 18, 22];
-    const ribDark: RGB = [180, 34, 38];
-    const ribMid: RGB = [226, 62, 62];
-    const ribHi: RGB = [252, 165, 165];
+    const goldMid: RGB = [245, 184, 52];
+    const goldHi: RGB = [254, 240, 138];
+    const ribOut: RGB = [122, 20, 42];
+    const ribDark: RGB = [190, 34, 72];
+    const ribMid: RGB = [236, 72, 128];
+    const ribHi: RGB = [252, 207, 232];
 
-    // Sculpted bow loops at top
-    g.ellipse(6, 2, 2.5, 1.8, ribOut);
-    g.ellipse(11, 2, 2.5, 1.8, ribOut);
-    g.rect(5, 1, 2, 2, ribMid);
-    g.rect(10, 1, 2, 2, ribMid);
-    g.px(5, 1, ribHi);
-    g.px(11, 1, ribHi);
-    g.rect(7, 1, 4, 3, ribOut);
-    g.rect(8, 2, 2, 1, ribHi);
+    // Tiny royal golden crown & ruby gem crest above bow
+    g.rect(7, 1, 8, 3, out);
+    g.px(7, 0, goldHi);
+    g.px(11, 0, goldHi);
+    g.px(14, 0, goldHi);
+    g.rect(8, 2, 6, 1, goldMid);
+    g.px(11, 2, ribMid);
 
-    // Overhanging lid & shadowed base box
-    g.rect(2, 3, 14, 3, out);
-    g.rect(3, 4, 12, 1, goldHi);
-    g.rect(3, 6, 12, 5, out);
-    g.rect(4, 6, 10, 4, goldMid);
-    g.rect(4, 6, 10, 1, goldDark); // shadow under lid
-    g.rect(4, 7, 2, 3, goldHi); // left bevel highlight
-    g.rect(12, 7, 2, 3, goldDark); // right shading
+    // Sculpted bow loops & pastel-pink satin ribbon
+    g.ellipse(7, 4, 2.5, 1.5, ribOut);
+    g.ellipse(14, 4, 2.5, 1.5, ribOut);
+    g.rect(6, 4, 2, 1, ribMid);
+    g.rect(13, 4, 2, 1, ribMid);
+    g.px(6, 3, ribHi);
+    g.px(14, 3, ribHi);
+    g.rect(9, 4, 4, 2, ribOut);
+    g.rect(10, 4, 2, 1, ribHi);
 
-    // Satin crimson ribbon cross
-    g.rect(7, 3, 4, 8, ribOut);
-    g.rect(8, 4, 2, 6, ribMid);
-    g.px(8, 4, ribHi);
-    g.rect(4, 7, 10, 2, ribDark);
-    g.rect(4, 7, 10, 1, ribMid);
-    g.px(8, 7, ribHi);
-    return g.toScaledCanvas(2); // 36 x 22
+    // Gift box lid & body
+    g.rect(4, 5, 14, 3, out);
+    g.rect(5, 6, 12, 1, goldHi);
+    g.rect(5, 8, 12, 5, out);
+    g.rect(6, 8, 10, 4, goldMid);
+    g.rect(6, 8, 10, 1, goldDark);
+    g.rect(6, 9, 2, 3, goldHi);
+    g.rect(14, 9, 2, 3, goldDark);
+
+    // Vertical & horizontal satin ribbon
+    g.rect(9, 5, 4, 8, ribOut);
+    g.rect(10, 6, 2, 6, ribMid);
+    g.px(10, 6, ribHi);
+    g.rect(6, 9, 10, 2, ribDark);
+    g.rect(6, 9, 10, 1, ribMid);
+    g.px(10, 9, goldHi);
+    return g.toScaledCanvas(2); // 44 x 26
   }
 
   if (kind === 'pet') {
@@ -1998,96 +2006,220 @@ function buildPetStationProp(): HTMLCanvasElement {
 // 3. TIỆM ĐỒ CHƠI TUỔI THƠ (288 x 196)
 // =========================================================================
 
+function drawShopBalloonCluster(
+  ctx: CanvasRenderingContext2D,
+  anchorX: number,
+  anchorY: number,
+  balloons: Array<{ dx: number; dy: number; body: string; shade: string; hi: string }>
+) {
+  for (const b of balloons) {
+    const bx = anchorX + b.dx;
+    const by = anchorY + b.dy;
+    // Curly balloon string anchored cleanly
+    ctx.fillStyle = '#4A2B1D';
+    const steps = Math.max(4, Math.abs(b.dy));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const sx = Math.round(bx + (anchorX - bx) * t + Math.sin(s * 0.9) * 0.8);
+      const sy = Math.round(by + 5 + (anchorY - (by + 5)) * t);
+      ctx.fillRect(sx, sy, 1, 1);
+    }
+    // Glossy Pixel HD balloon silhouette
+    ctx.fillStyle = '#3B1E12';
+    ctx.fillRect(bx - 5, by - 5, 10, 10);
+    ctx.fillRect(bx - 4, by - 6, 8, 12);
+    ctx.fillStyle = b.shade;
+    ctx.fillRect(bx - 4, by - 4, 8, 8);
+    ctx.fillStyle = b.body;
+    ctx.fillRect(bx - 4, by - 5, 7, 8);
+    ctx.fillStyle = b.hi;
+    ctx.fillRect(bx - 3, by - 4, 2, 3);
+    ctx.fillStyle = b.body;
+    ctx.fillRect(bx - 1, by + 5, 2, 2);
+  }
+}
+
 function buildToyShopProp(): HTMLCanvasElement {
-  const w = 288;
-  const h = 196;
+  const w = 304;
+  const h = 212;
   const c = createCanvas(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
+  // Soft sidewalk shadow
   ctx.fillStyle = 'rgba(26, 48, 20, 0.22)';
   ctx.fillRect(10, h - 9, w - 20, 9);
 
-  // Sandstone plinth & warm butter-cream plaster walls
-  drawOutlineRect(ctx, 14, h - 16, w - 28, 11, '#E0D1B6', '#5C462D');
-  drawOutlineRect(ctx, 18, 98, w - 36, h - 114, '#FAF0D4', '#4A2B1D');
-  ctx.fillStyle = '#E8D4A6';
+  // Sandstone plinth & warm butter-ivory timber shop walls
+  drawOutlineRect(ctx, 14, h - 16, w - 28, 11, '#E6D6BC', '#5C462D');
+  ctx.fillStyle = '#F5EBD6';
+  ctx.fillRect(16, h - 15, w - 32, 2);
+  drawOutlineRect(ctx, 18, 104, w - 36, h - 120, '#FFF7E2', '#4A2B1D');
+  ctx.fillStyle = '#E8D2A4';
   ctx.fillRect(20, h - 38, w - 40, 20);
+  ctx.fillStyle = '#CCA970';
+  ctx.fillRect(20, h - 40, w - 40, 2);
 
-  drawWoodenPorchColumns(ctx, [22, w - 29], 98, h - 16, '#7A482B');
+  // Turned timber porch columns
+  drawWoodenPorchColumns(ctx, [22, w - 29], 104, h - 16, '#7A482B');
 
-  // Painted slate-blue wooden shop door with playful toy-heart glass (left)
-  drawOutlineRect(ctx, 36, 120, 44, 60, '#587E99', '#2B4254');
-  drawOutlineRect(ctx, 43, 127, 30, 21, '#E6F1F5', '#2B4254');
-  ctx.fillStyle = '#DFBA62';
-  ctx.fillRect(72, 152, 4, 5);
+  // Painted cerulean-blue boutique shop door with star window glass (left: x = 35..79)
+  drawOutlineRect(ctx, 35, 124, 44, 70, '#3D6E8F', '#233F52');
+  ctx.fillStyle = '#538AB0';
+  ctx.fillRect(37, 126, 40, 5);
+  drawOutlineRect(ctx, 42, 132, 30, 24, '#E8F6FA', '#233F52');
+  // Cute mini bunting stars painted inside door transom
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(55, 140, 4, 6);
+  ctx.fillRect(53, 142, 8, 2);
+  drawOutlineRect(ctx, 42, 162, 30, 26, '#2F5975', '#233F52');
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(71, 158, 4, 5); // brass knob
+  drawOutlineRect(ctx, 32, h - 8, 50, 6, '#EDE4D1', '#524436');
 
-  // Framed glass display window (x = 94..220)
-  drawOutlineRect(ctx, 94, 116, 126, 46, '#784A2C', '#3B2010');
-  ctx.fillStyle = '#EAF3F5';
-  ctx.fillRect(98, 120, 118, 38);
+  // GRAND DUAL GLASS SHOWCASE DISPLAYING TOYS + HAND/BACK/HEAD ACCESSORIES (x = 90..236)
+  drawOutlineRect(ctx, 90, 120, 146, 54, '#784A2C', '#3B2010');
+  ctx.fillStyle = '#ECF7FA';
+  ctx.fillRect(94, 124, 138, 46);
+  // Warm cream gallery interior + pastel wooden shelves
+  ctx.fillStyle = '#FFFDF5';
+  ctx.fillRect(94, 124, 138, 34);
+  ctx.fillStyle = '#C98E56';
+  ctx.fillRect(94, 158, 138, 12);
+  // Center wooden mullion + upper glass shelf
+  ctx.fillStyle = '#8C5835';
+  ctx.fillRect(162, 124, 3, 46);
+  ctx.fillStyle = '#B87B49';
+  ctx.fillRect(96, 142, 134, 3);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillRect(98, 126, 16, 3);
+  ctx.fillRect(170, 126, 16, 3);
+
+  // LEFT SHOWCASE BAY: Hand Accessories (Gậy sao, Kiếm gỗ, Đèn lồng, Bó hoa tuyết) & Gấu bông
+  // 1) Gậy sao (Star wand) propped on stand
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(104, 132, 2, 10);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(102, 127, 6, 5);
+  ctx.fillStyle = '#F43F5E';
+  ctx.fillRect(104, 129, 2, 2);
+  // 2) Kiếm gỗ (Wooden sword)
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(118, 126, 3, 12);
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(116, 136, 7, 2);
+  ctx.fillRect(119, 138, 2, 4);
+  // 3) Đèn lồng đỏ vàng (Hanging lantern on rod)
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(131, 126, 2, 16);
+  ctx.fillRect(131, 126, 7, 1);
+  ctx.fillStyle = '#EF4444';
+  ctx.fillRect(135, 128, 6, 8);
+  ctx.fillStyle = '#FDE047';
+  ctx.fillRect(137, 130, 2, 4);
+  // 4) Bó hoa tuyết (Ice snow bouquet)
+  ctx.fillStyle = '#0284C7';
+  ctx.fillRect(149, 135, 5, 6);
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(147, 128, 9, 7);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(102, 123, 18, 3);
+  ctx.fillRect(149, 129, 5, 4);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(151, 131, 2, 1);
 
-  // Traditional childhood toys inside window:
-  // 1) Đèn ông sao (five-point red/gold star lantern)
-  ctx.fillStyle = '#B84A39';
-  ctx.fillRect(114, 126, 6, 16);
-  ctx.fillRect(109, 131, 16, 6);
-  ctx.fillStyle = '#E8C15A';
-  ctx.fillRect(115, 132, 4, 4);
-  // 2) Chú gấu bông nâu
-  drawPillCircle(ctx, 144, 144, 7, '#A66939', '#4A2810');
-  drawPillCircle(ctx, 144, 134, 6, '#B87846', '#4A2810');
-  drawPillCircle(ctx, 139, 129, 2, '#B87846', '#4A2810');
-  drawPillCircle(ctx, 149, 129, 2, '#B87846', '#4A2810');
-  // 3) Trống lân / trống cơm đỏ vàng
-  drawOutlineRect(ctx, 164, 138, 18, 14, '#C24D3B', '#4A1812');
-  ctx.fillStyle = '#EFE3C2';
-  ctx.fillRect(167, 136, 12, 3);
-  ctx.fillStyle = '#E8C15A';
-  ctx.fillRect(166, 144, 14, 2);
-  // 4) Vịt gỗ vàng & tàu hỏa gỗ mini
-  drawPillCircle(ctx, 199, 145, 6, '#E2B84A', '#6B4A14');
-  drawPillCircle(ctx, 198, 137, 4, '#E8C55A', '#6B4A14');
-  ctx.fillStyle = '#D9753B';
-  ctx.fillRect(202, 137, 4, 2);
+  // Lower left counter: Gấu bông & Trống lân
+  drawPillCircle(ctx, 113, 154, 5, '#A66939', '#4A2810');
+  drawPillCircle(ctx, 113, 147, 4, '#B87846', '#4A2810');
+  drawOutlineRect(ctx, 133, 148, 18, 11, '#DC2626', '#4A1812');
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(135, 147, 14, 2);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(135, 153, 14, 2);
 
-  // Terracotta sill planter under display window
-  drawTerracottaPlanterBox(ctx, 102, 162, 110, ['#E2A856', '#7CB5D2']);
+  // RIGHT SHOWCASE BAY: Headwear & Back Accessories (Vương miện, Bờm tai thỏ, Cánh thiên thần, Áo choàng)
+  // 1) Golden Crown & Pink Bow Headband on top shelf
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(172, 135, 10, 6);
+  ctx.fillRect(172, 132, 2, 3);
+  ctx.fillRect(176, 131, 2, 4);
+  ctx.fillRect(180, 132, 2, 3);
+  ctx.fillStyle = '#EC4899';
+  ctx.fillRect(190, 132, 10, 4);
+  ctx.fillStyle = '#F9A8D4';
+  ctx.fillRect(192, 135, 6, 6);
+  // 2) Cute Mini Yellow Duck & Toy Boat
+  drawPillCircle(ctx, 215, 137, 4, '#FACC15', '#713F12');
+  ctx.fillStyle = '#F97316';
+  ctx.fillRect(219, 136, 3, 2);
 
-  // Woven bamboo pinwheel basket cleanly on right porch step (x = 232..258)
-  drawOutlineRect(ctx, 232, 148, 24, 30, '#BA8E4E', '#4A3114');
+  // Lower right shelf: Angel Wings & Star Cape mannequin bust + Balloon Ribbon Box
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(171, 146, 6, 11);
+  ctx.fillRect(183, 146, 6, 11);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(177, 148, 6, 10);
+  // Pink accessory ribbon box
+  drawOutlineRect(ctx, 198, 148, 16, 11, '#F472B6', '#831843');
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(205, 148, 2, 11);
+
+  // Terracotta sill planter box under showcase windows
+  drawTerracottaPlanterBox(ctx, 98, 174, 130, ['#F472B6', '#38BDF8']);
+
+  // Woven bamboo pinwheel & balloon accessory basket on right porch (x = 244..274)
+  drawOutlineRect(ctx, 245, 160, 26, 32, '#BA8E4E', '#4A3114');
   ctx.fillStyle = '#8F642E';
-  ctx.fillRect(234, 156, 20, 2);
-  ctx.fillRect(234, 166, 20, 2);
+  ctx.fillRect(247, 169, 22, 2);
+  ctx.fillRect(247, 179, 22, 2);
   ctx.fillStyle = '#6E4A1E';
-  ctx.fillRect(238, 122, 2, 26);
-  ctx.fillRect(249, 120, 2, 28);
+  ctx.fillRect(251, 128, 2, 32);
+  ctx.fillRect(263, 126, 2, 34);
+  // Mini pastel wand & headband sticking playfully out of basket
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(256, 146, 5, 5);
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(258, 151, 1, 9);
 
-  // Dedicated Fascia Board + Soft dusty-indigo tile roof seated seamlessly on top edge
-  drawOutlineRect(ctx, 16, 73, w - 32, 21, '#3B566E', '#1E2F3D');
-  drawCountrysideTileRoof(ctx, 8, 22, w - 16, 54, '#537A96', '#263D4E');
-  ctx.drawImage(buildHdRooftopEmblem('toy'), w / 2 - 18, 1);
+  // Floating decorative balloon clusters anchored symmetrically to left & right porch corners!
+  drawShopBalloonCluster(ctx, 25, 105, [
+    { dx: -12, dy: -26, body: '#F472B6', shade: '#DB2777', hi: '#FCE7F3' },
+    { dx: -4, dy: -36, body: '#38BDF8', shade: '#0284C7', hi: '#E0F2FE' },
+    { dx: 4, dy: -22, body: '#FACC15', shade: '#CA8A04', hi: '#FEF9C3' },
+  ]);
+  drawShopBalloonCluster(ctx, w - 25, 105, [
+    { dx: -4, dy: -24, body: '#4ADE80', shade: '#16A34A', hi: '#DCFCE7' },
+    { dx: 4, dy: -37, body: '#FB7185', shade: '#E11D48', hi: '#FFE4E6' },
+    { dx: 12, dy: -25, body: '#A78BFA', shade: '#7C3AED', hi: '#EDE9FE' },
+  ]);
 
+  // Dedicated Wide Fascia Signboard + Indigo-Cerulean Tile Roof seated cleanly above
+  drawOutlineRect(ctx, 16, 75, w - 32, 23, '#2B4C69', '#162838');
+  drawCountrysideTileRoof(ctx, 8, 24, w - 16, 54, '#4F7FA3', '#233C50');
+  ctx.drawImage(buildHdRooftopEmblem('toy'), Math.round(w / 2) - 22, 0);
+
+  // New Shop Name Signboard: "ĐỒ CHƠI & PHỤ KIỆN"
   drawWoodenFasciaSign(
     ctx,
-    w / 2,
-    74,
-    138,
-    19,
-    'TIỆM ĐỒ CHƠI',
-    '#2F4D66',
-    '#182A38',
-    '#FCEB9F',
-    11
+    Math.round(w / 2),
+    76,
+    224,
+    21,
+    'ĐỒ CHƠI & PHỤ KIỆN',
+    '#23425E',
+    '#152738',
+    '#FEF08A',
+    10
   );
 
-  // Cream-and-terracotta awning with subtle warm wooden scalloped valance trim
-  drawClothAwning(ctx, 16, 93, w - 32, 11, '#C45A42', '#FAF2DC', '#4A2418');
-  for (let bx = 28; bx < w - 34; bx += 22) {
-    ctx.fillStyle = '#E8C56E';
-    ctx.fillRect(bx, 104, 6, 2);
+  // Striped coral-red & warm ivory awning with colorful toy-garland triangles
+  drawClothAwning(ctx, 16, 97, w - 32, 11, '#D9534F', '#FFF8E6', '#4A2418');
+  const garlandCols = ['#FACC15', '#38BDF8', '#F472B6', '#4ADE80'];
+  for (let bx = 28, gIdx = 0; bx < w - 32; bx += 18, gIdx++) {
+    ctx.fillStyle = '#4A2418';
+    ctx.fillRect(bx - 1, 108, 8, 3);
+    ctx.fillStyle = garlandCols[gIdx % garlandCols.length];
+    ctx.fillRect(bx, 108, 6, 2);
+    ctx.fillRect(bx + 2, 110, 2, 2);
   }
 
   return c;
@@ -3866,13 +3998,13 @@ export function drawShopAnimatedAccent(
   } else if (propId === 'tiem_do_choi') {
     const spin = Math.floor(tick / 150) % 2;
     for (const [px, py] of [
-      [TOY_SHOP.x + 239, TOY_SHOP.y + 120],
-      [TOY_SHOP.x + 250, TOY_SHOP.y + 118],
+      [TOY_SHOP.x + 252, TOY_SHOP.y + 126],
+      [TOY_SHOP.x + 264, TOY_SHOP.y + 124],
     ]) {
-      ctx.fillStyle = spin === 0 ? '#C84E48' : '#537A96';
+      ctx.fillStyle = spin === 0 ? '#E11D48' : '#38BDF8';
       ctx.fillRect(px - 3, py - 2, 4, 3);
       ctx.fillRect(px + 1, py + 1, 4, 3);
-      ctx.fillStyle = spin === 0 ? '#E8C048' : '#6AA86E';
+      ctx.fillStyle = spin === 0 ? '#FACC15' : '#4ADE80';
       ctx.fillRect(px + 1, py - 2, 4, 3);
       ctx.fillRect(px - 3, py + 1, 4, 3);
     }
