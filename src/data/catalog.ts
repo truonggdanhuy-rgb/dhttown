@@ -99,7 +99,6 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'academy_cap', label: 'Mũ học viện' },
   { id: 'academy_brim_hat', label: 'Mũ vành nữ' },
   { id: 'santa_hat', label: 'Mũ Noel đỏ' },
-  { id: 'snow_beret', label: 'Mũ nồi tuyết' },
   { id: 'cat_headband', label: 'Tai mèo đen' },
 ];
 
@@ -2327,7 +2326,6 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'back:snow_wings', itemId: 'snow_wings', category: 'back', label: 'Cánh tuyết', price: 540 },
   // Phụ kiện đầu (Headwear)
   { id: 'head:cat_headband', itemId: 'cat_headband', category: 'headwear', label: 'Tai mèo đen', price: 200 },
-  { id: 'head:snow_beret', itemId: 'snow_beret', category: 'headwear', label: 'Mũ nồi tuyết', price: 240 },
   { id: 'head:academy_cap', itemId: 'academy_cap', category: 'headwear', label: 'Mũ học viện', price: 260 },
   { id: 'head:academy_brim_hat', itemId: 'academy_brim_hat', category: 'headwear', label: 'Mũ vành nữ', price: 280 },
   { id: 'head:reindeer_antlers', itemId: 'reindeer_antlers', category: 'headwear', label: 'Sừng tuần lộc', price: 300 },

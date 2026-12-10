@@ -597,9 +597,9 @@ export function drawPremiumAvatarEffects(
     action !== 'serve_cloche'
   ) {
     const fx = 42;
-    const fy = 60 + bodyY;
+    const fy = 66 + bodyY;
     const lx = 48;
-    const ly = 65 + bodyY;
+    const ly = 71 + bodyY;
     const camCycle = ((tick % 3200) + 3200) % 3200;
 
     // Periodic bright flash burst (0..440ms)

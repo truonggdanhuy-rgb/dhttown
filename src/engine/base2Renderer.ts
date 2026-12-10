@@ -306,10 +306,10 @@ function getBase2Anim(
   const isParasol = config.handId === 'sakura_parasol';
   const isCamera = config.handId === 'retro_camera';
 
-  const restLeftX = isCamera ? 39 : leftExtended ? (isParasol ? 20 : 28) : 33;
-  const restRightX = isCamera ? 56 : rightExtended ? (isParasol ? 75 : 67) : 62;
-  const restLeftY = isCamera ? 64 : leftExtended ? (isParasol ? 66 : 71) : 73;
-  const restRightY = isCamera ? 64 : rightExtended ? (isParasol ? 66 : 71) : 73;
+  const restLeftX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : 28) : 33;
+  const restRightX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : 67) : 62;
+  const restLeftY = isCamera ? 71 : leftExtended ? (isParasol ? 66 : 71) : 73;
+  const restRightY = isCamera ? 71 : rightExtended ? (isParasol ? 66 : 71) : 73;
 
   let bodyY = 0;
   let headY = 0;
@@ -350,10 +350,10 @@ function getBase2Anim(
     const arc = Math.round(Math.sin(phase * Math.PI) * 14);
     bodyY = -arc;
     headY = -arc;
-    leftHandX = isCamera ? 39 : leftExtended ? (isParasol ? 20 : 27) : 31;
-    leftHandY = (isCamera ? 64 : isParasol ? 62 : 66) - arc;
-    rightHandX = isCamera ? 56 : rightExtended ? (isParasol ? 75 : 68) : 64;
-    rightHandY = (isCamera ? 64 : isParasol ? 62 : 66) - arc;
+    leftHandX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : 27) : 31;
+    leftHandY = (isCamera ? 71 : isParasol ? 62 : 66) - arc;
+    rightHandX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : 68) : 64;
+    rightHandY = (isCamera ? 71 : isParasol ? 62 : 66) - arc;
     leftLegDy = arc > 4 ? -2 : 0;
     rightLegDy = arc > 4 ? -2 : 0;
   } else if (action === 'cheer') {
@@ -387,10 +387,10 @@ function getBase2Anim(
     headY = -4 + bob;
     leftLegDy = -2 + (swing > 0 ? -1 : 0);
     rightLegDy = -2 + (swing < 0 ? -1 : 0);
-    leftHandX = isCamera ? 39 : leftExtended ? (isParasol ? 21 : 29) : 34;
-    leftHandY = isCamera ? 60 : (isParasol ? 63 : 69) + bob;
-    rightHandX = isCamera ? 56 : rightExtended ? (isParasol ? 74 : 66) : 61;
-    rightHandY = isCamera ? 60 : (isParasol ? 63 : 69) + bob;
+    leftHandX = isCamera ? 34 : leftExtended ? (isParasol ? 21 : 29) : 34;
+    leftHandY = (isCamera ? 67 : isParasol ? 63 : 69) + bob;
+    rightHandX = isCamera ? 61 : rightExtended ? (isParasol ? 74 : 66) : 61;
+    rightHandY = (isCamera ? 67 : isParasol ? 63 : 69) + bob;
   } else if (action === 'feed') {
     const bob = breath === 1 ? 1 : 0;
     const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
@@ -5035,11 +5035,11 @@ function drawHeadAndFace(
 
   const my = 42 + hy;
   if (action === 'cry') {
-    b.rect(45, my + 1, 6, 2, OUTLINE);
-    b.rect(46, my + 2, 4, 1, '#EF4444');
+    b.rect(45, my + 1, 6, 2, '#7C3A2D');
+    b.rect(46, my + 2, 4, 1, '#E07A70');
   } else if (action === 'cheer') {
-    b.fillRoundedRect(44, my, 8, 4, 1, OUTLINE);
-    b.rect(45, my + 1, 6, 2, '#EF4444');
+    b.fillRoundedRect(44, my, 8, 4, 1, '#7C3A2D');
+    b.rect(45, my + 1, 6, 2, '#E07A70');
     b.rect(46, my + 1, 4, 1, '#FFFFFF');
   } else {
     switch (config.mouthStyle) {
@@ -5055,8 +5055,11 @@ function drawHeadAndFace(
         b.px(51, my, '#9A5B3C');
         break;
       case 'open_happy':
-        b.fillRoundedRect(45, my, 6, 3, 1, OUTLINE);
-        b.rect(46, my + 1, 4, 1, '#EF4444');
+        b.rect(45, my, 6, 1, '#9A5B3C');
+        b.px(45, my + 1, '#9A5B3C');
+        b.rect(46, my + 1, 4, 1, '#FFFDF9');
+        b.px(50, my + 1, '#9A5B3C');
+        b.rect(46, my + 2, 4, 1, '#9A5B3C');
         break;
       case 'gentle_smile':
       default:
@@ -5178,12 +5181,52 @@ function drawHeadwear(
   if (pass !== 'overHair') return;
 
   if (config.headwearId === 'santa_hat') {
-    b.fillRoundedRect(29, 13 + hy, 38, 6, 3, OUTLINE);
-    b.fillRoundedRect(32, 6 + hy, 30, 9, 4, OUTLINE);
-    b.fillRoundedRect(33, 7 + hy, 28, 7, 3, '#DC2626');
-    b.fillRoundedRect(30, 14 + hy, 36, 4, 2, '#FFFFFF');
-    b.fillCircle(63, 12 + hy, 4, OUTLINE);
-    b.fillCircle(63, 12 + hy, 3, '#FFFFFF');
+    const santaPal = {
+      O: OUTLINE,
+      K: '#7F1D1D', // deep velvet fold crease
+      D: '#991B1B', // rich shaded crimson
+      R: '#DC2626', // plush Santa velvet
+      H: '#EF4444', // sunlit velvet highlight
+      L: '#F87171', // soft top velvet sheen
+      W: '#FFFFFF', // pure snowy faux-fur
+      S: '#E2E8F0', // fluffy fur contour shade
+      C: '#CBD5E1', // fur underside depth
+    };
+    const santaRows = [
+      '...................OOOOOOOOO..........................',
+      '.................OOHHLLLLLLHOO........................',
+      '...............OOHHLLRRRRRRHHROO......................',
+      '.............OOHHLRRRRRRRRRRRRRROO....................',
+      '............OOHLRRRRRRRRRRRRKKRRRRO...................',
+      '...........OOHRRRRRRRRRRRRRKDRRRRRRO..................',
+      '..........OOHRRRRRRRRRRRRRKDDRRRRRRRO.................',
+      '.........OOHRRRRRRRRRRRRRKDDRRRRRRRRRO................',
+      '........OOHRRRRRRRRRRRRRKDDRRRRDDRRRRRO...............',
+      '.......OOHRRRRRRRRRRRRRKDDRRRRDDDDDRRRRO..............',
+      '.......OHHRRRRRRRRRRRRKDDRRRRDDDDDRRRRRRO.............',
+      '......OOHRRRRRRRRRRRRKDDRRRRDDDDDDRRRRRRRO............',
+      '......OHRRRRRRRRRRRRRRDDDDDDDDDDRRRRRRRRRO............',
+      '.....OOHRRRRRRRRRRRRRRRRDDDDDDDRRRRRRRRRRRO...........',
+      '.....OHRRRRRRRRRRRRRRRRRRDDDDDRRRRRRRRRRRRO...........',
+      '....OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOKRRRRRRKO..........',
+      '..OOWWWWWWWWWWWWWWWWWWWWWWWWWWWWWOOOKRRRRKO...........',
+      '.OWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWOOKRRRKO...........',
+      'OWWWWWSSWWWWWWWWWWWWWWWWWWWWWWSSWWWWOKKKOO............',
+      'OWWWWSSSWWWWWWWWWWWWWWWWWWWWWWSSWWWOOWWWWOO...........',
+      'OCSSSSSSSWWWWWWWWWWWWWWWWWWWWSSSSSSWWWWWWWWO..........',
+      '.OCCCCCCCSSSSSSSSSSSSSSSSSSSSCCCCCOOWWWWWWWWO.........',
+      '..OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.OWWWWWWWWSO........',
+      '...................................OSSWWWWSSCO........',
+      '....................................OSSSSSSSSO........',
+      '.....................................OCCCCCCO.........',
+      '......................................OOOOOO..........',
+    ];
+    b.bitmap(
+      isBack ? 16 : 26,
+      -9 + hy,
+      isBack ? santaRows.map(mirrorRow) : santaRows,
+      santaPal
+    );
   } else if (config.headwearId === 'gold_crown') {
     const crownHalf = [
       '...............O',
@@ -5214,121 +5257,130 @@ function drawHeadwear(
     drawGoldSparkle(b, 40, 8 + hy, tick, 880);
     drawGoldSparkle(b, 55, 8 + hy, tick, 0);
   } else if (config.headwearId === 'academy_cap') {
-    // Detailed tilted Western academy cadet cap mounted cleanly on ONE side of the hair
+    // Chic Pixel Full HD Navy Academy French Beret tilted gracefully to one side
     const capPal = {
       O: OUTLINE,
-      D: '#0F172A',
-      N: '#172554',
-      B: '#1E3A8A',
-      H: '#2563EB',
-      L: '#60A5FA',
-      W: '#F8FAFC',
-      K: '#B45309',
-      G: '#FACC15',
-      Y: '#FEF08A',
-      R: '#DC2626',
-      V: '#334155',
-      S: '#64748B',
+      N: '#0F172A', // tucked dark band rim
+      D: '#172554', // deep draped navy fold
+      B: '#1E3A8A', // rich royal navy wool
+      H: '#2563EB', // curved wool highlight
+      L: '#60A5FA', // soft crown sheen
+      G: '#FACC15', // gold academy crest pin
+      Y: '#FEF08A', // crest highlight
+      R: '#DC2626', // crimson crest center
     };
-    if (!isBack) {
-      const sideCapFront = [
-        '...........OOOOOOOO...',
-        '........OOOBBLLLBBBO..',
-        '......OOBBHHHHHLLBBBO.',
-        '.....OBBBBHHHHHBBBBBO.',
-        '....OBBBBBBBBBBBBBBNO.',
-        '...OBBNNNBBGGYRGGBBNO.',
-        '..OBBNNNNBGGGYRGGGNNO.',
-        '.OKKKGGGGGGKGGGGGGKO..',
-        'ODDDWWWWWWDDDDDDDDDO..',
-        'OVVVVVSSSSSSVVVVVOO...',
-        '.OOOOOVVVVVVVOOOO.....',
-        '......OOOOOOO.........',
-      ];
-      b.bitmap(47, 4 + hy, sideCapFront, capPal);
-    } else {
-      const sideCapBack = [
-        '...OOOOOOOO...........',
-        '..OBBBLLLBBBOO........',
-        '.OBBBBLLHHHHBBOO......',
-        '.OBBBBBHHHHBBBBBO.....',
-        '.ONBBBBBBBBBBBBBBBO...',
-        '.ONBBBNNNNNNNNNBBBBO..',
-        '.ONNNNNNNDDDDDNNNNNBO.',
-        '..OKGGGGGGKYKGGGGGGKO.',
-        '..ODDDDDDDWWWDDDDDDDO.',
-        '...OOOOOOOOOOOOOOOOO..',
-      ];
-      b.bitmap(27, 4 + hy, sideCapBack, capPal);
-    }
+    const sideBeretFront = [
+      '........OOOOOOOOOOOOOO............',
+      '.....OOOHHHHHHHHHHHHHHOO..........',
+      '...OOHHHHLLLLLLLLLLLHHHHOO........',
+      '..OHHHLLLLLLBBBBLLLLLLHHHHO.......',
+      '.OHHHLLLBBBBBBBBBBBBBBLLHHHO......',
+      'OBHHLLBBBBBBBBBBBBBBBBBBLLHHHO....',
+      'OBBBBBBBBBBBBBBBBBBBBBBBBBHHHBO...',
+      '.OBBBGYYGBBBBBBBBBBBBBBBBBBBHBBBO.',
+      '..OBGYRGYBBBBBBBDDDDDDDDDBBBBBBBBO',
+      '...ONGYYGDDDDDDDDDDDDDDDDDBBBBBBBO',
+      '....OONNNNNNNNNDDDDDDDDDDDDBBBBBBO',
+      '......OOOOOOOOONNNNNNNNNDDDDDDDDO.',
+      '...............OOOOOOOOONNNNDDDDO.',
+      '........................OOOOOOOO..',
+    ];
+    const sideBeretBack = [
+      '............OOOOOOOOOOOOOO........',
+      '..........OOHHHHHHHHHHHHHHOOO.....',
+      '........OOHHHHLLLLLLLLLLLHHHHOO...',
+      '.......OHHHHLLLLLLBBBBLLLLLLHHHO..',
+      '......OHHHLLBBBBBBBBBBBBBBLLLHHHO.',
+      '....OHHHLLBBBBBBBBBBBBBBBBBBLLHHBO',
+      '...OBHHHBBBBBBBBBBBBBBBBBBBBBBBBBO',
+      '.OBBBHBBBBBBBBBBBBBBBBBBBBBBBBBO..',
+      'OBBBBBBBBBDDDDDDDDDBBBBBBBBBBO....',
+      'OBBBBBBBBDDDDDDDDDDDDDDDDDNOO.....',
+      'OBBBBBBBDDDDDDDDDDDNNNNNNNNNOO....',
+      '.ODDDDDDDNNNNNNNNNOOOOOOOOO.......',
+      '.ODDDDNNNNOOOOOOOOO...............',
+      '..OOOOOOOO........................',
+    ];
+    b.bitmap(
+      isBack ? 25 : 37,
+      -1 + hy,
+      isBack ? sideBeretBack : sideBeretFront,
+      capPal
+    );
   } else if (config.headwearId === 'academy_brim_hat') {
-    // Detailed tilted Western academy mini pillbox/beret worn on ONE side with crimson-gold bow & crest
+    // Chic Pixel Full HD Crimson-Red French Beret worn tilted to one side (matching reference)
     const hatPal = {
       O: OUTLINE,
-      D: '#0F172A',
-      N: '#172554',
-      B: '#1E3A8A',
-      H: '#2563EB',
-      L: '#60A5FA',
-      W: '#F8FAFC',
-      C: '#991B1B',
-      R: '#DC2626',
-      P: '#F87171',
-      K: '#B45309',
-      G: '#FACC15',
-      Y: '#FEF08A',
+      N: '#450A0A', // deep tucked band rim
+      D: '#991B1B', // draped burgundy fold
+      B: '#DC2626', // vibrant Parisian crimson wool
+      H: '#EF4444', // curved wool highlight
+      L: '#FCA5A5', // soft satin sheen
+      G: '#FACC15', // gold brooch pin
+      Y: '#FEF08A', // pearl-gold glint
+      R: '#FFFBEB', // ivory pearl accent
     };
-    if (!isBack) {
-      const sideHatFront = [
-        '........OOOOOOOOO......',
-        '.....OOOBBLLLHHHBO.....',
-        '....OOBBHHHBBBBBBBO....',
-        '...OBBBBBBBBBBBBBNO....',
-        '..OCCCCCCCCCCROORRROO..',
-        '..ORRRPRRRRRORGYGRRPRO.',
-        '.OKGGGGGGGGKOORRRORRRRO',
-        'OODDDDDDDDDDODCROORRRO.',
-        'ONBBBBBBBBBBDOOCOOCCOO.',
-        '.OOWWWWNNNNNDO.OR.ORO..',
-        '...OOOOOOOODDO.OO..OO..',
-        '..........OOOO.........',
-      ];
-      b.bitmap(47, 3 + hy, sideHatFront, hatPal);
-    } else {
-      const sideHatBack = [
-        '......OOOOOOOOO........',
-        '.....OBHHHLLLBBBOO.....',
-        '....OBBBBBBBHHHBBBOO...',
-        '....ONBBBBBBBBBBBBBO...',
-        '..OORRRROORCCCCCCCCCCO.',
-        '.ORPRRGYGORRRRRPRRRRRO.',
-        'ORRRRORRROOKGGGGGGGGKO.',
-        '.ORRRROORCODDDDDDDDDDOO',
-        '.OOCCOOOCOOODBBBBBBBBNO',
-        '..ORO.RO....ODNNNNWWWO.',
-        '..OO..OO....ODDOOOOO...',
-        '............OOOO.......',
-      ];
-      b.bitmap(26, 3 + hy, sideHatBack, hatPal);
-    }
-  } else if (config.headwearId === 'snow_beret') {
-    b.fillEllipse(48, 13 + hy, 19, 6, OUTLINE);
-    b.fillEllipse(48, 13 + hy, 17.5, 4.8, '#38BDF8');
-    b.fillEllipse(46, 11 + hy, 12, 2.5, '#BAE6FD');
-    b.rect(47, 6 + hy, 2, 2, OUTLINE);
-  } else if (config.headwearId === 'cat_headband') {
-    const catHalf = [
-      '....OOO........',
-      '...OOBBO.......',
-      '..OOBPPBO......',
-      '..OBBPPBBO.....',
-      '..OBBBBBBOOOOO.',
-      '...OOOOOOOOOOO.',
+    const redBeretFront = [
+      '........OOOOOOOOOOOOOO............',
+      '.....OOOHHHHHHHHHHHHHHOO..........',
+      '...OOHHHHLLLLLLLLLLLHHHHOO........',
+      '..OHHHLLLLLLBBBBLLLLLLHHHHO.......',
+      '.OHHHLLLBBBBBBBBBBBBBBLLHHHO......',
+      'OBHHLLBBBBBBBBBBBBBBBBBBLLHHHO....',
+      'OBBBBBBBBBBBBBBBBBBBBBBBBBHHHBO...',
+      '.OBBBBBBBBBBBBBBBBBBBBBBBBBBHBBBO.',
+      '..OBBGGYGBBBBBBBDDDDDDDDDBBBBBBBBO',
+      '...ONGYRGGDDDDDDDDDDDDDDDDBBBBBBBO',
+      '....OONNNNNNNNNDDDDDDDDDDDDBBBBBBO',
+      '......OOOOOOOOONNNNNNNNNDDDDDDDDO.',
+      '...............OOOOOOOOONNNNDDDDO.',
+      '........................OOOOOOOO..',
     ];
-    b.bitmap(33, 8 + hy, catHalf.map(mirrorRow), {
+    const redBeretBack = [
+      '............OOOOOOOOOOOOOO........',
+      '..........OOHHHHHHHHHHHHHHOOO.....',
+      '........OOHHHHLLLLLLLLLLLHHHHOO...',
+      '.......OHHHHLLLLLLBBBBLLLLLLHHHO..',
+      '......OHHHLLBBBBBBBBBBBBBBLLLHHHO.',
+      '....OHHHLLBBBBBBBBBBBBBBBBBBLLHHBO',
+      '...OBHHHBBBBBBBBBBBBBBBBBBBBBBBBBO',
+      '.OBBBHBBBBBBBBBBBBBBBBBBBBBBBBBO..',
+      'OBBBBBBBBBDDDDDDDDDBBBBBBBBBBO....',
+      'OBBBBBBBBDDDDDDDDDDDDDDDDDNOO.....',
+      'OBBBBBBBDDDDDDDDDDDNNNNNNNNNOO....',
+      '.ODDDDDDDNNNNNNNNNOOOOOOOOO.......',
+      '.ODDDDNNNNOOOOOOOOO...............',
+      '..OOOOOOOO........................',
+    ];
+    b.bitmap(
+      isBack ? 25 : 37,
+      -1 + hy,
+      isBack ? redBeretBack : redBeretFront,
+      hatPal
+    );
+  } else if (config.headwearId === 'cat_headband') {
+    // Bold Pixel Full HD standalone black cat ears on left & right crown (NO connecting headband bar)
+    const catEarsHalf = [
+      '....OOO..............',
+      '...OKKKO.............',
+      '..OKBBHKO............',
+      '..OKBPPBKO...........',
+      '.OKBPPPPBKO..........',
+      '.OKBPPDPBKO..........',
+      'OKBBPPDPBBKO.........',
+      'OKBPPPDPPBKO.........',
+      'OKBPPDDPPBKO.........',
+      '.OKBBPPPBBKO.........',
+      '..OKKBBBBKKO.........',
+      '...OOOOOOOOO.........',
+    ];
+    b.bitmap(27, -1 + hy, catEarsHalf.map(mirrorRow), {
       O: OUTLINE,
-      B: '#1E293B',
-      P: '#F472B6',
+      K: '#18181B',
+      B: '#27272A',
+      H: '#3F3F46',
+      P: isBack ? '#27272A' : '#F9A8D4',
+      D: isBack ? '#18181B' : '#F472B6',
     });
   }
 }
@@ -5874,17 +5926,17 @@ export function renderBase2ToCanvas(
     config.view !== 'back' &&
     action !== 'cry'
   ) {
-    // Pixel Full HD Neck-Hung Vintage Rangefinder Camera centered on chest w/ leather neck strap & both hands resting on grips
+    // Pixel Full HD Neck-Hung Vintage Rangefinder Camera worn lower so both arms, sleeves & hands are clearly visible
     const camBy = anim.bodyY;
     const skin = SKIN_PALETTES[config.skinTone];
-    // Woven leather neck strap hanging from collar down to left/right eyelets
-    buf.fillCapsule(43, 51 + camBy, 40.5, 59 + camBy, 1.3, '#451A03');
-    buf.fillCapsule(43, 51 + camBy, 40.5, 59 + camBy, 0.55, '#D97706');
-    buf.fillCapsule(52, 51 + camBy, 54.5, 59 + camBy, 1.3, '#451A03');
-    buf.fillCapsule(52, 51 + camBy, 54.5, 59 + camBy, 0.55, '#D97706');
+    // Woven leather neck strap hanging from collar down to left/right camera eyelets
+    buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 1.3, '#451A03');
+    buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 0.55, '#D97706');
+    buf.fillCapsule(52, 51 + camBy, 54.5, 65 + camBy, 1.3, '#451A03');
+    buf.fillCapsule(52, 51 + camBy, 54.5, 65 + camBy, 0.55, '#D97706');
     // Brass eyelet rings
-    buf.px(40, 58 + camBy, '#FACC15');
-    buf.px(55, 58 + camBy, '#FACC15');
+    buf.px(40, 64 + camBy, '#FACC15');
+    buf.px(55, 64 + camBy, '#FACC15');
 
     const CAM_PAL: Record<string, string> = {
       o: '#18181B',
@@ -5916,18 +5968,18 @@ export function renderBase2ToCanvas(
       'okkkkkoollllookkko',
       '.oooooooooooooooo.',
     ];
-    buf.bitmap(39, 57 + camBy, camRows, CAM_PAL);
+    buf.bitmap(39, 63 + camBy, camRows, CAM_PAL);
 
-    // Subtle fingertips of both hands touching left & right camera grips when arms are cradling it
-    if (Math.abs(anim.leftHandX - 39) <= 2 && Math.abs(anim.leftHandY - (64 + camBy)) <= 2) {
-      buf.rect(38, 63 + camBy, 2, 3, OUTLINE);
-      buf.rect(39, 63 + camBy, 2, 2, skin.base);
-      buf.px(40, 64 + camBy, skin.light);
+    // Thumbs & fingertips resting cleanly against left & right camera edges while outer hands/arms stay visible
+    if (Math.abs(anim.leftHandX - 34) <= 2 && Math.abs(anim.leftHandY - (71 + camBy)) <= 2) {
+      buf.rect(38, 69 + camBy, 2, 3, OUTLINE);
+      buf.rect(38, 70 + camBy, 2, 2, skin.base);
+      buf.px(39, 70 + camBy, skin.light);
     }
-    if (Math.abs(anim.rightHandX - 56) <= 2 && Math.abs(anim.rightHandY - (64 + camBy)) <= 2) {
-      buf.rect(55, 63 + camBy, 2, 3, OUTLINE);
-      buf.rect(54, 63 + camBy, 2, 2, skin.base);
-      buf.px(54, 64 + camBy, skin.light);
+    if (Math.abs(anim.rightHandX - 61) <= 2 && Math.abs(anim.rightHandY - (71 + camBy)) <= 2) {
+      buf.rect(55, 69 + camBy, 2, 3, OUTLINE);
+      buf.rect(55, 70 + camBy, 2, 2, skin.base);
+      buf.px(55, 70 + camBy, skin.light);
     }
   } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {

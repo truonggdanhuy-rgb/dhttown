@@ -41,7 +41,6 @@ export type HeadwearId =
   | 'reindeer_antlers_bow'
   | 'santa_hat'
   | 'gold_crown'
-  | 'snow_beret'
   | 'cat_headband'
   | 'academy_cap'
   | 'academy_brim_hat';

@@ -632,6 +632,9 @@ function loadSavedFashionState(): SavedFashionState {
       if ((avatarConfig.handId as string) === 'hot_cocoa') {
         avatarConfig.handId = 'milk_tea';
       }
+      if ((avatarConfig.headwearId as string) === 'snow_beret') {
+        avatarConfig.headwearId = 'none';
+      }
       if (
         avatarConfig.headwearId !== 'none' &&
         VALID_HEADWEAR_ID_SET.has(avatarConfig.headwearId)
