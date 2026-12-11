@@ -44,7 +44,8 @@ export function isActionSuspendingMount(action: CharacterAction): boolean {
     action === 'feed' ||
     action === 'hoa_than_cast' ||
     action === 'hoa_than_spirit_fly' ||
-    action === 'thuong_quan_cast'
+    action === 'thuong_quan_cast' ||
+    action === 'phuc_than_cast'
   );
 }
 
@@ -55,6 +56,7 @@ export function isActionSuspendingHandItem(action: CharacterAction): boolean {
     action === 'wave' ||
     action === 'cry' ||
     action === 'thuong_quan_cast' ||
+    action === 'phuc_than_cast' ||
     action === 'feed' ||
     action === 'serve_cloche'
   );

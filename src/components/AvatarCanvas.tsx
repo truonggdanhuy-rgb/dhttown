@@ -14,6 +14,10 @@ import {
   THUONG_QUAN_CAST_DURATION_MS,
 } from '../engine/thuongQuanVfx';
 import {
+  computePhucThanCastFrame,
+  PHUC_THAN_CAST_DURATION_MS,
+} from '../engine/phucThanVfx';
+import {
   computeHoaThanCastFrame,
   getHoaThanCastDurationMs,
 } from '../engine/upgradeVfx';
@@ -49,6 +53,11 @@ function getPreviewQuantizedFrame(
   if (action === 'thuong_quan_cast') {
     const elapsed = tick % THUONG_QUAN_CAST_DURATION_MS;
     const info = computeThuongQuanCastFrame(elapsed);
+    return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
+  }
+  if (action === 'phuc_than_cast') {
+    const elapsed = tick % PHUC_THAN_CAST_DURATION_MS;
+    const info = computePhucThanCastFrame(elapsed);
     return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
   }
   const isHoverMount = config.mountId === 'jet_hoverboard';

@@ -111,6 +111,14 @@ import {
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
 } from '../engine/thuongQuanVfx';
+import { isPhucThanFullSetEquipped } from '../engine/phucThanOutfit';
+import {
+  computePhucThanCastFrame,
+  drawPhucThanBackEffects,
+  drawPhucThanFrontEffects,
+  PHUC_THAN_CAST_DURATION_MS,
+  PhucThanCastState,
+} from '../engine/phucThanVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { FishingHudControl } from './FishingHudControl';
 
@@ -142,6 +150,7 @@ interface XomCuiCanvasProps {
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
+  phucThanCastTrigger?: { seq: number } | null;
 }
 
 function playSanrioDoorChime() {
@@ -212,6 +221,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
+  phucThanCastTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -273,10 +283,15 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     startedAt: 0,
     slamTriggered: false,
   });
+  const phucThanCastRef = useRef<PhucThanCastState>({
+    active: false,
+    startedAt: 0,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
+  const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
 
   useEffect(() => {
     if (!manualAction || manualAction === 'idle') return;
@@ -286,6 +301,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -296,6 +312,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     fishingSessionRef.current.phase = 'idle';
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -317,6 +334,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     fishingSessionRef.current.phase = 'idle';
     hoaThanCastRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -342,12 +360,33 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     fishingSessionRef.current.phase = 'idle';
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
+    phucThanCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
       slamTriggered: false,
     };
   }, [thuongQuanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !phucThanCastTrigger ||
+      phucThanCastTrigger.seq === lastPhucThanSeqRef.current
+    ) {
+      return;
+    }
+    lastPhucThanSeqRef.current = phucThanCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    sittingTargetRef.current = { pending: false, active: false };
+    fishingSessionRef.current.phase = 'idle';
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+    };
+  }, [phucThanCastTrigger]);
   const onOpenOrderBoardRef = useRef(onOpenOrderBoard);
   onOpenOrderBoardRef.current = onOpenOrderBoard;
   const onOpenOxcartRef = useRef(onOpenOxcart);
@@ -853,6 +892,19 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
       }
 
+      const phucCast = phucThanCastRef.current;
+      if (phucCast.active) {
+        if (
+          moving ||
+          isFishingWaitPose ||
+          isFishingBitePose ||
+          !isPhucThanFullSetEquipped(configRef.current) ||
+          now - phucCast.startedAt >= PHUC_THAN_CAST_DURATION_MS
+        ) {
+          phucCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -861,6 +913,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         moving ||
           hoaCast.active ||
           thuongCast.active ||
+          phucCast.active ||
           isFishingWaitPose ||
           isFishingBitePose ||
           sittingTargetRef.current.active ||
@@ -871,8 +924,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         ? 'hoa_than_cast'
         : thuongCast.active
           ? 'thuong_quan_cast'
-          : flyRes.isRaising
-            ? 'hoa_than_spirit_fly'
+          : phucCast.active
+            ? 'phuc_than_cast'
+            : flyRes.isRaising
+              ? 'hoa_than_spirit_fly'
             : moving
               ? 'walk'
               : isFishingBitePose
@@ -1060,12 +1115,18 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         const thuongFrameInfo = thuongCast.active
           ? computeThuongQuanCastFrame(thuongElapsedNow!)
           : null;
+        const phucElapsedNow = phucCast.active ? now - phucCast.startedAt : undefined;
+        const phucFrameInfo = phucCast.active
+          ? computePhucThanCastFrame(phucElapsedNow!)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
             : activeAction === 'thuong_quan_cast'
               ? thuongElapsedNow
-              : undefined;
+              : activeAction === 'phuc_than_cast'
+                ? phucElapsedNow
+                : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -1075,7 +1136,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             ? castFrameInfo.pFrame
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pFrame
-              : activeAction === 'walk'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pFrame
+                : activeAction === 'walk'
                 ? isHoverMount
                   ? Math.floor(((tick % 560) / 560) * 8)
                   : isSkateMount
@@ -1097,7 +1160,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             ? castFrameInfo.pSampleTick
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pSampleTick
-              : activeAction === 'walk'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pSampleTick
+                : activeAction === 'walk'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1196,6 +1261,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           if (thuongElapsedNow !== undefined) {
             drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
           }
+          if (phucElapsedNow !== undefined) {
+            drawPhucThanBackEffects(vCtx, tCharX, tCharY, phucElapsedNow);
+          }
           if (fishSess.phase === 'biting' && fishSess.spot) {
             // Lean character backward slightly away from pulling fish
             const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
@@ -1240,6 +1308,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
+          }
+          if (phucElapsedNow !== undefined) {
+            drawPhucThanFrontEffects(vCtx, tCharX, tCharY, phucElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

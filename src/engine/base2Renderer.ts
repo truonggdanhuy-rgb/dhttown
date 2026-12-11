@@ -42,6 +42,26 @@ import {
   drawThuongQuanTop,
 } from './thuongQuanOutfit';
 import { getThuongQuanPoseMetrics } from './thuongQuanVfx';
+import {
+  drawPhucThanBoots,
+  drawPhucThanBottomSkirt,
+  drawPhucThanHair,
+  drawPhucThanHairBehind,
+  drawPhucThanRibbonsBehind,
+  drawPhucThanTop,
+} from './phucThanOutfit';
+import {
+  drawPhucThanIdleGoldIngot,
+  getPhucThanPoseMetrics,
+} from './phucThanVfx';
+import {
+  drawThoDanBoots,
+  drawThoDanBottomSkirt,
+  drawThoDanHair,
+  drawThoDanHairBehind,
+  drawThoDanSideCharmOverlay,
+  drawThoDanTop,
+} from './thoDanOutfit';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
@@ -555,11 +575,22 @@ function getBase2Anim(
     rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
     if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
     if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+  } else if (action === 'phuc_than_cast') {
+    const m = getPhucThanPoseMetrics(tick);
+    bodyY = m.bodyY + (mount.active ? mount.bodyYOffset : 0);
+    headY = m.headY + (mount.active ? mount.headYOffset : 0);
+    leftHandX = m.leftHandX;
+    leftHandY = m.leftHandY + (mount.active ? mount.bodyYOffset : 0);
+    rightHandX = m.rightHandX;
+    rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   }
 
   // Cool surf-hover balance arm pose when riding Ván Phản Lực
   if (
     action !== 'thuong_quan_cast' &&
+    action !== 'phuc_than_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useHoverStanceArms &&
@@ -573,6 +604,7 @@ function getBase2Anim(
     rightHandY = 62 + bodyY - sway;
   } else if (
     action !== 'thuong_quan_cast' &&
+    action !== 'phuc_than_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useSkatingStanceArms &&
@@ -2275,6 +2307,11 @@ function drawBodyAndArms(
   const rShoulderX = 56.5;
   const shoulderY = 55.5 + by;
 
+  // Flowing jade celestial silk ribbons ("dải yếm" Phúc Thần) sweeping behind shoulders & robe
+  if (config.bottomId === 'phuc_than_bottom' || config.setId === 'phuc_than') {
+    drawPhucThanRibbonsBehind(b, by, isBack);
+  }
+
   // PASS 1: Unified Outer Outline
   b.fillRoundedRect(43, 46 + by, 10, 8, 2, OUTLINE);
   b.fillRoundedRect(37, 51 + by, 22, 28, 4.5, OUTLINE);
@@ -2695,6 +2732,41 @@ function drawBodyAndArms(
       b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#1E3A8A');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'phuc_than_bottom') {
+    // Deep imperial crimson silk inner trousers under Phúc Thần robe
+    b.rect(39, 73 + by, 18, 6, '#7F1D1D');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#7F1D1D');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#7F1D1D');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#450A0A');
+    } else {
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#991B1B');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#991B1B');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'tho_dan_male_bottom') {
+    // Camel suede tribal trousers matching Thổ dân Male set
+    b.rect(38, 72 + by, 20, 6, '#C88840');
+    b.rect(38, 72 + by, 20, 1, '#9E6330');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.85, '#A86830');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.85, '#A86830');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.45, '#C88840');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.45, '#C88840');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#A86830');
+      b.rect(41, 82 + by, 1, 5, '#DC9D54');
+      b.rect(54, 82 + by, 1, 5, '#DC9D54');
+    } else {
+      b.rect(40 + Math.round(lDx * 0.5), 78 + by, 2, 10, '#DC9D54');
+      b.rect(53 + Math.round(rDx * 0.5), 78 + by, 2, 10, '#DC9D54');
+      b.rect(43 + Math.round(lDx * 0.5), 80 + by, 1, 7, '#A86830');
+      b.rect(51 + Math.round(rDx * 0.5), 80 + by, 1, 7, '#A86830');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'tho_dan_female_bottom') {
+    // Dark suede inner modesty shorts underneath the flared tribal skirt
+    b.rect(39, 73 + by, 18, 4, '#2E1A12');
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
   } else if (config.bottomId === 'cong_so_male_bottom') {
     // Tailored dark charcoal dress trousers with leather belt & silver buckle
     b.rect(39, 72 + by, 18, 7, '#272B30');
@@ -3527,6 +3599,20 @@ function drawBodyAndArms(
       }
     } else if (config.bottomId === 'thuong_quan_bottom') {
       drawThuongQuanBoots(b, sxL, sxR, lLegBottom, rLegBottom, isBack);
+    } else if (config.bottomId === 'phuc_than_bottom') {
+      drawPhucThanBoots(b, sxL, sxR, lLegBottom, rLegBottom, isBack);
+    } else if (
+      config.bottomId === 'tho_dan_male_bottom' ||
+      config.bottomId === 'tho_dan_female_bottom'
+    ) {
+      drawThoDanBoots(
+        b,
+        sxL,
+        sxR,
+        lLegBottom,
+        rLegBottom,
+        config.bottomId === 'tho_dan_female_bottom'
+      );
     } else if (config.bottomId === 'cong_so_male_bottom') {
       // Giày tây da đen bóng công sở Nam
       for (const [sx, legB] of [
@@ -4249,6 +4335,36 @@ function drawBodyAndArms(
       anim.rightHandX,
       anim.rightHandY
     );
+  } else if (config.topId === 'phuc_than_top') {
+    drawPhucThanTop(
+      b,
+      by,
+      isBack,
+      lShoulderX,
+      rShoulderX,
+      shoulderY,
+      anim.leftHandX,
+      anim.leftHandY,
+      anim.rightHandX,
+      anim.rightHandY
+    );
+  } else if (
+    config.topId === 'tho_dan_male_top' ||
+    config.topId === 'tho_dan_female_top'
+  ) {
+    drawThoDanTop(
+      b,
+      by,
+      isBack,
+      config.topId === 'tho_dan_female_top',
+      lShoulderX,
+      rShoulderX,
+      shoulderY,
+      anim.leftHandX,
+      anim.leftHandY,
+      anim.rightHandX,
+      anim.rightHandY
+    );
   } else if (
     config.topId === 'cong_so_male_top' ||
     config.topId === 'cong_so_female_top'
@@ -4708,6 +4824,7 @@ function drawBodyAndArms(
     config.bottomId === 'be_hoa_female_bottom' ||
     config.bottomId === 'tuoi_tre_female_bottom' ||
     config.bottomId === 'genz_y2k_female_bottom' ||
+    config.bottomId === 'tho_dan_female_bottom' ||
     config.bottomId === 'chiffon_skirt_cream' ||
     config.bottomId === 'chiffon_skirt_blush' ||
     config.bottomId === 'chiffon_skirt_black' ||
@@ -4745,19 +4862,23 @@ function drawBodyAndArms(
     config.topId === 'shirt_white_black_btn' ||
     config.topId === 'shirt_sky_casual' ||
     config.topId === 'cong_so_male_top' ||
-    config.topId === 'cong_so_female_top';
+    config.topId === 'cong_so_female_top' ||
+    config.topId === 'tho_dan_male_top';
+  const isThoDanFemaleTop = config.topId === 'tho_dan_female_top';
   const torsoSideBottom =
     (isCroptop
       ? 67
-      : hasSkirt
-        ? 71
-        : isTankOrShirt
-          ? 72
-          : isHoodieLong
-            ? 75
-            : isBaBaTop
-              ? 74
-              : 76) + by;
+      : isThoDanFemaleTop
+        ? 68
+        : hasSkirt
+          ? 71
+          : isTankOrShirt
+            ? 72
+            : isHoodieLong
+              ? 75
+              : isBaBaTop
+                ? 74
+                : 76) + by;
   const isCoat = config.topId === 'winter_gala_coat';
   const isBlouse = config.topId === 'winter_gala_blouse';
   const hasTop = config.topId !== 'none';
@@ -5006,6 +5127,16 @@ function drawBodyAndArms(
   // Flowing imperial golden-wave lower court robe panels ("Thượng Quan")
   if (config.bottomId === 'thuong_quan_bottom') {
     drawThuongQuanBottomSkirt(b, by, isBack, isSit);
+  } else if (config.bottomId === 'phuc_than_bottom') {
+    drawPhucThanBottomSkirt(b, by, isBack, isSit);
+  } else if (config.bottomId === 'tho_dan_female_bottom') {
+    drawThoDanBottomSkirt(b, by, isBack, isSit);
+  }
+  if (
+    config.topId === 'tho_dan_male_top' ||
+    config.topId === 'tho_dan_female_top'
+  ) {
+    drawThoDanSideCharmOverlay(b, by, isBack);
   }
 }
 
@@ -5583,6 +5714,22 @@ function drawHairBehind(
   anim: ReturnType<typeof getBase2Anim>
 ) {
   if (config.view === 'back') return;
+  if (config.hairStyle === 'phuc_than_hair') {
+    drawPhucThanHairBehind(b, anim.headY, false);
+    return;
+  }
+  if (
+    config.hairStyle === 'tho_dan_hair_male' ||
+    config.hairStyle === 'tho_dan_hair_female'
+  ) {
+    drawThoDanHairBehind(
+      b,
+      anim.headY,
+      false,
+      config.hairStyle === 'tho_dan_hair_female'
+    );
+    return;
+  }
   if (config.hairStyle in CROPPED_HAIR_SPRITES) {
     const cropped =
       CROPPED_HAIR_SPRITES[config.hairStyle as CroppedHairStyleId];
@@ -5659,6 +5806,22 @@ function drawHair(
 
   if (config.hairStyle === 'thuong_quan_hair') {
     drawThuongQuanHair(b, hy, isBack);
+    return;
+  }
+  if (config.hairStyle === 'phuc_than_hair') {
+    drawPhucThanHair(b, hy, isBack);
+    return;
+  }
+  if (
+    config.hairStyle === 'tho_dan_hair_male' ||
+    config.hairStyle === 'tho_dan_hair_female'
+  ) {
+    drawThoDanHair(
+      b,
+      hy,
+      isBack,
+      config.hairStyle === 'tho_dan_hair_female'
+    );
     return;
   }
 
@@ -6270,7 +6433,9 @@ export function renderBase2ToCanvas(
       tick,
       1,
       action,
-      action === 'hoa_than_cast' || action === 'thuong_quan_cast'
+      action === 'hoa_than_cast' ||
+      action === 'thuong_quan_cast' ||
+      action === 'phuc_than_cast'
         ? tick
         : undefined
     );
@@ -6342,6 +6507,15 @@ export function renderMannequinPreview(
       outW,
       outH
     );
+    if (
+      previewConfig.setId === 'phuc_than' ||
+      previewConfig.topId === 'phuc_than_top'
+    ) {
+      outCtx.save();
+      outCtx.scale(2, 2);
+      drawPhucThanIdleGoldIngot(outCtx, 13, 63, 0);
+      outCtx.restore();
+    }
   }
   const dataUrl = outCanvas.toDataURL('image/png');
   if (mannequinCache.size >= 240) {

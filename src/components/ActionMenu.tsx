@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, ScrollText, Sparkles } from 'lucide-react';
+import { Coins, Flame, ScrollText, Sparkles } from 'lucide-react';
 import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
 import { ACTION_OPTIONS } from '../data/catalog';
 import { CharacterAction } from '../types/avatar';
@@ -14,6 +14,8 @@ interface ActionMenuProps {
   onCastSpiritFly?: () => void;
   hasThuongQuanFullSet?: boolean;
   onCastThuongQuan?: () => void;
+  hasPhucThanFullSet?: boolean;
+  onCastPhucThan?: () => void;
   onClose: () => void;
 }
 
@@ -34,6 +36,8 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   onCastSpiritFly,
   hasThuongQuanFullSet = false,
   onCastThuongQuan,
+  hasPhucThanFullSet = false,
+  onCastPhucThan,
   onClose,
 }) => {
   const showSpiritFly = Boolean(
@@ -41,11 +45,13 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   );
   const showHoaThan = Boolean(hasHoaThanEquipped && onCastHoaThan);
   const showThuongQuan = Boolean(hasThuongQuanFullSet && onCastThuongQuan);
+  const showPhucThan = Boolean(hasPhucThanFullSet && onCastPhucThan);
   const totalActions =
     ACTION_OPTIONS.length +
     (showHoaThan ? 1 : 0) +
     (showSpiritFly ? 1 : 0) +
-    (showThuongQuan ? 1 : 0);
+    (showThuongQuan ? 1 : 0) +
+    (showPhucThan ? 1 : 0);
 
   const gridColsClass =
     totalActions === 4
@@ -158,6 +164,24 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               </span>
               <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
                 Thượng Quan
+              </span>
+            </button>
+          )}
+
+          {showPhucThan && (
+            <button
+              type="button"
+              onClick={() => {
+                onCastPhucThan!();
+                onClose();
+              }}
+              className="flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50 to-red-100 text-red-950 hover:from-amber-100 hover:to-red-200 text-center transition-transform active:scale-95 shadow-sm"
+            >
+              <span className="text-amber-600 relative inline-flex items-center justify-center">
+                <Coins className="w-5 h-5 text-amber-600" />
+              </span>
+              <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
+                Phúc Thần
               </span>
             </button>
           )}

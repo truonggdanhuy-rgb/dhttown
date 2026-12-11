@@ -100,6 +100,14 @@ import {
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
 } from '../engine/thuongQuanVfx';
+import { isPhucThanFullSetEquipped } from '../engine/phucThanOutfit';
+import {
+  computePhucThanCastFrame,
+  drawPhucThanBackEffects,
+  drawPhucThanFrontEffects,
+  PHUC_THAN_CAST_DURATION_MS,
+  PhucThanCastState,
+} from '../engine/phucThanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
   AvatarConfig,
@@ -140,6 +148,7 @@ interface RestaurantCanvasProps {
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
+  phucThanCastTrigger?: { seq: number } | null;
 }
 
 interface LiveCustomer extends RestaurantCustomerRenderSpec {
@@ -287,6 +296,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
+  phucThanCastTrigger = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -370,10 +380,15 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     startedAt: 0,
     slamTriggered: false,
   });
+  const phucThanCastRef = useRef<PhucThanCastState>({
+    active: false,
+    startedAt: 0,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
+  const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
 
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -457,6 +472,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -465,6 +481,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -484,6 +501,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanCastRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -507,12 +525,31 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
+    phucThanCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
       slamTriggered: false,
     };
   }, [thuongQuanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !phucThanCastTrigger ||
+      phucThanCastTrigger.seq === lastPhucThanSeqRef.current
+    ) {
+      return;
+    }
+    lastPhucThanSeqRef.current = phucThanCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+    };
+  }, [phucThanCastTrigger]);
 
   useEffect(() => {
     playerCacheRef.current.clear();
@@ -984,6 +1021,18 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         }
       }
 
+      const phucCast = phucThanCastRef.current;
+      if (phucCast.active) {
+        if (
+          moving ||
+          Boolean(curDeliver) ||
+          !isPhucThanFullSetEquipped(configRef.current) ||
+          now - phucCast.startedAt >= PHUC_THAN_CAST_DURATION_MS
+        ) {
+          phucCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -992,6 +1041,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         moving ||
           hoaCast.active ||
           thuongCast.active ||
+          phucCast.active ||
           Boolean(curDeliver) ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
@@ -1002,11 +1052,13 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           ? 'hoa_than_cast'
           : thuongCast.active
             ? 'thuong_quan_cast'
-            : flyRes.isRaising
-              ? 'hoa_than_spirit_fly'
-              : moving
-                ? 'walk'
-                : manualActionRef.current ?? 'idle';
+            : phucCast.active
+              ? 'phuc_than_cast'
+              : flyRes.isRaising
+                ? 'hoa_than_spirit_fly'
+                : moving
+                  ? 'walk'
+                  : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -1199,12 +1251,18 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         const thuongFrameInfo = thuongCast.active
           ? computeThuongQuanCastFrame(thuongElapsedNow!)
           : null;
+        const phucElapsedNow = phucCast.active ? now - phucCast.startedAt : undefined;
+        const phucFrameInfo = phucCast.active
+          ? computePhucThanCastFrame(phucElapsedNow!)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
             : activeAction === 'thuong_quan_cast'
               ? thuongElapsedNow
-              : undefined;
+              : activeAction === 'phuc_than_cast'
+                ? phucElapsedNow
+                : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -1214,7 +1272,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             ? castFrameInfo.pFrame
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pFrame
-              : activeAction === 'walk' || activeAction === 'serve_cloche'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pFrame
+                : activeAction === 'walk' || activeAction === 'serve_cloche'
                 ? isHoverMount
                   ? Math.floor(((tick % 560) / 560) * 8)
                   : isSkateMount
@@ -1234,7 +1294,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             ? castFrameInfo.pSampleTick
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pSampleTick
-              : activeAction === 'walk' || activeAction === 'serve_cloche'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pSampleTick
+                : activeAction === 'walk' || activeAction === 'serve_cloche'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1417,6 +1479,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             if (!curDeliver && thuongElapsedNow !== undefined) {
               drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             }
+            if (!curDeliver && phucElapsedNow !== undefined) {
+              drawPhucThanBackEffects(vCtx, tCharX, tCharY, phucElapsedNow);
+            }
             vCtx.drawImage(sprite, drawX, drawY);
 
             if (!curDeliver) {
@@ -1434,6 +1499,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
                 drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
                 drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
+              }
+              if (phucElapsedNow !== undefined) {
+                drawPhucThanFrontEffects(vCtx, tCharX, tCharY, phucElapsedNow);
               }
 
               if (flyRes.liftY > 0.8) {

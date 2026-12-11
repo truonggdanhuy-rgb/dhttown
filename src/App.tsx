@@ -149,6 +149,8 @@ import {
 } from './engine/miningAudio';
 import { isThuongQuanFullSetEquipped } from './engine/thuongQuanOutfit';
 import { playThuongQuanJudgeSound } from './engine/thuongQuanVfx';
+import { isPhucThanFullSetEquipped } from './engine/phucThanOutfit';
+import { playPhucThanBlessingSound } from './engine/phucThanVfx';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -1106,6 +1108,10 @@ export default function App() {
     seq: number;
   } | null>(null);
   const thuongQuanCastSeqRef = useRef<number>(0);
+  const [phucThanCastTrigger, setPhucThanCastTrigger] = useState<{
+    seq: number;
+  } | null>(null);
+  const phucThanCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1524,6 +1530,10 @@ export default function App() {
     () => isThuongQuanFullSetEquipped(effectiveConfig),
     [effectiveConfig]
   );
+  const isPhucThanFullSet = useMemo(
+    () => isPhucThanFullSetEquipped(effectiveConfig),
+    [effectiveConfig]
+  );
 
   const handlePhoneUpdateConfig = (
     updater: (prev: AvatarConfig) => AvatarConfig
@@ -1594,6 +1604,20 @@ export default function App() {
     thuongQuanCastSeqRef.current += 1;
     setThuongQuanCastTrigger({
       seq: thuongQuanCastSeqRef.current,
+    });
+  };
+
+  const handleCastPhucThan = () => {
+    if (!isPhucThanFullSet) return;
+    unlockMiningAudio();
+    playPhucThanBlessingSound();
+    setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setManualAction(null);
+    phucThanCastSeqRef.current += 1;
+    setPhucThanCastTrigger({
+      seq: phucThanCastSeqRef.current,
     });
   };
 
@@ -2726,6 +2750,7 @@ export default function App() {
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
+          phucThanCastTrigger={phucThanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onOpenForge={() => {
             setPhoneOpen(false);
@@ -2958,6 +2983,7 @@ export default function App() {
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
+          phucThanCastTrigger={phucThanCastTrigger}
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
@@ -2967,6 +2993,7 @@ export default function App() {
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
+          phucThanCastTrigger={phucThanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           zoom={zoom}
           onZoomChange={setZoom}
@@ -2988,6 +3015,7 @@ export default function App() {
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
+          phucThanCastTrigger={phucThanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onExitToTown={() => {
             setXomCuiSpawn({ ...SANRIO_STORE_STALL.exitSpawn });
@@ -3002,6 +3030,7 @@ export default function App() {
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
+          phucThanCastTrigger={phucThanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
@@ -3180,6 +3209,8 @@ export default function App() {
           }
           hasThuongQuanFullSet={isThuongQuanFullSet}
           onCastThuongQuan={handleCastThuongQuan}
+          hasPhucThanFullSet={isPhucThanFullSet}
+          onCastPhucThan={handleCastPhucThan}
           onClose={() => setActionMenuOpen(false)}
         />
       )}

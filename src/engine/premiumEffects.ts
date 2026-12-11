@@ -16,6 +16,10 @@ import {
   HOA_THAN_LV3_CHARGE_MS,
 } from './upgradeVfx';
 import { getThuongQuanPoseMetrics } from './thuongQuanVfx';
+import {
+  drawPhucThanIdleGoldIngot,
+  getPhucThanPoseMetrics,
+} from './phucThanVfx';
 
 const SNOWFLAKE_AURA_SPECS = [
   { baseX: 25, startY: 16, spanY: 42, period: 3100, phase: 0.05, ampX: 2.2, large: true },
@@ -99,6 +103,29 @@ const THUONG_QUAN_SILK_MOTES = [
   { x: 53, y: 79, period: 2300, phase: 0.89, rise: 10 },
 ] as const;
 
+const PHUC_THAN_BLING_STARS = [
+  { x: 24, y: 10, period: 1700, phase: 0.06, size: 'large', tone: 'gold' },
+  { x: 70, y: 12, period: 1850, phase: 0.31, size: 'large', tone: 'jade' },
+  { x: 14, y: 34, period: 1650, phase: 0.54, size: 'medium', tone: 'jade' },
+  { x: 80, y: 36, period: 1600, phase: 0.78, size: 'medium', tone: 'gold' },
+  { x: 24, y: 68, period: 1900, phase: 0.21, size: 'medium', tone: 'gold' },
+  { x: 74, y: 66, period: 1750, phase: 0.47, size: 'large', tone: 'jade' },
+  { x: 36, y: 4, period: 1500, phase: 0.64, size: 'small', tone: 'gold' },
+  { x: 60, y: 22, period: 1550, phase: 0.87, size: 'small', tone: 'gold' },
+] as const;
+
+const THO_DAN_MALE_CROWN_SPARKLES = [
+  { x: 24, y: 1, phase: 0.08, period: 2100 },
+  { x: 48, y: -5, phase: 0.41, period: 1950 },
+  { x: 72, y: 2, phase: 0.73, period: 2200 },
+] as const;
+
+const THO_DAN_MOTES = [
+  { x: 29, y: 58, period: 2400, phase: 0.16, tone: 'gold' },
+  { x: 66, y: 56, period: 2600, phase: 0.52, tone: 'turquoise' },
+  { x: 53, y: 74, period: 2250, phase: 0.84, tone: 'gold' },
+] as const;
+
 function getBodyAndHeadOffset(
   action: CharacterAction,
   tick: number,
@@ -169,6 +196,13 @@ function getBodyAndHeadOffset(
   }
   if (action === 'thuong_quan_cast') {
     const m = getThuongQuanPoseMetrics(castElapsedMs ?? tick);
+    return {
+      bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
+      headY: m.headY + (mount.active ? mount.headYOffset : 0),
+    };
+  }
+  if (action === 'phuc_than_cast') {
+    const m = getPhucThanPoseMetrics(castElapsedMs ?? tick);
     return {
       bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
       headY: m.headY + (mount.active ? mount.headYOffset : 0),
@@ -375,6 +409,16 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.setId === 'thuong_quan' ||
     config.topId === 'thuong_quan_top' ||
     config.hairStyle === 'thuong_quan_hair' ||
+    config.setId === 'phuc_than' ||
+    config.topId === 'phuc_than_top' ||
+    config.hairStyle === 'phuc_than_hair' ||
+    config.bottomId === 'phuc_than_bottom' ||
+    config.setId === 'tho_dan_male' ||
+    config.setId === 'tho_dan_female' ||
+    config.topId === 'tho_dan_male_top' ||
+    config.topId === 'tho_dan_female_top' ||
+    config.hairStyle === 'tho_dan_hair_male' ||
+    config.hairStyle === 'tho_dan_hair_female' ||
     config.handId === 'hoa_than_lv1' ||
     config.handId === 'hoa_than_lv2' ||
     config.handId === 'hoa_than_lv3' ||
@@ -427,6 +471,22 @@ export function drawPremiumAvatarEffects(
     config.setId === 'thuong_quan' ||
     config.topId === 'thuong_quan_top' ||
     hasThuongQuanHat;
+  const hasPhucThanHat = config.hairStyle === 'phuc_than_hair';
+  const isPhucThanSupreme =
+    config.setId === 'phuc_than' ||
+    config.topId === 'phuc_than_top' ||
+    hasPhucThanHat ||
+    config.bottomId === 'phuc_than_bottom';
+  const showPhucThanIdleIngot =
+    (config.setId === 'phuc_than' || config.topId === 'phuc_than_top') &&
+    action !== 'phuc_than_cast';
+  const isThoDanMaleHair = config.hairStyle === 'tho_dan_hair_male';
+  const isThoDanFemaleHair = config.hairStyle === 'tho_dan_hair_female';
+  const isThoDanOutfit =
+    config.setId === 'tho_dan_male' ||
+    config.setId === 'tho_dan_female' ||
+    config.topId === 'tho_dan_male_top' ||
+    config.topId === 'tho_dan_female_top';
   const hideHandFx = isActionSuspendingHandItem(action);
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
@@ -439,7 +499,8 @@ export function drawPremiumAvatarEffects(
     action === 'feed' ||
     action === 'hoa_than_cast' ||
     action === 'hoa_than_spirit_fly' ||
-    action === 'thuong_quan_cast'
+    action === 'thuong_quan_cast' ||
+    action === 'phuc_than_cast'
       ? 'none'
       : config.mountId;
   const { bodyY, headY } = getBodyAndHeadOffset(
@@ -629,6 +690,87 @@ export function drawPremiumAvatarEffects(
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(37, wy, 1, 1);
         ctx.fillRect(58, wy, 1, 1);
+      }
+    }
+  }
+
+  // 4c. Supreme Phúc Thần Radiant Gold-Jade Sparkles + Signature Left-Side Golden Ingot
+  if (isPhucThanSupreme) {
+    for (let i = 0; i < PHUC_THAN_BLING_STARS.length; i++) {
+      const st = PHUC_THAN_BLING_STARS[i];
+      drawThuongQuanBlingStar(
+        ctx,
+        st.x,
+        st.y + bodyY,
+        tick,
+        st.period,
+        st.phase,
+        st.size,
+        st.tone
+      );
+    }
+
+    if (hasPhucThanHat) {
+      // Top pearl gem gleam + ruby forehead jewel gleam
+      drawGentleGoldSparkle(ctx, 48, -7 + headY, tick, 1850, 0.14, 0.9);
+      if (config.view !== 'back') {
+        drawGentleGoldSparkle(ctx, 48, 18 + headY, tick, 2100, 0.48, 0.88);
+      }
+    }
+    if (config.view !== 'back') {
+      drawGentleGoldSparkle(ctx, 48, 56 + bodyY, tick, 1950, 0.25, 0.85);
+      drawGentleGoldSparkle(ctx, 48, 66 + bodyY, tick, 2250, 0.68, 0.85);
+    }
+  }
+
+  if (showPhucThanIdleIngot) {
+    drawPhucThanIdleGoldIngot(ctx, 13, 45 + bodyY, tick);
+  }
+
+  // 4d. Thổ Dân Premium Sun-Gold & Turquoise Shimmer
+  if (isThoDanMaleHair) {
+    for (let i = 0; i < THO_DAN_MALE_CROWN_SPARKLES.length; i++) {
+      const pt = THO_DAN_MALE_CROWN_SPARKLES[i];
+      drawGentleGoldSparkle(
+        ctx,
+        pt.x,
+        pt.y + headY,
+        tick,
+        pt.period,
+        pt.phase,
+        0.78
+      );
+    }
+    if (config.view !== 'back') {
+      drawGentleGoldSparkle(ctx, 24, 19 + headY, tick, 2000, 0.28, 0.85);
+    }
+  } else if (isThoDanFemaleHair) {
+    const broochX = config.view === 'back' ? 72 : 23;
+    drawGentleGoldSparkle(ctx, broochX, 20 + headY, tick, 1900, 0.19, 0.84);
+    drawGentleGoldSparkle(
+      ctx,
+      config.view === 'back' ? 70 : 25,
+      10 + headY,
+      tick,
+      2300,
+      0.62,
+      0.74
+    );
+  }
+
+  if (isThoDanOutfit) {
+    if (config.view !== 'back') {
+      drawGentleGoldSparkle(ctx, 48, 53 + bodyY, tick, 2050, 0.12, 0.84);
+      drawGentleGoldSparkle(ctx, 54, 67 + bodyY, tick, 2350, 0.56, 0.78);
+    }
+    for (let i = 0; i < THO_DAN_MOTES.length; i++) {
+      const m = THO_DAN_MOTES[i];
+      const p = (((tick / m.period) + m.phase) % 1 + 1) % 1;
+      const alpha = Math.sin(p * Math.PI) * 0.62;
+      if (alpha > 0.08) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = m.tone === 'turquoise' ? '#5EEAD4' : '#FEF08A';
+        ctx.fillRect(m.x, Math.round(m.y - p * 5 + bodyY), 1, 1);
       }
     }
   }

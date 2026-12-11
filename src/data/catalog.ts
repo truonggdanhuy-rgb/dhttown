@@ -147,6 +147,9 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'f_princess_curl', label: 'Xoăn công chúa' },
   { id: 'be_hoa_female_hair', label: 'Tóc Bé hoa' },
   { id: 'thuong_quan_hair', label: 'Mũ cánh chuồn Thượng Quan' },
+  { id: 'phuc_than_hair', label: 'Mũ & Râu Phúc Thần' },
+  { id: 'tho_dan_hair_male', label: 'Mão & Tóc Thổ dân (Nam)' },
+  { id: 'tho_dan_hair_female', label: 'Tóc bím Thổ dân (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -227,6 +230,9 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'winter_gala_blouse', label: 'Áo Dạ tiệc (Nữ)' },
   { id: 'snow_prince_tunic', label: 'Áo Hoàng tử tuyết' },
   { id: 'thuong_quan_top', label: 'Áo Bào Thượng Quan' },
+  { id: 'phuc_than_top', label: 'Bào Đỏ Phúc Thần' },
+  { id: 'tho_dan_male_top', label: 'Áo Thổ dân (Nam)' },
+  { id: 'tho_dan_female_top', label: 'Áo Thổ dân (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -269,6 +275,9 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'winter_gala_skirt', label: 'Váy Dạ tiệc' },
   { id: 'snow_prince_pants', label: 'Quần Hoàng tử tuyết' },
   { id: 'thuong_quan_bottom', label: 'Vạt Bào & Hài Thượng Quan' },
+  { id: 'phuc_than_bottom', label: 'Vạt Bào & Dải Lụa Phúc Thần' },
+  { id: 'tho_dan_male_bottom', label: 'Quần & Ủng Thổ dân (Nam)' },
+  { id: 'tho_dan_female_bottom', label: 'Váy & Ủng Thổ dân (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -582,6 +591,36 @@ export const SET_OPTIONS: {
       setId: 'thuong_quan',
       topId: 'thuong_quan_top',
       bottomId: 'thuong_quan_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'phuc_than',
+    label: 'Phúc Thần',
+    apply: {
+      setId: 'phuc_than',
+      topId: 'phuc_than_top',
+      bottomId: 'phuc_than_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'tho_dan_male',
+    label: 'Thổ dân (Nam)',
+    apply: {
+      setId: 'tho_dan_male',
+      topId: 'tho_dan_male_top',
+      bottomId: 'tho_dan_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'tho_dan_female',
+    label: 'Thổ dân (Nữ)',
+    apply: {
+      setId: 'tho_dan_female',
+      topId: 'tho_dan_female_top',
+      bottomId: 'tho_dan_female_bottom',
       shoesId: 'none',
     },
   },
@@ -1056,6 +1095,54 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'thuong_quan_hair',
       hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_phuc_than',
+    label: 'Phúc Thần',
+    tier: 'supreme',
+    apply: {
+      setId: 'phuc_than',
+      topId: 'phuc_than_top',
+      bottomId: 'phuc_than_bottom',
+      shoesId: 'none',
+      hairStyle: 'phuc_than_hair',
+      hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_tho_dan_male',
+    label: 'Thổ dân (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'tho_dan_male',
+      topId: 'tho_dan_male_top',
+      bottomId: 'tho_dan_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'tho_dan_hair_male',
+      hairColor: '#482820',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_tho_dan_female',
+    label: 'Thổ dân (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'tho_dan_female',
+      topId: 'tho_dan_female_top',
+      bottomId: 'tho_dan_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'tho_dan_hair_female',
+      hairColor: '#482820',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2081,9 +2168,11 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'viet_do_female',
   'ngay_hanh_phuc_male',
   'ngay_hanh_phuc_female',
+  'tho_dan_male',
+  'tho_dan_female',
 ]);
 
-export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan']);
+export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan', 'phuc_than']);
 
 export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
   // Basic Sets (no tag)
@@ -2277,6 +2366,20 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 4800,
     apply: PRESET_BY_ID['preset_snow_prince'].apply,
   },
+  {
+    presetId: 'preset_tho_dan_male',
+    label: 'Thổ dân (Nam)',
+    tier: 'premium',
+    price: 3600,
+    apply: PRESET_BY_ID['preset_tho_dan_male'].apply,
+  },
+  {
+    presetId: 'preset_tho_dan_female',
+    label: 'Thổ dân (Nữ)',
+    tier: 'premium',
+    price: 3700,
+    apply: PRESET_BY_ID['preset_tho_dan_female'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -2285,6 +2388,14 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 15000,
     subtitle: 'Mặc full set để bật hành động',
     apply: PRESET_BY_ID['preset_thuong_quan'].apply,
+  },
+  {
+    presetId: 'preset_phuc_than',
+    label: 'Phúc Thần',
+    tier: 'supreme',
+    price: 15000,
+    subtitle: 'Mặc full set để bật hành động',
+    apply: PRESET_BY_ID['preset_phuc_than'].apply,
   },
 ];
 

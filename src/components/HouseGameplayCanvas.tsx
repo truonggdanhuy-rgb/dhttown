@@ -86,6 +86,14 @@ import {
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
 } from '../engine/thuongQuanVfx';
+import { isPhucThanFullSetEquipped } from '../engine/phucThanOutfit';
+import {
+  computePhucThanCastFrame,
+  drawPhucThanBackEffects,
+  drawPhucThanFrontEffects,
+  PHUC_THAN_CAST_DURATION_MS,
+  PhucThanCastState,
+} from '../engine/phucThanVfx';
 import {
   AvatarConfig,
   CharacterAction,
@@ -118,6 +126,7 @@ interface HouseGameplayCanvasProps {
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
+  phucThanCastTrigger?: { seq: number } | null;
   equippedPetId?: PetId | null;
 }
 
@@ -181,6 +190,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
+  phucThanCastTrigger = null,
   equippedPetId = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -237,10 +247,15 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     startedAt: 0,
     slamTriggered: false,
   });
+  const phucThanCastRef = useRef<PhucThanCastState>({
+    active: false,
+    startedAt: 0,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
+  const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   equippedPetIdRef.current = equippedPetId;
   const petStateRef = useRef<PetFollowerState>(createPetFollowerState());
@@ -256,6 +271,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -268,6 +284,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -291,6 +308,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanCastRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -318,12 +336,35 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     stateRef.current.waypoints = [];
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
+    phucThanCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
       slamTriggered: false,
     };
   }, [thuongQuanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !phucThanCastTrigger ||
+      phucThanCastTrigger.seq === lastPhucThanSeqRef.current
+    ) {
+      return;
+    }
+    lastPhucThanSeqRef.current = phucThanCastTrigger.seq;
+    if (sittingIdRef.current) {
+      onSitRef.current(null);
+    }
+    pendingSitChairRef.current = null;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+    };
+  }, [phucThanCastTrigger]);
 
   useEffect(() => {
     playerCacheRef.current.clear();
@@ -773,6 +814,19 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
       }
 
+      const phucCast = phucThanCastRef.current;
+      if (phucCast.active) {
+        if (
+          isEditModeRef.current ||
+          moving ||
+          Boolean(sittingChairPos) ||
+          !isPhucThanFullSetEquipped(configRef.current) ||
+          now - phucCast.startedAt >= PHUC_THAN_CAST_DURATION_MS
+        ) {
+          phucCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -782,6 +836,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           moving ||
           hoaCast.active ||
           thuongCast.active ||
+          phucCast.active ||
           Boolean(sittingChairPos) ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
@@ -790,8 +845,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         ? 'hoa_than_cast'
         : thuongCast.active
           ? 'thuong_quan_cast'
-          : flyRes.isRaising
-            ? 'hoa_than_spirit_fly'
+          : phucCast.active
+            ? 'phuc_than_cast'
+            : flyRes.isRaising
+              ? 'hoa_than_spirit_fly'
             : moving
               ? 'walk'
               : sittingChairPos
@@ -934,12 +991,18 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         const thuongFrameInfo = thuongCast.active
           ? computeThuongQuanCastFrame(thuongElapsedNow!)
           : null;
+        const phucElapsedNow = phucCast.active ? now - phucCast.startedAt : undefined;
+        const phucFrameInfo = phucCast.active
+          ? computePhucThanCastFrame(phucElapsedNow!)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
             : activeAction === 'thuong_quan_cast'
               ? thuongElapsedNow
-              : undefined;
+              : activeAction === 'phuc_than_cast'
+                ? phucElapsedNow
+                : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -949,7 +1012,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             ? castFrameInfo.pFrame
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pFrame
-              : activeAction === 'walk'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pFrame
+                : activeAction === 'walk'
                 ? isHoverMount
                   ? Math.floor(((tick % 560) / 560) * 8)
                   : isSkateMount
@@ -969,7 +1034,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             ? castFrameInfo.pSampleTick
             : activeAction === 'thuong_quan_cast' && thuongFrameInfo
               ? thuongFrameInfo.pSampleTick
-              : activeAction === 'walk'
+              : activeAction === 'phuc_than_cast' && phucFrameInfo
+                ? phucFrameInfo.pSampleTick
+                : activeAction === 'walk'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1067,6 +1134,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           if (thuongElapsedNow !== undefined) {
             drawThuongQuanFloorAndBackBailiffs(wCtx, tCharX, tCharY, s.view, thuongElapsedNow);
           }
+          if (phucElapsedNow !== undefined) {
+            drawPhucThanBackEffects(wCtx, tCharX, tCharY, phucElapsedNow);
+          }
           const spriteX = Math.round(drawX + mt.offsetX - BASE2_CENTER_X);
           const spriteY = Math.round(drawY - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           wCtx.drawImage(playerFrameCanvas!, spriteX, spriteY);
@@ -1084,6 +1154,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             drawThuongQuanCourtDesk(wCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(wCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanFrontBailiffs(wCtx, tCharX, tCharY, thuongElapsedNow);
+          }
+          if (phucElapsedNow !== undefined) {
+            drawPhucThanFrontEffects(wCtx, tCharX, tCharY, phucElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
