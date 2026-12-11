@@ -49,10 +49,13 @@ import {
   drawUnifiedBehindBody,
   drawUnifiedBoots,
   drawUnifiedBottomOverlay,
+  drawUnifiedBottomUnder,
   drawUnifiedHair,
   drawUnifiedHairBehind,
+  drawUnifiedHeadwear,
   drawUnifiedTop,
   hasUnifiedBoots,
+  hasUnifiedBottomSkirt,
   hasUnifiedTop,
 } from './unifiedOutfitEngine';
 import { drawPremiumAvatarEffects } from './premiumEffects';
@@ -2301,7 +2304,7 @@ function drawBodyAndArms(
   const shoulderY = 55.5 + by;
 
   // Unified behind-body layers (e.g. "dải yếm" Phúc Thần & future set wings/ribbons)
-  drawUnifiedBehindBody(b, config, by);
+  drawUnifiedBehindBody(b, config, by, isBack);
 
   // PASS 1: Unified Outer Outline
   b.fillRoundedRect(43, 46 + by, 10, 8, 2, OUTLINE);
@@ -2781,6 +2784,21 @@ function drawBodyAndArms(
     // Deep plum inner modesty shorts underneath the flared Tây Bắc skirt
     b.rect(39, 73 + by, 18, 4, '#280A3A');
     b.rect(47, 77 + by, 2, 2, OUTLINE);
+  } else if (
+    drawUnifiedBottomUnder(
+      b,
+      config,
+      by,
+      isSit,
+      lHipX,
+      rHipX,
+      lLegX,
+      rLegX,
+      lLegBottom,
+      rLegBottom
+    )
+  ) {
+    // Inner shorts/thigh fill handled by UnifiedOutfitDefinition.bottomUnder
   } else if (config.bottomId === 'cong_so_male_bottom') {
     // Tailored dark charcoal dress trousers with leather belt & silver buckle
     b.rect(39, 72 + by, 18, 7, '#272B30');
@@ -4805,7 +4823,8 @@ function drawBodyAndArms(
     config.topId === 'viet_do_male_top' ||
     config.topId === 'viet_do_female_top' ||
     config.topId === 'ngay_hanh_phuc_male_top' ||
-    config.topId === 'ngay_hanh_phuc_female_top';
+    config.topId === 'ngay_hanh_phuc_female_top' ||
+    hasUnifiedBottomSkirt(config.bottomId);
   const isBaBaTop =
     config.topId === 'ba_ba_male_top' ||
     config.topId === 'ba_ba_female_top' ||
@@ -5936,6 +5955,10 @@ function drawHeadwear(
   if (config.headwearId === 'none') return;
   const hy = anim.headY;
   const isBack = config.view === 'back';
+
+  if (drawUnifiedHeadwear(b, config, hy, isBack, pass)) {
+    return;
+  }
 
   if (
     config.headwearId === 'reindeer_antlers' ||

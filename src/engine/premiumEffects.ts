@@ -527,7 +527,8 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.handId === 'hoa_than_lv1' ||
     config.handId === 'hoa_than_lv2' ||
     config.handId === 'hoa_than_lv3' ||
-    config.handId === 'retro_camera'
+    config.handId === 'retro_camera' ||
+    getUnifiedActiveVfxSpecs(config).length > 0
   );
 }
 

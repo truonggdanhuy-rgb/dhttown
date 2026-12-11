@@ -129,6 +129,16 @@ export interface UnifiedOutfitVfxSpec {
   motes?: RisingMoteSpec[];
 }
 
+export interface WristRingSpec {
+  /** Interpolation ratio along shoulder -> hand where each bangle sits (e.g. 0.69, 0.76). */
+  ratios: number[];
+  /** Ring capsule thickness (fill radius, outline adds ~0.75px). */
+  radius: number;
+  color: string;
+  outlineColor?: string;
+  highlightColor?: string;
+}
+
 export interface UnifiedOutfitDefinition {
   id: string;
   setId?: string;
@@ -141,13 +151,26 @@ export interface UnifiedOutfitDefinition {
     front: BitmapLayerSpec[];
     back: BitmapLayerSpec[];
   };
-  /** Optional layers drawn behind the character body (e.g. celestial silk ribbons) */
-  behindBody?: BitmapLayerSpec[];
-  /** Articulated sleeves + torso layers */
+  /** Optional layers drawn behind the character body (e.g. celestial silk ribbons or sabai tail) */
+  behindBody?:
+    | BitmapLayerSpec[]
+    | {
+        front?: BitmapLayerSpec[];
+        back?: BitmapLayerSpec[];
+      };
+  /** Articulated sleeves / wrist bangles + torso layers */
   top?: {
     sleeves?: SleeveConfigSpec;
+    wristRings?: WristRingSpec;
     front: BitmapLayerSpec[];
     back: BitmapLayerSpec[];
+  };
+  /** Optional inner shorts/thighs fill drawn in PASS 3A underneath bottomSkirt */
+  bottomUnder?: {
+    color: string;
+    shadeColor?: string;
+    /** When true, fills inner thighs down near calf top so puffed/split pants never expose skin during walk/jump */
+    extendToCalf?: boolean;
   };
   /** Skirt / lower robe drawn when bottomId matches */
   bottomSkirt?: {
@@ -176,6 +199,13 @@ export interface UnifiedOutfitDefinition {
   };
 }
 
+export interface UnifiedHeadwearDefinition {
+  id: string;
+  pass: 'behindHair' | 'overHair';
+  front: BitmapLayerSpec[];
+  back: BitmapLayerSpec[];
+}
+
 // ============================================================================
 // REGISTRY + RESOLVED SPRITE ROW CACHE
 // ============================================================================
@@ -185,6 +215,7 @@ const defsBySetId = new Map<string, UnifiedOutfitDefinition>();
 const defsByTopId = new Map<string, UnifiedOutfitDefinition>();
 const defsByBottomId = new Map<string, UnifiedOutfitDefinition>();
 const defsByHairId = new Map<string, UnifiedOutfitDefinition>();
+const headwearDefsById = new Map<string, UnifiedHeadwearDefinition>();
 
 const expandedRowsCache = new WeakMap<object, string[]>();
 
@@ -242,6 +273,16 @@ export function registerUnifiedOutfit(def: UnifiedOutfitDefinition): void {
   if (def.hairStyle) defsByHairId.set(def.hairStyle, def);
 }
 
+export function registerUnifiedHeadwear(def: UnifiedHeadwearDefinition): void {
+  headwearDefsById.set(def.id, def);
+}
+
+export function registerUnifiedHeadwearPack(defs: UnifiedHeadwearDefinition[]): void {
+  for (let i = 0; i < defs.length; i++) {
+    registerUnifiedHeadwear(defs[i]);
+  }
+}
+
 export function registerUnifiedOutfitPack(defs: UnifiedOutfitDefinition[]): void {
   for (let i = 0; i < defs.length; i++) {
     registerUnifiedOutfit(defs[i]);
@@ -280,6 +321,10 @@ export function hasUnifiedBoots(bottomId: string): boolean {
   return Boolean(defsByBottomId.get(bottomId)?.boots);
 }
 
+export function hasUnifiedBottomSkirt(bottomId: string): boolean {
+  return Boolean(defsByBottomId.get(bottomId)?.bottomSkirt);
+}
+
 // ============================================================================
 // FULL-SET CHECKS (Used by App.tsx & all world canvases)
 // ============================================================================
@@ -315,14 +360,50 @@ export function isPhucThanFullSetEquipped(config: AvatarConfig): boolean {
 export function drawUnifiedBehindBody(
   b: PixelWriter,
   config: AvatarConfig,
-  by: number
+  by: number,
+  isBack = false
 ): boolean {
   const def =
     defsByBottomId.get(config.bottomId) ??
     defsBySetId.get(config.setId) ??
     defsByTopId.get(config.topId);
-  if (!def?.behindBody || def.behindBody.length === 0) return false;
-  drawBitmapLayers(b, def.behindBody, by);
+  if (!def?.behindBody) return false;
+  const layers = Array.isArray(def.behindBody)
+    ? def.behindBody
+    : isBack
+      ? def.behindBody.back
+      : def.behindBody.front;
+  if (!layers || layers.length === 0) return false;
+  drawBitmapLayers(b, layers, by);
+  return true;
+}
+
+export function drawUnifiedBottomUnder(
+  b: PixelWriter,
+  config: AvatarConfig,
+  by: number,
+  isSit: boolean,
+  lHipX: number,
+  rHipX: number,
+  lLegX: number,
+  rLegX: number,
+  lLegBottom: number,
+  rLegBottom: number
+): boolean {
+  const def = defsByBottomId.get(config.bottomId);
+  const under = def?.bottomUnder;
+  if (!under) return false;
+
+  b.rect(39, 73 + by, 18, 4, under.color);
+  b.rect(47, 77 + by, 2, 2, UNIFIED_OUTLINE);
+  if (under.extendToCalf && !isSit) {
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 9, 3.45, under.color);
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 9, 3.45, under.color);
+    if (under.shadeColor) {
+      b.rect(47, 77 + by, 2, 4, UNIFIED_OUTLINE);
+      b.rect(39, 73 + by, 18, 1, under.shadeColor);
+    }
+  }
   return true;
 }
 
@@ -445,6 +526,33 @@ export function drawUnifiedTop(
     }
   }
 
+  const rings = def.top.wristRings;
+  if (rings) {
+    const outCol = rings.outlineColor ?? UNIFIED_OUTLINE;
+    for (let i = 0; i < rings.ratios.length; i++) {
+      const r = rings.ratios[i];
+      const lcx = Math.round(lShoulderX + (leftHandX - lShoulderX) * r);
+      const lcy = Math.round(shoulderY + (leftHandY - shoulderY) * r);
+      const rcx = Math.round(rShoulderX + (rightHandX - rShoulderX) * r);
+      const rcy = Math.round(shoulderY + (rightHandY - shoulderY) * r);
+
+      for (const [cx, cy, isRight] of [
+        [lcx, lcy, false],
+        [rcx, rcy, true],
+      ] as const) {
+        b.rect(cx - 2, cy - 1, 5, 1, outCol);
+        b.px(cx - 3, cy, outCol);
+        b.rect(cx - 2, cy, 5, 1, rings.color);
+        b.px(cx + 3, cy, outCol);
+        b.rect(cx - 2, cy + 1, 5, 1, outCol);
+        if (rings.highlightColor) {
+          b.px(isRight ? cx : cx - 1, cy, rings.highlightColor);
+          b.px(isRight ? cx + 1 : cx, cy, rings.highlightColor);
+        }
+      }
+    }
+  }
+
   drawBitmapLayers(b, isBack ? def.top.back : def.top.front, by);
   return true;
 }
@@ -505,6 +613,21 @@ export function drawUnifiedHair(
   const def = defsByHairId.get(config.hairStyle);
   if (!def?.hair) return false;
   drawBitmapLayers(b, isBack ? def.hair.back : def.hair.front, hy);
+  return true;
+}
+
+export function drawUnifiedHeadwear(
+  b: PixelWriter,
+  config: AvatarConfig,
+  hy: number,
+  isBack: boolean,
+  pass: 'behindHair' | 'overHair'
+): boolean {
+  const def = headwearDefsById.get(config.headwearId);
+  if (!def) return false;
+  if (def.pass === pass) {
+    drawBitmapLayers(b, isBack ? def.back : def.front, hy);
+  }
   return true;
 }
 

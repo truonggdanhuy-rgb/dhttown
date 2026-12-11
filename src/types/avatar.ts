@@ -45,7 +45,8 @@ export type HeadwearId =
   | 'gold_crown'
   | 'cat_headband'
   | 'academy_cap'
-  | 'academy_brim_hat';
+  | 'academy_brim_hat'
+  | 'thailand_earrings';
 
 export type HairStyleId =
   | 'bald'
@@ -71,6 +72,8 @@ export type HairStyleId =
   | 'tho_dan_hair_female'
   | 'tay_bac_hair_male'
   | 'tay_bac_hair_female'
+  | 'thailand_hair_male'
+  | 'thailand_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -169,6 +172,8 @@ export type TopId =
   | 'tho_dan_female_top'
   | 'tay_bac_male_top'
   | 'tay_bac_female_top'
+  | 'thailand_male_top'
+  | 'thailand_female_top'
   | (string & {});
 
 export type BottomId =
@@ -223,6 +228,8 @@ export type BottomId =
   | 'tho_dan_female_bottom'
   | 'tay_bac_male_bottom'
   | 'tay_bac_female_bottom'
+  | 'thailand_male_bottom'
+  | 'thailand_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -262,6 +269,8 @@ export type SetId =
   | 'tho_dan_female'
   | 'tay_bac_male'
   | 'tay_bac_female'
+  | 'thailand_male'
+  | 'thailand_female'
   | (string & {});
 
 export type MascotId = 'none';

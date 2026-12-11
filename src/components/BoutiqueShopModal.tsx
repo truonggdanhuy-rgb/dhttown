@@ -303,11 +303,15 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
           {bundle.label}
         </p>
 
-        {isSupreme && (
+        {isSupreme ? (
           <p className="mt-0.5 text-[9px] font-semibold text-violet-700 leading-tight text-center">
             {bundle.subtitle ?? 'Mặc full set để bật hành động'}
           </p>
-        )}
+        ) : bundle.subtitle ? (
+          <p className="mt-0.5 text-[9px] font-semibold text-amber-700 leading-tight text-center">
+            {bundle.subtitle}
+          </p>
+        ) : null}
 
         {isOwned ? (
           <button

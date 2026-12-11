@@ -104,6 +104,7 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'academy_brim_hat', label: 'Mũ vành nữ' },
   { id: 'santa_hat', label: 'Mũ Noel đỏ' },
   { id: 'cat_headband', label: 'Tai mèo đen' },
+  { id: 'thailand_earrings', label: 'Bông tai Thailand' },
 ];
 
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
@@ -156,6 +157,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'tho_dan_hair_female', label: 'Tóc bím Thổ dân (Nữ)' },
   { id: 'tay_bac_hair_male', label: 'Khăn & Tóc Tây Bắc (Nam)' },
   { id: 'tay_bac_hair_female', label: 'Mũ & Tóc Tây Bắc (Nữ)' },
+  { id: 'thailand_hair_male', label: 'Tóc Thailand (Nam)' },
+  { id: 'thailand_hair_female', label: 'Tóc Thailand (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -266,6 +269,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'tho_dan_female_top', label: 'Áo Thổ dân (Nữ)' },
   { id: 'tay_bac_male_top', label: 'Áo Tây Bắc (Nam)' },
   { id: 'tay_bac_female_top', label: 'Áo Tây Bắc (Nữ)' },
+  { id: 'thailand_male_top', label: 'Áo Thái Lan (Nam)' },
+  { id: 'thailand_female_top', label: 'Áo Sabai Thailand (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -313,6 +318,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'tho_dan_female_bottom', label: 'Váy & Ủng Thổ dân (Nữ)' },
   { id: 'tay_bac_male_bottom', label: 'Quần & Ủng Tây Bắc (Nam)' },
   { id: 'tay_bac_female_bottom', label: 'Váy & Giày Tây Bắc (Nữ)' },
+  { id: 'thailand_male_bottom', label: 'Quần Chong Kraben (Nam)' },
+  { id: 'thailand_female_bottom', label: 'Váy Phasin Thailand (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -676,6 +683,26 @@ export const SET_OPTIONS: {
       setId: 'tay_bac_female',
       topId: 'tay_bac_female_top',
       bottomId: 'tay_bac_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'thailand_male',
+    label: 'Thailand (Nam)',
+    apply: {
+      setId: 'thailand_male',
+      topId: 'thailand_male_top',
+      bottomId: 'thailand_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'thailand_female',
+    label: 'Thailand (Nữ)',
+    apply: {
+      setId: 'thailand_female',
+      topId: 'thailand_female_top',
+      bottomId: 'thailand_female_bottom',
       shoesId: 'none',
     },
   },
@@ -1231,6 +1258,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       hairStyle: 'tay_bac_hair_female',
       hairColor: '#9333EA',
       headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_thailand_male',
+    label: 'Thailand (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'thailand_male',
+      topId: 'thailand_male_top',
+      bottomId: 'thailand_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'thailand_hair_male',
+      hairColor: '#4E373A',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_thailand_female',
+    label: 'Thailand (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'thailand_female',
+      topId: 'thailand_female_top',
+      bottomId: 'thailand_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'thailand_hair_female',
+      hairColor: '#4E373A',
+      headwearId: 'thailand_earrings',
       backId: 'none',
       handId: 'none',
     },
@@ -2259,6 +2318,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'tho_dan_female',
   'tay_bac_male',
   'tay_bac_female',
+  'thailand_male',
+  'thailand_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan', 'phuc_than']);
@@ -2482,6 +2543,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     tier: 'premium',
     price: 4200,
     apply: PRESET_BY_ID['preset_tay_bac_female'].apply,
+  },
+  {
+    presetId: 'preset_thailand_male',
+    label: 'Thailand (Nam)',
+    tier: 'premium',
+    price: 4500,
+    subtitle: 'Kèm tóc hoàng gia Thái',
+    apply: PRESET_BY_ID['preset_thailand_male'].apply,
+  },
+  {
+    presetId: 'preset_thailand_female',
+    label: 'Thailand (Nữ)',
+    tier: 'premium',
+    price: 4900,
+    subtitle: 'Kèm tóc & Bông tai Thailand',
+    apply: PRESET_BY_ID['preset_thailand_female'].apply,
   },
   // Supreme Sets
   {

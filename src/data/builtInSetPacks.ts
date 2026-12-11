@@ -1,5 +1,7 @@
 import {
+  registerUnifiedHeadwearPack,
   registerUnifiedOutfitPack,
+  UnifiedHeadwearDefinition,
   UnifiedOutfitDefinition,
 } from '../engine/unifiedOutfitEngine';
 
@@ -1513,6 +1515,1103 @@ const TAY_BAC_MALE_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+// ============================================================================
+// 7 & 8. THAILAND PREMIUM (NAM, NỮ & BÔNG TAI THAILAND)
+// ============================================================================
+
+const THAILAND_HAIR_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  K: '#261A1C',
+  D: '#3B292B',
+  B: '#4E373A',
+  M: '#674B4E',
+  H: '#826366',
+  A: '#B45309',
+  Q: '#D97706',
+  G: '#F59E0B',
+  Y: '#FACC15',
+  J: '#FEF08A',
+  W: '#FFFBEB',
+  R: '#DB2777',
+  P: '#F472B6',
+  L: '#FBCFE8',
+};
+
+const THAILAND_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  // Cream-ivory silk jacket
+  W: '#FFFFFF',
+  I: '#F8F4EC',
+  C: '#E5DDD0',
+  S: '#C6BAA6',
+  // Royal Thai gold & ruby medallion
+  A: '#92400E',
+  Q: '#D97706',
+  G: '#F59E0B',
+  Y: '#FACC15',
+  L: '#FEF08A',
+  U: '#FFFBEB',
+  R: '#DC2626',
+  K: '#991B1B',
+  P: '#FCA5A5',
+  // Crimson-maroon Chong Kraben pants
+  D: '#58121B',
+  M: '#7F1D2B',
+  B: '#A62639',
+  H: '#C43A4E',
+  // White stockings & black royal shoes
+  T: '#CBD5E1',
+  E: '#F1F5F9',
+  N: '#1E2228',
+  V: '#334155',
+  Z: '#090D16',
+};
+
+const THAILAND_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  // Rose-magenta & gold Sabai
+  D: '#831843',
+  M: '#BE185D',
+  P: '#EC4899',
+  H: '#F472B6',
+  // Plum-purple Phasin skirt
+  X: '#4A144D',
+  V: '#6B2168',
+  U: '#88307E',
+  T: '#A34797',
+  // Thai gold & ruby buckle
+  A: '#92400E',
+  Q: '#D97706',
+  G: '#F59E0B',
+  Y: '#FACC15',
+  L: '#FEF08A',
+  W: '#FFFBEB',
+  R: '#DC2626',
+  K: '#FCA5A5',
+  // Delicate slippers
+  C: '#F5E6D3',
+  E: '#DEC6AC',
+  S: '#785A42',
+};
+
+// --- Bông tai Thailand (đi kèm combo set Nữ, không bán lẻ) ---
+// Mirrored half-width 21 at ox=27 => x=27..68, earlobe centered at x=29 & x=66, y=36..46
+const THAILAND_EARRINGS_HALF_ROWS = [
+  '..O..................', // y=36 lobe stud anchor
+  '.OYO.................', // y=37 stud highlight
+  '.OGO.................', // y=38 stud base
+  'OOYOO................', // y=39 top diamond point
+  'OGWGO................', // y=40 center diamond + pearl jewel
+  'OYLYO................', // y=41 diamond bottom bevel
+  '.OQO.................', // y=42 link ring
+  '.OYO.................', // y=43 drop top
+  'OGYGO................', // y=44 lower drop flare
+  '.OQO.................', // y=45 drop tip
+  '..O..................', // y=46 crisp bottom outline
+];
+
+const THAILAND_EARRINGS_DEF: UnifiedHeadwearDefinition = {
+  id: 'thailand_earrings',
+  pass: 'overHair',
+  front: [
+    {
+      ox: 27,
+      oy: 36,
+      mirrored: true,
+      palette: {
+        O: OUTLINE,
+        Q: '#B45309',
+        G: '#F59E0B',
+        Y: '#FACC15',
+        L: '#FEF08A',
+        W: '#FFFBEB',
+      },
+      rows: THAILAND_EARRINGS_HALF_ROWS,
+    },
+  ],
+  back: [
+    {
+      ox: 27,
+      oy: 36,
+      mirrored: true,
+      palette: {
+        O: OUTLINE,
+        Q: '#B45309',
+        G: '#F59E0B',
+        Y: '#FACC15',
+        L: '#FEF08A',
+        W: '#FFFBEB',
+      },
+      rows: THAILAND_EARRINGS_HALF_ROWS,
+    },
+  ],
+};
+
+// --- Thailand Nam (Chut Thai Royal Jacket + Puffed Chong Kraben + Stockings + Royal Crown Hair) ---
+const THAILAND_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'thailand_male',
+  setId: 'thailand_male',
+  topId: 'thailand_male_top',
+  bottomId: 'thailand_male_bottom',
+  hairStyle: 'thailand_hair_male',
+  hair: {
+    front: [
+      {
+        // True-aspect PNG-extracted royal Chada spire + winged ear kanok + parted bangs (ox=22, oy=-5, w=52 => x=22..73)
+        ox: 22,
+        oy: -5,
+        palette: THAILAND_HAIR_PALETTE,
+        rows: [
+          '.........................OOO........................',
+          '........................OOOO........................',
+          '........................OOGO........................',
+          '........................OGJKO.......................',
+          '........................OYJGO.......................',
+          '........................OYYGO.......................',
+          '.......................OGYYGOO......................',
+          '......................OOGGGGQO......................',
+          '.....................OOGGYYGGOO.....................',
+          '....................OOQQGGGGQQOO....................',
+          '...................OOGJQQQQQQGGOO...................',
+          '...................OBGYJJJJYYYGQO...................',
+          '...................OKQGGGGGGGGGKO...................',
+          '..................OOMDOQQQMQQQKDOO..................',
+          '...............OOOOGGGQQAJJQQQGGQOOOO...............',
+          '..............OOKOOGGGYGGJJYGGGGQOOOOOO.............',
+          '............OOODDDKKQYGGGYYGGGYQOOKKKOOO............',
+          '..........OOODDDBBDKDKKGGGGGQKKKKDBBBDDDOO..........',
+          '.......OOOOKDBBBBBBBDDKOBYYAOKKKDBBBBBBBDOO.........',
+          '.......OOKDDMBBBBBBBBBKKOOOOKKDBBBBBBBBBDDOO........',
+          '.......OODDHMBBBBBBBBBBDKKKKKBBBBBBBBBBBMBDO........',
+          '.......OODMHMBBBDDDKKKBBDKKKBBBBBBBBBBBBMHBBO.......',
+          '......OODMHHMBBDDDDDDKKKDKKKBDKKKKDBBBMMMHMBOO......',
+          '.....OODBBMHHKDBBBBBBBKKDDKDDKKKKKDDBBBHHHMBDOO.....',
+          '....OKBBBBMBDHMBBBBBBBDDKDDDKDBBBBBBDBMBMHMBDDOO....',
+          '...OKBBBBBBDMHHMBBBBBKDDKKKKBBBBBBBMMMHMDMBBBBDOOOO.',
+          'OOOBBBBBBDKKMHHMBMBBKOOODKKDBBKBBBBMMMHMBDBDDBDDOO..',
+          '.ODBBBDDODDMMHHMMHMDKKKOKOKDKOOOBHHMMMHHMKDDKKKKOO..',
+          '.OOODKKODDKMBBMBMHHOOKKKOODKOKKOOMHMMMHMMBKDDOOOO...',
+          '...OOKKBDKDBBBBBMMMOOKKKOODOOKKKOMMMBBMBBBKDDKKOO...',
+          '...OOKDBDOBBBBBDBBMOKKKKKKDOOOKKKMBBBBBBBBKKDDKOO...',
+          '.OOOKKDBDKBBBBBDBBBOOOOOOOOOOOOOODBBBDBBBBKKDDKOOOO.',
+          '..OJOOKDDKDBBBBBDBBO..............OBBBDBBBBDODDOOOJO',
+          'OGYOYADDKBBDBBKDBBO..............OBBBKBBBDDOKKGGOYGO',
+          'OYGOGOKKDDDOOOOOOO................OOOOOOOBODOOOJOGYO',
+          '.OOOQOOOOODDO............................OKDOOOOOQOO',
+          '..........ODO............................OKO........',
+          '..........ODO............................OKO........',
+          '..........ODO............................OKO........',
+          '...........O..............................O.........',
+        ],
+      },
+    ],
+    back: [
+      {
+        // True-aspect PNG-extracted royal Chada spire + winged ear kanok + layered espresso back hair (ox=23, oy=-5, w=50 => x=23..72)
+        ox: 23,
+        oy: -5,
+        palette: THAILAND_HAIR_PALETTE,
+        rows: [
+          '........................OO........................',
+          '.......................OOO........................',
+          '......................OOJBO.......................',
+          '......................OOJGO.......................',
+          '......................OBJYO.......................',
+          '......................OMJYO.......................',
+          '......................OGJYBO......................',
+          '.....................OQGGGQO......................',
+          '....................OOGGGGGGO.....................',
+          '...................OQQQGGYGAAO....................',
+          '...................OYYYQQGQYGOO...................',
+          '...................OGJJJJJYYGGO...................',
+          '...................OGGGGYGGGQAO...................',
+          '.................OOBKDQQAQAAKDOO..................',
+          '...............OOOAGGGQQJYGGGGGDOOO...............',
+          '.............OOKOOGGGGGGJYQYGGGOOOKOO.............',
+          '............OODDDDOGGGGGJYGYYGQOKDDDOO............',
+          '..........OODBBBBBDKKGGYGGGQKKKDDBBBDDOO..........',
+          '.........OODBBBBBBDKKOOAJGOOKKKKDBBBBBDOO.........',
+          '........OOBBBBBBBDDDDKKOOAOKDBDDKDBBBBBDOO........',
+          '.......OOBBBBBBDDBBBDOKKKKKODBBBBBDBBBBMDOO.......',
+          '......OOBBHBBBDBBBBBKKDDDDDKDBBBBBBDBBMHMDOO......',
+          '......OKDHHMMDBBBBBBKDBDKBBDKDBBBBBBBMMHHBKO......',
+          '.....OODBMHHDBBBBBBDDBBDDBBBDDBBBBBBBBHHMBDOO.....',
+          '.....ODBBMHBBHBBBBBDBBBDDBBBBDBBBBBBMBMHBBBDO.....',
+          '....OOBBBBBKHHBBBBDBBBBDDBBBBDBBBBBMMMBHBBBBDOO...',
+          '...OODBBBBDBHHHMBBDBBBBBBBBBBBBBBBMHHHMDBBBBBDOOOO',
+          '..OODBBBBDDMHHHHMMDBBBBBBBBBBBBBMMHHHHMOKBBBBBDDOO',
+          'OOODDBBBKKDMMHHHHBDMMBBBBMBBMMMBBHHHHMMDKKBBBBDOO.',
+          '.ODDDDOKKKDMBHHHMDBMHMMBBMHHHHBBBMHMBBMBKDKOOOOO..',
+          '.OOOOOKKDKDBBMHMMDBMHMMBBMHHHMBBBBMMBBBBKKKOOOO...',
+          '...OOKDDBKBBBBBMMDDBMMMBBHMMMDBBBBBMBBBBKKDKKOO...',
+          '...OOKDBDKBBBBBBBDKBBBMBBMMBBDDBBBDBBBBBDKDDDKO...',
+          '...OOKDDKOBBBBBBBBODBBBBDBBBDKDBBBDBBBBBDKDDKOO...',
+          '...OOODDKOBBBBBBBBOKBBBBDBBBKDBBBBDBBBBBDKDDOOO...',
+          '..OOGOKDKOBBBBBBBBKOBBBBDBBDKDBBBBDDBBBBOODKOYOO..',
+          '..OOOOOOKKBBBBBBBBKOBBBBDBBDODBBBBKDBBBBOKOOOOOO..',
+          '........OKBBDDBBBBKKOBBBBDDODBBBBBOKBBBDKO........',
+          '........OKDBKKBBBBOKOKBBBBKKDBBBBKOKBBBOKO........',
+          '........OKKDDODBBBOKKODBBBOKDBBBBOOKBBBOKO........',
+          '........OKODKOODBBKKDKOODDOKBBBBBOKKBBOOKO........',
+          '........OKOODKOKBBKKDDKOOOOKBBBKOKKDBOOKKO........',
+          '........OKKOKKKODBBKDDKKKOKDBBBOOKKBDOKKKO........',
+          '........OOKKOKKOOBBODDDDKKDBBBOOKKODOKKKKO........',
+          '........OOOKKKKKOOKKDDDDKKDDDOOKKKOOKKKKOO........',
+          '........OKOKKKKKKOOOKDDDKDDDOOKKKOKKKKKOOO........',
+          '.........OOKKKKKKKKOOKDDDKOOOKKKKOKKKKKOO.........',
+          '.........OOOKKKKKKKKOOKKDKOKKKKKKKKKKKKOO.........',
+          '..........OOKKOKKKKKKOOKDKOKKKKKKKKOKKKO..........',
+          '.........OOOKOOKKKKKKKOOKOKKKKKKKKKOOKOOO.........',
+          '.........OOKKOOOKKOKKKKOOOKKKKKKKKKOOOOO..........',
+          '..........OOOOOOKKOKKKKKOOKKKKKOKKOOKOO...........',
+          '............OOOOOKKOKKKKKKKKKKKOKKOOOO............',
+          '................OOOOKKKKKKKOKKKOOO................',
+          '.................OOOOOOOOOOOOOOOO.................',
+        ],
+      },
+    ],
+  },
+  top: {
+    sleeves: {
+      outlineRadius: 3.65,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 2.75, color: '#D97706' },
+        {
+          ratio: 0.73,
+          radius: 2.8,
+          color: '#FACC15',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FEF08A', glintDy: -1, glintColor: '#FFFBEB' },
+        },
+        { ratio: 0.65, radius: 2.75, color: '#C6BAA6' },
+        { ratio: 0.65, radius: 2.35, color: '#E5DDD0', offsetX: 0, endOffsetX: 0.2, offsetY: -0.2 },
+        { ratio: 0.65, radius: 1.35, color: '#F8F4EC', offsetX: -0.3, endOffsetX: -0.1, offsetY: -0.5 },
+      ],
+    },
+    front: [
+      {
+        // Cream-ivory Thai jacket + Mandarin collar + diagonal gold sash + ruby-gold belt (ox=36, oy=51, w=24)
+        ox: 36,
+        oy: 51,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '......OOQGGGGGGQOO......', // y=51 gold-trimmed Mandarin collar
+          '.....OIIGYYWWYYGIIO.....', // y=52
+          '....OIIICQGGGGQGQGYO....', // y=53 sash over right shoulder
+          '...OIIWWWIIICOGYYLGYO...', // y=54
+          '..OIIWWWWWICOGYYGYGICO..', // y=55 diagonal sash sweep
+          '..OIIWWWWICOGYYLGYICSO..', // y=56
+          '..OIIIWWICOGYYGYGIIICO..', // y=57
+          '..OIIIWICOGYYLGYICIICO..', // y=58
+          '..OIIIIIOGYYGYGIYIIICO..', // y=59 central gold button
+          '..OIIIICOGYGGYGICCIICO..', // y=60
+          '..OICIIOGYLGYGIIICIICO..', // y=61
+          '..OICCQGYYGYGIICCYCCSO..', // y=62 sash reaches left waist + gold button
+          '..OICQGGYGYGCCCIIICCSO..', // y=63
+          '..OIQGGGGQCCCCIIICCCSO..', // y=64 sash tucks into belt at left waist
+          '..OQQQQQQQYYYYQQQQQQQO..', // y=65 wide gold royal belt
+          '..OGYYYYYYGRRGYYYYYYGO..', // y=66 belt + central ruby medallion
+          '..OYLLLLLYPRRPYLLLLLYO..', // y=67
+          '..OQQQQQQQGRRGQQQQQQQO..', // y=68
+        ],
+      },
+    ],
+    back: [
+      {
+        // Back ivory jacket + collar + diagonal gold sash from top-left to right waist (ox=36, oy=51, w=24)
+        ox: 36,
+        oy: 51,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '......OOIIIIIIIIOO......', // y=51 collar back
+          '.....OIIIIIWWIIIIIO.....', // y=52
+          '....OQGYIWWWWWWIIICO....', // y=53 diagonal sash starts at back left shoulder
+          '...OGYLGYIIIIIIIIIICO...', // y=54
+          '..OIYGYGYGIIIIIIIIIICO..', // y=55
+          '..OICYGYLGYIIIIIIICCSO..', // y=56
+          '..OICCYGYGYGIIIIICCCSO..', // y=57
+          '..OICCCYGYLGYIIIICCCSO..', // y=58
+          '..OICCCCYGYGYGIICCCCSO..', // y=59
+          '..OICCCCCYGYLGYICCCCSO..', // y=60
+          '..OICCCCCCYGYGYGCCCCSO..', // y=61
+          '..OICCCCCCCYGYLGYCCCSO..', // y=62
+          '..OICCCCCCCCYGGGYGICSO..', // y=63
+          '..OICCCCCCCCCCQQQQCCSO..', // y=64
+          '..OQQQQQQQQGGGGQQQQQQO..', // y=65 wide gold belt back
+          '..OGYYYYYYYYYYYYYYYYGO..', // y=66
+          '..OYLLLLLLLLLLLLLLLLYO..', // y=67
+          '..OQQQQQQQQGGGGQQQQQQO..', // y=68
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Lower jacket peplum + central hanging gold-crimson brocade flap (ox=35, oy=68, w=26)
+        ox: 35,
+        oy: 68,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '...OQQQQQGGGRRGGGQQQQQO...', // y=68 belt base flush with x=38..57 + ruby rim
+          '..OIIIIIOQGYGGGYGQOIIIIO..', // y=69 flared ivory peplum + central apron flap
+          '..OIIICCOQGYYYYYGQOICCSO..', // y=70
+          '.OIIICCCOOQGYLYGQOOICCCSO.', // y=71
+          '.OIIICCCOOQGGYGGQOOICCCSO.', // y=72
+          '.OICCCCCOOQGBYBGQOOICCCSO.', // y=73 diamond brocade motif on apron
+          '.OSSSSSOOOQGYYYGQOOSSSSSO.', // y=74 jacket bottom shade
+          '.OOOOOOO..QGGBGGQ..OOOOOO.', // y=75 peplum outline ends cleanly
+          '..........QGYLYGQ.........', // y=76 hanging brocade apron continues
+          '..........QGYYYGQ.........', // y=77
+          '..........QGBYBGQ.........', // y=78
+          '..........QGYYYGQ.........', // y=79
+          '..........QGGGGQ..........', // y=80
+          '..........OYYYYO..........', // y=81 pointed symmetric tip (x=45..50)
+          '...........OOOO...........', // y=82
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '...OQQQQQGGGRRGGGQQQQQO...',
+          '..OIIIIIOQGYGGGYGQOIIIIO..',
+          '.OIIICCCOOQGYYYYGQOICCCSO.',
+          '.OICCCCCOOQGYLYGGQOICCCSO.',
+          '.OSSSSSOOOQGYYYGQOOSSSSSO.',
+          '.OOOOOOO..QGGGGQ...OOOOOO.',
+          '..........OOOOOO..........',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '...OQQQQQGGGGGGGGQQQQQO...', // y=68 flush with x=38..57
+          '..OIIIIOOQGYGGGYGQOOIIIO..', // y=69
+          '..OIIICOOQGYYYYYGQOOICSO..', // y=70
+          '.OIIICCCOOQGYLYGQOOICCCSO.', // y=71
+          '.OIIICCCOOQGGYGGQOOICCCSO.', // y=72
+          '.OICCCCCOOQGYGYGQOOICCCSO.', // y=73
+          '.OSSSSSOOOQGGGGGGQOSSSSSO.', // y=74
+          '.OOOOOOO..QGYYYGQ..OOOOOO.', // y=75
+          '..........QGYYYGQ.........', // y=76
+          '..........QGBYBGQ.........', // y=77
+          '..........QGYYYGQ.........', // y=78
+          '..........QGGGGQ..........', // y=79
+          '..........OYYYYO..........', // y=80 symmetric pointed tip
+          '...........OOOO...........', // y=81
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '...OQQQQQGGGGGGGGQQQQQO...',
+          '..OIIIIOOQGYGGGYGQOOIIIO..',
+          '.OIIICCCOOQGYYYYGQOOCCCSO.',
+          '.OICCCCCOOQGYLYGGQOOCCCSO.',
+          '.OSSSSSOOOQGGGGGGQOOSSSSO.',
+          '.OOOOOOO..OOOOOOO..OOOOOO.',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#7F1D2B',
+    shadeColor: '#58121B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Puffed ("bung nhẹ") crimson-maroon Chong Kraben pants with gold diamond motifs (ox=32, oy=70, half-width 16 => x=32..63)
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '....OOBBBBBBBBBB', // y=70 waist under jacket
+          '...OBBBBBBBBBBMM', // y=71
+          '..OBBBBHHBBBBMMM', // y=72 swells outward
+          '..OBBHYBBHBBBBMM', // y=73 gold diamond brocade
+          '.OOBBYLYBBBBBMMM', // y=74
+          '.OBBBBYBBBBBBMMM', // y=75
+          '.OBBBBBBBBHHBMMM', // y=76 fullest puff
+          '.OBMBBBBBBHYBBMM', // y=77
+          '.OBMMBBMMBYLYBDM', // y=78
+          '..OBMMMMMBBYBDDM', // y=79
+          '..ODMMMMMMMBDDDO', // y=80 center cleft begins
+          '..ODDDDDMMMDDOOO', // y=81 knee puff gather
+          '...ODDDDDDDDO...', // y=82 puffed leg knee cuffs
+          '....ODDDDDDO....', // y=83
+          '.....OOOOOO.....', // y=84 clean cuff edge above white stockings
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '....OOBBBBBBBBBB',
+          '...OBBBBBBBBBBMM',
+          '..OBBBBHHBBBBMMM',
+          '..OBBHYBBHBBBBMM',
+          '.OOBBYLYBBBBBMMM',
+          '.OBBBBYBBBBBBMMM',
+          '.OBBBBBBBBHHBMMM',
+          '.OBMBBBBBBHYBBMM',
+          '.OBMMBBMMBYLYBDM',
+          '..OBMMMMMBBYBDDM',
+          '..ODMMMMMMMBDDDO',
+          '..ODDDDDMMMDDOOO',
+          '...ODDDDDDDDO...',
+          '....ODDDDDDO....',
+          '.....OOOOOO.....',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '....OOBBBBBBBBBB',
+          '...OBBBBBBBBBBMM',
+          '..OBBHYBBHBBBBMM',
+          '.OOBBYLYBBBBBMMM',
+          '.OBBBBYBBBBBBMMM',
+          '.OBMMMMMMMBBBDDM',
+          '..ODDDDDMMMBDDOO',
+          '...ODDDDDDDDDO..',
+          '....OOOOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '....OOBBBBBBBBBB',
+          '...OBBBBBBBBBBMM',
+          '..OBBHYBBHBBBBMM',
+          '.OOBBYLYBBBBBMMM',
+          '.OBBBBYBBBBBBMMM',
+          '.OBMMMMMMMBBBDDM',
+          '..ODDDDDMMMBDDOO',
+          '...ODDDDDDDDDO..',
+          '....OOOOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White/cream knee-high stockings + royal black-and-gold shoes per leg [sx, legB]
+      {
+        kind: 'bitmap',
+        dx: 0,
+        dy: -12,
+        palette: THAILAND_MALE_PALETTE,
+        rows: [
+          '.OWWWO.', // dy=-12 stocking cuff at knee
+          'OEWWWTO', // dy=-11
+          'OEWWWTO', // dy=-10
+          'OEWWWTO', // dy=-9
+          'OEWWWTO', // dy=-8
+          'OEWWWTO', // dy=-7
+          'OTTTTTO', // dy=-6 stocking shade above shoe
+          'OOOOOOO', // dy=-5 shoe top outline
+          'ONYYYNZ', // dy=-4 gold instep band
+          'ONLYLNZ', // dy=-3 bright gold diamond buckle
+          'ONVVVNZ', // dy=-2 black leather toe sheen
+          'OZZZZZO', // dy=-1 dark royal sole
+        ],
+      },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 48, y: -2, period: 2050, phase: 0.06, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 48, y: 7, period: 2350, phase: 0.44, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 48, y: 12, period: 2500, phase: 0.72, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 24, y: 28, period: 2250, phase: 0.25, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 71, y: 28, period: 2250, phase: 0.62, kind: 'bling', size: 'small', tone: 'gold' },
+    ],
+    hairBackSparkles: [
+      { x: 48, y: -2, period: 2050, phase: 0.1, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 48, y: 7, period: 2350, phase: 0.48, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 48, y: 12, period: 2500, phase: 0.78, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 25, y: 31, period: 2350, phase: 0.3, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 70, y: 31, period: 2350, phase: 0.68, kind: 'bling', size: 'small', tone: 'gold' },
+    ],
+  },
+};
+
+// --- Thailand Nữ (Bare-shoulder Rose-Gold Sabai + Wrist Bangles + Plum Phasin Skirt + Floral Crown Bun) ---
+const THAILAND_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'thailand_female',
+  setId: 'thailand_female',
+  topId: 'thailand_female_top',
+  bottomId: 'thailand_female_bottom',
+  hairStyle: 'thailand_hair_female',
+  hair: {
+    frontBehind: [
+      {
+        // Graceful S-wave side curls behind lower cheeks & Thailand earrings (mirrored half-width 21 at ox=27 => x=27..68)
+        ox: 27,
+        oy: 40,
+        mirrored: true,
+        palette: THAILAND_HAIR_PALETTE,
+        rows: [
+          '..OKBO...............', // y=40 behind ear
+          '.OKBKO...............', // y=41
+          '.OKDO................', // y=42
+          '.OKBKO...............', // y=43
+          'OKDO.................', // y=44
+          'OKBKO................', // y=45 gentle S-wave curl
+          'OKDO.................', // y=46
+          '.OKBO................', // y=47
+          '.OKBKO...............', // y=48
+          '..OKBKO..............', // y=49
+          '..OKDO...............', // y=50
+          '..OKBO...............', // y=51
+          '.OKDO................', // y=52
+          '.ODO.................', // y=53 slim tapered flick
+          '.OO..................', // y=54
+          '.O...................', // y=55 pointed curl tip
+        ],
+      },
+    ],
+    front: [
+      {
+        // True-aspect PNG-extracted high bun + Kiao crown + sakura blossom + jasmine tassels + parted bangs (ox=24, oy=-3, w=50 => x=24..73)
+        ox: 24,
+        oy: -3,
+        palette: THAILAND_HAIR_PALETTE,
+        rows: [
+          '......................OOOO........................',
+          '..................OOOOOOJOOOOOOO..................',
+          '.................OODDDDOJGOKBDDOO.................',
+          '...............OODDMBBDYJYODBBBDDO................',
+          '...............ODDMMMBOJJJMDBMBMDOO...............',
+          '............OOOODBMMMOMJYYJMBMMMBKOO..............',
+          '............ODODBDBBDKJYYYJQKBMBBDKOO.............',
+          '............OOKKDDDOMJYGYQYJGBDDBDDOO..OO.........',
+          '............OOKKKDDOYJGGGGGYJODKDKDOOOOOOO........',
+          '...........OOHOKKKKOOGGYJGQGHODDDKKKOOMPRO........',
+          '...........OYJOKKOOMOAAJGYQMDBOKKOOKORPPPOO.......',
+          '...........OJYJOOGYJJGJGJGYYJYQOOOPDOPPPPRO.......',
+          '...........OGYGAGYGGGGQJJYGYGGGGOPPPRPPPPRO.......',
+          '...........OQYQAGGGJYGGGYQGYYGGGOPPPPPPPPDBOO.....',
+          '...........OGMOOOOOKYGGYQGGYYKOOOPPPPPPPPRPPOO....',
+          '...........OODDDKKDDDOKYJQKOKKKKOOMPPPJJRPPPPRO...',
+          '.........OOODDDBBBBDDKOQYKKKKDBDDOPPPPYJPPPPPKO...',
+          '........OODDBMBBBBBBBDKOOOKDBBBBOPLPPPPPPPPPMO....',
+          '......OOODDBMMBBBBBBBBDKKKDBBBBBOPPPPPRPPRPOOO....',
+          '.....OODDBBMMMBBBBDDDBBKKDBBDDBBBOKRRMPPLPRROO....',
+          '.....OKDBBBMMMBBKKKKKKDKKDDKKKKKDDOOOMPPPPRROO....',
+          '....OKDBBBBMMDDKDBBBDKKKKKODBBBDKKKKKODRPPHOBDO...',
+          '...OODBBBBDDDDBBBBBBBDKKKODBBBBBBBKDBKOOROOYWDGO..',
+          '...ODDBBKKBMDMBBBBBBBBDKKDBBBBBBBBBKBBDKKOOYJWGOO.',
+          '...OKDDDKBBDHHBBBBBBBBBKKBBBBBBBBMHBOBBDKOYWYYYMO.',
+          '..OOKKDBBMDMHHBBBBKOOOBDDBOOOKBMBMHHKDDDKOGWYYYWO.',
+          '..OKKDDBBDBHHHHMBKOKKKODDOOKKOKMMHHHMKDDKOKGYYGWO.',
+          '.OKKDBBBBDMMHHHHDOKKKKKKKOKKKKOBHHHMBDKBBKOOHYOOO.',
+          '.OKDBBBDDDMBHMHMKOKKKKKKKKKKKKOOHHMMBBKDBDOOKGOQO.',
+          '.OKDDDDKBBBBBBHDOOOOOOOOOOOOOOOOBBBBBBDOKDKOMGOYO.',
+          '.OKDKKODBBBBBBBO...............ODBBBBBBDODKOMQOYO.',
+          'OOOKKOKBBBDBBDBO................OBDBBBBBKKKOYGOQO.',
+          '...OOOOOBDOOOOO.................OOOOOOBBOOOOYGOJYO',
+          '........OO............................OO....OQOYYO',
+          '.........O............................O.....OOOQQO',
+          '.........O............................O.......OOO.',
+          '.........O............................O...........',
+          '.........O............................O...........',
+        ],
+      },
+    ],
+    back: [
+      {
+        // True-aspect PNG-extracted high bun + gold clasp + sakura blossom + jasmine tassels + S-curls (ox=27, oy=-3, w=44 => x=27..70)
+        ox: 27,
+        oy: -3,
+        palette: THAILAND_HAIR_PALETTE,
+        rows: [
+          '..................OOOOO.....................',
+          '...............OOOKDKDOOOOO.................',
+          '.............OOKDDBDDDDDDKOO................',
+          '............OODDBBBDDBBBBBDOO...............',
+          '............ODBBBMBDBMBBBBBDOO..............',
+          '...........ODBHMMHDDBMMHMMBBDOO.............',
+          '..........OODMMMMMDBBMMHHHMDBKOOOO..........',
+          '.........OODDMBMMMDBBBMMMMBKBDOOORO.........',
+          '.....OOOOOOBDDBBBBDDBBBBBBBKBBKOPPO.........',
+          '.....OJGOOKBDDBBBBKKDBBBBBDKBBKRLPHO........',
+          '.....OJJQODBDKDBBBKODBBBBDKKBDDPPPPMOO......',
+          '.....OJJQODBBODDBDKOKDBBDKKBDDOPPPPPOO......',
+          '.....OJJQOKDBKOKDDKOOKDBKKODKKOPPPLPOO......',
+          '...OOQGYGOOKDDOOKKKKOKDKKOKDKORPRPPKOO......',
+          '..OGJJYGGGOKKDDOOKODJOKKODDKORPRPPRPROO.....',
+          '..OJJJGGGGAOKKDDDOOJJQOOKKKORPRJJRPPPPPOO...',
+          '...OYYGGGQAOOKKKOOYJYYMOOOOORPRJYYPPPPPOO...',
+          '....OGJGQOOOOQMMMQYGGGYBMBBOKPPJYRPPPRBO....',
+          '....OGJGOOKKOOYJJGGGJQGGYGGOORPPRPPMHOO.....',
+          '....OKKOOKDKOOOGYYYQYGGYGBOOODPPPPPPDOO.....',
+          '....OOOODDDDKOOOYGYGGYGGKOOOOOMRPPPPPOO.....',
+          '...OOKKDBBKKDDKKOOQYJYMOOKKKKKOOPPPPROOO....',
+          '...OKKDBBDKDBBDDKOOOGOOOKDBKKKKKORRROOWOO...',
+          '...OKDBBDMHBBKDDDBDKKKDBKKBBBDDDKOOOQYWGDO..',
+          '..OKKBBKDMHMDDDKBBDDKDBBBDDBBBDDDKOOWYYGQO..',
+          '.OOKDBDDMMMBBMDBBBBDDBBBBBDBBMMKOKOWWYGYQWOO',
+          '.OKDDDKBMMBDMMDBBBBDBBBBBBDBMHMBOKOOYYGGWWOO',
+          '.OKDDKDBMMKBMBBHBBBDBBBBBMBKMMBBDKKOOGWQQOO.',
+          'OOKDKKBBBBKMMKMHMBMDBMBBMMMKBMBBBKKKOKMKMOO.',
+          'OKKKODBBBDDMMDMMHHMDBMMMMMMKDBBBBDOKKQGKYGO.',
+          'OKDOKDBBDKBBBDMMHMBKBHHHMMBDKBBDDDOKOQGOYQO.',
+          'OKOODBBDKDBBDDMMMBBKDMMHMBBBKDBDKDDOOJYOQOO.',
+          'OOOKBBDDKBBBDDBBBBBKDBBMBBBBKDBBDKDKOGMOYQO.',
+          'OOOOBDDKDBBDKDBBBBDKKBBBBBBBBKDBBKKOBJOOOOO.',
+          '....OKKKDBBDKBBBBBDOKDBBBDBBBODDBDKOKO......',
+          '....OKODBBBKKDBBBBDOKDBBBDDDDKOBBBDOKO......',
+          '....OKDBBBKKKDBBBBDOKDBBBKDDDKOKDBDOKO......',
+          '....OKBDDKOKKDDBBDDOKDBBBKKDDKKOKDDDKO......',
+          '....OKDDKKOKKDDDBDDOKKDDDKDDDKKKOKDDKO......',
+          '....OKKKKOKKKDDDBDKOKKDDKDDBKKOKKOKDKO......',
+          '....OKDOOKKKKDDDDDOOKKDDKKKDKKOKKKOOKO......',
+          '....OOOOKKKKKDDDDOOOKKDKKKKDKKOKKKKKKO......',
+          '...OOOOKKKKKOKDDKOKOKKKKKKKKKOOKKKKKKOO.....',
+          '...OOKKKKKKOOKKKKOKOKKKKKKKKKOOKKKKKOOO.....',
+          '.....OKKKKKOKOKKOKKOKKKKKKKKKOKKKKKKO.......',
+          '.....OKKKKKOOKOOKKKOOKKKKKKKOOKKKKKOO.......',
+          '......OKKKKKOKOKKKKOOKKKKKKKOOKKKKKO........',
+          '.......OKKKKKKKKKKKKKKKKKKKKKKKKKKO.........',
+          '.....OOOOKKKKKKKKKKKKKKKKKKKKKKKKOOOO.......',
+          '...OOO...OOKKKKKKKKKKKKKKKKKKKKOO...OOO.....',
+          '..ODO......OOOOOOOOOOOOOOOOOOOO......ODO....',
+          '.ODO.........OOOOOOOOOOOOOOOO.........ODO...',
+          '.OO....................................OO...',
+          '.ODO..................................ODO...',
+          '..ODO................................ODO....',
+          '...OO................................OO.....',
+          '...OO................................OO.....',
+          '..OO..................................OO....',
+          '..O....................................O....',
+        ],
+      },
+    ],
+  },
+  behindBody: {
+    front: [
+      {
+        // Flowing pink-gold Sabai shawl tail behind right bare arm (ox=54, oy=53, w=13 => x=54..66)
+        ox: 54,
+        oy: 53,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          'OO...........', // y=53 shoulder tuck
+          'OPOO.........', // y=54
+          'OGYPO........', // y=55
+          'OMPYPO.......', // y=56
+          '.OPPYGO......', // y=57
+          '.OMPPYPO.....', // y=58
+          '..OPGPYPO....', // y=59
+          '..OMPPPYGO...', // y=60
+          '..OMPYGPYPO..', // y=61
+          '..OMPPPYGPO..', // y=62
+          '...OPPYPGPO..', // y=63
+          '...OMPPPYPO..', // y=64
+          '...OMPGPYGO..', // y=65
+          '...OMPPPYGO..', // y=66
+          '...OMPYPGPO..', // y=67
+          '...OMPPPYGO..', // y=68
+          '...OMPGPYGO..', // y=69
+          '...OMPPPYPO..', // y=70
+          '...OMPYPYGO..', // y=71
+          '...OMPPPYGO..', // y=72
+          '...OMPGPYPO..', // y=73
+          '...OMPPPYGO..', // y=74
+          '...OMPYPYGO..', // y=75
+          '...OMPPPYGO..', // y=76
+        ],
+      },
+    ],
+  },
+  top: {
+    // Bare skin arms + sleek 1px twin golden wrist bangles on BOTH wrists
+    wristRings: {
+      ratios: [0.63, 0.77],
+      radius: 1.0,
+      color: '#FACC15',
+      outlineColor: OUTLINE,
+      highlightColor: '#FEF08A',
+    },
+    front: [
+      {
+        // Bare left shoulder + full chest-covering diagonal rose-gold Sabai + tiny midriff peek + gold belt (ox=36, oy=51, w=24)
+        ox: 36,
+        oy: 51,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '........................', // y=51 bare neck/collar
+          '.................OOO....', // y=52 Sabai starts on viewer's right shoulder
+          '..............OOGYPPPO..', // y=53
+          '...........OOGYPPPPHPO..', // y=54
+          '........OOGYPPPPPYGPYPO.', // y=55 diagonal chest Sabai sweep
+          '.....OOGYPPPPPHYWYPHPYO.', // y=56 central gold diamond brooch
+          '..OOGYPPPPPPPGYYWYYGPPO.', // y=57 covers full left chest (x=38..58)
+          '..OGYPPPPPPPPPGYGYPPPPPO', // y=58
+          '..OMPPPPPPGYPPPPPPPPPPPO', // y=59 right Sabai wraps continuously to behindBody
+          '..ODMPPPPYLYPPPPPPPPPPPO', // y=60
+          '..ODMMMMMPPPPPPPPPPPPPPO', // y=61
+          '..OODDDDDDDDDMMMPPPPPPPO', // y=62 clean under-bust bodice edge across full chest
+          '............OODDDDDPPPPO', // y=63 subtle midriff peek on left-center (x=38..47)
+          '................OODPPPPO', // y=64 right Sabai drape continues into belt
+          '..OQQQQQQQQYYYYQQQQQQO..', // y=65 ornate gold waist belt (x=38..57)
+          '..OGYYYYYYGRRGYYYYYYGO..', // y=66 belt + central ruby medallion
+          '..OYLLLLLYPRRPYLLLLLYO..', // y=67
+          '..OQQQQQQQGRRGQQQQQQQO..', // y=68
+        ],
+      },
+    ],
+    back: [
+      {
+        // Bare left back shoulder + full diagonal pink Sabai + slight back waist peek + gold belt (ox=36, oy=51, w=24)
+        ox: 36,
+        oy: 51,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '........................', // y=51
+          '.................OOO....', // y=52
+          '..............OOGYPPPO..', // y=53
+          '...........OOGYPPPPHPO..', // y=54
+          '........OOGYPPPPPGYPYPO.', // y=55
+          '.....OOGYPPPPPPPPPPPYPO.', // y=56
+          '..OOGYPPPPPPGYGPPPPPYPO.', // y=57 covers full back torso (x=38..58)
+          '..OGYPPPPPPPGYGYPPPPPPPO', // y=58
+          '..OMPPPPPPPPPPPPPPPPPPPO', // y=59
+          '..ODMPPPPPGYPPPPPPPPPPPO', // y=60
+          '..ODMMMMMPPPPPPPPPPPPPPO', // y=61
+          '..OODDDDDDDDDMMMPPPPPPPO', // y=62 clean under-bodice edge
+          '............OODDDDDPPPPO', // y=63 subtle waist peek on back left
+          '................OODPPPPO', // y=64
+          '..OQQQQQQQQGGGGQQQQQQO..', // y=65 gold waist belt back (x=38..57)
+          '..OGYYYYYYYYYYYYYYYYGO..', // y=66
+          '..OYLLLLLLLLLLLLLLLLYO..', // y=67
+          '..OQQQQQQQQGGGGQQQQQQO..', // y=68
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Belt ruby tip (symmetric at x=45..50) + pointed lower Sabai drape sweeping down past the Phasin hem (ox=44, oy=66, w=23 => x=44..66)
+        ox: 44,
+        oy: 66,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '.OGYYGO................', // y=66 center ruby-gold buckle top (x=45..50)
+          'OGKRRKGO...............', // y=67 center ruby jewel (x=47..48)
+          '.OGYYGO................', // y=68
+          '..OOOO.................', // y=69
+          '.......................', // y=70
+          '.......................', // y=71
+          '.......................', // y=72
+          '.......................', // y=73
+          '.......................', // y=74
+          '..............OMPPPYGO.', // y=75 lower Sabai tail continues below right hand
+          '..............OMPGPYGO.', // y=76
+          '..............OMPPPYGO.', // y=77
+          '.............OOMPYPYGO.', // y=78
+          '.............OMPPPGYGO.', // y=79
+          '.............OMPGPPYGO.', // y=80
+          '.............OMPPPYGYO.', // y=81
+          '.............OMPYPPGYO.', // y=82
+          '.............OMPPPGYYO.', // y=83
+          '.............ODMPGYGYO.', // y=84
+          '..............ODMPGYYO.', // y=85
+          '...............ODMGYYO.', // y=86
+          '................ODGYYO.', // y=87 pointed diagonal Sabai hem tip
+          '.................ODGYO.', // y=88
+          '..................OGYO.', // y=89
+          '...................OYO.', // y=90
+          '....................OO.', // y=91
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 44,
+        oy: 66,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '.OGYYGO................',
+          'OGKRRKGO...............',
+          '.OGYYGO................',
+          '..OOOO.................',
+          '.......................',
+          '.......................',
+          '.......................',
+          '.......................',
+          '..............OMPPPYGO.',
+          '..............OMPGPYGO.',
+          '.............OOMPYPYGO.',
+          '.............ODMPGYGYO.',
+          '..............ODMGYYO..',
+          '...............OOOOO...',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Full vertical-diagonal Sabai drape down the back right shoulder, belt, and Phasin skirt (ox=51, oy=52, w=12 => x=51..62)
+        ox: 51,
+        oy: 52,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '....OOO.....', // y=52 right shoulder top
+          '...OGYPO....', // y=53
+          '..OGYPPYO...', // y=54
+          '.OGYPPPYGO..', // y=55 blends seamlessly into diagonal back Sabai
+          '.OPPHPPYPO..', // y=56
+          'PPPPGYPYGO..', // y=57 smooth seamless blend across back Sabai
+          'PPPPPPPYGO..', // y=58 no harsh vertical O over back Sabai
+          'PMPYPPPYPO..', // y=59
+          'PMPPPGPYGO..', // y=60
+          'PMPGPPPYGO..', // y=61
+          'PMPPPYPGYO..', // y=62
+          'ODMPPPPYGO..', // y=63
+          '.OMPPPGYGO..', // y=64 outer drape fold starts cleanly over belt/skirt
+          '.OMPPPYGYO..', // y=65 overlaps belt cleanly
+          '.OMPYPPYGO..', // y=66
+          '.OMPPPGYGO..', // y=67
+          '.OMPGPPYGO..', // y=68 overlaps skirt cleanly
+          '.OMPPPYGYO..', // y=69
+          '.OMPYPPYGO..', // y=70
+          '.OMPPPGYGO..', // y=71
+          '.OMPGPPYGO..', // y=72
+          '.OMPPPYGYO..', // y=73
+          '.OMPYPPYGO..', // y=74
+          '.OMPPPGYGO..', // y=75
+          '.OMPGPPYGO..', // y=76
+          '.OMPPPYGYO..', // y=77
+          '.OMPYPPYGO..', // y=78
+          '.OMPPPGYGO..', // y=79
+          '.OMPGPPYGO..', // y=80
+          '.OMPPPYGYO..', // y=81
+          '.OMPYPPYGO..', // y=82
+          '.OMPPPGYGO..', // y=83
+          '.ODMPPYGYO..', // y=84
+          '..ODMPGYGO..', // y=85
+          '...ODMGYYO..', // y=86
+          '....ODGYYO..', // y=87 pointed tip
+          '.....ODGYO..', // y=88
+          '......OGYO..', // y=89
+          '.......OYO..', // y=90
+          '........OO..', // y=91
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 51,
+        oy: 52,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '....OOO.....',
+          '...OGYPO....',
+          '..OGYPPYO...',
+          '.OGYPPPYGO..',
+          '.OPPHPPYPO..',
+          '.OPPGYPYGO..',
+          '.OPPPPPYGO..',
+          '.OMPYPPYPO..',
+          '.OMPPPGYGO..',
+          '.OMPGPPYGO..',
+          '.OMPPPYGYO..',
+          '.OMPYPPYGO..',
+          '.OMPPPGYGO..',
+          '.OMPGPPYGO..',
+          '.OMPPPYGYO..',
+          '.OMPYPPYGO..',
+          '.OMPPPGYGO..',
+          '.OMPGPPYGO..',
+          '.OMPPPYGYO..',
+          '.OMPYPPYGO..',
+          '.OMPPPGYGO..',
+          '.ODMPPYGYO..',
+          '..ODMPGYGO..',
+          '...ODMGYYO..',
+          '....ODGYYO..',
+          '.....ODGYO..',
+          '......OOOO..',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#4A144D',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Plum-purple Phasin wrap skirt w/ center gold-magenta woven sash & triple gold hem (ox=35, oy=68, half-width 13 => x=35..60)
+        ox: 35,
+        oy: 68,
+        mirrored: true,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '...OXVVVVVOGY', // y=68 flush with x=38..57 belt + center gold-magenta panel
+          '..OXUUUUUVOGM', // y=69
+          '..OXUUYUUUOGP', // y=70 diamond brocade + center panel
+          '..OXUYLYUUOGY', // y=71
+          '..OXUUYUUUOGM', // y=72
+          '..OXUTTTUUOGP', // y=73
+          '..OXUUUUUUOGY', // y=74
+          '.OXXUUYUUUOGM', // y=75
+          '.OXVUYLYUUOGP', // y=76
+          '.OXVUUYUUUOGY', // y=77
+          '.OXVUUUUUUOGM', // y=78
+          '.OXVUTTTUUOGP', // y=79
+          '.OXVUUYUUUOGY', // y=80
+          '.OXVUYLYUUOGM', // y=81
+          '.OXVUUYUUUOGP', // y=82
+          '.OXVUUUUUVOGY', // y=83
+          '.OQQGGGGGGOGY', // y=84 upper gold border band
+          '.OYYYYLYYYOGM', // y=85
+          '.OGYPYPYPYOGP', // y=86 ornate diamond border
+          '.OYYYYLYYYOGY', // y=87
+          '.OQQGGGGGGQGY', // y=88 lower gold hem border
+          '.OXXXXXXXXOGM', // y=89 deep plum hem
+          '..OOOOOOOOOOO', // y=90 crisp bottom outline above feet
+        ],
+      },
+    ],
+    back: [
+      {
+        // Plum-purple Phasin back w/ gold diamond brocade & ornate gold hem border (ox=35, oy=68, half-width 13)
+        ox: 35,
+        oy: 68,
+        mirrored: true,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '...OXVVVVVVVV',
+          '..OXUUUUUUUUV',
+          '..OXUUYUUUUUU',
+          '..OXUYLYUUUUU',
+          '..OXUUYUUUUUU',
+          '..OXUTTTUUUUU',
+          '..OXUUUUUUUUU',
+          '.OXXUUYUUUUUU',
+          '.OXVUYLYUUUUU',
+          '.OXVUUYUUUUUU',
+          '.OXVUUUUUUUUU',
+          '.OXVUTTTUUUUU',
+          '.OXVUUYUUUUUU',
+          '.OXVUYLYUUUUU',
+          '.OXVUUYUUUUUU',
+          '.OXVUUUUUUUUV',
+          '.OQQGGGGGGGGQ',
+          '.OYYYYLYYYYYL',
+          '.OGYPYPYPYPYP',
+          '.OYYYYLYYYYYL',
+          '.OQQGGGGGGGGQ',
+          '.OXXXXXXXXXXX',
+          '..OOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 68,
+        mirrored: true,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '..OXVVVVVVOGY',
+          '..OXUUUUUVOGM',
+          '..OXUYLYUUOGP',
+          '..OXUUYUUUOGY',
+          '..OXUUUUUUOGM',
+          '.OXXUUYUUUOGP',
+          '.OXVUYLYUUOGY',
+          '.OQQGGGGGGOGY',
+          '.OYYYYLYYYOGM',
+          '.OQQGGGGGGQGY',
+          '.OXXXXXXXXOGM',
+          '..OOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 68,
+        mirrored: true,
+        palette: THAILAND_FEMALE_PALETTE,
+        rows: [
+          '..OXVVVVVVVVV',
+          '..OXUUUUUUUUV',
+          '..OXUYLYUUUUU',
+          '..OXUUYUUUUUU',
+          '..OXUUUUUUUUU',
+          '.OXXUUYUUUUUU',
+          '.OXVUYLYUUUUU',
+          '.OQQGGGGGGGGQ',
+          '.OYYYYLYYYYYL',
+          '.OQQGGGGGGGGQ',
+          '.OXXXXXXXXXXX',
+          '..OOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Dainty cream-peach ballet slippers leaving instep skin visible (inside Base2 7px foot x=39..45, dy=-3..-1)
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#DEC6AC', backColor: '#785A42' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#F5E6D3', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#F5E6D3', backColor: '#DEC6AC' },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#FACC15', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -1, w: 5, h: 1, color: '#C4A484', backColor: '#785A42' },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 48, y: 5, period: 2000, phase: 0.08, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 39, y: 8, period: 2300, phase: 0.48, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 61, y: 13, period: 2200, phase: 0.26, kind: 'jewel', tone: 'pink', maxAlpha: 0.74 },
+      { x: 71, y: 21, period: 2400, phase: 0.66, kind: 'bling', size: 'small', tone: 'gold' },
+    ],
+    hairBackSparkles: [
+      { x: 48, y: 14, period: 2050, phase: 0.1, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 33, y: 11, period: 2300, phase: 0.45, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 63, y: 13, period: 2200, phase: 0.28, kind: 'jewel', tone: 'pink', maxAlpha: 0.74 },
+      { x: 70, y: 22, period: 2400, phase: 0.7, kind: 'bling', size: 'small', tone: 'gold' },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -1520,6 +2619,12 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THO_DAN_MALE_DEF,
   TAY_BAC_FEMALE_DEF,
   TAY_BAC_MALE_DEF,
+  THAILAND_MALE_DEF,
+  THAILAND_FEMALE_DEF,
+];
+
+export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [
+  THAILAND_EARRINGS_DEF,
 ];
 
 let initialized = false;
@@ -1528,6 +2633,7 @@ export function ensureBuiltInSetPacksRegistered(): void {
   if (initialized) return;
   initialized = true;
   registerUnifiedOutfitPack(BUILT_IN_SET_PACKS);
+  registerUnifiedHeadwearPack(BUILT_IN_HEADWEAR_PACKS);
 }
 
 ensureBuiltInSetPacksRegistered();
