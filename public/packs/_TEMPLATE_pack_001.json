@@ -1,0 +1,100 @@
+{
+  "packId": "pack_001",
+  "version": 1,
+  "outfits": [
+    {
+      "id": "example_set_001",
+      "setId": "example_set_001",
+      "topId": "example_set_001_top",
+      "bottomId": "example_set_001_bottom",
+      "hairStyle": "example_set_001_hair",
+      "hair": {
+        "frontBehind": [],
+        "front": [
+          {
+            "ox": 26,
+            "oy": 4,
+            "mirrored": true,
+            "palette": {
+              "O": "#1B120E",
+              "B": "#3B82F6",
+              "H": "#93C5FD"
+            },
+            "rows": [
+              "..................OOOO",
+              "................OOBBHH"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "ox": 26,
+            "oy": 4,
+            "mirrored": true,
+            "palette": {
+              "O": "#1B120E",
+              "B": "#3B82F6"
+            },
+            "rows": [
+              "..................OOOO",
+              "................OOBBBB"
+            ]
+          }
+        ]
+      },
+      "top": {
+        "sleeves": {
+          "outlineRadius": 3.65,
+          "outlineRatio": 0.78,
+          "segments": [
+            { "ratio": 0.78, "radius": 2.75, "color": "#1E40AF" },
+            { "ratio": 0.62, "radius": 2.8, "color": "#3B82F6" }
+          ]
+        },
+        "front": [
+          {
+            "ox": 35,
+            "oy": 51,
+            "mirrored": true,
+            "palette": {
+              "O": "#1B120E",
+              "B": "#3B82F6",
+              "G": "#FACC15"
+            },
+            "rows": [
+              ".......OOOBBB",
+              ".....OOBBBGGG"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "ox": 35,
+            "oy": 51,
+            "mirrored": true,
+            "palette": {
+              "O": "#1B120E",
+              "B": "#3B82F6"
+            },
+            "rows": [
+              ".......OOOBBB",
+              ".....OOBBBBBB"
+            ]
+          }
+        ]
+      },
+      "boots": {
+        "ops": [
+          { "kind": "rect", "dx": 0, "dy": -4, "w": 7, "h": 3, "color": "#1B120E" },
+          { "kind": "rect", "dx": 1, "dy": -3, "w": 5, "h": 2, "color": "#1E3A8A" },
+          { "kind": "rect", "dx": 0, "dy": -1, "w": 7, "h": 1, "color": "#0F172A" }
+        ]
+      },
+      "vfx": {
+        "chestFrontSparkles": [
+          { "x": 48, "y": 56, "period": 2000, "phase": 0.2, "kind": "gold", "maxAlpha": 0.85 }
+        ]
+      }
+    }
+  ]
+}
