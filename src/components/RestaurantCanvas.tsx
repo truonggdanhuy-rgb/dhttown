@@ -25,6 +25,7 @@ import {
   MountVfxController,
   updateMountVfxController,
 } from '../engine/mountEffects';
+import { isActionSuspendingHandItem } from '../engine/mountRenderer';
 import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
@@ -93,6 +94,8 @@ import { isThuongQuanFullSetEquipped } from '../engine/thuongQuanOutfit';
 import {
   computeThuongQuanCastFrame,
   drawThuongQuanCourtDesk,
+  drawThuongQuanFloorAndBackBailiffs,
+  drawThuongQuanFrontBailiffs,
   drawThuongQuanScrollAndTally,
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
@@ -811,6 +814,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     };
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
@@ -1013,17 +1021,17 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         flyRes.liftY
       );
 
+      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
       const isStandingStill =
         !moving &&
         !curDeliver &&
-        activeAction !== 'hoa_than_cast' &&
-        activeAction !== 'thuong_quan_cast' &&
-        activeAction !== 'jump';
+        !isHandItemSuspended &&
+        activeAction !== 'hoa_than_cast';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
       const lv3IdleAlpha = updateHoaThanIdleAura(
         hoaThanIdleAuraRef.current,
         dt,
-        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3') && !isHandItemSuspended,
         !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
@@ -1032,7 +1040,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         s.x,
         s.y,
         s.view,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && !isHandItemSuspended,
         isStandingStill,
         {
           active: flyRes.isLevitating,
@@ -1370,7 +1378,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 ? configRef.current
                 : { ...configRef.current, view: s.view };
             const hideShadow = flyRes.liftY > 0.5;
-            const cacheKey = `${JSON.stringify(drawCfg)}_${activeAction}_${hideShadow ? 1 : 0}_${pFrame}`;
+            const cacheKey = `${s.view}|${activeAction}|${hideShadow ? 1 : 0}|${pFrame}`;
             let sprite = playerCacheRef.current.get(cacheKey);
             if (!sprite) {
               sprite = document.createElement('canvas');
@@ -1380,7 +1388,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 skipEffects: true,
                 hideShadow,
               });
-              if (playerCacheRef.current.size > 160) {
+              if (playerCacheRef.current.size >= 96) {
                 playerCacheRef.current.clear();
               }
               playerCacheRef.current.set(cacheKey, sprite);
@@ -1392,6 +1400,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               tick,
               flyRes.liftY
             );
+            const tCharX = Math.round(s.x + mt.offsetX);
+            const tCharY = Math.round(s.y - charLift + mt.offsetY);
             const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
             const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
             drawMountGroundVfx(
@@ -1404,6 +1414,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               tick,
               flyRes.liftY
             );
+            if (!curDeliver && thuongElapsedNow !== undefined) {
+              drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            }
             vCtx.drawImage(sprite, drawX, drawY);
 
             if (!curDeliver) {
@@ -1418,10 +1431,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 effectCastElapsedNow
               );
               if (thuongElapsedNow !== undefined) {
-                const tCharX = Math.round(s.x + mt.offsetX);
-                const tCharY = Math.round(s.y - charLift + mt.offsetY);
                 drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
                 drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+                drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
               }
 
               if (flyRes.liftY > 0.8) {

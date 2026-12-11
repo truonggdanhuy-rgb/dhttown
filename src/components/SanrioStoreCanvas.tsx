@@ -11,6 +11,7 @@ import {
   MountVfxController,
   updateMountVfxController,
 } from '../engine/mountEffects';
+import { isActionSuspendingHandItem } from '../engine/mountRenderer';
 import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
@@ -74,6 +75,8 @@ import { isThuongQuanFullSetEquipped } from '../engine/thuongQuanOutfit';
 import {
   computeThuongQuanCastFrame,
   drawThuongQuanCourtDesk,
+  drawThuongQuanFloorAndBackBailiffs,
+  drawThuongQuanFrontBailiffs,
   drawThuongQuanScrollAndTally,
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
@@ -438,6 +441,11 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     };
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
@@ -577,16 +585,16 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         flyRes.liftY
       );
 
+      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
       const isStandingStill =
         !moving &&
-        activeAction !== 'hoa_than_cast' &&
-        activeAction !== 'thuong_quan_cast' &&
-        activeAction !== 'jump';
+        !isHandItemSuspended &&
+        activeAction !== 'hoa_than_cast';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
       const lv3IdleAlpha = updateHoaThanIdleAura(
         hoaThanIdleAuraRef.current,
         dt,
-        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3') && !isHandItemSuspended,
         !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
@@ -595,7 +603,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         s.x,
         s.y,
         s.view,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && !isHandItemSuspended,
         isStandingStill,
         {
           active: flyRes.isLevitating,
@@ -771,6 +779,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
               hideShadow,
             }
           );
+          if (playerCacheRef.current.size >= 96) {
+            playerCacheRef.current.clear();
+          }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
@@ -828,6 +839,11 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             tick,
             flyRes.liftY
           );
+          const tCharX = Math.round(s.x + mt.offsetX);
+          const tCharY = Math.round(s.y - charLift + mt.offsetY);
+          if (thuongElapsedNow !== undefined) {
+            drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+          }
           const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
@@ -842,10 +858,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             effectCastElapsedNow
           );
           if (thuongElapsedNow !== undefined) {
-            const tCharX = Math.round(s.x + mt.offsetX);
-            const tCharY = Math.round(s.y - charLift + mt.offsetY);
             drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

@@ -136,6 +136,9 @@ function getCachedNpcFrame(
     tick: sampleTick,
     skipEffects: true,
   });
+  if (npcFrameCache.size >= 360) {
+    npcFrameCache.clear();
+  }
   npcFrameCache.set(key, c);
   bakeBudget.left--;
   return c;

@@ -34,12 +34,38 @@ const INACTIVE_METRICS: MountMotionMetrics = {
   useSkatingStanceArms: false,
 };
 
+export function isActionSuspendingMount(action: CharacterAction): boolean {
+  return (
+    action === 'jump' ||
+    action === 'cheer' ||
+    action === 'wave' ||
+    action === 'cry' ||
+    action === 'sit' ||
+    action === 'feed' ||
+    action === 'hoa_than_cast' ||
+    action === 'hoa_than_spirit_fly' ||
+    action === 'thuong_quan_cast'
+  );
+}
+
+export function isActionSuspendingHandItem(action: CharacterAction): boolean {
+  return (
+    action === 'jump' ||
+    action === 'cheer' ||
+    action === 'wave' ||
+    action === 'cry' ||
+    action === 'thuong_quan_cast' ||
+    action === 'feed' ||
+    action === 'serve_cloche'
+  );
+}
+
 export function isMountVisibleForAction(
   mountId: MountId | undefined,
   action: CharacterAction
 ): boolean {
   if (!mountId || mountId === 'none') return false;
-  if (action === 'sit' || action === 'cry' || action === 'hoa_than_spirit_fly') {
+  if (isActionSuspendingMount(action)) {
     return false;
   }
   return true;

@@ -8,6 +8,15 @@ import {
   drawMountPreviewEffects,
   getMountWorldTransform,
 } from '../engine/mountEffects';
+import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
+import {
+  computeThuongQuanCastFrame,
+  THUONG_QUAN_CAST_DURATION_MS,
+} from '../engine/thuongQuanVfx';
+import {
+  computeHoaThanCastFrame,
+  getHoaThanCastDurationMs,
+} from '../engine/upgradeVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 
 interface AvatarCanvasProps {
@@ -20,6 +29,62 @@ interface AvatarCanvasProps {
 const COMPACT_W = 96;
 const COMPACT_H = 144;
 
+function getPreviewQuantizedFrame(
+  config: AvatarConfig,
+  action: CharacterAction,
+  tick: number
+): { pFrame: number; pSampleTick: number; castElapsed?: number } {
+  if (action === 'hoa_than_cast') {
+    const tier: 1 | 2 | 3 =
+      config.handId === 'hoa_than_lv3'
+        ? 3
+        : config.handId === 'hoa_than_lv2'
+          ? 2
+          : 1;
+    const dur = getHoaThanCastDurationMs(tier);
+    const elapsed = tick % dur;
+    const info = computeHoaThanCastFrame(elapsed, tier);
+    return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
+  }
+  if (action === 'thuong_quan_cast') {
+    const elapsed = tick % THUONG_QUAN_CAST_DURATION_MS;
+    const info = computeThuongQuanCastFrame(elapsed);
+    return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
+  }
+  const isHoverMount = config.mountId === 'jet_hoverboard';
+  const isSkateMount = config.mountId === 'roller_skates';
+  if (action === 'walk' || action === 'serve_cloche') {
+    if (isHoverMount) {
+      const f = Math.floor(((tick % 560) / 560) * 8);
+      return { pFrame: f, pSampleTick: f * 70 + 20 };
+    }
+    if (isSkateMount) {
+      const f = Math.floor(((tick % 640) / 640) * 8);
+      return { pFrame: f, pSampleTick: f * 80 + 20 };
+    }
+    const f = Math.floor(((tick % 640) / 640) * 6);
+    return { pFrame: f, pSampleTick: f * 107 + 30 };
+  }
+  if (isHoverMount && action === 'idle') {
+    const f = Math.floor(((tick % 880) / 880) * 8);
+    return { pFrame: f, pSampleTick: f * 110 + 20 };
+  }
+  if (action === 'wave') {
+    const f = Math.floor(((tick % 942) / 942) * 4);
+    return { pFrame: f, pSampleTick: f * 235 + 40 };
+  }
+  if (action === 'jump') {
+    const f = Math.floor(((tick % 680) / 680) * 5);
+    return { pFrame: f, pSampleTick: f * 136 + 20 };
+  }
+  if (action === 'cry') {
+    const f = Math.floor(((tick % 840) / 840) * 4);
+    return { pFrame: f, pSampleTick: f * 210 + 20 };
+  }
+  const f = Math.floor(tick / 350) % 2;
+  return { pFrame: f, pSampleTick: f * 650 + 20 };
+}
+
 export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   config,
   scale = 2,
@@ -27,24 +92,40 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fullCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const frameCacheRef = useRef<Map<number, HTMLCanvasElement>>(new Map());
   const startRef = useRef<number>(performance.now());
 
   useEffect(() => {
+    frameCacheRef.current.clear();
     let rafId = 0;
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const canvas = canvasRef.current;
       if (canvas) {
-        if (!fullCanvasRef.current) {
-          fullCanvasRef.current = document.createElement('canvas');
-        }
-        const fullCanvas = fullCanvasRef.current;
         const tick = now - startRef.current;
-        renderBase2ToCanvas(fullCanvas, config, scale, {
+        const { pFrame, pSampleTick, castElapsed } = getPreviewQuantizedFrame(
+          config,
           action,
-          tick,
-        });
+          tick
+        );
+
+        let fullCanvas = frameCacheRef.current.get(pFrame);
+        if (!fullCanvas) {
+          fullCanvas = document.createElement('canvas');
+          renderBase2ToCanvas(fullCanvas, config, scale, {
+            action,
+            tick: pSampleTick,
+            skipEffects: true,
+          });
+          if (frameCacheRef.current.size >= 16) {
+            frameCacheRef.current.clear();
+          }
+          frameCacheRef.current.set(pFrame, fullCanvas);
+        }
 
         const outW = Math.round(COMPACT_W * scale);
         const outH = Math.round(COMPACT_H * scale);
@@ -71,6 +152,16 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             dy,
             outW,
             outH
+          );
+          drawPremiumAvatarEffects(
+            ctx,
+            config,
+            dx - sx,
+            dy - sy,
+            tick,
+            scale,
+            action,
+            castElapsed
           );
           drawMountPreviewEffects(ctx, config, -sx, -sy, tick, scale, action);
         }

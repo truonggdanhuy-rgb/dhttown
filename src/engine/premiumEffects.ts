@@ -5,7 +5,10 @@ import {
   CharacterAction,
   MountId,
 } from '../types/avatar';
-import { getMountMotionMetrics } from './mountRenderer';
+import {
+  getMountMotionMetrics,
+  isActionSuspendingHandItem,
+} from './mountRenderer';
 import {
   getHoaThanCastPoseMetrics,
   getHoaThanLevelFromHandId,
@@ -75,18 +78,25 @@ const RED_HEART_MOTES = [
 ] as const;
 
 const THUONG_QUAN_BLING_STARS = [
-  { x: 24, y: 12, period: 1650, phase: 0.04, size: 'large' },
-  { x: 68, y: 10, period: 1850, phase: 0.28, size: 'large' },
-  { x: 16, y: 36, period: 1750, phase: 0.52, size: 'medium' },
-  { x: 78, y: 32, period: 1600, phase: 0.74, size: 'medium' },
-  { x: 20, y: 66, period: 1900, phase: 0.19, size: 'large' },
-  { x: 74, y: 62, period: 1700, phase: 0.44, size: 'large' },
-  { x: 32, y: 84, period: 2000, phase: 0.66, size: 'medium' },
-  { x: 64, y: 86, period: 1800, phase: 0.88, size: 'medium' },
-  { x: 34, y: 6, period: 1450, phase: 0.37, size: 'small' },
-  { x: 58, y: 24, period: 1500, phase: 0.61, size: 'small' },
-  { x: 28, y: 50, period: 1550, phase: 0.82, size: 'small' },
-  { x: 69, y: 48, period: 1480, phase: 0.11, size: 'small' },
+  { x: 24, y: 12, period: 1650, phase: 0.04, size: 'large', tone: 'gold' },
+  { x: 68, y: 10, period: 1850, phase: 0.28, size: 'large', tone: 'jade' },
+  { x: 16, y: 36, period: 1750, phase: 0.52, size: 'medium', tone: 'jade' },
+  { x: 78, y: 32, period: 1600, phase: 0.74, size: 'medium', tone: 'gold' },
+  { x: 20, y: 66, period: 1900, phase: 0.19, size: 'large', tone: 'gold' },
+  { x: 74, y: 62, period: 1700, phase: 0.44, size: 'large', tone: 'jade' },
+  { x: 32, y: 84, period: 2000, phase: 0.66, size: 'medium', tone: 'gold' },
+  { x: 64, y: 86, period: 1800, phase: 0.88, size: 'medium', tone: 'jade' },
+  { x: 34, y: 6, period: 1450, phase: 0.37, size: 'small', tone: 'gold' },
+  { x: 58, y: 24, period: 1500, phase: 0.61, size: 'small', tone: 'jade' },
+  { x: 28, y: 50, period: 1550, phase: 0.82, size: 'small', tone: 'gold' },
+  { x: 69, y: 48, period: 1480, phase: 0.11, size: 'small', tone: 'jade' },
+] as const;
+
+const THUONG_QUAN_SILK_MOTES = [
+  { x: 37, y: 82, period: 2200, phase: 0.08, rise: 10 },
+  { x: 58, y: 83, period: 2400, phase: 0.41, rise: 11 },
+  { x: 42, y: 78, period: 2100, phase: 0.69, rise: 9 },
+  { x: 53, y: 79, period: 2300, phase: 0.89, rise: 10 },
 ] as const;
 
 function getBodyAndHeadOffset(
@@ -270,7 +280,8 @@ function drawThuongQuanBlingStar(
   tick: number,
   period: number,
   phaseOffset: number,
-  size: 'small' | 'medium' | 'large'
+  size: 'small' | 'medium' | 'large',
+  tone: 'gold' | 'jade'
 ) {
   const p = (((tick / period) + phaseOffset) % 1 + 1) % 1;
   if (p > 0.68) return;
@@ -280,33 +291,64 @@ function drawThuongQuanBlingStar(
 
   const driftY = Math.round(-local * 3);
   const py = y + driftY;
+  const outerCol = tone === 'gold' ? '#FACC15' : '#34D399';
+  const rayCol = tone === 'gold' ? '#FEF08A' : '#A7F3D0';
 
-  ctx.globalAlpha = Math.min(1, intensity * 0.96);
+  ctx.globalAlpha = Math.min(1, intensity * 0.94);
   if (size === 'large' && intensity > 0.45) {
-    // 7x7 radiant lime-emerald & crisp white 4-point star (matching Supreme bling reference)
-    ctx.fillStyle = '#84CC16';
+    ctx.fillStyle = outerCol;
     ctx.fillRect(x - 1, py - 1, 3, 3);
-    ctx.fillStyle = '#BEF264';
+    ctx.fillStyle = rayCol;
     ctx.fillRect(x - 3, py, 7, 1);
     ctx.fillRect(x, py - 3, 1, 7);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(x - 2, py, 5, 1);
     ctx.fillRect(x, py - 2, 1, 5);
   } else if (size !== 'small' && intensity > 0.32) {
-    // 5x5 sparkling mint-lime star
-    ctx.fillStyle = '#4ADE80';
+    ctx.fillStyle = outerCol;
     ctx.fillRect(x - 2, py, 5, 1);
     ctx.fillRect(x, py - 2, 1, 5);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(x - 1, py, 3, 1);
     ctx.fillRect(x, py - 1, 1, 3);
   } else {
-    // 3x3 crisp twinkle cross
-    ctx.fillStyle = '#BEF264';
+    ctx.fillStyle = rayCol;
     ctx.fillRect(x - 1, py, 3, 1);
     ctx.fillRect(x, py - 1, 1, 3);
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(x, py, 1, 1);
+  }
+}
+
+function drawDragonflyWingFlash(
+  ctx: CanvasRenderingContext2D,
+  wx: number,
+  wy: number,
+  intensity: number
+) {
+  if (intensity <= 0.08) return;
+  const ray = intensity > 0.68 ? 5 : intensity > 0.38 ? 3 : 2;
+
+  ctx.globalAlpha = intensity * 0.38;
+  ctx.fillStyle = '#BAE6FD';
+  ctx.fillRect(wx - 2, wy - 2, 5, 5);
+
+  ctx.globalAlpha = intensity * 0.86;
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(wx - ray, wy, ray * 2 + 1, 1);
+  ctx.fillRect(wx, wy - ray, 1, ray * 2 + 1);
+
+  ctx.globalAlpha = Math.min(1, intensity * 1.05);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(wx - 1, wy - 1, 3, 3);
+
+  if (intensity > 0.52) {
+    ctx.globalAlpha = intensity * 0.8;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(wx - 2, wy - 2, 1, 1);
+    ctx.fillRect(wx + 2, wy - 2, 1, 1);
+    ctx.fillRect(wx - 2, wy + 2, 1, 1);
+    ctx.fillRect(wx + 2, wy + 2, 1, 1);
   }
 }
 
@@ -380,18 +422,32 @@ export function drawPremiumAvatarEffects(
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_female';
 
+  const hasThuongQuanHat = config.hairStyle === 'thuong_quan_hair';
   const isThuongQuanSupreme =
     config.setId === 'thuong_quan' ||
     config.topId === 'thuong_quan_top' ||
-    config.hairStyle === 'thuong_quan_hair';
+    hasThuongQuanHat;
+  const hideHandFx = isActionSuspendingHandItem(action);
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
+  const effectiveMountId =
+    action === 'jump' ||
+    action === 'cheer' ||
+    action === 'wave' ||
+    action === 'cry' ||
+    action === 'sit' ||
+    action === 'feed' ||
+    action === 'hoa_than_cast' ||
+    action === 'hoa_than_spirit_fly' ||
+    action === 'thuong_quan_cast'
+      ? 'none'
+      : config.mountId;
   const { bodyY, headY } = getBodyAndHeadOffset(
     action,
     tick,
     scepterTier,
     castElapsedMs,
-    config.mountId
+    effectiveMountId
   );
 
   ctx.save();
@@ -495,7 +551,7 @@ export function drawPremiumAvatarEffects(
     }
   }
 
-  // 4b. Supreme Thượng Quan Luminous Bling-Bling Emerald & White Star Aura
+  // 4b. Supreme Thượng Quan Luminous Imperial Gold & Jade Aura + Dragonfly Hat Wing Light Flashes
   if (isThuongQuanSupreme) {
     for (let i = 0; i < THUONG_QUAN_BLING_STARS.length; i++) {
       const st = THUONG_QUAN_BLING_STARS[i];
@@ -506,14 +562,84 @@ export function drawPremiumAvatarEffects(
         tick,
         st.period,
         st.phase,
-        st.size
+        st.size,
+        st.tone
       );
+    }
+
+    for (let i = 0; i < THUONG_QUAN_SILK_MOTES.length; i++) {
+      const m = THUONG_QUAN_SILK_MOTES[i];
+      const p = (((tick / m.period) + m.phase) % 1 + 1) % 1;
+      const alpha = Math.sin(p * Math.PI) * 0.72;
+      if (alpha > 0.08) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#A7F3D0';
+        ctx.fillRect(m.x, Math.round(m.y - p * m.rise + bodyY), 1, 1);
+      }
+    }
+
+    // Subtle gleam on chest imperial badge & jade waist seal
+    drawGentleGoldSparkle(
+      ctx,
+      48,
+      57 + bodyY,
+      tick,
+      2100,
+      0.22,
+      0.86
+    );
+    if (config.view !== 'back') {
+      drawGentleGoldSparkle(
+        ctx,
+        48,
+        67 + bodyY,
+        tick,
+        2400,
+        0.64,
+        0.82
+      );
+    }
+  }
+
+  // Dragonfly hat wings periodic bright light flash ("hai bên mũ chuồn chuồn lâu lâu sẽ lóa ánh sáng")
+  if (hasThuongQuanHat) {
+    const hatCycle = ((tick % 3200) + 3200) % 3200;
+    const wy = 17 + headY;
+
+    // Left dragonfly wing bright flare (0..540ms)
+    if (hatCycle < 540) {
+      const g = Math.sin((hatCycle / 540) * Math.PI);
+      drawDragonflyWingFlash(ctx, 21, wy, g);
+    }
+    // Right dragonfly wing bright flare (140..680ms)
+    if (hatCycle >= 140 && hatCycle < 680) {
+      const g = Math.sin(((hatCycle - 140) / 540) * Math.PI);
+      drawDragonflyWingFlash(ctx, 74, wy, g);
+    }
+    // Subtle twin wing lock sparkle mid-cycle (1780..2260ms)
+    if (hatCycle >= 1780 && hatCycle < 2260) {
+      const sg = Math.sin(((hatCycle - 1780) / 480) * Math.PI) * 0.78;
+      if (sg > 0.12) {
+        ctx.globalAlpha = sg;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(36, wy, 3, 1);
+        ctx.fillRect(37, wy - 1, 1, 3);
+        ctx.fillRect(57, wy, 3, 1);
+        ctx.fillRect(58, wy - 1, 1, 3);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(37, wy, 1, 1);
+        ctx.fillRect(58, wy, 1, 1);
+      }
     }
   }
 
   // 5. Quyền trượng Hỏa Thần (Staff of Homa) live Pixel HD gleams, orbiting embers & Lv3 charge flame
   const scepterTip =
-    action !== 'cry' && action !== 'feed' && action !== 'fish_wait' && action !== 'fish_bite'
+    !hideHandFx &&
+    action !== 'cry' &&
+    action !== 'feed' &&
+    action !== 'fish_wait' &&
+    action !== 'fish_bite'
       ? getHoaThanTipSpriteCoords(config, action, tick, castElapsedMs)
       : null;
   if (scepterTip) {
@@ -711,6 +837,7 @@ export function drawPremiumAvatarEffects(
 
   // 6. Neck-Hung Retro Camera periodic bright flash & lens sparkle ("sáng lóe lấp lánh")
   if (
+    !hideHandFx &&
     config.handId === 'retro_camera' &&
     config.view !== 'back' &&
     action !== 'cry' &&

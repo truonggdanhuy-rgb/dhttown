@@ -31,6 +31,8 @@ import {
   drawMountOverRider,
   drawMountUnderRider,
   getMountMotionMetrics,
+  isActionSuspendingHandItem,
+  isActionSuspendingMount,
   MountMotionMetrics,
 } from './mountRenderer';
 import {
@@ -132,6 +134,7 @@ function hairOutlineColor(baseHex: string): string {
 
 class CrispPixelBuffer {
   ctx: CanvasRenderingContext2D;
+  private lastColor = '';
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = BASE2_WIDTH;
@@ -143,16 +146,27 @@ class CrispPixelBuffer {
     this.ctx.clearRect(0, 0, BASE2_WIDTH, BASE2_HEIGHT);
   }
 
+  reset() {
+    this.lastColor = '';
+    this.ctx.clearRect(0, 0, BASE2_WIDTH, BASE2_HEIGHT);
+  }
+
   px(x: number, y: number, color: string) {
     const ix = Math.round(x) + BASE2_SIDE_PAD;
     const iy = Math.round(y) + BASE2_TOP_PAD;
     if (ix < 0 || iy < 0 || ix >= BASE2_WIDTH || iy >= BASE2_HEIGHT) return;
-    this.ctx.fillStyle = color;
+    if (color !== this.lastColor) {
+      this.ctx.fillStyle = color;
+      this.lastColor = color;
+    }
     this.ctx.fillRect(ix, iy, 1, 1);
   }
 
   rect(x: number, y: number, w: number, h: number, color: string) {
-    this.ctx.fillStyle = color;
+    if (color !== this.lastColor) {
+      this.ctx.fillStyle = color;
+      this.lastColor = color;
+    }
     this.ctx.fillRect(
       Math.round(x) + BASE2_SIDE_PAD,
       Math.round(y) + BASE2_TOP_PAD,
@@ -295,29 +309,37 @@ class CrispPixelBuffer {
   }
 }
 
-function resolveHandExtension(config: AvatarConfig) {
-  const hasHandItem = config.handId !== 'none';
+function resolveHandExtension(config: AvatarConfig, hideHandItem = false) {
+  const hasHandItem = !hideHandItem && config.handId !== 'none';
   const isBack = config.view === 'back';
-  const isCamera = config.handId === 'retro_camera';
+  const isCamera = !hideHandItem && config.handId === 'retro_camera';
   return {
     leftExtended: hasHandItem && !isBack && !isCamera,
     rightExtended: hasHandItem && isBack && !isCamera,
   };
 }
 
+export interface BailiffPoseSpec {
+  side: 'left' | 'right';
+  liftPx: number;
+  dipY: number;
+}
+
 function getBase2Anim(
   action: CharacterAction,
   tick: number,
-  config: AvatarConfig
+  config: AvatarConfig,
+  hideHandItem = false,
+  bailiffPose?: BailiffPoseSpec
 ) {
   const breath = Math.floor(tick / 650) % 2;
   const walkPhase = (tick % 640) / 640;
   const blinkPhase = tick % 3400;
   const isBlinking = blinkPhase > 3260;
 
-  const { leftExtended, rightExtended } = resolveHandExtension(config);
-  const isParasol = config.handId === 'sakura_parasol';
-  const isCamera = config.handId === 'retro_camera';
+  const { leftExtended, rightExtended } = resolveHandExtension(config, hideHandItem);
+  const isParasol = !hideHandItem && config.handId === 'sakura_parasol';
+  const isCamera = !hideHandItem && config.handId === 'retro_camera';
 
   const restLeftX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : 28) : 33;
   const restRightX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : 67) : 62;
@@ -563,6 +585,22 @@ function getBase2Anim(
     leftHandY = 71 + bodyY + Math.round(swing * 1.4);
     rightHandX = rightExtended ? 67 : Math.round(64 + swing * 2.2);
     rightHandY = 71 + bodyY - Math.round(swing * 1.4);
+  }
+
+  if (bailiffPose) {
+    bodyY = bailiffPose.dipY;
+    headY = bailiffPose.dipY;
+    if (bailiffPose.side === 'left') {
+      rightHandX = 63;
+      rightHandY = 67 - bailiffPose.liftPx + bailiffPose.dipY;
+      leftHandX = 33;
+      leftHandY = 73 + bailiffPose.dipY;
+    } else {
+      leftHandX = 32;
+      leftHandY = 67 - bailiffPose.liftPx + bailiffPose.dipY;
+      rightHandX = 62;
+      rightHandY = 73 + bailiffPose.dipY;
+    }
   }
 
   return {
@@ -5997,6 +6035,22 @@ function drawHair(
   }
 }
 
+let sharedOffscreenCanvas: HTMLCanvasElement | null = null;
+let sharedPixelBuf: CrispPixelBuffer | null = null;
+
+function acquireSharedPixelBuffer(): {
+  canvas: HTMLCanvasElement;
+  buf: CrispPixelBuffer;
+} {
+  if (!sharedOffscreenCanvas || !sharedPixelBuf) {
+    sharedOffscreenCanvas = document.createElement('canvas');
+    sharedPixelBuf = new CrispPixelBuffer(sharedOffscreenCanvas);
+  } else {
+    sharedPixelBuf.reset();
+  }
+  return { canvas: sharedOffscreenCanvas, buf: sharedPixelBuf };
+}
+
 export function renderBase2ToCanvas(
   targetCanvas: HTMLCanvasElement,
   config: AvatarConfig,
@@ -6007,20 +6061,41 @@ export function renderBase2ToCanvas(
     hideHandItem?: boolean;
     skipEffects?: boolean;
     hideShadow?: boolean;
+    bailiffPose?: BailiffPoseSpec;
   } = {}
 ) {
   const action = options.action ?? 'idle';
   const tick = options.tick ?? 0;
+  const effectiveHideHand = Boolean(
+    options.hideHandItem || isActionSuspendingHandItem(action)
+  );
+  const effectiveMountId = isActionSuspendingMount(action)
+    ? 'none'
+    : config.mountId;
+  const effectiveConfig: AvatarConfig =
+    (effectiveHideHand && config.handId !== 'none') ||
+    effectiveMountId !== config.mountId
+      ? {
+          ...config,
+          handId: effectiveHideHand ? 'none' : config.handId,
+          mountId: effectiveMountId,
+        }
+      : config;
 
-  const offscreen = document.createElement('canvas');
-  const buf = new CrispPixelBuffer(offscreen);
-  const anim = getBase2Anim(action, tick, config);
+  const { canvas: offscreen, buf } = acquireSharedPixelBuffer();
+  const anim = getBase2Anim(
+    action,
+    tick,
+    effectiveConfig,
+    effectiveHideHand,
+    options.bailiffPose
+  );
 
   if (!options.hideShadow) {
     drawShadow(buf, action, anim.bodyY, anim.mount);
   }
-  drawBackAccessory(buf, config, anim, 'behind', tick, action);
-  drawHairBehind(buf, config, anim);
+  drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
+  drawHairBehind(buf, effectiveConfig, anim);
   if (anim.mount.active) {
     const isSitPose = action === 'sit';
     const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
@@ -6037,10 +6112,10 @@ export function renderBase2ToCanvas(
       lLegBottom,
       rLegBottom,
       tick,
-      config.view === 'back'
+      effectiveConfig.view === 'back'
     );
   }
-  drawBodyAndArms(buf, config, anim, action);
+  drawBodyAndArms(buf, effectiveConfig, anim, action);
   if (anim.mount.active) {
     const isSitPose = action === 'sit';
     const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
@@ -6056,13 +6131,13 @@ export function renderBase2ToCanvas(
       rLegX,
       lLegBottom,
       rLegBottom,
-      config.view === 'back'
+      effectiveConfig.view === 'back'
     );
   }
   if (
-    !options.hideHandItem &&
-    config.handId === 'retro_camera' &&
-    config.view === 'back' &&
+    !effectiveHideHand &&
+    effectiveConfig.handId === 'retro_camera' &&
+    effectiveConfig.view === 'back' &&
     action !== 'cry'
   ) {
     // Back-of-neck brown leather strap when camera hangs on front chest
@@ -6070,12 +6145,12 @@ export function renderBase2ToCanvas(
     buf.rect(42, neckY, 12, 2, '#451A03');
     buf.rect(43, neckY, 10, 1, '#B45309');
   }
-  drawBackAccessory(buf, config, anim, 'frontOfBack', tick, action);
-  drawHeadwear(buf, config, anim, 'behindHair', tick);
-  drawHeadAndFace(buf, config, anim, action);
-  drawHair(buf, config, anim);
-  drawHeadwear(buf, config, anim, 'overHair', tick);
-  drawMascot(buf, config, tick);
+  drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
+  drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
+  drawHeadAndFace(buf, effectiveConfig, anim, action);
+  drawHair(buf, effectiveConfig, anim);
+  drawHeadwear(buf, effectiveConfig, anim, 'overHair', tick);
+  drawMascot(buf, effectiveConfig, tick);
 
   if (action === 'feed') {
     // Draw cute feed bag held in the character's other (left) hand
@@ -6117,14 +6192,14 @@ export function renderBase2ToCanvas(
     buf.bitmap(cx - 8, baseY - 11, clocheRows, CL_PAL);
     buf.fillCircle(anim.rightHandX, anim.rightHandY + 1, 2.3, SKIN_PALETTES[config.skinTone].base);
   } else if (
-    !options.hideHandItem &&
-    config.handId === 'retro_camera' &&
-    config.view !== 'back' &&
+    !effectiveHideHand &&
+    effectiveConfig.handId === 'retro_camera' &&
+    effectiveConfig.view !== 'back' &&
     action !== 'cry'
   ) {
     // Pixel Full HD Neck-Hung Vintage Rangefinder Camera worn lower so both arms, sleeves & hands are clearly visible
     const camBy = anim.bodyY;
-    const skin = SKIN_PALETTES[config.skinTone];
+    const skin = SKIN_PALETTES[effectiveConfig.skinTone];
     // Woven leather neck strap hanging from collar down to left/right camera eyelets
     buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 1.3, '#451A03');
     buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 0.55, '#D97706');
@@ -6177,19 +6252,19 @@ export function renderBase2ToCanvas(
       buf.rect(55, 70 + camBy, 2, 2, skin.base);
       buf.px(55, 70 + camBy, skin.light);
     }
-  } else if (!options.hideHandItem && config.handId !== 'none' && action !== 'cry') {
+  } else if (!effectiveHideHand && effectiveConfig.handId !== 'none' && action !== 'cry') {
     if (anim.leftExtended) {
-      drawHandItem(buf, config, anim.leftHandX, anim.leftHandY, true, action, tick);
+      drawHandItem(buf, effectiveConfig, anim.leftHandX, anim.leftHandY, true, action, tick);
     }
     if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
-      drawHandItem(buf, config, anim.rightHandX, anim.rightHandY, false, action, tick);
+      drawHandItem(buf, effectiveConfig, anim.rightHandX, anim.rightHandY, false, action, tick);
     }
   }
 
   if (!options.skipEffects) {
     drawPremiumAvatarEffects(
       buf.ctx,
-      config,
+      effectiveConfig,
       0,
       0,
       tick,
@@ -6269,6 +6344,9 @@ export function renderMannequinPreview(
     );
   }
   const dataUrl = outCanvas.toDataURL('image/png');
+  if (mannequinCache.size >= 240) {
+    mannequinCache.clear();
+  }
   mannequinCache.set(key, dataUrl);
   return dataUrl;
 }

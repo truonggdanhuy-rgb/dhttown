@@ -11,6 +11,7 @@ import {
   MountVfxController,
   updateMountVfxController,
 } from '../engine/mountEffects';
+import { isActionSuspendingHandItem } from '../engine/mountRenderer';
 import {
   createPetFollowerState,
   drawPetFollower,
@@ -104,6 +105,8 @@ import { isThuongQuanFullSetEquipped } from '../engine/thuongQuanOutfit';
 import {
   computeThuongQuanCastFrame,
   drawThuongQuanCourtDesk,
+  drawThuongQuanFloorAndBackBailiffs,
+  drawThuongQuanFrontBailiffs,
   drawThuongQuanScrollAndTally,
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
@@ -621,6 +624,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     };
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
@@ -888,16 +896,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         flyRes.liftY
       );
 
+      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
       const isStandingStill =
         !moving &&
-        activeAction !== 'hoa_than_cast' &&
-        activeAction !== 'thuong_quan_cast' &&
-        activeAction !== 'jump';
+        !isHandItemSuspended &&
+        activeAction !== 'hoa_than_cast';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
       const lv3IdleAlpha = updateHoaThanIdleAura(
         hoaThanIdleAuraRef.current,
         dt,
-        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3') && !isHandItemSuspended,
         !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
@@ -906,7 +914,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         s.x,
         s.y,
         s.view,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && !isHandItemSuspended,
         isStandingStill,
         {
           active: flyRes.isLevitating,
@@ -1123,6 +1131,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               hideShadow,
             }
           );
+          if (playerCacheRef.current.size >= 96) {
+            playerCacheRef.current.clear();
+          }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
@@ -1180,6 +1191,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             tick,
             flyRes.liftY
           );
+          const tCharX = Math.round(s.x + mt.offsetX);
+          const tCharY = Math.round(s.y - charLift + mt.offsetY);
+          if (thuongElapsedNow !== undefined) {
+            drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+          }
           if (fishSess.phase === 'biting' && fishSess.spot) {
             // Lean character backward slightly away from pulling fish
             const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
@@ -1221,10 +1237,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             );
           }
           if (thuongElapsedNow !== undefined) {
-            const tCharX = Math.round(s.x + mt.offsetX);
-            const tCharY = Math.round(s.y - charLift + mt.offsetY);
             drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

@@ -11,6 +11,7 @@ import {
   MountVfxController,
   updateMountVfxController,
 } from '../engine/mountEffects';
+import { isActionSuspendingHandItem } from '../engine/mountRenderer';
 import {
   createPetFollowerState,
   drawPetFollower,
@@ -78,6 +79,8 @@ import { isThuongQuanFullSetEquipped } from '../engine/thuongQuanOutfit';
 import {
   computeThuongQuanCastFrame,
   drawThuongQuanCourtDesk,
+  drawThuongQuanFloorAndBackBailiffs,
+  drawThuongQuanFrontBailiffs,
   drawThuongQuanScrollAndTally,
   THUONG_QUAN_CAST_DURATION_MS,
   ThuongQuanCastState,
@@ -578,6 +581,11 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
     };
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
@@ -790,17 +798,17 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         flyRes.liftY
       );
 
+      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
       const isStandingStill =
         !moving &&
+        !isHandItemSuspended &&
         activeAction !== 'hoa_than_cast' &&
-        activeAction !== 'thuong_quan_cast' &&
-        activeAction !== 'jump' &&
         activeAction !== 'mine';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
       const lv3IdleAlpha = updateHoaThanIdleAura(
         hoaThanIdleAuraRef.current,
         dt,
-        handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3',
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3') && !isHandItemSuspended,
         !moving && (isStandingStill || flyRes.isLevitating)
       );
       updateHoaThanSpirit(
@@ -809,7 +817,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         s.x,
         s.y,
         s.view,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && !isHandItemSuspended,
         isStandingStill,
         {
           active: flyRes.isLevitating,
@@ -993,6 +1001,9 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               hideShadow,
             }
           );
+          if (playerCacheRef.current.size >= 96) {
+            playerCacheRef.current.clear();
+          }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
@@ -1050,6 +1061,11 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             tick,
             flyRes.liftY
           );
+          const tCharX = Math.round(s.x + mt.offsetX);
+          const tCharY = Math.round(s.y - charLift + mt.offsetY);
+          if (thuongElapsedNow !== undefined) {
+            drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+          }
           const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
@@ -1064,10 +1080,9 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             effectCastElapsedNow
           );
           if (thuongElapsedNow !== undefined) {
-            const tCharX = Math.round(s.x + mt.offsetX);
-            const tCharY = Math.round(s.y - charLift + mt.offsetY);
             drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
