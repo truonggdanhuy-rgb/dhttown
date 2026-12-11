@@ -146,6 +146,7 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'u_short_ahoge', label: 'Tóc ngắn cọng ngố' },
   { id: 'f_princess_curl', label: 'Xoăn công chúa' },
   { id: 'be_hoa_female_hair', label: 'Tóc Bé hoa' },
+  { id: 'thuong_quan_hair', label: 'Mũ cánh chuồn Thượng Quan' },
 ];
 
 export const HAIR_COLORS = [
@@ -225,6 +226,7 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'winter_gala_coat', label: 'Áo Dạ tiệc (Nam)' },
   { id: 'winter_gala_blouse', label: 'Áo Dạ tiệc (Nữ)' },
   { id: 'snow_prince_tunic', label: 'Áo Hoàng tử tuyết' },
+  { id: 'thuong_quan_top', label: 'Áo Bào Thượng Quan' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -266,6 +268,7 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'winter_gala_pants', label: 'Quần Dạ tiệc' },
   { id: 'winter_gala_skirt', label: 'Váy Dạ tiệc' },
   { id: 'snow_prince_pants', label: 'Quần Hoàng tử tuyết' },
+  { id: 'thuong_quan_bottom', label: 'Vạt Bào & Hài Thượng Quan' },
 ];
 
 export const SET_OPTIONS: {
@@ -572,9 +575,19 @@ export const SET_OPTIONS: {
       shoesId: 'none',
     },
   },
+  {
+    id: 'thuong_quan',
+    label: 'Thượng Quan',
+    apply: {
+      setId: 'thuong_quan',
+      topId: 'thuong_quan_top',
+      bottomId: 'thuong_quan_bottom',
+      shoesId: 'none',
+    },
+  },
 ];
 
-export type OutfitTier = 'basic' | 'premium';
+export type OutfitTier = 'basic' | 'premium' | 'supreme';
 
 export interface OutfitPresetOption {
   id: string;
@@ -1027,6 +1040,22 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'ngay_hanh_phuc_hair_female',
       hairColor: '#2D241E',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_thuong_quan',
+    label: 'Thượng Quan',
+    tier: 'supreme',
+    apply: {
+      setId: 'thuong_quan',
+      topId: 'thuong_quan_top',
+      bottomId: 'thuong_quan_bottom',
+      shoesId: 'none',
+      hairStyle: 'thuong_quan_hair',
+      hairColor: '#1E293B',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2036,6 +2065,7 @@ export interface FashionSetBundle {
   label: string;
   tier: OutfitTier;
   price: number;
+  subtitle?: string;
   apply: OutfitPresetOption['apply'];
 }
 
@@ -2052,6 +2082,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'ngay_hanh_phuc_male',
   'ngay_hanh_phuc_female',
 ]);
+
+export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan']);
 
 export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
   // Basic Sets (no tag)
@@ -2244,6 +2276,15 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     tier: 'premium',
     price: 4800,
     apply: PRESET_BY_ID['preset_snow_prince'].apply,
+  },
+  // Supreme Sets
+  {
+    presetId: 'preset_thuong_quan',
+    label: 'Thượng Quan',
+    tier: 'supreme',
+    price: 15000,
+    subtitle: 'Mặc full set để bật hành động',
+    apply: PRESET_BY_ID['preset_thuong_quan'].apply,
   },
 ];
 

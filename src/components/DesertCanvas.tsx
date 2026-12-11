@@ -74,6 +74,14 @@ import {
   updateHoaThanSpirit,
   updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
+import { isThuongQuanFullSetEquipped } from '../engine/thuongQuanOutfit';
+import {
+  computeThuongQuanCastFrame,
+  drawThuongQuanCourtDesk,
+  drawThuongQuanScrollAndTally,
+  THUONG_QUAN_CAST_DURATION_MS,
+  ThuongQuanCastState,
+} from '../engine/thuongQuanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import {
@@ -100,6 +108,7 @@ interface DesertCanvasProps {
   onGoToXomCui: () => void;
   hoaThanCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
+  thuongQuanCastTrigger?: { seq: number } | null;
   equippedPetId?: PetId | null;
 }
 
@@ -133,6 +142,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   onGoToXomCui,
   hoaThanCastTrigger = null,
   hoaThanSpiritFlyTrigger = null,
+  thuongQuanCastTrigger = null,
   equippedPetId = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -184,9 +194,15 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   const hoaThanIdleAuraRef = useRef<HoaThanIdleAuraState>(createHoaThanIdleAuraState());
   const hoaThanSpiritRef = useRef<HoaThanSpiritState>(createHoaThanSpiritState());
   const hoaThanSpiritFlyRef = useRef<HoaThanSpiritFlyState>(createHoaThanSpiritFlyState());
+  const thuongQuanCastRef = useRef<ThuongQuanCastState>({
+    active: false,
+    startedAt: 0,
+    slamTriggered: false,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
+  const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
 
   useEffect(() => {
     if (!manualAction || manualAction === 'idle') return;
@@ -199,6 +215,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
     }
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -212,6 +229,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       setIsMiningUi(false);
     }
     hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -236,6 +254,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       setIsMiningUi(false);
     }
     hoaThanCastRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -247,6 +266,30 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       performance.now()
     );
   }, [hoaThanSpiritFlyTrigger]);
+
+  useEffect(() => {
+    if (
+      !thuongQuanCastTrigger ||
+      thuongQuanCastTrigger.seq === lastThuongQuanSeqRef.current
+    ) {
+      return;
+    }
+    lastThuongQuanSeqRef.current = thuongQuanCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    pendingTargetNodeRef.current = null;
+    if (miningRef.current.active) {
+      miningRef.current.active = false;
+      miningRef.current.node = null;
+      setIsMiningUi(false);
+    }
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      slamTriggered: false,
+    };
+  }, [thuongQuanCastTrigger]);
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -698,6 +741,18 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         }
       }
 
+      const thuongCast = thuongQuanCastRef.current;
+      if (thuongCast.active) {
+        if (
+          moving ||
+          miningRef.current.active ||
+          !isThuongQuanFullSetEquipped(configRef.current) ||
+          now - thuongCast.startedAt >= THUONG_QUAN_CAST_DURATION_MS
+        ) {
+          thuongCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -705,19 +760,22 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         handId === 'hoa_than_lv3',
         moving ||
           hoaCast.active ||
+          thuongCast.active ||
           miningRef.current.active ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
 
       const activeAction: CharacterAction = hoaCast.active
         ? 'hoa_than_cast'
-        : flyRes.isRaising
-          ? 'hoa_than_spirit_fly'
-          : moving
-            ? 'walk'
-            : miningRef.current.active
-              ? 'mine'
-              : manualActionRef.current ?? 'idle';
+        : thuongCast.active
+          ? 'thuong_quan_cast'
+          : flyRes.isRaising
+            ? 'hoa_than_spirit_fly'
+            : moving
+              ? 'walk'
+              : miningRef.current.active
+                ? 'mine'
+                : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -733,7 +791,11 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       );
 
       const isStandingStill =
-        !moving && activeAction !== 'hoa_than_cast' && activeAction !== 'jump' && activeAction !== 'mine';
+        !moving &&
+        activeAction !== 'hoa_than_cast' &&
+        activeAction !== 'thuong_quan_cast' &&
+        activeAction !== 'jump' &&
+        activeAction !== 'mine';
       const scepterAuraLevel: 2 | 3 = handId === 'hoa_than_lv3' ? 3 : 2;
       const lv3IdleAlpha = updateHoaThanIdleAura(
         hoaThanIdleAuraRef.current,
@@ -855,6 +917,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         const castFrameInfo = hoaCast.active
           ? computeHoaThanCastFrame(castElapsedNow!, hoaCast.tier)
           : null;
+        const thuongElapsedNow = thuongCast.active ? now - thuongCast.startedAt : undefined;
+        const thuongFrameInfo = thuongCast.active
+          ? computeThuongQuanCastFrame(thuongElapsedNow!)
+          : null;
+        const effectCastElapsedNow =
+          activeAction === 'hoa_than_cast'
+            ? castElapsedNow
+            : activeAction === 'thuong_quan_cast'
+              ? thuongElapsedNow
+              : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -862,44 +934,48 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pFrame
-            : activeAction === 'walk'
-              ? isHoverMount
-                ? Math.floor(((tick % 560) / 560) * 8)
-                : isSkateMount
-                  ? Math.floor(((tick % 640) / 640) * 8)
-                  : Math.floor(((tick % 640) / 640) * 6)
-              : isHoverMount && activeAction === 'idle'
-                ? Math.floor(((tick % 880) / 880) * 8)
-                : activeAction === 'mine'
-                  ? Math.floor(((mineAnimTick % 440) / 440) * 4)
-                  : activeAction === 'wave'
-                    ? Math.floor(((tick % 942) / 942) * 4)
-                    : activeAction === 'jump'
-                      ? Math.floor(((tick % 680) / 680) * 5)
-                      : activeAction === 'cry'
-                        ? Math.floor(((tick % 840) / 840) * 4)
-                        : Math.floor(tick / 350) % 2;
+            : activeAction === 'thuong_quan_cast' && thuongFrameInfo
+              ? thuongFrameInfo.pFrame
+              : activeAction === 'walk'
+                ? isHoverMount
+                  ? Math.floor(((tick % 560) / 560) * 8)
+                  : isSkateMount
+                    ? Math.floor(((tick % 640) / 640) * 8)
+                    : Math.floor(((tick % 640) / 640) * 6)
+                : isHoverMount && activeAction === 'idle'
+                  ? Math.floor(((tick % 880) / 880) * 8)
+                  : activeAction === 'mine'
+                    ? Math.floor(((mineAnimTick % 440) / 440) * 4)
+                    : activeAction === 'wave'
+                      ? Math.floor(((tick % 942) / 942) * 4)
+                      : activeAction === 'jump'
+                        ? Math.floor(((tick % 680) / 680) * 5)
+                        : activeAction === 'cry'
+                          ? Math.floor(((tick % 840) / 840) * 4)
+                          : Math.floor(tick / 350) % 2;
 
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
-            : activeAction === 'walk'
-              ? isHoverMount
-                ? pFrame * 70 + 20
-                : isSkateMount
-                  ? pFrame * 80 + 20
-                  : pFrame * 107 + 30
-              : isHoverMount && activeAction === 'idle'
-                ? pFrame * 110 + 20
-                : activeAction === 'mine'
-                  ? pFrame * 110 + 40
-                  : activeAction === 'wave'
-                    ? pFrame * 235 + 40
-                    : activeAction === 'jump'
-                      ? pFrame * 136 + 20
-                      : activeAction === 'cry'
-                        ? pFrame * 210 + 20
-                        : pFrame * 650 + 20;
+            : activeAction === 'thuong_quan_cast' && thuongFrameInfo
+              ? thuongFrameInfo.pSampleTick
+              : activeAction === 'walk'
+                ? isHoverMount
+                  ? pFrame * 70 + 20
+                  : isSkateMount
+                    ? pFrame * 80 + 20
+                    : pFrame * 107 + 30
+                : isHoverMount && activeAction === 'idle'
+                  ? pFrame * 110 + 20
+                  : activeAction === 'mine'
+                    ? pFrame * 110 + 40
+                    : activeAction === 'wave'
+                      ? pFrame * 235 + 40
+                      : activeAction === 'jump'
+                        ? pFrame * 136 + 20
+                        : activeAction === 'cry'
+                          ? pFrame * 210 + 20
+                          : pFrame * 650 + 20;
 
         const hideShadow = flyRes.liftY > 0.5;
         const pKey = `${s.view}|${activeAction}|${hideShadow ? 1 : 0}|${pFrame}`;
@@ -985,8 +1061,14 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             tick,
             1,
             activeAction,
-            castElapsedNow
+            effectCastElapsedNow
           );
+          if (thuongElapsedNow !== undefined) {
+            const tCharX = Math.round(s.x + mt.offsetX);
+            const tCharY = Math.round(s.y - charLift + mt.offsetY);
+            drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+          }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
               vCtx,

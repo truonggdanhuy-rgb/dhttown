@@ -12,6 +12,7 @@ import {
   getHoaThanTipSpriteCoords,
   HOA_THAN_LV3_CHARGE_MS,
 } from './upgradeVfx';
+import { getThuongQuanPoseMetrics } from './thuongQuanVfx';
 
 const SNOWFLAKE_AURA_SPECS = [
   { baseX: 25, startY: 16, spanY: 42, period: 3100, phase: 0.05, ampX: 2.2, large: true },
@@ -71,6 +72,21 @@ const FLOATING_RED_HEART_SPECS = [
 const RED_HEART_MOTES = [
   { x: 32, y: 66, riseY: 16, period: 2500, phase: 0.14 },
   { x: 62, y: 64, riseY: 18, period: 2700, phase: 0.58 },
+] as const;
+
+const THUONG_QUAN_BLING_STARS = [
+  { x: 24, y: 12, period: 1650, phase: 0.04, size: 'large' },
+  { x: 68, y: 10, period: 1850, phase: 0.28, size: 'large' },
+  { x: 16, y: 36, period: 1750, phase: 0.52, size: 'medium' },
+  { x: 78, y: 32, period: 1600, phase: 0.74, size: 'medium' },
+  { x: 20, y: 66, period: 1900, phase: 0.19, size: 'large' },
+  { x: 74, y: 62, period: 1700, phase: 0.44, size: 'large' },
+  { x: 32, y: 84, period: 2000, phase: 0.66, size: 'medium' },
+  { x: 64, y: 86, period: 1800, phase: 0.88, size: 'medium' },
+  { x: 34, y: 6, period: 1450, phase: 0.37, size: 'small' },
+  { x: 58, y: 24, period: 1500, phase: 0.61, size: 'small' },
+  { x: 28, y: 50, period: 1550, phase: 0.82, size: 'small' },
+  { x: 69, y: 48, period: 1480, phase: 0.11, size: 'small' },
 ] as const;
 
 function getBodyAndHeadOffset(
@@ -140,6 +156,13 @@ function getBodyAndHeadOffset(
   }
   if (action === 'hoa_than_spirit_fly') {
     return { bodyY: -2, headY: -2 };
+  }
+  if (action === 'thuong_quan_cast') {
+    const m = getThuongQuanPoseMetrics(castElapsedMs ?? tick);
+    return {
+      bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
+      headY: m.headY + (mount.active ? mount.headYOffset : 0),
+    };
   }
   return { bodyY: 0, headY: 0 };
 }
@@ -240,6 +263,53 @@ function drawTranslucentRedHeart(
   }
 }
 
+function drawThuongQuanBlingStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tick: number,
+  period: number,
+  phaseOffset: number,
+  size: 'small' | 'medium' | 'large'
+) {
+  const p = (((tick / period) + phaseOffset) % 1 + 1) % 1;
+  if (p > 0.68) return;
+  const local = p / 0.68;
+  const intensity = Math.sin(local * Math.PI);
+  if (intensity <= 0.1) return;
+
+  const driftY = Math.round(-local * 3);
+  const py = y + driftY;
+
+  ctx.globalAlpha = Math.min(1, intensity * 0.96);
+  if (size === 'large' && intensity > 0.45) {
+    // 7x7 radiant lime-emerald & crisp white 4-point star (matching Supreme bling reference)
+    ctx.fillStyle = '#84CC16';
+    ctx.fillRect(x - 1, py - 1, 3, 3);
+    ctx.fillStyle = '#BEF264';
+    ctx.fillRect(x - 3, py, 7, 1);
+    ctx.fillRect(x, py - 3, 1, 7);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x - 2, py, 5, 1);
+    ctx.fillRect(x, py - 2, 1, 5);
+  } else if (size !== 'small' && intensity > 0.32) {
+    // 5x5 sparkling mint-lime star
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(x - 2, py, 5, 1);
+    ctx.fillRect(x, py - 2, 1, 5);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x - 1, py, 3, 1);
+    ctx.fillRect(x, py - 1, 1, 3);
+  } else {
+    // 3x3 crisp twinkle cross
+    ctx.fillStyle = '#BEF264';
+    ctx.fillRect(x - 1, py, 3, 1);
+    ctx.fillRect(x, py - 1, 1, 3);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, py, 1, 1);
+  }
+}
+
 export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
   return (
     config.setId === 'winter_gala_male' ||
@@ -260,6 +330,9 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.topId === 'ngay_hanh_phuc_female_top' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_female' ||
+    config.setId === 'thuong_quan' ||
+    config.topId === 'thuong_quan_top' ||
+    config.hairStyle === 'thuong_quan_hair' ||
     config.handId === 'hoa_than_lv1' ||
     config.handId === 'hoa_than_lv2' ||
     config.handId === 'hoa_than_lv3' ||
@@ -306,6 +379,11 @@ export function drawPremiumAvatarEffects(
     config.topId === 'ngay_hanh_phuc_female_top' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_male' ||
     config.hairStyle === 'ngay_hanh_phuc_hair_female';
+
+  const isThuongQuanSupreme =
+    config.setId === 'thuong_quan' ||
+    config.topId === 'thuong_quan_top' ||
+    config.hairStyle === 'thuong_quan_hair';
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
   const { bodyY, headY } = getBodyAndHeadOffset(
@@ -414,6 +492,22 @@ export function drawPremiumAvatarEffects(
         ctx.fillStyle = i % 2 === 0 ? '#FDA4AF' : '#FEF08A';
         ctx.fillRect(m.x, Math.round(m.y - p * m.riseY + bodyY), 1, 1);
       }
+    }
+  }
+
+  // 4b. Supreme Thượng Quan Luminous Bling-Bling Emerald & White Star Aura
+  if (isThuongQuanSupreme) {
+    for (let i = 0; i < THUONG_QUAN_BLING_STARS.length; i++) {
+      const st = THUONG_QUAN_BLING_STARS[i];
+      drawThuongQuanBlingStar(
+        ctx,
+        st.x,
+        st.y + bodyY,
+        tick,
+        st.period,
+        st.phase,
+        st.size
+      );
     }
   }
 

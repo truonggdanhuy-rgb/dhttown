@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, Sparkles } from 'lucide-react';
+import { Flame, ScrollText, Sparkles } from 'lucide-react';
 import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
 import { ACTION_OPTIONS } from '../data/catalog';
 import { CharacterAction } from '../types/avatar';
@@ -12,6 +12,8 @@ interface ActionMenuProps {
   onCastHoaThan?: () => void;
   spiritFlyActive?: boolean;
   onCastSpiritFly?: () => void;
+  hasThuongQuanFullSet?: boolean;
+  onCastThuongQuan?: () => void;
   onClose: () => void;
 }
 
@@ -30,12 +32,36 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   onCastHoaThan,
   spiritFlyActive = false,
   onCastSpiritFly,
+  hasThuongQuanFullSet = false,
+  onCastThuongQuan,
   onClose,
 }) => {
   const showSpiritFly = Boolean(
     hasHoaThanEquipped && hoaThanLevel === 3 && onCastSpiritFly
   );
   const showHoaThan = Boolean(hasHoaThanEquipped && onCastHoaThan);
+  const showThuongQuan = Boolean(hasThuongQuanFullSet && onCastThuongQuan);
+  const totalActions =
+    ACTION_OPTIONS.length +
+    (showHoaThan ? 1 : 0) +
+    (showSpiritFly ? 1 : 0) +
+    (showThuongQuan ? 1 : 0);
+
+  const gridColsClass =
+    totalActions === 4
+      ? 'grid-cols-4'
+      : totalActions === 5
+        ? 'grid-cols-5'
+        : totalActions === 6
+          ? 'grid-cols-3'
+          : 'grid-cols-4';
+
+  const containerWidthClass =
+    totalActions >= 6
+      ? 'w-[min(92vw,340px)]'
+      : totalActions === 5
+        ? 'w-[min(92vw,368px)]'
+        : 'w-[min(86vw,300px)]';
 
   return (
     <div
@@ -44,23 +70,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`mt-11 mr-0.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2 ${
-          showSpiritFly
-            ? 'w-[min(92vw,310px)]'
-            : showHoaThan
-              ? 'w-[min(92vw,368px)]'
-              : 'w-[min(86vw,300px)]'
-        }`}
+        className={`mt-11 mr-0.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl p-2 ${containerWidthClass}`}
       >
-        <div
-          className={`grid gap-1.5 ${
-            showSpiritFly
-              ? 'grid-cols-3'
-              : showHoaThan
-                ? 'grid-cols-5'
-                : 'grid-cols-4'
-          }`}
-        >
+        <div className={`grid gap-1.5 ${gridColsClass}`}>
           {ACTION_OPTIONS.map((act) => {
             const isSelected = activeAction === act.id;
             return (
@@ -131,9 +143,26 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               </span>
             </button>
           )}
+
+          {showThuongQuan && (
+            <button
+              type="button"
+              onClick={() => {
+                onCastThuongQuan!();
+                onClose();
+              }}
+              className="flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border border-violet-400 bg-gradient-to-b from-indigo-50 via-violet-50 to-amber-50 text-indigo-950 hover:from-indigo-100 hover:to-violet-100 text-center transition-transform active:scale-95 shadow-sm"
+            >
+              <span className="text-violet-700 relative inline-flex items-center justify-center">
+                <ScrollText className="w-5 h-5 text-violet-700" />
+              </span>
+              <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
+                Thượng Quan
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 };
-

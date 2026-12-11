@@ -76,6 +76,7 @@ import {
   SET_OPTIONS,
   SHOES_OPTIONS,
   SKIN_TONE_OPTIONS,
+  SUPREME_SET_IDS,
   TOP_OPTIONS,
   WARDROBE_CATEGORIES,
 } from '../data/catalog';
@@ -629,6 +630,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 config.headwearId === item.apply.headwearId &&
                 config.backId === item.apply.backId;
               const isPremium = item.tier === 'premium';
+              const isSupreme = item.tier === 'supreme';
               return (
                 <button
                   key={item.id}
@@ -642,14 +644,24 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
                       ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                      : isPremium
-                        ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
-                        : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                      : isSupreme
+                        ? 'border-violet-400 bg-violet-50/60 hover:border-violet-500'
+                        : isPremium
+                          ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
+                          : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
                   <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] relative flex items-center justify-center overflow-hidden">
                     <MannequinThumb patch={item.apply} alt={item.label} />
-                    {isPremium && (
+                    {isSupreme ? (
+                      <span
+                        title="Supreme"
+                        aria-label="Supreme"
+                        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-sm"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                      </span>
+                    ) : isPremium ? (
                       <span
                         title="Premium"
                         aria-label="Premium"
@@ -657,7 +669,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       >
                         <Crown className="w-2.5 h-2.5" />
                       </span>
-                    )}
+                    ) : null}
                   </div>
                   <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}
@@ -1009,6 +1021,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             {visibleSets.map((item) => {
               const active = config.setId === item.id;
               const isPremium = PREMIUM_SET_IDS.has(item.id);
+              const isSupreme = SUPREME_SET_IDS.has(item.id);
               return (
                 <button
                   key={item.id}
@@ -1027,9 +1040,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   className={`flex flex-col items-center rounded-xl border p-1.5 transition-all ${
                     active
                       ? 'border-[#C26A2D] bg-[#FFF4E3] ring-1 ring-[#C26A2D]'
-                      : isPremium
-                        ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
-                        : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
+                      : isSupreme
+                        ? 'border-violet-400 bg-violet-50/60 hover:border-violet-500'
+                        : isPremium
+                          ? 'border-amber-300 bg-amber-50/60 hover:border-amber-400'
+                          : 'border-[#E6D6BC] bg-[#FFFDF8] hover:border-[#C8B08E]'
                   }`}
                 >
                   <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] relative flex items-center justify-center overflow-hidden">
@@ -1041,7 +1056,15 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       }}
                       alt={item.label}
                     />
-                    {isPremium && (
+                    {isSupreme ? (
+                      <span
+                        title="Supreme"
+                        aria-label="Supreme"
+                        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-sm"
+                      >
+                        <Sparkles className="w-2.5 h-2.5" />
+                      </span>
+                    ) : isPremium ? (
                       <span
                         title="Premium"
                         aria-label="Premium"
@@ -1049,7 +1072,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       >
                         <Crown className="w-2.5 h-2.5" />
                       </span>
-                    )}
+                    ) : null}
                   </div>
                   <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
                     {item.label}

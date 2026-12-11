@@ -33,6 +33,13 @@ import {
   getMountMotionMetrics,
   MountMotionMetrics,
 } from './mountRenderer';
+import {
+  drawThuongQuanBoots,
+  drawThuongQuanBottomSkirt,
+  drawThuongQuanHair,
+  drawThuongQuanTop,
+} from './thuongQuanOutfit';
+import { getThuongQuanPoseMetrics } from './thuongQuanVfx';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
@@ -516,16 +523,40 @@ function getBase2Anim(
     leftHandY = 73 + bodyY;
     rightHandX = 68;
     rightHandY = 59 + bodyY;
+  } else if (action === 'thuong_quan_cast') {
+    const m = getThuongQuanPoseMetrics(tick);
+    bodyY = m.bodyY + (mount.active ? mount.bodyYOffset : 0);
+    headY = m.headY + (mount.active ? mount.headYOffset : 0);
+    leftHandX = leftExtended ? 28 : m.leftHandX;
+    leftHandY = m.leftHandY + (mount.active ? mount.bodyYOffset : 0);
+    rightHandX = m.rightHandX;
+    rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   }
 
   // Cool surf-hover balance arm pose when riding Ván Phản Lực
-  if (mount.active && mount.useHoverStanceArms && !isCamera && !isParasol) {
+  if (
+    action !== 'thuong_quan_cast' &&
+    action !== 'hoa_than_cast' &&
+    mount.active &&
+    mount.useHoverStanceArms &&
+    !isCamera &&
+    !isParasol
+  ) {
     const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 1.1);
     leftHandX = leftExtended ? 24 : 26;
     leftHandY = 64 + bodyY + sway;
     rightHandX = rightExtended ? 71 : 69;
     rightHandY = 62 + bodyY - sway;
-  } else if (mount.active && mount.useSkatingStanceArms && !isCamera && !isParasol) {
+  } else if (
+    action !== 'thuong_quan_cast' &&
+    action !== 'hoa_than_cast' &&
+    mount.active &&
+    mount.useSkatingStanceArms &&
+    !isCamera &&
+    !isParasol
+  ) {
     // Fluid two-foot skating arm glide balance (matches forward speed carve)
     const swing = Math.sin(mount.pulsePhase * Math.PI * 2);
     leftHandX = leftExtended ? 28 : Math.round(31 - swing * 2.2);
@@ -2614,6 +2645,18 @@ function drawBodyAndArms(
       b.rect(50 + rDx, rLegBottom - 5, 6, 1, '#CBD5E1');
     }
     b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'thuong_quan_bottom') {
+    // Deep navy silk inner trousers under Thượng Quan court robe
+    b.rect(39, 73 + by, 18, 6, '#112257');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.5, '#112257');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.5, '#112257');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#0B173D');
+    } else {
+      b.rect(41 + Math.round(lDx * 0.5), 79 + by, 2, 10, '#1E3A8A');
+      b.rect(52 + Math.round(rDx * 0.5), 79 + by, 2, 10, '#1E3A8A');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
   } else if (config.bottomId === 'cong_so_male_bottom') {
     // Tailored dark charcoal dress trousers with leather belt & silver buckle
     b.rect(39, 72 + by, 18, 7, '#272B30');
@@ -3444,6 +3487,8 @@ function drawBodyAndArms(
         b.rect(sx + 2, legB - 3, 3, 1, '#FFFFFF');
         b.rect(sx, legB - 1, 7, 1, '#94A3B8');
       }
+    } else if (config.bottomId === 'thuong_quan_bottom') {
+      drawThuongQuanBoots(b, sxL, sxR, lLegBottom, rLegBottom, isBack);
     } else if (config.bottomId === 'cong_so_male_bottom') {
       // Giày tây da đen bóng công sở Nam
       for (const [sx, legB] of [
@@ -4152,6 +4197,19 @@ function drawBodyAndArms(
       0,
       by,
       (_absX, absY) => absY <= 70
+    );
+  } else if (config.topId === 'thuong_quan_top') {
+    drawThuongQuanTop(
+      b,
+      by,
+      isBack,
+      lShoulderX,
+      rShoulderX,
+      shoulderY,
+      anim.leftHandX,
+      anim.leftHandY,
+      anim.rightHandX,
+      anim.rightHandY
     );
   } else if (
     config.topId === 'cong_so_male_top' ||
@@ -4906,6 +4964,11 @@ function drawBodyAndArms(
       b.rect(36, 79 + by, outfitId === 'ngay_hanh_phuc_female' ? 25 : 24, 1, OUTLINE);
     }
   }
+
+  // Flowing imperial golden-wave lower court robe panels ("Thượng Quan")
+  if (config.bottomId === 'thuong_quan_bottom') {
+    drawThuongQuanBottomSkirt(b, by, isBack, isSit);
+  }
 }
 
 // Mắt "Long lanh" – mẫu chuẩn: 7x7px, mi trên cong, tròng 5x5, 2 điểm sáng
@@ -5555,6 +5618,12 @@ function drawHair(
 
   const hy = anim.headY;
   const isBack = config.view === 'back';
+
+  if (config.hairStyle === 'thuong_quan_hair') {
+    drawThuongQuanHair(b, hy, isBack);
+    return;
+  }
+
   const base = config.hairColor;
   const hi = adjustColor(base, 36);
   const mid = adjustColor(base, -16);
@@ -6126,7 +6195,9 @@ export function renderBase2ToCanvas(
       tick,
       1,
       action,
-      action === 'hoa_than_cast' ? tick : undefined
+      action === 'hoa_than_cast' || action === 'thuong_quan_cast'
+        ? tick
+        : undefined
     );
   }
 

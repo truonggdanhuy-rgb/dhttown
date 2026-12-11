@@ -17,7 +17,8 @@ export type CharacterAction =
   | 'mine'
   | 'hoa_than_cast'
   | 'hoa_than_spirit_fly'
-  | 'serve_cloche';
+  | 'serve_cloche'
+  | 'thuong_quan_cast';
 
 export const BASE2_SIDE_PAD = 50;
 export const BASE2_TOP_PAD = 64;
@@ -63,6 +64,7 @@ export type HairStyleId =
   | 'tinh_khoi_hair_female'
   | 'ngay_hanh_phuc_hair_male'
   | 'ngay_hanh_phuc_hair_female'
+  | 'thuong_quan_hair'
   | SheetHairStyleId
   | CroppedHairStyleId;
 
@@ -124,7 +126,8 @@ export type TopId =
   | 'shirt_white_plain'
   | 'shirt_white_black_btn'
   | 'shirt_sky_casual'
-  | 'croptop_ribbon_pink';
+  | 'croptop_ribbon_pink'
+  | 'thuong_quan_top';
 
 export type BottomId =
   | 'none'
@@ -171,7 +174,8 @@ export type BottomId =
   | 'flare_pants_white'
   | 'chiffon_skirt_cream'
   | 'chiffon_skirt_blush'
-  | 'chiffon_skirt_black';
+  | 'chiffon_skirt_black'
+  | 'thuong_quan_bottom';
 
 export type SetId =
   | 'none'
@@ -203,7 +207,8 @@ export type SetId =
   | 'tuoi_tre_male'
   | 'tuoi_tre_female'
   | 'genz_street_male'
-  | 'genz_y2k_female';
+  | 'genz_y2k_female'
+  | 'thuong_quan';
 
 export type MascotId = 'none';
 

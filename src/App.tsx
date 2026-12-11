@@ -147,6 +147,8 @@ import {
   playUpgradeSuccessSound,
   unlockMiningAudio,
 } from './engine/miningAudio';
+import { isThuongQuanFullSetEquipped } from './engine/thuongQuanOutfit';
+import { playThuongQuanJudgeSound } from './engine/thuongQuanVfx';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -1100,6 +1102,10 @@ export default function App() {
     seq: number;
   } | null>(null);
   const hoaThanSpiritFlySeqRef = useRef<number>(0);
+  const [thuongQuanCastTrigger, setThuongQuanCastTrigger] = useState<{
+    seq: number;
+  } | null>(null);
+  const thuongQuanCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => loadSavedFishingState(), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1427,6 +1433,7 @@ export default function App() {
     setManualAction(null);
     setHoaThanCastTrigger(null);
     setHoaThanSpiritFlyTrigger(null);
+    setThuongQuanCastTrigger(null);
     setZoom((z) => Math.max(1, Math.min(2.5, z)));
   };
 
@@ -1513,6 +1520,11 @@ export default function App() {
     };
   }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel, mountsState.equippedMountId]);
 
+  const isThuongQuanFullSet = useMemo(
+    () => isThuongQuanFullSetEquipped(effectiveConfig),
+    [effectiveConfig]
+  );
+
   const handlePhoneUpdateConfig = (
     updater: (prev: AvatarConfig) => AvatarConfig
   ) => {
@@ -1568,6 +1580,20 @@ export default function App() {
     hoaThanSpiritFlySeqRef.current += 1;
     setHoaThanSpiritFlyTrigger({
       seq: hoaThanSpiritFlySeqRef.current,
+    });
+  };
+
+  const handleCastThuongQuan = () => {
+    if (!isThuongQuanFullSet) return;
+    unlockMiningAudio();
+    playThuongQuanJudgeSound();
+    setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setManualAction(null);
+    thuongQuanCastSeqRef.current += 1;
+    setThuongQuanCastTrigger({
+      seq: thuongQuanCastSeqRef.current,
     });
   };
 
@@ -2699,6 +2725,7 @@ export default function App() {
           initialSpawn={xomCuiSpawn}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          thuongQuanCastTrigger={thuongQuanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onOpenForge={() => {
             setPhoneOpen(false);
@@ -2930,6 +2957,7 @@ export default function App() {
           equippedPetId={petsState.equippedPetId}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          thuongQuanCastTrigger={thuongQuanCastTrigger}
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
@@ -2938,6 +2966,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          thuongQuanCastTrigger={thuongQuanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           zoom={zoom}
           onZoomChange={setZoom}
@@ -2958,6 +2987,7 @@ export default function App() {
           onZoomChange={setZoom}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          thuongQuanCastTrigger={thuongQuanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onExitToTown={() => {
             setXomCuiSpawn({ ...SANRIO_STORE_STALL.exitSpawn });
@@ -2971,6 +3001,7 @@ export default function App() {
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
+          thuongQuanCastTrigger={thuongQuanCastTrigger}
           equippedPetId={petsState.equippedPetId}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
@@ -3147,6 +3178,8 @@ export default function App() {
           onCastSpiritFly={
             upgradeState.hoaThanLevel >= 3 ? handleCastSpiritFly : undefined
           }
+          hasThuongQuanFullSet={isThuongQuanFullSet}
+          onCastThuongQuan={handleCastThuongQuan}
           onClose={() => setActionMenuOpen(false)}
         />
       )}

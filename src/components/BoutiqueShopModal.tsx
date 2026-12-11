@@ -3,7 +3,6 @@ import {
   Check,
   Coins,
   Crown,
-  Lock,
   Shirt,
   ShoppingBag,
   Sparkles,
@@ -64,6 +63,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
   const ownedBottomSet = new Set(ownedBottoms);
   const basicBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'basic');
   const premiumBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'premium');
+  const supremeBundles = FASHION_SET_BUNDLES.filter((b) => b.tier === 'supreme');
   const casualTotal = CASUAL_TOP_CATALOG.length + CASUAL_BOTTOM_CATALOG.length;
 
   const renderCasualTopCard = (item: BoutiqueSingleTopItem) => {
@@ -218,6 +218,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
       (!bundle.apply.hairStyle || currentHairStyle === bundle.apply.hairStyle);
     const canAfford = coins >= bundle.price;
     const isPremium = bundle.tier === 'premium';
+    const isSupreme = bundle.tier === 'supreme';
 
     return (
       <div
@@ -225,20 +226,26 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
         className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
           isEquipped
             ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
-            : isPremium
+            : isSupreme
               ? isOwned
-                ? 'border-amber-400 bg-amber-50/45 shadow-sm'
-                : 'border-amber-300 bg-gradient-to-b from-amber-50/65 to-white shadow-sm'
-              : isOwned
-                ? 'border-sky-300 bg-sky-50/35 shadow-sm'
-                : 'border-emerald-200/80 bg-white shadow-sm'
+                ? 'border-violet-500 bg-violet-50/50 shadow-sm'
+                : 'border-violet-400 bg-gradient-to-b from-violet-50/80 via-fuchsia-50/35 to-white shadow-sm'
+              : isPremium
+                ? isOwned
+                  ? 'border-amber-400 bg-amber-50/45 shadow-sm'
+                  : 'border-amber-300 bg-gradient-to-b from-amber-50/65 to-white shadow-sm'
+                : isOwned
+                  ? 'border-sky-300 bg-sky-50/35 shadow-sm'
+                  : 'border-emerald-200/80 bg-white shadow-sm'
         }`}
       >
         <div
           className={`w-full aspect-[5/6] rounded-xl border relative flex items-center justify-center overflow-hidden ${
-            isPremium
-              ? 'bg-gradient-to-b from-[#FFF8DC] to-[#F7E7B8] border-amber-200'
-              : 'bg-[#FAF6EA] border-amber-100'
+            isSupreme
+              ? 'bg-gradient-to-b from-[#EEF2FF] via-[#F3E8FF] to-[#E0E7FF] border-violet-300'
+              : isPremium
+                ? 'bg-gradient-to-b from-[#FFF8DC] to-[#F7E7B8] border-amber-200'
+                : 'bg-[#FAF6EA] border-amber-100'
           }`}
         >
           <MannequinThumb
@@ -247,7 +254,15 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             className="w-full h-full object-contain"
           />
 
-          {isPremium ? (
+          {isSupreme ? (
+            <span
+              title="Supreme"
+              aria-label="Supreme"
+              className="absolute top-1 left-1 w-5 h-5 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-sm"
+            >
+              <Sparkles className="w-3 h-3" />
+            </span>
+          ) : isPremium ? (
             <span
               title="Premium"
               aria-label="Premium"
@@ -280,6 +295,12 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
           {bundle.label}
         </p>
 
+        {isSupreme && (
+          <p className="mt-0.5 text-[9px] font-semibold text-violet-700 leading-tight text-center">
+            {bundle.subtitle ?? 'Mặc full set để bật hành động'}
+          </p>
+        )}
+
         {isOwned ? (
           <button
             type="button"
@@ -301,9 +322,11 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             onClick={() => onBuySetBundle(bundle)}
             className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
               canAfford
-                ? isPremium
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm'
-                  : 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
+                ? isSupreme
+                  ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white shadow-sm'
+                  : isPremium
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-sm'
+                    : 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
                 : 'bg-slate-200 text-slate-500 cursor-not-allowed'
             }`}
           >
@@ -314,21 +337,6 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
       </div>
     );
   };
-
-  const renderSupremeComingSoon = () => (
-    <div className="rounded-2xl border-2 border-dashed border-violet-300 bg-gradient-to-br from-violet-50 via-fuchsia-50/40 to-amber-50/40 p-6 flex flex-col items-center justify-center text-center">
-      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-md mb-2.5">
-        <Lock className="w-5 h-5" />
-      </div>
-      <div className="inline-flex items-center gap-1.5 text-sm font-extrabold text-violet-950">
-        <Sparkles className="w-4 h-4 text-violet-600" />
-        <span>Supreme · Coming Soon</span>
-      </div>
-      <p className="mt-1 text-xs font-medium text-slate-600">
-        Bộ sưu tập hạng Supreme đang được hoàn thiện và sẽ sớm ra mắt.
-      </p>
-    </div>
-  );
 
   return (
     <div
@@ -374,7 +382,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
               { id: 'casual', label: `Đồ lẻ (${casualTotal})` },
               { id: 'basic', label: `Basic (${basicBundles.length})` },
               { id: 'premium', label: `Premium (${premiumBundles.length})` },
-              { id: 'supreme', label: 'Supreme' },
+              { id: 'supreme', label: `Supreme (${supremeBundles.length})` },
             ] as const
           ).map((tab) => (
             <button
@@ -394,6 +402,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
               }`}
             >
               {tab.id === 'premium' && <Crown className="w-3.5 h-3.5" />}
+              {tab.id === 'supreme' && <Sparkles className="w-3.5 h-3.5" />}
               <span>{tab.label}</span>
             </button>
           ))}
@@ -471,13 +480,15 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs sm:text-sm font-extrabold text-violet-900 inline-flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-violet-600" />
-                  <span>Supreme</span>
+                  <span>Set Supreme</span>
                 </h3>
                 <span className="text-[11px] font-semibold text-violet-600">
-                  Coming Soon
+                  {supremeBundles.length} bộ
                 </span>
               </div>
-              {renderSupremeComingSoon()}
+              <div className="grid grid-cols-6 gap-2">
+                {supremeBundles.map(renderBundleCard)}
+              </div>
             </section>
           )}
         </div>
