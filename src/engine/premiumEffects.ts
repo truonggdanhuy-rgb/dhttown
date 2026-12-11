@@ -126,6 +126,50 @@ const THO_DAN_MOTES = [
   { x: 53, y: 74, period: 2250, phase: 0.84, tone: 'gold' },
 ] as const;
 
+const TAY_BAC_MALE_HAT_SPARKLES = [
+  { x: 34, y: 15, period: 1500, phase: 0.05, tone: 'gold' },
+  { x: 46, y: 13, period: 1650, phase: 0.36, tone: 'cyan' },
+  { x: 58, y: 15, period: 1550, phase: 0.69, tone: 'gold' },
+  { x: 40, y: 17, period: 1750, phase: 0.21, tone: 'pearl' },
+  { x: 52, y: 17, period: 1700, phase: 0.84, tone: 'cyan' },
+] as const;
+
+const TAY_BAC_FEMALE_HAT_SPARKLES = [
+  { x: 32, y: 10, period: 1550, phase: 0.06, tone: 'gold' },
+  { x: 47, y: 7, period: 1650, phase: 0.34, tone: 'pink' },
+  { x: 61, y: 10, period: 1500, phase: 0.64, tone: 'gold' },
+  { x: 24, y: 19, period: 1850, phase: 0.19, tone: 'pearl' },
+  { x: 33, y: 17, period: 1750, phase: 0.51, tone: 'pearl' },
+  { x: 53, y: 17, period: 1800, phase: 0.78, tone: 'pearl' },
+  { x: 62, y: 19, period: 1700, phase: 0.91, tone: 'pearl' },
+] as const;
+
+const TAY_BAC_FEMALE_CHEST_FRONT_SPARKLES = [
+  { x: 48, y: 56, period: 1450, phase: 0.04, tone: 'gold' },
+  { x: 44, y: 54, period: 1650, phase: 0.31, tone: 'pearl' },
+  { x: 52, y: 58, period: 1600, phase: 0.57, tone: 'pink' },
+  { x: 48, y: 65, period: 1850, phase: 0.79, tone: 'gold' },
+] as const;
+
+const TAY_BAC_FEMALE_CHEST_BACK_SPARKLES = [
+  { x: 48, y: 56, period: 1500, phase: 0.12, tone: 'gold' },
+  { x: 45, y: 55, period: 1750, phase: 0.48, tone: 'pearl' },
+  { x: 48, y: 65, period: 1850, phase: 0.76, tone: 'gold' },
+] as const;
+
+const TAY_BAC_MALE_CHEST_FRONT_SPARKLES = [
+  { x: 48, y: 54, period: 1500, phase: 0.08, tone: 'gold' },
+  { x: 47, y: 58, period: 1650, phase: 0.39, tone: 'gold' },
+  { x: 48, y: 62, period: 1550, phase: 0.67, tone: 'gold' },
+  { x: 43, y: 65, period: 1850, phase: 0.85, tone: 'cyan' },
+] as const;
+
+const TAY_BAC_MALE_CHEST_BACK_SPARKLES = [
+  { x: 48, y: 57, period: 1500, phase: 0.14, tone: 'gold' },
+  { x: 48, y: 53, period: 1750, phase: 0.52, tone: 'pearl' },
+  { x: 48, y: 65, period: 1850, phase: 0.81, tone: 'cyan' },
+] as const;
+
 function getBodyAndHeadOffset(
   action: CharacterAction,
   tick: number,
@@ -268,6 +312,60 @@ function drawGentleGoldSparkle(
     ctx.fillRect(x, y, 1, 1);
   } else {
     ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+function drawTayBacJewelSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tick: number,
+  period: number,
+  phaseOffset: number,
+  tone: 'gold' | 'cyan' | 'pink' | 'pearl'
+) {
+  const p = (((tick / period) + phaseOffset) % 1 + 1) % 1;
+  if (p > 0.64) return;
+  const local = p / 0.64;
+  const intensity = Math.sin(local * Math.PI);
+  if (intensity <= 0.1) return;
+
+  const outerColor =
+    tone === 'gold'
+      ? '#FACC15'
+      : tone === 'cyan'
+        ? '#38BDF8'
+        : tone === 'pink'
+          ? '#F472B6'
+          : '#E0F2FE';
+  const rayColor =
+    tone === 'gold'
+      ? '#FEF08A'
+      : tone === 'cyan'
+        ? '#BAE6FD'
+        : tone === 'pink'
+          ? '#FBCFE8'
+          : '#FFFFFF';
+
+  ctx.globalAlpha = Math.min(1, intensity * 0.96);
+  if (intensity > 0.72) {
+    ctx.fillStyle = outerColor;
+    ctx.fillRect(x - 2, y, 5, 1);
+    ctx.fillRect(x, y - 2, 1, 5);
+    ctx.fillStyle = rayColor;
+    ctx.fillRect(x - 1, y, 3, 1);
+    ctx.fillRect(x, y - 1, 1, 3);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, 1, 1);
+  } else if (intensity > 0.35) {
+    ctx.fillStyle = rayColor;
+    ctx.fillRect(x - 1, y, 3, 1);
+    ctx.fillRect(x, y - 1, 1, 3);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, 1, 1);
+  } else {
+    ctx.fillStyle = rayColor;
     ctx.fillRect(x, y, 1, 1);
   }
 }
@@ -419,6 +517,12 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.topId === 'tho_dan_female_top' ||
     config.hairStyle === 'tho_dan_hair_male' ||
     config.hairStyle === 'tho_dan_hair_female' ||
+    config.setId === 'tay_bac_male' ||
+    config.setId === 'tay_bac_female' ||
+    config.topId === 'tay_bac_male_top' ||
+    config.topId === 'tay_bac_female_top' ||
+    config.hairStyle === 'tay_bac_hair_male' ||
+    config.hairStyle === 'tay_bac_hair_female' ||
     config.handId === 'hoa_than_lv1' ||
     config.handId === 'hoa_than_lv2' ||
     config.handId === 'hoa_than_lv3' ||
@@ -487,6 +591,12 @@ export function drawPremiumAvatarEffects(
     config.setId === 'tho_dan_female' ||
     config.topId === 'tho_dan_male_top' ||
     config.topId === 'tho_dan_female_top';
+  const isTayBacMaleHair = config.hairStyle === 'tay_bac_hair_male';
+  const isTayBacFemaleHair = config.hairStyle === 'tay_bac_hair_female';
+  const isTayBacMaleChest =
+    config.setId === 'tay_bac_male' || config.topId === 'tay_bac_male_top';
+  const isTayBacFemaleChest =
+    config.setId === 'tay_bac_female' || config.topId === 'tay_bac_female_top';
   const hideHandFx = isActionSuspendingHandItem(action);
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
@@ -772,6 +882,80 @@ export function drawPremiumAvatarEffects(
         ctx.fillStyle = m.tone === 'turquoise' ? '#5EEAD4' : '#FEF08A';
         ctx.fillRect(m.x, Math.round(m.y - p * 5 + bodyY), 1, 1);
       }
+    }
+  }
+
+  // 4e. Tây Bắc Premium Headband/Hat & Chest Brocade Sparkles (Lấp lánh phần mũ và phần ngực)
+  if (isTayBacMaleHair) {
+    for (let i = 0; i < TAY_BAC_MALE_HAT_SPARKLES.length; i++) {
+      const sp = TAY_BAC_MALE_HAT_SPARKLES[i];
+      drawTayBacJewelSparkle(
+        ctx,
+        sp.x,
+        sp.y + headY,
+        tick,
+        sp.period,
+        sp.phase,
+        sp.tone
+      );
+    }
+    drawTayBacJewelSparkle(
+      ctx,
+      config.view === 'back' ? 65 : 25,
+      41 + headY,
+      tick,
+      1950,
+      0.44,
+      'cyan'
+    );
+  } else if (isTayBacFemaleHair) {
+    for (let i = 0; i < TAY_BAC_FEMALE_HAT_SPARKLES.length; i++) {
+      const sp = TAY_BAC_FEMALE_HAT_SPARKLES[i];
+      drawTayBacJewelSparkle(
+        ctx,
+        sp.x,
+        sp.y + headY,
+        tick,
+        sp.period,
+        sp.phase,
+        sp.tone
+      );
+    }
+  }
+
+  if (isTayBacFemaleChest) {
+    const chestPts =
+      config.view === 'back'
+        ? TAY_BAC_FEMALE_CHEST_BACK_SPARKLES
+        : TAY_BAC_FEMALE_CHEST_FRONT_SPARKLES;
+    for (let i = 0; i < chestPts.length; i++) {
+      const sp = chestPts[i];
+      drawTayBacJewelSparkle(
+        ctx,
+        sp.x,
+        sp.y + bodyY,
+        tick,
+        sp.period,
+        sp.phase,
+        sp.tone
+      );
+    }
+  } else if (isTayBacMaleChest) {
+    const chestPts =
+      config.view === 'back'
+        ? TAY_BAC_MALE_CHEST_BACK_SPARKLES
+        : TAY_BAC_MALE_CHEST_FRONT_SPARKLES;
+    for (let i = 0; i < chestPts.length; i++) {
+      const sp = chestPts[i];
+      drawTayBacJewelSparkle(
+        ctx,
+        sp.x,
+        sp.y + bodyY,
+        tick,
+        sp.period,
+        sp.phase,
+        sp.tone
+      );
     }
   }
 

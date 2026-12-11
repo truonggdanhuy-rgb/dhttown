@@ -69,6 +69,8 @@ export type HairStyleId =
   | 'phuc_than_hair'
   | 'tho_dan_hair_male'
   | 'tho_dan_hair_female'
+  | 'tay_bac_hair_male'
+  | 'tay_bac_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId;
 
@@ -77,12 +79,41 @@ export type EyeStyleId =
   | 'classic'
   | 'round_shine'
   | 'anima'
+  | 'anima_cool'
+  | 'anima_sparkle_lash'
+  | 'anima_joyful'
+  | 'anima_thick_brow'
   | 'thick_brow_shine'
+  | 'handsome_prince'
+  | 'charming_smirk'
+  | 'tsundere_glare'
+  | 'playful_wink'
+  | 'starry_dreamy'
+  | 'gentle_doe'
+  | 'shy_blush'
+  | 'pout_sulk'
+  | 'curious_puzzled'
+  | 'surprised_cute'
+  | 'angry_fierce'
+  | 'dizzy_ko'
   | 'happy_wink'
   | 'calm'
   | 'sleepy';
 
-export type MouthStyleId = 'neutral' | 'gentle_smile' | 'cat' | 'open_happy';
+export type MouthStyleId =
+  | 'neutral'
+  | 'gentle_smile'
+  | 'cat'
+  | 'open_happy'
+  | 'cool_smirk'
+  | 'confident_smile'
+  | 'sweet_blossom'
+  | 'anima_joy'
+  | 'happy_grin'
+  | 'pout_cute'
+  | 'tiny_o'
+  | 'pout_sulk_mouth'
+  | 'angry_open';
 
 export type TopId =
   | 'none'
@@ -134,7 +165,9 @@ export type TopId =
   | 'thuong_quan_top'
   | 'phuc_than_top'
   | 'tho_dan_male_top'
-  | 'tho_dan_female_top';
+  | 'tho_dan_female_top'
+  | 'tay_bac_male_top'
+  | 'tay_bac_female_top';
 
 export type BottomId =
   | 'none'
@@ -185,7 +218,9 @@ export type BottomId =
   | 'thuong_quan_bottom'
   | 'phuc_than_bottom'
   | 'tho_dan_male_bottom'
-  | 'tho_dan_female_bottom';
+  | 'tho_dan_female_bottom'
+  | 'tay_bac_male_bottom'
+  | 'tay_bac_female_bottom';
 
 export type SetId =
   | 'none'
@@ -221,7 +256,9 @@ export type SetId =
   | 'thuong_quan'
   | 'phuc_than'
   | 'tho_dan_male'
-  | 'tho_dan_female';
+  | 'tho_dan_female'
+  | 'tay_bac_male'
+  | 'tay_bac_female';
 
 export type MascotId = 'none';
 

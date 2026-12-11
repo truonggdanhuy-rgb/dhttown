@@ -62,6 +62,14 @@ import {
   drawThoDanSideCharmOverlay,
   drawThoDanTop,
 } from './thoDanOutfit';
+import {
+  drawTayBacBoots,
+  drawTayBacFemaleSkirt,
+  drawTayBacHair,
+  drawTayBacHairBehind,
+  drawTayBacMaleCoatFlaps,
+  drawTayBacTop,
+} from './tayBacOutfit';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
   getHoaThanCastPoseMetrics,
@@ -2767,6 +2775,29 @@ function drawBodyAndArms(
     // Dark suede inner modesty shorts underneath the flared tribal skirt
     b.rect(39, 73 + by, 18, 4, '#2E1A12');
     b.rect(47, 77 + by, 2, 2, OUTLINE);
+  } else if (config.bottomId === 'tay_bac_male_bottom') {
+    // Deep midnight indigo trousers matching Tây Bắc Male set
+    b.rect(38, 72 + by, 20, 6, '#151E42');
+    b.rect(38, 72 + by, 20, 1, '#0B122A');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.85, '#0B122A');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.85, '#0B122A');
+    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 5, 3.45, '#151E42');
+    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 5, 3.45, '#151E42');
+    if (isSit) {
+      b.rect(39, 80 + by, 18, 1, '#0B122A');
+      b.rect(41, 82 + by, 1, 5, '#213468');
+      b.rect(54, 82 + by, 1, 5, '#213468');
+    } else {
+      b.rect(40 + Math.round(lDx * 0.5), 78 + by, 2, 10, '#213468');
+      b.rect(53 + Math.round(rDx * 0.5), 78 + by, 2, 10, '#213468');
+      b.rect(43 + Math.round(lDx * 0.5), 80 + by, 1, 7, '#0B122A');
+      b.rect(51 + Math.round(rDx * 0.5), 80 + by, 1, 7, '#0B122A');
+    }
+    b.rect(47, 77 + by, 2, 4, OUTLINE);
+  } else if (config.bottomId === 'tay_bac_female_bottom') {
+    // Deep plum inner modesty shorts underneath the flared Tây Bắc skirt
+    b.rect(39, 73 + by, 18, 4, '#280A3A');
+    b.rect(47, 77 + by, 2, 2, OUTLINE);
   } else if (config.bottomId === 'cong_so_male_bottom') {
     // Tailored dark charcoal dress trousers with leather belt & silver buckle
     b.rect(39, 72 + by, 18, 7, '#272B30');
@@ -3613,6 +3644,18 @@ function drawBodyAndArms(
         rLegBottom,
         config.bottomId === 'tho_dan_female_bottom'
       );
+    } else if (
+      config.bottomId === 'tay_bac_male_bottom' ||
+      config.bottomId === 'tay_bac_female_bottom'
+    ) {
+      drawTayBacBoots(
+        b,
+        sxL,
+        sxR,
+        lLegBottom,
+        rLegBottom,
+        config.bottomId === 'tay_bac_female_bottom'
+      );
     } else if (config.bottomId === 'cong_so_male_bottom') {
       // Giày tây da đen bóng công sở Nam
       for (const [sx, legB] of [
@@ -4366,6 +4409,23 @@ function drawBodyAndArms(
       anim.rightHandY
     );
   } else if (
+    config.topId === 'tay_bac_male_top' ||
+    config.topId === 'tay_bac_female_top'
+  ) {
+    drawTayBacTop(
+      b,
+      by,
+      isBack,
+      config.topId === 'tay_bac_female_top',
+      lShoulderX,
+      rShoulderX,
+      shoulderY,
+      anim.leftHandX,
+      anim.leftHandY,
+      anim.rightHandX,
+      anim.rightHandY
+    );
+  } else if (
     config.topId === 'cong_so_male_top' ||
     config.topId === 'cong_so_female_top'
   ) {
@@ -4825,6 +4885,7 @@ function drawBodyAndArms(
     config.bottomId === 'tuoi_tre_female_bottom' ||
     config.bottomId === 'genz_y2k_female_bottom' ||
     config.bottomId === 'tho_dan_female_bottom' ||
+    config.bottomId === 'tay_bac_female_bottom' ||
     config.bottomId === 'chiffon_skirt_cream' ||
     config.bottomId === 'chiffon_skirt_blush' ||
     config.bottomId === 'chiffon_skirt_black' ||
@@ -4864,11 +4925,14 @@ function drawBodyAndArms(
     config.topId === 'cong_so_male_top' ||
     config.topId === 'cong_so_female_top' ||
     config.topId === 'tho_dan_male_top';
-  const isThoDanFemaleTop = config.topId === 'tho_dan_female_top';
+  const isWaistCroppedTop =
+    config.topId === 'tho_dan_female_top' ||
+    config.topId === 'tay_bac_male_top' ||
+    config.topId === 'tay_bac_female_top';
   const torsoSideBottom =
     (isCroptop
       ? 67
-      : isThoDanFemaleTop
+      : isWaistCroppedTop
         ? 68
         : hasSkirt
           ? 71
@@ -5131,6 +5195,11 @@ function drawBodyAndArms(
     drawPhucThanBottomSkirt(b, by, isBack, isSit);
   } else if (config.bottomId === 'tho_dan_female_bottom') {
     drawThoDanBottomSkirt(b, by, isBack, isSit);
+  } else if (config.bottomId === 'tay_bac_female_bottom') {
+    drawTayBacFemaleSkirt(b, by, isBack, isSit);
+  }
+  if (config.topId === 'tay_bac_male_top') {
+    drawTayBacMaleCoatFlaps(b, by, isBack, isSit);
   }
   if (
     config.topId === 'tho_dan_male_top' ||
@@ -5205,6 +5274,180 @@ function drawAnimaEyes(
   }
 }
 
+// Anima Lạnh lùng: mắt Anima to 9x9px nam tính, mi trên thẳng gọn (không đuôi mi cong), mày kiếm sắc nét
+function drawAnimaCoolEyes(
+  b: CrispPixelBuffer,
+  ey0: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  const ey = ey0 - 1;
+  b.rect(34, ey - 3, 5, 1, '#3B2414');
+  b.rect(38, ey - 2, 4, 1, '#2D1B10');
+  b.rect(57, ey - 3, 5, 1, '#3B2414');
+  b.rect(54, ey - 2, 4, 1, '#2D1B10');
+
+  for (const [ex, leftSide] of [
+    [34, true],
+    [53, false],
+  ] as const) {
+    // Mi trên thẳng nam tính, không vẽ đuôi mi dài
+    b.rect(ex + 1, ey, 7, 1, OUTLINE);
+    b.rect(ex, ey + 1, 9, 1, OUTLINE);
+    const sclX = leftSide ? ex : ex + 8;
+    b.rect(sclX, ey + 2, 1, 5, '#FFFFFF');
+    b.px(sclX, ey + 2, '#CBD5E1');
+    const ix = ex + 1;
+    b.rect(ix, ey + 2, 7, 1, adjustColor(iris, -65));
+    b.rect(ix, ey + 3, 7, 1, adjustColor(iris, -38));
+    b.rect(ix, ey + 4, 7, 1, adjustColor(iris, -14));
+    b.rect(ix, ey + 5, 7, 1, iris);
+    b.rect(ix, ey + 6, 7, 1, adjustColor(iris, 42));
+    b.rect(ix, ey + 7, 7, 1, adjustColor(iris, 72));
+    b.rect(ix + 2, ey + 3, 3, 3, OUTLINE);
+    b.rect(ix + 1, ey + 2, 2, 2, '#FFFFFF');
+    b.px(ix + 5, ey + 5, '#FFFFFF');
+    b.px(ix + 3, ey + 6, adjustColor(iris, 102));
+    b.rect(ix + 1, ey + 8, 5, 1, skin.shade);
+  }
+}
+
+// Anima Mi cong (Nữ - chuẩn Ảnh 2): phấn mắt hồng nhẹ, mi trên cong dày kèm 2 sợi mi cong vút, tròng tròn long lanh
+function drawAnimaSparkleLashEyes(
+  b: CrispPixelBuffer,
+  ey0: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  const ey = ey0 - 1;
+  // Mày nâu cong dịu dàng
+  b.rect(35, ey - 3, 5, 1, '#7C4D30');
+  b.px(34, ey - 2, '#9A6342');
+  b.px(40, ey - 3, '#7C4D30');
+  b.rect(56, ey - 3, 5, 1, '#7C4D30');
+  b.px(61, ey - 2, '#9A6342');
+  b.px(55, ey - 3, '#7C4D30');
+
+  for (const [ex, leftSide] of [
+    [34, true],
+    [53, false],
+  ] as const) {
+    // Phấn mắt hồng phấn nhẹ trên mí (đặc trưng Ảnh 2)
+    b.rect(ex + 2, ey - 2, 5, 1, '#F4A5B8');
+    b.px(ex + 1, ey - 1, '#F4A5B8');
+    b.px(ex + 7, ey - 1, '#F4A5B8');
+
+    // Mi trên cong dày + 2 sợi mi cong vút đặc trưng
+    b.rect(ex + 2, ey - 1, 5, 1, OUTLINE);
+    b.rect(ex + 1, ey, 7, 1, OUTLINE);
+    b.px(leftSide ? ex : ex + 8, ey + 1, OUTLINE);
+    b.px(leftSide ? ex - 1 : ex + 9, ey + 1, OUTLINE);
+    b.px(leftSide ? ex - 2 : ex + 10, ey, OUTLINE);
+    b.px(leftSide ? ex - 1 : ex + 9, ey - 1, OUTLINE);
+    b.px(leftSide ? ex - 2 : ex + 10, ey - 2, OUTLINE);
+
+    // Tròng trắng góc ngoài
+    b.rect(leftSide ? ex : ex + 8, ey + 2, 1, 5, '#FFFFFF');
+    const ix = ex + 1;
+    // Tròng 7x7 sâu long lanh
+    b.rect(ix, ey + 1, 7, 1, adjustColor(iris, -68));
+    b.rect(ix, ey + 2, 7, 1, adjustColor(iris, -42));
+    b.rect(ix, ey + 3, 7, 1, adjustColor(iris, -18));
+    b.rect(ix, ey + 4, 7, 2, iris);
+    b.rect(ix, ey + 6, 7, 1, adjustColor(iris, 48));
+    b.rect(ix, ey + 7, 7, 1, adjustColor(iris, 82));
+    // Đồng tử tròn + 1 cụm sáng trắng sắc nét + ánh phản chiếu dưới
+    b.rect(ix + 2, ey + 3, 3, 3, OUTLINE);
+    b.rect(ix + 1, ey + 2, 2, 2, '#FFFFFF');
+    b.rect(ix + 2, ey + 6, 3, 1, adjustColor(iris, 98));
+    // Viền mi dưới + má ửng nhẹ dưới mắt
+    b.rect(ix + 1, ey + 8, 5, 1, skin.shade);
+    b.rect(leftSide ? ex - 1 : ex + 8, ey + 8, 2, 1, '#F9A8D4');
+  }
+}
+
+// Anima Hớn hở: mắt to sáng rạng rỡ kết hợp miệng há cười chữ D nhỏ xinh cực duyên
+function drawAnimaJoyfulEyes(
+  b: CrispPixelBuffer,
+  ey0: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  const ey = ey0 - 1;
+  b.rect(35, ey - 4, 4, 1, '#5C3A21');
+  b.px(34, ey - 3, '#5C3A21');
+  b.px(39, ey - 4, '#5C3A21');
+  b.rect(57, ey - 4, 4, 1, '#5C3A21');
+  b.px(61, ey - 3, '#5C3A21');
+  b.px(56, ey - 4, '#5C3A21');
+
+  for (const [ex, leftSide] of [
+    [34, true],
+    [53, false],
+  ] as const) {
+    b.rect(ex + 2, ey - 1, 5, 1, OUTLINE);
+    b.rect(ex + 1, ey, 7, 1, OUTLINE);
+    b.px(leftSide ? ex : ex + 8, ey + 1, OUTLINE);
+    b.rect(leftSide ? ex : ex + 8, ey + 2, 1, 4, '#FFFFFF');
+    const ix = ex + 1;
+    b.rect(ix, ey + 1, 7, 1, adjustColor(iris, -48));
+    b.rect(ix, ey + 2, 7, 1, adjustColor(iris, -18));
+    b.rect(ix, ey + 3, 7, 2, iris);
+    b.rect(ix, ey + 5, 7, 1, adjustColor(iris, 55));
+    b.rect(ix, ey + 6, 7, 1, adjustColor(iris, 95));
+    b.rect(ix + 2, ey + 3, 3, 2, OUTLINE);
+    b.rect(ix + 1, ey + 2, 2, 2, '#FFFFFF');
+    b.px(ix + 5, ey + 4, '#FFFFFF');
+    b.px(ix + 3, ey + 5, '#FEF08A');
+    b.rect(ix + 1, ey + 7, 5, 1, skin.shade);
+    b.px(ix, ey + 8, skin.shade);
+    b.px(ix + 6, ey + 8, skin.shade);
+    b.rect(leftSide ? ex : ex + 7, ey + 8, 2, 1, '#F9A8D4');
+  }
+}
+
+// Anima Mày rậm: mắt Anima to sáng ngời kết hợp cặp lông mày rậm nam tính chuẩn đẹp trai
+function drawAnimaThickBrowEyes(
+  b: CrispPixelBuffer,
+  ey0: number,
+  iris: string,
+  skin: { shade: string }
+) {
+  const ey = ey0 - 1;
+  b.rect(34, ey - 4, 6, 2, '#2D1B10');
+  b.rect(35, ey - 4, 4, 1, '#4A2E1B');
+  b.px(40, ey - 3, '#2D1B10');
+  b.px(33, ey - 3, '#2D1B10');
+
+  b.rect(56, ey - 4, 6, 2, '#2D1B10');
+  b.rect(57, ey - 4, 4, 1, '#4A2E1B');
+  b.px(55, ey - 3, '#2D1B10');
+  b.px(62, ey - 3, '#2D1B10');
+
+  for (const [ex, leftSide] of [
+    [34, true],
+    [53, false],
+  ] as const) {
+    b.rect(ex + 1, ey - 1, 7, 1, OUTLINE);
+    b.rect(ex, ey, 9, 1, OUTLINE);
+    b.px(leftSide ? ex : ex + 8, ey + 1, OUTLINE);
+    b.rect(leftSide ? ex : ex + 8, ey + 2, 1, 5, '#FFFFFF');
+    const ix = ex + 1;
+    b.rect(ix, ey + 1, 7, 1, adjustColor(iris, -60));
+    b.rect(ix, ey + 2, 7, 1, adjustColor(iris, -36));
+    b.rect(ix, ey + 3, 7, 1, adjustColor(iris, -14));
+    b.rect(ix, ey + 4, 7, 2, iris);
+    b.rect(ix, ey + 6, 7, 1, adjustColor(iris, 42));
+    b.rect(ix, ey + 7, 7, 1, adjustColor(iris, 78));
+    b.rect(ix + 2, ey + 3, 3, 4, OUTLINE);
+    b.rect(ix + 1, ey + 2, 2, 2, '#FFFFFF');
+    b.px(ix + 5, ey + 5, '#FFFFFF');
+    b.px(ix + 2, ey + 6, adjustColor(iris, 105));
+    b.px(ix + 4, ey + 6, adjustColor(iris, 105));
+    b.rect(ix, ey + 8, 7, 1, skin.shade);
+  }
+}
+
 function drawHeadAndFace(
   b: CrispPixelBuffer,
   config: AvatarConfig,
@@ -5242,7 +5485,13 @@ function drawHeadAndFace(
 
   const ey = 31 + hy;
   const iris = config.eyeColor || '#1E1B18';
-  const eyeXs = config.eyeStyle === 'anima' ? [34, 53] : [36, 53];
+  const isAnimaEye =
+    config.eyeStyle === 'anima' ||
+    config.eyeStyle === 'anima_cool' ||
+    config.eyeStyle === 'anima_sparkle_lash' ||
+    config.eyeStyle === 'anima_joyful' ||
+    config.eyeStyle === 'anima_thick_brow';
+  const eyeXs = isAnimaEye ? [34, 53] : [36, 53];
 
   if (action === 'cry') {
     b.rect(38, ey + 2, 3, 1, OUTLINE);
@@ -5257,18 +5506,39 @@ function drawHeadAndFace(
     b.rect(37, ey + 8 + anim.cryDrop, 2, 2, '#38BDF8');
     b.rect(57, ey + 8 + ((anim.cryDrop + 2) % 6), 2, 2, '#38BDF8');
   } else if (action === 'cheer' || action === 'wave') {
-    // mắt cười ^ ^ (cỡ 7px, khớp mắt long lanh)
-    for (const ex of eyeXs) {
+    // mắt cười ^ ^
+    for (const ex of isAnimaEye ? [35, 54] : eyeXs) {
       b.rect(ex + 1, ey + 2, 5, 1, OUTLINE);
       b.px(ex, ey + 3, OUTLINE);
       b.px(ex + 6, ey + 3, OUTLINE);
     }
   } else if (anim.isBlinking) {
-    for (const ex of eyeXs) b.rect(ex, ey + 3, 7, 1, OUTLINE);
+    for (const [ex, leftSide] of eyeXs.map((x, i) => [x, i === 0] as const)) {
+      if (isAnimaEye) {
+        b.rect(ex, ey + 3, 9, 1, OUTLINE);
+        if (config.eyeStyle === 'anima_sparkle_lash') {
+          b.px(leftSide ? ex - 1 : ex + 9, ey + 2, OUTLINE);
+        }
+      } else {
+        b.rect(ex, ey + 3, 7, 1, OUTLINE);
+      }
+    }
   } else {
     switch (config.eyeStyle) {
       case 'anima':
         drawAnimaEyes(b, ey, iris, skin);
+        break;
+      case 'anima_cool':
+        drawAnimaCoolEyes(b, ey, iris, skin);
+        break;
+      case 'anima_sparkle_lash':
+        drawAnimaSparkleLashEyes(b, ey, iris, skin);
+        break;
+      case 'anima_joyful':
+        drawAnimaJoyfulEyes(b, ey, iris, skin);
+        break;
+      case 'anima_thick_brow':
+        drawAnimaThickBrowEyes(b, ey, iris, skin);
         break;
       case 'round_shine':
       case 'thick_brow_shine': {
@@ -5279,6 +5549,282 @@ function drawHeadAndFace(
           b.px(53, ey - 2, '#3B2414');
         }
         for (const ex of eyeXs) drawShineEye(b, ex, ex === eyeXs[0], ey, iris, skin);
+        break;
+      }
+      case 'handsome_prince': {
+        // Soái ca chuẩn nam tính: mi trên thẳng sắc gọn (KHÔNG lông mi dài), mày kiếm đều
+        b.rect(35, ey - 3, 6, 1, '#2D1B10');
+        b.px(41, ey - 2, '#2D1B10');
+        b.rect(55, ey - 3, 6, 1, '#2D1B10');
+        b.px(54, ey - 2, '#2D1B10');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey, 7, 1, OUTLINE);
+          b.rect(ex, ey + 1, 7, 4, '#FFFFFF');
+          b.rect(ex, ey + 1, 7, 1, '#E2E8F0');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -58));
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -24));
+          b.rect(ix, ey + 3, 5, 1, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 48));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.rect(ix + 1, ey + 1, 2, 1, '#FFFFFF');
+          b.px(ix + 3, ey + 4, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'charming_smirk': {
+        // Phong trần đẹp trai: mi trên thẳng hơi hẹp, 1 bên mày nhướng nhẹ, không mi dài
+        b.rect(35, ey - 4, 5, 1, '#2D1B10');
+        b.px(40, ey - 3, '#2D1B10');
+        b.rect(55, ey - 3, 6, 1, '#2D1B10');
+        b.px(54, ey - 2, '#2D1B10');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey + 1, 7, 1, OUTLINE);
+          b.rect(ex, ey + 2, 7, 3, '#FFFFFF');
+          b.rect(ex, ey + 2, 7, 1, '#CBD5E1');
+          const ix = ex + 1;
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -52));
+          b.rect(ix, ey + 3, 5, 1, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 48));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.px(ix + 1, ey + 2, '#FFFFFF');
+          b.px(ix + 3, ey + 4, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'tsundere_glare': {
+        // Lạnh lùng kiêu kỳ, mí phẳng sắc + chân mày chếch
+        b.rect(35, ey - 3, 4, 1, '#4A2E1B');
+        b.rect(39, ey - 2, 3, 1, '#4A2E1B');
+        b.rect(57, ey - 3, 4, 1, '#4A2E1B');
+        b.rect(54, ey - 2, 3, 1, '#4A2E1B');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey + 1, 7, 1, OUTLINE);
+          b.rect(ex, ey + 2, 7, 4, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -55));
+          b.rect(ix, ey + 3, 5, 2, iris);
+          b.rect(ix, ey + 5, 5, 1, adjustColor(iris, 60));
+          b.rect(ix + 1, ey + 3, 3, 2, OUTLINE);
+          b.px(ix + 1, ey + 2, '#FFFFFF');
+          b.px(ix + 3, ey + 5, '#FFFFFF');
+          b.rect(ex, ey + 6, 7, 1, skin.shade);
+        }
+        break;
+      }
+      case 'playful_wink': {
+        // Chuẩn Ảnh 3 "Nháy mắt": mắt trái mở sắc gọn + mắt phải nháy cong duyên + đốm sao vàng nhỏ
+        b.rect(36, ey - 3, 5, 1, '#4A2E1B');
+        b.rect(54, ey - 4, 4, 1, '#4A2E1B');
+        b.px(58, ey - 3, '#4A2E1B');
+        // Mắt trái gọn sắc
+        b.rect(36, ey, 7, 1, OUTLINE);
+        b.rect(36, ey + 1, 1, 4, '#FFFFFF');
+        b.rect(37, ey + 1, 5, 1, adjustColor(iris, -50));
+        b.rect(37, ey + 2, 5, 2, iris);
+        b.rect(37, ey + 4, 5, 1, adjustColor(iris, 55));
+        b.rect(38, ey + 2, 3, 2, OUTLINE);
+        b.px(37, ey + 1, '#FFFFFF');
+        b.px(40, ey + 4, '#FFFFFF');
+        b.rect(37, ey + 5, 5, 1, skin.shade);
+        // Mắt phải nháy cong tinh nghịch
+        b.rect(54, ey + 2, 5, 1, OUTLINE);
+        b.px(53, ey + 3, OUTLINE);
+        b.px(59, ey + 3, OUTLINE);
+        // Ngôi sao nhỏ xinh bên má phải
+        b.px(65, ey + 5, '#FACC15');
+        b.px(64, ey + 6, '#FACC15');
+        b.px(65, ey + 6, '#FEF08A');
+        b.px(66, ey + 6, '#FACC15');
+        b.px(65, ey + 7, '#FACC15');
+        break;
+      }
+      case 'starry_dreamy': {
+        // Mắt sao lấp lánh rạng rỡ cho nữ
+        b.rect(36, ey - 3, 5, 1, '#6B4226');
+        b.rect(55, ey - 3, 5, 1, '#6B4226');
+        for (const [ex, leftSide] of eyeXs.map((x, i) => [x, i === 0] as const)) {
+          b.rect(ex + 1, ey - 1, 5, 1, OUTLINE);
+          b.rect(ex, ey, 7, 1, OUTLINE);
+          b.px(leftSide ? ex - 1 : ex + 7, ey, OUTLINE);
+          b.rect(leftSide ? ex : ex + 6, ey + 1, 1, 5, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -50));
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -20));
+          b.rect(ix, ey + 3, 5, 1, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 50));
+          b.rect(ix, ey + 5, 5, 1, adjustColor(iris, 85));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.rect(ix + 1, ey + 3, 3, 1, '#FFFFFF');
+          b.rect(ix + 2, ey + 2, 1, 3, '#FFFFFF');
+          b.px(ix, ey + 1, '#FEF08A');
+          b.px(ix + 4, ey + 5, '#FFFFFF');
+          b.rect(ix, ey + 6, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'gentle_doe': {
+        // Mắt cụp dịu dàng long lanh thơ ngây cho nữ
+        b.rect(36, ey - 3, 4, 1, '#6B4226');
+        b.px(35, ey - 2, '#6B4226');
+        b.rect(56, ey - 3, 4, 1, '#6B4226');
+        b.px(60, ey - 2, '#6B4226');
+        for (const [ex, leftSide] of eyeXs.map((x, i) => [x, i === 0] as const)) {
+          b.rect(ex + 1, ey - 1, 4, 1, OUTLINE);
+          b.rect(ex, ey, 6, 1, OUTLINE);
+          b.px(leftSide ? ex - 1 : ex + 6, ey + 1, OUTLINE);
+          b.px(leftSide ? ex - 1 : ex + 7, ey + 2, OUTLINE);
+          b.rect(leftSide ? ex : ex + 6, ey + 1, 1, 5, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -48));
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -16));
+          b.rect(ix, ey + 3, 5, 2, iris);
+          b.rect(ix, ey + 5, 5, 1, adjustColor(iris, 70));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.rect(ix, ey + 1, 2, 2, '#FFFFFF');
+          b.px(ix + 3, ey + 4, '#FFFFFF');
+          b.px(ix + 2, ey + 5, '#E0F2FE');
+          b.rect(ix, ey + 6, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'shy_blush': {
+        // Chuẩn Ảnh 3 "Ngại ngùng": mắt rũ dịu + mày nghiêng nhẹ + vệt má hồng chéo //
+        b.rect(36, ey - 2, 4, 1, '#5C3A21');
+        b.px(35, ey - 1, '#5C3A21');
+        b.rect(56, ey - 2, 4, 1, '#5C3A21');
+        b.px(60, ey - 1, '#5C3A21');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey + 1, 7, 1, OUTLINE);
+          b.rect(ex, ey + 2, 7, 3, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -45));
+          b.rect(ix, ey + 3, 5, 2, iris);
+          b.rect(ix + 1, ey + 3, 3, 1, OUTLINE);
+          b.px(ix + 1, ey + 2, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        // Vệt má hồng chéo // //
+        for (const bx of [34, 37, 56, 59]) {
+          b.px(bx + 1, ey + 7, '#FB7185');
+          b.px(bx, ey + 8, '#FB7185');
+        }
+        break;
+      }
+      case 'pout_sulk': {
+        // Chuẩn Ảnh 3 "Hờn dỗi": mày nhíu vào giữa + mắt nhìn ngang dỗi hờn
+        b.rect(35, ey - 3, 4, 1, '#3B2414');
+        b.rect(39, ey - 2, 3, 1, '#3B2414');
+        b.rect(57, ey - 3, 4, 1, '#3B2414');
+        b.rect(54, ey - 2, 3, 1, '#3B2414');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey + 1, 7, 1, OUTLINE);
+          b.rect(ex, ey + 2, 7, 3, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 2, 5, 1, adjustColor(iris, -50));
+          b.rect(ix, ey + 3, 5, 2, iris);
+          b.rect(ix + 1, ey + 3, 3, 2, OUTLINE);
+          b.px(ix + 1, ey + 2, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        // Hơi phồng má nhỏ
+        b.px(52, ey + 9, '#F9A8D4');
+        break;
+      }
+      case 'curious_puzzled': {
+        // Chuẩn Ảnh 3 "Thắc mắc": 1 mày nhướng cao + mắt tròn tò mò + dấu ? xanh
+        b.rect(36, ey - 3, 5, 1, '#4A2E1B');
+        b.rect(55, ey - 5, 4, 1, '#4A2E1B');
+        b.px(59, ey - 4, '#4A2E1B');
+        for (const ex of eyeXs) {
+          b.rect(ex + 1, ey, 5, 1, OUTLINE);
+          b.rect(ex, ey + 1, 7, 4, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -45));
+          b.rect(ix, ey + 2, 5, 2, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 60));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.rect(ix + 1, ey + 1, 2, 1, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        // Dấu ? xanh nhỏ bên thái dương phải
+        b.rect(65, ey - 16, 3, 1, '#2563EB');
+        b.px(64, ey - 15, '#2563EB');
+        b.px(67, ey - 15, '#2563EB');
+        b.px(66, ey - 14, '#2563EB');
+        b.px(65, ey - 13, '#2563EB');
+        b.px(65, ey - 11, '#2563EB');
+        break;
+      }
+      case 'surprised_cute': {
+        // Chuẩn Ảnh 3 "Bất ngờ": mày nâng cao + mắt mở tròn xoe
+        b.rect(36, ey - 4, 5, 1, '#4A2E1B');
+        b.rect(55, ey - 4, 5, 1, '#4A2E1B');
+        for (const ex of eyeXs) {
+          b.rect(ex + 1, ey - 1, 5, 1, OUTLINE);
+          b.rect(ex, ey, 7, 5, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey, 5, 1, adjustColor(iris, -45));
+          b.rect(ix, ey + 1, 5, 3, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 70));
+          b.rect(ix + 1, ey + 1, 3, 2, OUTLINE);
+          b.rect(ix, ey + 1, 2, 2, '#FFFFFF');
+          b.px(ix + 3, ey + 4, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        break;
+      }
+      case 'angry_fierce': {
+        // Chuẩn Ảnh 3 "Tức giận": mày chữ V sắc nhọn + dấu tức giận đỏ 💢
+        b.rect(35, ey - 4, 3, 1, '#2D1B10');
+        b.rect(38, ey - 3, 3, 1, '#2D1B10');
+        b.px(41, ey - 2, '#2D1B10');
+        b.rect(58, ey - 4, 3, 1, '#2D1B10');
+        b.rect(55, ey - 3, 3, 1, '#2D1B10');
+        b.px(54, ey - 2, '#2D1B10');
+        for (const ex of eyeXs) {
+          b.rect(ex, ey, 7, 1, OUTLINE);
+          b.rect(ex, ey + 1, 7, 4, '#FFFFFF');
+          const ix = ex + 1;
+          b.rect(ix, ey + 1, 5, 1, adjustColor(iris, -55));
+          b.rect(ix, ey + 2, 5, 2, iris);
+          b.rect(ix, ey + 4, 5, 1, adjustColor(iris, 55));
+          b.rect(ix + 1, ey + 2, 3, 2, OUTLINE);
+          b.px(ix + 1, ey + 1, '#FFFFFF');
+          b.rect(ex + 1, ey + 5, 5, 1, skin.shade);
+        }
+        // Ký hiệu tức giận đỏ góc trán phải
+        b.px(63, ey - 13, '#EF4444');
+        b.px(65, ey - 13, '#EF4444');
+        b.px(62, ey - 12, '#EF4444');
+        b.px(66, ey - 12, '#EF4444');
+        b.px(62, ey - 10, '#EF4444');
+        b.px(66, ey - 10, '#EF4444');
+        b.px(63, ey - 9, '#EF4444');
+        b.px(65, ey - 9, '#EF4444');
+        break;
+      }
+      case 'dizzy_ko': {
+        // Chuẩn Ảnh 3 "Choáng váng": mắt xoắn ốc @ @
+        b.rect(36, ey - 3, 4, 1, '#4A2E1B');
+        b.rect(56, ey - 3, 4, 1, '#4A2E1B');
+        for (const ex of eyeXs) {
+          b.rect(ex + 1, ey, 5, 1, OUTLINE);
+          b.px(ex, ey + 1, OUTLINE);
+          b.px(ex + 6, ey + 1, OUTLINE);
+          b.px(ex, ey + 2, OUTLINE);
+          b.rect(ex + 2, ey + 2, 2, 1, OUTLINE);
+          b.px(ex + 6, ey + 2, OUTLINE);
+          b.px(ex, ey + 3, OUTLINE);
+          b.px(ex + 2, ey + 3, OUTLINE);
+          b.px(ex + 4, ey + 3, OUTLINE);
+          b.px(ex + 6, ey + 3, OUTLINE);
+          b.px(ex + 1, ey + 4, OUTLINE);
+          b.rect(ex + 3, ey + 4, 3, 1, OUTLINE);
+          b.rect(ex + 2, ey + 5, 3, 1, OUTLINE);
+        }
         break;
       }
       case 'happy_wink': {
@@ -5377,6 +5923,69 @@ function drawHeadAndFace(
         b.px(45, my + 1, '#9A5B3C');
         b.rect(46, my + 1, 4, 1, '#FFFDF9');
         b.px(50, my + 1, '#9A5B3C');
+        b.rect(46, my + 2, 4, 1, '#9A5B3C');
+        break;
+      case 'anima_joy':
+        // Miệng há cười chữ D nhỏ xinh (6px -> 4px -> 2px, KHÔNG giãn rộng)
+        b.rect(45, my, 6, 1, '#9A5B3C');
+        b.px(45, my + 1, '#9A5B3C');
+        b.rect(46, my + 1, 4, 1, '#FFFDF9');
+        b.px(50, my + 1, '#9A5B3C');
+        b.px(46, my + 2, '#9A5B3C');
+        b.rect(47, my + 2, 2, 1, '#FB7185');
+        b.px(49, my + 2, '#9A5B3C');
+        b.rect(47, my + 3, 2, 1, '#9A5B3C');
+        break;
+      case 'cool_smirk':
+        // Khóe miệng nhếch gọn 4px nam tính
+        b.rect(46, my + 1, 3, 1, '#9A5B3C');
+        b.px(49, my, '#8C4E38');
+        break;
+      case 'confident_smile':
+        // Nụ cười tự tin gọn 5px lịch lãm, không trăng khuyết to
+        b.rect(46, my + 1, 4, 1, '#9A5B3C');
+        b.px(50, my, '#B46949');
+        break;
+      case 'sweet_blossom':
+        // Môi nhỏ chúm chím 4px chuẩn Ảnh 2
+        b.rect(46, my + 1, 4, 1, '#E07A70');
+        b.rect(47, my + 2, 2, 1, '#F48FB1');
+        break;
+      case 'happy_grin':
+        // Cười tươi gọn 6px
+        b.px(45, my, '#9A5B3C');
+        b.rect(46, my, 4, 1, '#FFFDF9');
+        b.px(50, my, '#9A5B3C');
+        b.rect(46, my + 1, 4, 1, '#E07A70');
+        b.rect(46, my + 2, 4, 1, '#9A5B3C');
+        break;
+      case 'pout_cute':
+        // Môi nhỏ kiêu kỳ 4px
+        b.rect(46, my + 1, 4, 1, '#A85C4E');
+        b.rect(47, my + 2, 2, 1, '#E07A70');
+        break;
+      case 'tiny_o':
+        // Miệng chữ o nhỏ 4x3px (Thắc mắc / Bất ngờ / Choáng váng)
+        b.rect(47, my, 2, 1, '#9A5B3C');
+        b.px(46, my + 1, '#9A5B3C');
+        b.rect(47, my + 1, 2, 1, '#E07A70');
+        b.px(49, my + 1, '#9A5B3C');
+        b.rect(47, my + 2, 2, 1, '#9A5B3C');
+        break;
+      case 'pout_sulk_mouth':
+        // Miệng >< nhỏ 4x3px (Hờn dỗi)
+        b.px(46, my, '#9A5B3C');
+        b.px(49, my, '#9A5B3C');
+        b.rect(47, my + 1, 2, 1, '#9A5B3C');
+        b.px(46, my + 2, '#9A5B3C');
+        b.px(49, my + 2, '#9A5B3C');
+        break;
+      case 'angry_open':
+        // Miệng tức giận nhỏ 4x3px
+        b.rect(47, my, 2, 1, '#9A5B3C');
+        b.px(46, my + 1, '#9A5B3C');
+        b.rect(47, my + 1, 2, 1, '#E07A70');
+        b.px(49, my + 1, '#9A5B3C');
         b.rect(46, my + 2, 4, 1, '#9A5B3C');
         break;
       case 'gentle_smile':
@@ -5730,6 +6339,18 @@ function drawHairBehind(
     );
     return;
   }
+  if (
+    config.hairStyle === 'tay_bac_hair_male' ||
+    config.hairStyle === 'tay_bac_hair_female'
+  ) {
+    drawTayBacHairBehind(
+      b,
+      anim.headY,
+      false,
+      config.hairStyle === 'tay_bac_hair_female'
+    );
+    return;
+  }
   if (config.hairStyle in CROPPED_HAIR_SPRITES) {
     const cropped =
       CROPPED_HAIR_SPRITES[config.hairStyle as CroppedHairStyleId];
@@ -5821,6 +6442,18 @@ function drawHair(
       hy,
       isBack,
       config.hairStyle === 'tho_dan_hair_female'
+    );
+    return;
+  }
+  if (
+    config.hairStyle === 'tay_bac_hair_male' ||
+    config.hairStyle === 'tay_bac_hair_female'
+  ) {
+    drawTayBacHair(
+      b,
+      hy,
+      isBack,
+      config.hairStyle === 'tay_bac_hair_female'
     );
     return;
   }

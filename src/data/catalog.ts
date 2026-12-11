@@ -150,6 +150,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'phuc_than_hair', label: 'Mũ & Râu Phúc Thần' },
   { id: 'tho_dan_hair_male', label: 'Mão & Tóc Thổ dân (Nam)' },
   { id: 'tho_dan_hair_female', label: 'Tóc bím Thổ dân (Nữ)' },
+  { id: 'tay_bac_hair_male', label: 'Khăn & Tóc Tây Bắc (Nam)' },
+  { id: 'tay_bac_hair_female', label: 'Mũ & Tóc Tây Bắc (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -173,7 +175,23 @@ export const EYE_OPTIONS: {
   { id: 'sharp_cool', label: 'Sắc lạnh', mouthStyle: 'neutral' },
   { id: 'round_shine', label: 'Long lanh', mouthStyle: 'gentle_smile' },
   { id: 'anima', label: 'Anima (mắt to)', mouthStyle: 'gentle_smile' },
+  { id: 'anima_cool', label: 'Anima lạnh lùng', mouthStyle: 'cool_smirk' },
+  { id: 'anima_sparkle_lash', label: 'Anima mi cong (Nữ)', mouthStyle: 'sweet_blossom' },
+  { id: 'anima_joyful', label: 'Anima hớn hở', mouthStyle: 'anima_joy' },
+  { id: 'anima_thick_brow', label: 'Anima mày rậm', mouthStyle: 'confident_smile' },
   { id: 'thick_brow_shine', label: 'Long lanh mày rậm', mouthStyle: 'neutral' },
+  { id: 'handsome_prince', label: 'Hoàng tử soái ca', mouthStyle: 'confident_smile' },
+  { id: 'charming_smirk', label: 'Soái ca nhếch mép', mouthStyle: 'cool_smirk' },
+  { id: 'tsundere_glare', label: 'Kiêu kỳ lạnh lùng', mouthStyle: 'pout_cute' },
+  { id: 'playful_wink', label: 'Nháy mắt', mouthStyle: 'gentle_smile' },
+  { id: 'starry_dreamy', label: 'Mắt sao lấp lánh', mouthStyle: 'happy_grin' },
+  { id: 'gentle_doe', label: 'Dịu dàng long lanh', mouthStyle: 'sweet_blossom' },
+  { id: 'shy_blush', label: 'Ngại ngùng', mouthStyle: 'neutral' },
+  { id: 'pout_sulk', label: 'Hờn dỗi', mouthStyle: 'pout_sulk_mouth' },
+  { id: 'curious_puzzled', label: 'Thắc mắc', mouthStyle: 'tiny_o' },
+  { id: 'surprised_cute', label: 'Bất ngờ', mouthStyle: 'tiny_o' },
+  { id: 'angry_fierce', label: 'Tức giận', mouthStyle: 'angry_open' },
+  { id: 'dizzy_ko', label: 'Choáng váng', mouthStyle: 'tiny_o' },
   { id: 'classic', label: 'Tròn chuẩn', mouthStyle: 'gentle_smile' },
   { id: 'happy_wink', label: 'Cười tít ^ ^', mouthStyle: 'open_happy' },
   { id: 'calm', label: 'Điềm tĩnh', mouthStyle: 'neutral' },
@@ -185,8 +203,17 @@ export const EYE_COLORS = ['#0284C7', '#1E1B18', '#7C2D12', '#1D4ED8', '#047857'
 export const MOUTH_OPTIONS: { id: MouthStyleId; label: string }[] = [
   { id: 'neutral', label: 'Bình thường' },
   { id: 'gentle_smile', label: 'Cười nhẹ' },
-  { id: 'cat', label: 'Miệng :3' },
+  { id: 'confident_smile', label: 'Cười tự tin' },
+  { id: 'cool_smirk', label: 'Nhếch mép' },
+  { id: 'sweet_blossom', label: 'Chúm chím' },
   { id: 'open_happy', label: 'Cười tươi' },
+  { id: 'happy_grin', label: 'Cười rạng rỡ' },
+  { id: 'anima_joy', label: 'Há cười duyên' },
+  { id: 'pout_cute', label: 'Bĩu kiêu kỳ' },
+  { id: 'tiny_o', label: 'Miệng chữ o' },
+  { id: 'pout_sulk_mouth', label: 'Hờn dỗi' },
+  { id: 'angry_open', label: 'Tức giận' },
+  { id: 'cat', label: 'Miệng :3' },
 ];
 
 export const TOP_OPTIONS: { id: TopId; label: string }[] = [
@@ -233,6 +260,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'phuc_than_top', label: 'Bào Đỏ Phúc Thần' },
   { id: 'tho_dan_male_top', label: 'Áo Thổ dân (Nam)' },
   { id: 'tho_dan_female_top', label: 'Áo Thổ dân (Nữ)' },
+  { id: 'tay_bac_male_top', label: 'Áo Tây Bắc (Nam)' },
+  { id: 'tay_bac_female_top', label: 'Áo Tây Bắc (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -278,6 +307,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'phuc_than_bottom', label: 'Vạt Bào & Dải Lụa Phúc Thần' },
   { id: 'tho_dan_male_bottom', label: 'Quần & Ủng Thổ dân (Nam)' },
   { id: 'tho_dan_female_bottom', label: 'Váy & Ủng Thổ dân (Nữ)' },
+  { id: 'tay_bac_male_bottom', label: 'Quần & Ủng Tây Bắc (Nam)' },
+  { id: 'tay_bac_female_bottom', label: 'Váy & Giày Tây Bắc (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -621,6 +652,26 @@ export const SET_OPTIONS: {
       setId: 'tho_dan_female',
       topId: 'tho_dan_female_top',
       bottomId: 'tho_dan_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'tay_bac_male',
+    label: 'Tây Bắc (Nam)',
+    apply: {
+      setId: 'tay_bac_male',
+      topId: 'tay_bac_male_top',
+      bottomId: 'tay_bac_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'tay_bac_female',
+    label: 'Tây Bắc (Nữ)',
+    apply: {
+      setId: 'tay_bac_female',
+      topId: 'tay_bac_female_top',
+      bottomId: 'tay_bac_female_bottom',
       shoesId: 'none',
     },
   },
@@ -1143,6 +1194,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'tho_dan_hair_female',
       hairColor: '#482820',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_tay_bac_male',
+    label: 'Tây Bắc (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'tay_bac_male',
+      topId: 'tay_bac_male_top',
+      bottomId: 'tay_bac_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'tay_bac_hair_male',
+      hairColor: '#E2E8F0',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_tay_bac_female',
+    label: 'Tây Bắc (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'tay_bac_female',
+      topId: 'tay_bac_female_top',
+      bottomId: 'tay_bac_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'tay_bac_hair_female',
+      hairColor: '#9333EA',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2170,6 +2253,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'ngay_hanh_phuc_female',
   'tho_dan_male',
   'tho_dan_female',
+  'tay_bac_male',
+  'tay_bac_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan', 'phuc_than']);
@@ -2379,6 +2464,20 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     tier: 'premium',
     price: 3700,
     apply: PRESET_BY_ID['preset_tho_dan_female'].apply,
+  },
+  {
+    presetId: 'preset_tay_bac_male',
+    label: 'Tây Bắc (Nam)',
+    tier: 'premium',
+    price: 4000,
+    apply: PRESET_BY_ID['preset_tay_bac_male'].apply,
+  },
+  {
+    presetId: 'preset_tay_bac_female',
+    label: 'Tây Bắc (Nữ)',
+    tier: 'premium',
+    price: 4200,
+    apply: PRESET_BY_ID['preset_tay_bac_female'].apply,
   },
   // Supreme Sets
   {
