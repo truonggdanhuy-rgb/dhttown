@@ -3,6 +3,7 @@ import {
   Check,
   CupSoda,
   Flame,
+  Gauge,
   PackagePlus,
   Plus,
   Sparkles,
@@ -16,10 +17,14 @@ import {
   CookingMethodId,
   DISH_BY_ID,
   DishId,
-  DRINK_COMING_SOON_PREVIEW,
+  DRINK_RIGHT_SHELF_IDS,
+  DRINK_TRAY_IDS,
+  getAllDishIngredients,
   INGREDIENT_BY_ID,
   INGREDIENT_CATALOG,
   IngredientId,
+  isTwoStageDish,
+  StationMode,
   VESSEL_BY_ID,
   VESSEL_CATALOG,
   VesselId,
@@ -57,33 +62,26 @@ interface DragGhostState {
   dragging: boolean;
 }
 
-const MAIN_INGREDIENTS = INGREDIENT_CATALOG.filter(
-  (i) => i.category !== 'seasoning'
+const FOOD_MAIN_INGREDIENTS = INGREDIENT_CATALOG.filter(
+  (i) => i.stations.includes('food') && i.category !== 'seasoning'
 );
-const SEASONING_INGREDIENTS = INGREDIENT_CATALOG.filter(
-  (i) => i.category === 'seasoning'
+const FOOD_SEASONING_INGREDIENTS = INGREDIENT_CATALOG.filter(
+  (i) => i.stations.includes('food') && i.category === 'seasoning'
+);
+const FOOD_VESSELS = VESSEL_CATALOG.filter((v) => v.station === 'food');
+const DRINK_VESSELS = VESSEL_CATALOG.filter((v) => v.station === 'drinks');
+const FOOD_METHODS = COOKING_METHOD_CATALOG.filter((m) => m.station === 'food');
+const DRINK_METHODS = COOKING_METHOD_CATALOG.filter(
+  (m) => m.station === 'drinks'
 );
 
-const SHORT_METHOD_LABEL: Record<CookingMethodId, string> = {
-  soup: 'Súp',
-  fry: 'Áp chảo',
-  stirfry: 'Xào lửa',
-  bake: 'Nướng',
-};
-
-const SHORT_SEASONING_LABEL: Record<string, string> = {
-  muoi: 'Muối',
-  duong: 'Đường',
-  tieu: 'Tiêu',
-  dau_an: 'Dầu',
-  nuoc_tuong: 'Tương',
-  sot_ca: 'Cà',
-  tuong_ot: 'Ớt',
-  toi_bam: 'Tỏi',
-};
+const DRINK_TRAY_INGREDIENTS = DRINK_TRAY_IDS.map((id) => INGREDIENT_BY_ID[id]);
+const DRINK_RIGHT_INGREDIENTS = DRINK_RIGHT_SHELF_IDS.map(
+  (id) => INGREDIENT_BY_ID[id]
+);
 
 function playCookingTickSound(
-  kind: 'drop' | 'heat' | 'season' | 'done' | 'fail'
+  kind: 'drop' | 'heat' | 'season' | 'stage1' | 'done' | 'fail'
 ) {
   try {
     const AC =
@@ -99,20 +97,28 @@ function playCookingTickSound(
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type =
-      kind === 'done' ? 'triangle' : kind === 'fail' ? 'sawtooth' : 'sine';
+      kind === 'done' || kind === 'stage1'
+        ? 'triangle'
+        : kind === 'fail'
+          ? 'sawtooth'
+          : 'sine';
     const freq =
       kind === 'drop'
         ? 520
         : kind === 'heat'
-          ? 340
+          ? 360
           : kind === 'season'
             ? 740
-            : kind === 'fail'
-              ? 185
-              : 880;
+            : kind === 'stage1'
+              ? 680
+              : kind === 'fail'
+                ? 185
+                : 880;
     osc.frequency.setValueAtTime(freq, now);
     if (kind === 'done') {
       osc.frequency.setValueAtTime(1174.66, now + 0.08);
+    } else if (kind === 'stage1') {
+      osc.frequency.setValueAtTime(880, now + 0.07);
     } else if (kind === 'fail') {
       osc.frequency.linearRampToValueAtTime(115, now + 0.25);
     }
@@ -145,17 +151,26 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   onServeFinishedDish,
   onClose,
 }) => {
-  const [stationMode, setStationMode] = useState<'food' | 'drinks'>('food');
+  const initialOrder =
+    acceptedOrders.find((o) => o.orderId === initialOrderId) ??
+    acceptedOrders[0] ??
+    null;
+
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
-    initialOrderId ?? acceptedOrders[0]?.orderId ?? null
+    initialOrder?.orderId ?? null
+  );
+  const [stationMode, setStationMode] = useState<StationMode>(() =>
+    initialOrder ? DISH_BY_ID[initialOrder.dishId].station : 'food'
   );
 
-  // Active cooking prep state
+  // Active cooking / drink-bar prep state
   const [selectedVessel, setSelectedVessel] = useState<VesselId | null>(null);
   const [addedMains, setAddedMains] = useState<IngredientId[]>([]);
   const [addedSeasonings, setAddedSeasonings] = useState<IngredientId[]>([]);
+  const [stage1Done, setStage1Done] = useState<boolean>(false);
+  const [addedStage2, setAddedStage2] = useState<IngredientId[]>([]);
   const [activeMethod, setActiveMethod] = useState<CookingMethodId | null>(null);
-  const [needleRatio, setNeedleRatio] = useState<number>(0); // 0..1 sweeping temperature needle
+  const [needleRatio, setNeedleRatio] = useState<number>(0);
   const [dishCompleted, setDishCompleted] = useState<boolean>(false);
   const [dragHoverTarget, setDragHoverTarget] = useState<'vessel' | 'pot' | null>(
     null
@@ -177,17 +192,32 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     setSelectedVessel(null);
     setAddedMains([]);
     setAddedSeasonings([]);
+    setStage1Done(false);
+    setAddedStage2([]);
     setActiveMethod(null);
     setNeedleRatio(0);
     setDishCompleted(false);
   }, []);
+
+  // Sync when modal opens with a specific initialOrderId
+  useEffect(() => {
+    if (!initialOrderId) return;
+    const ord = acceptedOrders.find((o) => o.orderId === initialOrderId);
+    if (!ord) return;
+    setSelectedOrderId(ord.orderId);
+    setStationMode(DISH_BY_ID[ord.dishId].station);
+    resetPrepState();
+    setStatusToast(null);
+  }, [initialOrderId, acceptedOrders, resetPrepState]);
 
   useEffect(() => {
     if (
       acceptedOrders.length > 0 &&
       !acceptedOrders.some((o) => o.orderId === selectedOrderId)
     ) {
-      setSelectedOrderId(acceptedOrders[0].orderId);
+      const nextOrd = acceptedOrders[0];
+      setSelectedOrderId(nextOrd.orderId);
+      setStationMode(DISH_BY_ID[nextOrd.dishId].station);
       resetPrepState();
       setStatusToast(null);
     }
@@ -202,7 +232,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
 
   useEffect(() => {
     if (!statusToast) return;
-    const t = window.setTimeout(() => setStatusToast(null), 2000);
+    const t = window.setTimeout(() => setStatusToast(null), 2200);
     return () => window.clearTimeout(t);
   }, [statusToast]);
 
@@ -211,8 +241,12 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     acceptedOrders[0] ??
     null;
   const activeDish = activeOrder ? DISH_BY_ID[activeOrder.dishId] : null;
+  const hasTwoStages = Boolean(activeDish && isTwoStageDish(activeDish));
 
   const switchOrder = (nextId: string) => {
+    const nextOrd = acceptedOrders.find((o) => o.orderId === nextId);
+    if (!nextOrd) return;
+    setStationMode(DISH_BY_ID[nextOrd.dishId].station);
     if (nextId === selectedOrderId) return;
     setSelectedOrderId(nextId);
     resetPrepState();
@@ -226,21 +260,44 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   const allSeasoningsAdded = Boolean(
     activeDish && activeDish.seasonings.every((id) => addedSeasonings.includes(id))
   );
-  const readyForHeat = vesselMatched && allMainsAdded && allSeasoningsAdded;
-  const methodMatched = Boolean(
-    activeDish && readyForHeat && activeMethod === activeDish.cookingMethod
+  const allStage2Added = Boolean(
+    activeDish &&
+      (!hasTwoStages ||
+        (activeDish.stage2Ingredients ?? []).every((id) =>
+          addedStage2.includes(id)
+        ))
   );
 
-  // Smooth ping-pong Temperature Slider needle when stove is turned on
+  // Current active stage for heat/barista gauge
+  const inStage2Phase = Boolean(hasTwoStages && stage1Done);
+  const readyForStage1 = vesselMatched && allMainsAdded && allSeasoningsAdded && !stage1Done;
+  const readyForStage2 = Boolean(inStage2Phase && allStage2Added);
+  const readyForCurrentMethod = inStage2Phase ? readyForStage2 : readyForStage1;
+  const currentTargetMethodId: CookingMethodId | null = activeDish
+    ? inStage2Phase
+      ? activeDish.stage2Method ?? null
+      : activeDish.cookingMethod
+    : null;
+  const methodMatched = Boolean(
+    activeDish &&
+      readyForCurrentMethod &&
+      currentTargetMethodId &&
+      activeMethod === currentTargetMethodId
+  );
+
+  // Smooth ping-pong Gauge Needle when stove/barista machine is active
   useEffect(() => {
-    if (!activeDish || !methodMatched || dishCompleted) return;
-    const methodMeta = COOKING_METHOD_BY_ID[activeDish.cookingMethod];
+    if (!activeDish || !methodMatched || dishCompleted || !currentTargetMethodId) {
+      return;
+    }
+    const methodMeta = COOKING_METHOD_BY_ID[currentTargetMethodId];
     const start = performance.now();
     let rafId = 0;
 
     const tick = (now: number) => {
       const elapsed = now - start;
-      const phase = (elapsed % (methodMeta.needlePeriodMs * 2)) / methodMeta.needlePeriodMs;
+      const phase =
+        (elapsed % (methodMeta.needlePeriodMs * 2)) / methodMeta.needlePeriodMs;
       const ratio = phase <= 1 ? phase : 2 - phase;
       setNeedleRatio(ratio);
       rafId = requestAnimationFrame(tick);
@@ -248,7 +305,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [activeDish, methodMatched, dishCompleted]);
+  }, [activeDish, methodMatched, dishCompleted, currentTargetMethodId]);
 
   // Auto-close panel & deliver dish right after completing the dish
   useEffect(() => {
@@ -260,28 +317,64 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   }, [dishCompleted, activeOrder, onServeFinishedDish]);
 
   const handleLockTemperature = useCallback(() => {
-    if (!activeDish || !methodMatched || dishCompleted) return;
-    const meta = COOKING_METHOD_BY_ID[activeDish.cookingMethod];
-    const currentTemp = Math.round(
+    if (!activeDish || !methodMatched || dishCompleted || !currentTargetMethodId) {
+      return;
+    }
+    const meta = COOKING_METHOD_BY_ID[currentTargetMethodId];
+    const currentVal = Math.round(
       meta.minTemp + (meta.maxTemp - meta.minTemp) * needleRatioRef.current
     );
+    const unit = activeDish.station === 'drinks' ? '%' : '°C';
 
-    if (currentTemp >= meta.targetMinTemp && currentTemp <= meta.targetMaxTemp) {
-      playCookingTickSound('done');
-      setDishCompleted(true);
-      showQuickToast(`Chuẩn ${currentTemp}°C! Hoàn thành món!`, 'success');
+    if (currentVal >= meta.targetMinTemp && currentVal <= meta.targetMaxTemp) {
+      if (hasTwoStages && !stage1Done) {
+        playCookingTickSound('stage1');
+        setStage1Done(true);
+        setActiveMethod(null);
+        setNeedleRatio(0);
+        showQuickToast(
+          `Chuẩn ${currentVal}${unit}! Xong Bước 1 — thêm kem & topping Bước 2!`,
+          'success'
+        );
+      } else {
+        playCookingTickSound('done');
+        setDishCompleted(true);
+        showQuickToast(`Chuẩn ${currentVal}${unit}! Hoàn thành món!`, 'success');
+      }
     } else {
       playCookingTickSound('fail');
-      const reason =
-        currentTemp < meta.targetMinTemp
-          ? `Chưa đủ nhiệt (${currentTemp}°C)! Thất bại - mất nguyên liệu, nấu lại!`
-          : `Quá lửa cháy khét (${currentTemp}°C)! Thất bại - mất nguyên liệu, nấu lại!`;
-      resetPrepState();
-      showQuickToast(reason, 'error');
+      if (hasTwoStages && stage1Done) {
+        // Fair Stage-2 failure: only reset Stage 2 toppings & method, keep Stage 1 base!
+        setAddedStage2([]);
+        setActiveMethod(null);
+        setNeedleRatio(0);
+        showQuickToast(
+          `Lệch nhịp Bước 2 (${currentVal}${unit})! Mất topping Bước 2, làm lại Bước 2!`,
+          'error'
+        );
+      } else {
+        const reason =
+          activeDish.station === 'drinks'
+            ? `Lệch chuẩn pha chế (${currentVal}%)! Thất bại - mất nguyên liệu, làm lại!`
+            : currentVal < meta.targetMinTemp
+              ? `Chưa đủ nhiệt (${currentVal}°C)! Thất bại - mất nguyên liệu, nấu lại!`
+              : `Quá lửa cháy khét (${currentVal}°C)! Thất bại - mất nguyên liệu, nấu lại!`;
+        resetPrepState();
+        showQuickToast(reason, 'error');
+      }
     }
-  }, [activeDish, methodMatched, dishCompleted, resetPrepState, showQuickToast]);
+  }, [
+    activeDish,
+    methodMatched,
+    dishCompleted,
+    currentTargetMethodId,
+    hasTwoStages,
+    stage1Done,
+    resetPrepState,
+    showQuickToast,
+  ]);
 
-  // Spacebar shortcut for locking temperature
+  // Spacebar shortcut for locking gauge
   useEffect(() => {
     if (!methodMatched || dishCompleted) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -299,6 +392,12 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       showQuickToast('Hãy chạm bàn khách để nhận đơn trước!');
       return;
     }
+    if (activeDish.station !== stationMode) {
+      showQuickToast(
+        `Đơn này ở ${activeDish.station === 'drinks' ? 'Quầy Nước' : 'Bếp Ăn'}!`
+      );
+      return;
+    }
     if (vesselId !== activeDish.vesselId) {
       showQuickToast(`Món này cần ${VESSEL_BY_ID[activeDish.vesselId].name}!`);
       return;
@@ -312,7 +411,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     const meta = INGREDIENT_BY_ID[ingId];
     if (!meta) return;
 
-    // Only allow buying when stock is completely 0
     if ((pantryStock[ingId] ?? 0) <= 0) {
       onRestockIngredient(ingId);
       return;
@@ -323,7 +421,15 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    if (meta.category === 'seasoning') {
+    if (activeDish.station !== stationMode) {
+      showQuickToast(
+        `Đơn "${activeDish.name}" thuộc ${activeDish.station === 'drinks' ? 'Quầy Nước' : 'Bếp Ăn'}!`
+      );
+      return;
+    }
+
+    // Food seasoning handling
+    if (activeDish.station === 'food' && meta.category === 'seasoning') {
       if (!activeDish.seasonings.includes(ingId)) {
         showQuickToast(`Món này không cần ${meta.name}`);
         return;
@@ -339,6 +445,38 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
+    // 2-stage Drink Stage 2 handling
+    if (hasTwoStages && stage1Done) {
+      const s2 = activeDish.stage2Ingredients ?? [];
+      if (!s2.includes(ingId)) {
+        showQuickToast(`Bước 2 không cần ${meta.name}`);
+        return;
+      }
+      if (addedStage2.includes(ingId)) return;
+      if (!onConsumeIngredient(ingId)) {
+        showQuickToast(`Hết ${meta.name}!`);
+        return;
+      }
+      setAddedStage2((prev) => [...prev, ingId]);
+      setStatusToast(null);
+      playCookingTickSound('season');
+      return;
+    }
+
+    // If user taps a Stage 2 ingredient before Stage 1 is completed
+    if (
+      hasTwoStages &&
+      !stage1Done &&
+      activeDish.stage2Ingredients?.includes(ingId) &&
+      !activeDish.mainIngredients.includes(ingId)
+    ) {
+      showQuickToast(
+        `Hoàn thành Bước 1 (${COOKING_METHOD_BY_ID[activeDish.cookingMethod].shortLabel}) trước rồi mới thêm ${meta.name}!`
+      );
+      return;
+    }
+
+    // Stage 1 main ingredient
     if (!activeDish.mainIngredients.includes(ingId)) {
       showQuickToast(`Món này không cần ${meta.name}`);
       return;
@@ -358,20 +496,51 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       showQuickToast('Hãy chạm bàn khách để nhận đơn trước!');
       return;
     }
+    if (activeDish.station !== stationMode) {
+      showQuickToast(
+        `Đơn này thuộc ${activeDish.station === 'drinks' ? 'Quầy Nước' : 'Bếp Ăn'}!`
+      );
+      return;
+    }
     if (!vesselMatched) {
       showQuickToast(`Đặt ${VESSEL_BY_ID[activeDish.vesselId].name} trước!`);
       return;
     }
-    if (!allMainsAdded) {
-      showQuickToast('Cho đủ nguyên liệu chính vào nồi trước!');
+    if (!inStage2Phase) {
+      if (!allMainsAdded) {
+        showQuickToast(
+          activeDish.station === 'drinks'
+            ? 'Cho đủ nguyên liệu Bước 1 vào ly trước!'
+            : 'Cho đủ nguyên liệu chính vào nồi trước!'
+        );
+        return;
+      }
+      if (!allSeasoningsAdded) {
+        showQuickToast('Nêm đủ gia vị trước khi bật bếp!');
+        return;
+      }
+      if (methodId !== activeDish.cookingMethod) {
+        showQuickToast(
+          `Chọn ${COOKING_METHOD_BY_ID[activeDish.cookingMethod].shortLabel}!`
+        );
+        return;
+      }
+      setActiveMethod(methodId);
+      setStatusToast(null);
+      playCookingTickSound('heat');
       return;
     }
-    if (!allSeasoningsAdded) {
-      showQuickToast('Nêm đủ gia vị trước khi bật bếp!');
+
+    // Stage 2 method
+    if (!allStage2Added) {
+      showQuickToast('Thêm đủ kem & topping Bước 2 trước!');
       return;
     }
-    if (methodId !== activeDish.cookingMethod) {
-      showQuickToast(`Chọn ${SHORT_METHOD_LABEL[activeDish.cookingMethod]}!`);
+    const targetM2 = activeDish.stage2Method;
+    if (!targetM2 || methodId !== targetM2) {
+      showQuickToast(
+        `Chọn ${targetM2 ? COOKING_METHOD_BY_ID[targetM2].shortLabel : 'máy Bước 2'}!`
+      );
       return;
     }
     setActiveMethod(methodId);
@@ -423,7 +592,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           e.clientY
         );
         if (cur.kind === 'vessel') {
-          // Both the vessel staging slot AND the central prep counter accept bowls/plates!
           setDragHoverTarget(overVessel ? 'vessel' : overPot ? 'pot' : null);
         } else {
           setDragHoverTarget(overPot ? 'pot' : null);
@@ -458,7 +626,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           }
         }
       } else {
-        // Quick tap
         if (cur.kind === 'vessel') {
           actionsRef.current.handleSelectVessel(cur.id as VesselId);
         } else {
@@ -478,15 +645,15 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   }, []);
 
   const missingCostForOrder = activeDish
-    ? [...activeDish.mainIngredients, ...activeDish.seasonings]
+    ? getAllDishIngredients(activeDish)
         .filter((id) => (pantryStock[id] ?? 0) <= 0)
         .reduce((sum, id) => sum + (INGREDIENT_BY_ID[id]?.restockPackPrice ?? 0), 0)
     : 0;
 
-  const activeMethodMeta = activeDish
-    ? COOKING_METHOD_BY_ID[activeDish.cookingMethod]
+  const activeMethodMeta = currentTargetMethodId
+    ? COOKING_METHOD_BY_ID[currentTargetMethodId]
     : null;
-  const currentTempDisplay = activeMethodMeta
+  const currentGaugeDisplay = activeMethodMeta
     ? Math.round(
         activeMethodMeta.minTemp +
           (activeMethodMeta.maxTemp - activeMethodMeta.minTemp) * needleRatio
@@ -501,11 +668,125 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     ? ((activeMethodMeta.targetMaxTemp - activeMethodMeta.targetMinTemp) /
         (activeMethodMeta.maxTemp - activeMethodMeta.minTemp)) *
       100
-    : 18;
+    : 22;
   const isNeedleInZone = activeMethodMeta
-    ? currentTempDisplay >= activeMethodMeta.targetMinTemp &&
-      currentTempDisplay <= activeMethodMeta.targetMaxTemp
+    ? currentGaugeDisplay >= activeMethodMeta.targetMinTemp &&
+      currentGaugeDisplay <= activeMethodMeta.targetMaxTemp
     : false;
+
+  const isDrinks = stationMode === 'drinks';
+  const stationMismatch = Boolean(activeDish && activeDish.station !== stationMode);
+  const currentVessels = isDrinks ? DRINK_VESSELS : FOOD_VESSELS;
+  const currentMethods = isDrinks ? DRINK_METHODS : FOOD_METHODS;
+
+  const renderIngredientTile = (
+    ing: (typeof INGREDIENT_CATALOG)[number],
+    opts?: { compact?: boolean }
+  ) => {
+    const stock = pantryStock[ing.id] ?? 0;
+    const isStage1Needed = Boolean(
+      activeDish &&
+        activeDish.station === stationMode &&
+        !inStage2Phase &&
+        activeDish.mainIngredients.includes(ing.id)
+    );
+    const isStage2Needed = Boolean(
+      activeDish &&
+        activeDish.station === stationMode &&
+        inStage2Phase &&
+        activeDish.stage2Ingredients?.includes(ing.id)
+    );
+    const needed = isStage1Needed || isStage2Needed;
+    const isAdded = inStage2Phase
+      ? addedStage2.includes(ing.id)
+      : addedMains.includes(ing.id);
+
+    return (
+      <div
+        key={ing.id}
+        className={`relative rounded-xl border flex flex-col items-center justify-center transition-all select-none overflow-hidden ${
+          isAdded
+            ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
+            : needed && stock > 0
+              ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
+              : needed && stock <= 0
+                ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
+                : stock <= 0
+                  ? 'border-slate-200 bg-slate-100/85'
+                  : 'border-slate-200 bg-white hover:bg-slate-50'
+        }`}
+      >
+        <button
+          type="button"
+          draggable={false}
+          title={
+            stock <= 0
+              ? `Hết ${ing.name}! Bấm nút + để mua +${ing.restockQty} (${ing.restockPackPrice} Xu)`
+              : `${ing.name} (Còn: ${stock})`
+          }
+          onPointerDown={(e) => {
+            if (dishCompleted) return;
+            e.preventDefault();
+            if (stock <= 0) {
+              showQuickToast(`Hết ${ing.name}! Bấm dấu + để mua thêm.`);
+              return;
+            }
+            setDragGhost({
+              kind: 'ingredient',
+              id: ing.id,
+              x: e.clientX,
+              y: e.clientY,
+              startX: e.clientX,
+              startY: e.clientY,
+              dragging: false,
+            });
+          }}
+          className={`w-full h-full flex flex-col items-center justify-center p-0.5 sm:p-1 touch-none ${
+            stock <= 0 && !needed && !isAdded ? 'opacity-60' : ''
+          }`}
+        >
+          <IngredientIcon id={ing.id} size={opts?.compact ? 26 : 31} />
+          <span className="text-[8.5px] sm:text-[9px] font-bold text-slate-800 leading-tight mt-0.5 truncate max-w-full px-0.5">
+            {opts?.compact ? (ing.shortName ?? ing.name) : ing.name}
+          </span>
+        </button>
+
+        {stock <= 0 ? (
+          <button
+            type="button"
+            title={`Mua +${ing.restockQty} ${ing.name} (${ing.restockPackPrice} Xu)`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRestockIngredient(ing.id);
+            }}
+            className="absolute top-0.5 right-0.5 h-[19px] px-1.5 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5 shadow"
+          >
+            <Plus className="w-2.5 h-2.5" />
+            <span>{ing.restockPackPrice}</span>
+          </button>
+        ) : (
+          <span
+            className={`absolute top-0.5 right-0.5 min-w-[16px] h-[15px] px-1 rounded-md text-[8.5px] font-extrabold tabular-nums inline-flex items-center justify-center pointer-events-none ${
+              stock <= 3
+                ? 'bg-amber-500 text-white'
+                : 'bg-slate-800/85 text-white'
+            }`}
+          >
+            {stock}
+          </span>
+        )}
+
+        {isAdded && (
+          <span className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center pointer-events-none">
+            <Check className="w-2.5 h-2.5" />
+          </span>
+        )}
+        {!isAdded && needed && (
+          <Sparkles className="w-2.5 h-2.5 text-amber-500 absolute top-0.5 left-0.5 pointer-events-none" />
+        )}
+      </div>
+    );
+  };
 
   return (
     <div
@@ -513,7 +794,11 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-[98vw] max-w-[1060px] h-[94dvh] max-h-[660px] rounded-2xl border-2 border-slate-800 bg-[#EEF2F6] shadow-2xl flex flex-col overflow-hidden relative"
+        className={`w-[98vw] max-w-[1060px] h-[94dvh] max-h-[660px] rounded-2xl border-2 shadow-2xl flex flex-col overflow-hidden relative ${
+          isDrinks
+            ? 'bg-[#E6F4FC] border-sky-900'
+            : 'bg-[#FBF1E4] border-amber-950'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Visual Order & Recipe Bar */}
@@ -521,11 +806,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {acceptedOrders.length === 0 ? (
               <span className="text-[11px] font-bold text-amber-300 whitespace-nowrap px-1">
-                Chạm vào món trên đầu khách để nhận đơn · Hết nguyên liệu sẽ hiện dấu +
+                Chạm món trên đầu khách để nhận đơn · Tự mở Bếp hoặc Quầy Nước!
               </span>
             ) : (
               acceptedOrders.map((ord) => {
                 const isSel = activeOrder?.orderId === ord.orderId;
+                const ordDish = DISH_BY_ID[ord.dishId];
+                const ordIsDrink = ordDish.station === 'drinks';
                 return (
                   <button
                     key={ord.orderId}
@@ -533,7 +820,9 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                     onClick={() => switchOrder(ord.orderId)}
                     className={`h-7 px-2 rounded-lg text-[11px] font-extrabold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors shrink-0 ${
                       isSel
-                        ? 'bg-amber-400 text-slate-950 border-amber-300'
+                        ? ordIsDrink
+                          ? 'bg-sky-400 text-slate-950 border-sky-300'
+                          : 'bg-amber-400 text-slate-950 border-amber-300'
                         : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
                     }`}
                   >
@@ -544,8 +833,8 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
               })
             )}
 
-            {/* Pixel HD Recipe Strip */}
-            {activeDish && stationMode === 'food' && (
+            {/* Visual Recipe Strip (Food OR 1-Stage/2-Stage Drink) */}
+            {activeDish && (
               <div className="hidden sm:flex items-center gap-1 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-0.5 ml-1 shrink-0">
                 <div
                   title={VESSEL_BY_ID[activeDish.vesselId].name}
@@ -553,11 +842,11 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                     vesselMatched ? 'bg-emerald-500/25 ring-1 ring-emerald-400' : ''
                   }`}
                 >
-                  <VesselIcon id={activeDish.vesselId} size={22} />
+                  <VesselIcon id={activeDish.vesselId} size={21} />
                 </div>
                 <span className="text-slate-500 text-[10px]">+</span>
                 {activeDish.mainIngredients.map((id) => {
-                  const done = addedMains.includes(id);
+                  const done = addedMains.includes(id) || stage1Done;
                   return (
                     <div
                       key={id}
@@ -566,38 +855,81 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                         done ? 'bg-emerald-500/25 ring-1 ring-emerald-400 opacity-55' : ''
                       }`}
                     >
-                      <IngredientIcon id={id} size={20} />
+                      <IngredientIcon id={id} size={19} />
                     </div>
                   );
                 })}
-                <span className="text-slate-500 text-[10px]">+</span>
-                {activeDish.seasonings.map((id) => {
-                  const done = addedSeasonings.includes(id);
-                  return (
-                    <div
-                      key={id}
-                      title={INGREDIENT_BY_ID[id].name}
-                      className={`relative p-0.5 rounded ${
-                        done ? 'bg-emerald-500/25 ring-1 ring-emerald-400 opacity-55' : ''
-                      }`}
-                    >
-                      <IngredientIcon id={id} size={18} />
-                    </div>
-                  );
-                })}
+                {activeDish.seasonings.length > 0 && (
+                  <>
+                    <span className="text-slate-500 text-[10px]">+</span>
+                    {activeDish.seasonings.map((id) => {
+                      const done = addedSeasonings.includes(id);
+                      return (
+                        <div
+                          key={id}
+                          title={INGREDIENT_BY_ID[id].name}
+                          className={`relative p-0.5 rounded ${
+                            done
+                              ? 'bg-emerald-500/25 ring-1 ring-emerald-400 opacity-55'
+                              : ''
+                          }`}
+                        >
+                          <IngredientIcon id={id} size={17} />
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
                 <span className="text-slate-500 text-[10px]">→</span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-0.5 ${
-                    dishCompleted
+                    dishCompleted || stage1Done
                       ? 'bg-emerald-500 text-slate-950'
-                      : methodMatched
+                      : methodMatched && !inStage2Phase
                         ? 'bg-amber-400 text-slate-950'
                         : 'bg-orange-500/25 text-orange-200'
                   }`}
                 >
-                  <Flame className="w-2.5 h-2.5" />
-                  {SHORT_METHOD_LABEL[activeDish.cookingMethod]}
+                  {COOKING_METHOD_BY_ID[activeDish.cookingMethod].shortLabel}
                 </span>
+
+                {hasTwoStages && activeDish.stage2Ingredients && activeDish.stage2Method && (
+                  <>
+                    <span className="text-sky-400 text-[10px] font-bold px-0.5">
+                      | B2:
+                    </span>
+                    {activeDish.stage2Ingredients.map((id) => {
+                      const done = addedStage2.includes(id);
+                      return (
+                        <div
+                          key={id}
+                          title={INGREDIENT_BY_ID[id].name}
+                          className={`relative p-0.5 rounded ${
+                            done
+                              ? 'bg-emerald-500/25 ring-1 ring-emerald-400 opacity-55'
+                              : inStage2Phase
+                                ? 'bg-amber-400/20 ring-1 ring-amber-300'
+                                : 'opacity-70'
+                          }`}
+                        >
+                          <IngredientIcon id={id} size={18} />
+                        </div>
+                      );
+                    })}
+                    <span className="text-slate-500 text-[10px]">→</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-0.5 ${
+                        dishCompleted
+                          ? 'bg-emerald-500 text-slate-950'
+                          : methodMatched && inStage2Phase
+                            ? 'bg-sky-400 text-slate-950'
+                            : 'bg-violet-500/30 text-violet-200'
+                      }`}
+                    >
+                      {COOKING_METHOD_BY_ID[activeDish.stage2Method].shortLabel}
+                    </span>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -620,27 +952,32 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
               </button>
             )}
 
+            {/* Toggle Button between Food Kitchen & Drink Bar (always present!) */}
             <button
               type="button"
               onClick={() =>
                 setStationMode((m) => (m === 'food' ? 'drinks' : 'food'))
               }
-              title="Món Nước · Coming Soon"
-              className={`h-7 px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                stationMode === 'drinks'
-                  ? 'bg-sky-400 text-slate-950'
-                  : 'bg-slate-800 text-sky-200 hover:bg-slate-700'
+              title={
+                isDrinks
+                  ? 'Chuyển sang Bếp Món Ăn'
+                  : 'Chuyển sang Quầy Pha Chế & Bingsu'
+              }
+              className={`h-7 px-2.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
+                isDrinks
+                  ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  : 'bg-sky-400 text-slate-950 hover:bg-sky-300'
               }`}
             >
-              {stationMode === 'drinks' ? (
+              {isDrinks ? (
                 <>
                   <Utensils className="w-3.5 h-3.5" />
-                  <span>Bếp</span>
+                  <span>Bếp Ăn</span>
                 </>
               ) : (
                 <>
                   <CupSoda className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Nước · Soon</span>
+                  <span>Quầy Nước</span>
                 </>
               )}
             </button>
@@ -657,8 +994,14 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         </div>
 
         {/* Mobile-only compact visual recipe bar */}
-        {activeDish && stationMode === 'food' && (
-          <div className="sm:hidden h-8 px-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 shrink-0 overflow-x-auto [scrollbar-width:none]">
+        {activeDish && (
+          <div
+            className={`sm:hidden h-8 px-2 border-b flex items-center justify-between gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] ${
+              activeDish.station === 'drinks'
+                ? 'bg-sky-50 border-sky-200'
+                : 'bg-amber-50 border-amber-200'
+            }`}
+          >
             <div className="flex items-center gap-1 shrink-0">
               <div
                 className={`p-0.5 rounded ${
@@ -671,12 +1014,12 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                 <div
                   key={id}
                   className={`p-0.5 rounded ${
-                    addedMains.includes(id)
+                    addedMains.includes(id) || stage1Done
                       ? 'bg-emerald-100 ring-1 ring-emerald-500 opacity-50'
                       : ''
                   }`}
                 >
-                  <IngredientIcon id={id} size={18} />
+                  <IngredientIcon id={id} size={17} />
                 </div>
               ))}
               {activeDish.seasonings.map((id) => (
@@ -688,74 +1031,429 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                       : ''
                   }`}
                 >
-                  <IngredientIcon id={id} size={16} />
+                  <IngredientIcon id={id} size={15} />
                 </div>
               ))}
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
-                  dishCompleted
+                className={`px-1 py-0.5 rounded text-[9px] font-extrabold ${
+                  dishCompleted || stage1Done
                     ? 'bg-emerald-600 text-white'
                     : 'bg-orange-100 text-orange-800'
                 }`}
               >
-                {SHORT_METHOD_LABEL[activeDish.cookingMethod]}
+                {COOKING_METHOD_BY_ID[activeDish.cookingMethod].shortLabel}
               </span>
+              {hasTwoStages && activeDish.stage2Ingredients && activeDish.stage2Method && (
+                <>
+                  <span className="text-[9px] font-bold text-slate-500">+</span>
+                  {activeDish.stage2Ingredients.map((id) => (
+                    <div
+                      key={id}
+                      className={`p-0.5 rounded ${
+                        addedStage2.includes(id)
+                          ? 'bg-emerald-100 ring-1 ring-emerald-500 opacity-50'
+                          : ''
+                      }`}
+                    >
+                      <IngredientIcon id={id} size={16} />
+                    </div>
+                  ))}
+                  <span className="px-1 py-0.5 rounded text-[9px] font-extrabold bg-violet-100 text-violet-800">
+                    {COOKING_METHOD_BY_ID[activeDish.stage2Method].shortLabel}
+                  </span>
+                </>
+              )}
             </div>
-            <span className="text-[10px] font-bold text-slate-600 shrink-0">
+            <span className="text-[10px] font-bold text-slate-700 shrink-0">
               {activeDish.name}
             </span>
           </div>
         )}
 
-        {stationMode === 'drinks' ? (
-          <div className="flex-1 p-4 flex flex-col items-center justify-center bg-gradient-to-b from-sky-50 to-white text-center">
-            <CupSoda className="w-10 h-10 text-sky-500 mb-2" />
-            <h3 className="text-base font-extrabold text-slate-900">
-              Quầy Món Nước — Coming Soon
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 max-w-xl w-full">
-              {DRINK_COMING_SOON_PREVIEW.map((d) => (
-                <div
-                  key={d.id}
-                  className="rounded-xl border border-sky-200 bg-white p-2.5 text-left"
-                >
-                  <p className="text-xs font-bold text-slate-800">{d.name}</p>
-                  <p className="text-[10px] font-medium text-sky-600 mt-0.5">
-                    {d.note}
-                  </p>
-                </div>
-              ))}
+        {/* Main 12-Col Station Workspace (Zero-Scroll for iPad & Desktop) */}
+        <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 overflow-hidden">
+          {/* LEFT: Interactive Prep Station, Gauge, Machines & Trays (5 cols) */}
+          <div
+            className={`col-span-5 h-full min-h-0 rounded-xl border p-2 flex flex-col justify-between gap-1.5 shadow-sm overflow-hidden ${
+              isDrinks
+                ? 'bg-[#F4FAFF] border-sky-300/90'
+                : 'bg-[#FFFBF5] border-amber-300/90'
+            }`}
+          >
+            {/* Row 1: 4 Vessels + Staging Slot */}
+            <div className="grid grid-cols-12 gap-1.5 shrink-0">
+              <div className="col-span-8 grid grid-cols-4 gap-1">
+                {currentVessels.map((v) => {
+                  const isSel = selectedVessel === v.id;
+                  const isNeed =
+                    !stationMismatch && activeDish?.vesselId === v.id;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      draggable={false}
+                      title={`Kéo hoặc chạm: ${v.name}`}
+                      onPointerDown={(e) => {
+                        if (dishCompleted) return;
+                        e.preventDefault();
+                        setDragGhost({
+                          kind: 'vessel',
+                          id: v.id,
+                          x: e.clientX,
+                          y: e.clientY,
+                          startX: e.clientX,
+                          startY: e.clientY,
+                          dragging: false,
+                        });
+                      }}
+                      className={`rounded-lg border p-1 flex flex-col items-center justify-center transition-all touch-none cursor-grab active:cursor-grabbing ${
+                        isSel
+                          ? 'border-emerald-500 bg-emerald-100/80 ring-1 ring-emerald-400'
+                          : isNeed
+                            ? 'border-2 border-amber-500 bg-amber-100'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <VesselIcon id={v.id} size={28} />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                ref={vesselDropRef}
+                className={`col-span-4 rounded-lg border-2 border-dashed flex items-center justify-center transition-colors ${
+                  vesselMatched
+                    ? 'border-emerald-500 bg-emerald-50'
+                    : dragHoverTarget === 'vessel'
+                      ? 'border-sky-500 bg-sky-100 ring-2 ring-sky-300'
+                      : dragGhost?.kind === 'vessel' && dragGhost.dragging
+                        ? 'border-sky-400 bg-sky-50'
+                        : 'border-slate-300 bg-slate-50'
+                }`}
+              >
+                {dishCompleted && activeDish ? (
+                  <DishPlateArt dishId={activeDish.id} size={40} />
+                ) : selectedVessel ? (
+                  <VesselIcon id={selectedVessel} size={34} />
+                ) : (
+                  <span className="text-[9px] font-bold text-slate-400 text-center leading-tight px-1">
+                    {isDrinks ? 'Đặt Ly/Tô' : 'Kéo Tô/Dĩa'}
+                  </span>
+                )}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setStationMode('food')}
-              className="mt-4 px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
+
+            {/* Row 2: Cookware / Barista Shaker Station + Precision Gauge */}
+            <div
+              ref={potDropRef}
+              className={`relative flex-1 min-h-0 rounded-xl border-2 p-2 flex flex-col items-center justify-between overflow-hidden transition-colors ${
+                dishCompleted
+                  ? 'border-emerald-500 bg-emerald-50'
+                  : dragHoverTarget === 'pot'
+                    ? 'border-amber-400 bg-amber-950/90 ring-2 ring-amber-300'
+                    : methodMatched
+                      ? isDrinks
+                        ? 'border-sky-400 bg-slate-900'
+                        : 'border-orange-500 bg-stone-900'
+                      : isDrinks
+                        ? 'border-sky-700/80 bg-slate-900'
+                        : 'border-amber-900/75 bg-stone-900'
+              }`}
             >
-              Quay lại Bếp
-            </button>
-          </div>
-        ) : (
-          <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 overflow-hidden">
-            {/* LEFT: Interactive Kitchen Counter & Temperature Slider (5 cols) */}
-            <div className="col-span-5 h-full min-h-0 bg-white rounded-xl border border-slate-200 p-2 flex flex-col justify-between gap-1.5 shadow-sm overflow-hidden">
-              {/* Row 1: 4 Draggable/Tappable Pixel HD Vessels + Plating Mat */}
-              <div className="grid grid-cols-12 gap-1.5 shrink-0">
-                <div className="col-span-8 grid grid-cols-4 gap-1">
-                  {VESSEL_CATALOG.map((v) => {
-                    const isSel = selectedVessel === v.id;
-                    const isNeed = activeDish?.vesselId === v.id;
-                    return (
+              {statusToast && (
+                <div className="absolute top-1.5 inset-x-2 z-10 text-center pointer-events-none">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-md text-white text-[10px] font-bold shadow ${
+                      statusToast.tone === 'success'
+                        ? 'bg-emerald-600'
+                        : 'bg-rose-600'
+                    }`}
+                  >
+                    {statusToast.text}
+                  </span>
+                </div>
+              )}
+
+              {/* Quick mismatch helper if player switched station manually */}
+              {stationMismatch && activeDish && !dishCompleted && (
+                <button
+                  type="button"
+                  onClick={() => setStationMode(activeDish.station)}
+                  className="absolute top-1.5 inset-x-2 z-10 mx-auto max-w-fit px-2.5 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold shadow"
+                >
+                  Đơn "{activeDish.name}" ở{' '}
+                  {activeDish.station === 'drinks' ? 'Quầy Nước' : 'Bếp Ăn'} · Bấm về
+                </button>
+              )}
+
+              {dishCompleted && activeOrder && activeDish ? (
+                <div className="my-auto flex flex-col items-center gap-1.5 text-center w-full">
+                  <DishPlateArt dishId={activeDish.id} size={64} />
+                  <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Đang tự mang ra {activeOrder.tableLabel}...</span>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Stage Header Tag for 2-stage drinks */}
+                  {activeDish && hasTwoStages && activeDish.station === stationMode && (
+                    <div className="w-full flex items-center justify-between text-[10px] font-extrabold shrink-0 mb-0.5">
+                      <span
+                        className={`px-1.5 py-0.5 rounded ${
+                          stage1Done
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : 'bg-sky-500/25 text-sky-200'
+                        }`}
+                      >
+                        {stage1Done
+                          ? 'Bước 1: Xong Cốt ✓'
+                          : 'Bước 1/2: Pha Cốt Nền'}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded ${
+                          stage1Done
+                            ? 'bg-violet-500/35 text-violet-200 ring-1 ring-violet-400'
+                            : 'bg-slate-800 text-slate-400'
+                        }`}
+                      >
+                        Bước 2/2: Kem & Topping
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Active Mix / Cookware Bowl */}
+                  <div className="w-full flex-1 min-h-0 flex items-center justify-center relative">
+                    <div
+                      className={`w-full h-full max-h-[100px] rounded-2xl border-4 flex flex-wrap items-center justify-center content-center gap-1.5 px-2 py-1 transition-all ${
+                        methodMatched
+                          ? isDrinks
+                            ? 'border-sky-300 bg-gradient-to-b from-slate-800 to-sky-950 shadow-inner'
+                            : 'border-orange-300 bg-gradient-to-b from-stone-800 to-amber-950 shadow-inner'
+                          : isDrinks
+                            ? 'border-sky-400/60 bg-gradient-to-b from-slate-800 to-slate-950 shadow-inner'
+                            : 'border-amber-500/50 bg-gradient-to-b from-stone-800 to-stone-950 shadow-inner'
+                      }`}
+                    >
+                      {addedMains.length === 0 &&
+                      addedSeasonings.length === 0 &&
+                      addedStage2.length === 0 ? (
+                        <span className="text-[11px] font-semibold text-slate-400 text-center px-2">
+                          {vesselMatched
+                            ? isDrinks
+                              ? 'Chạm / kéo syrup, cốt trà, đá, topping vào ly'
+                              : 'Chạm / kéo nguyên liệu & gia vị vào bếp'
+                            : isDrinks
+                              ? 'Chọn Ly / Tách / Tô Bingsu trước rồi pha chế'
+                              : 'Kéo / chạm Tô hoặc Dĩa trước rồi thêm nguyên liệu'}
+                        </span>
+                      ) : inStage2Phase ? (
+                        <>
+                          <span className="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-[10px] font-extrabold">
+                            Cốt B1 ✓
+                          </span>
+                          {addedStage2.map((id) => (
+                            <div
+                              key={`s2_${id}`}
+                              className="w-8 h-8 rounded-lg bg-white/95 border border-violet-300 flex items-center justify-center shadow"
+                            >
+                              <IngredientIcon id={id} size={25} />
+                            </div>
+                          ))}
+                        </>
+                      ) : (
+                        [...addedMains, ...addedSeasonings].map((id) => (
+                          <div
+                            key={id}
+                            className="w-8 h-8 rounded-lg bg-white/95 border border-slate-300 flex items-center justify-center shadow"
+                          >
+                            <IngredientIcon id={id} size={25} />
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Interactive Precision Gauge */}
+                  {methodMatched && activeMethodMeta ? (
+                    <div className="w-full shrink-0 pt-1.5 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-extrabold">
+                        <span className="inline-flex items-center gap-1 text-amber-300">
+                          {isDrinks ? (
+                            <Gauge className="w-3.5 h-3.5 text-sky-400" />
+                          ) : (
+                            <Thermometer className="w-3.5 h-3.5 text-orange-400" />
+                          )}
+                          <span>
+                            Chuẩn: {activeMethodMeta.targetMinTemp}
+                            {isDrinks ? '%' : '°'}–{activeMethodMeta.targetMaxTemp}
+                            {isDrinks ? '%' : '°C'}
+                          </span>
+                        </span>
+                        <span
+                          className={`tabular-nums px-1.5 py-0.5 rounded ${
+                            isNeedleInZone
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'bg-slate-800 text-slate-200'
+                          }`}
+                        >
+                          {currentGaugeDisplay}
+                          {isDrinks ? '%' : '°C'}
+                        </span>
+                      </div>
+
+                      <div
+                        onClick={handleLockTemperature}
+                        className="relative w-full h-5 rounded-full bg-slate-800 border border-slate-600 overflow-hidden cursor-pointer"
+                      >
+                        <div
+                          className="absolute inset-0 opacity-75"
+                          style={{
+                            background: isDrinks
+                              ? 'linear-gradient(90deg, #38BDF8 0%, #34D399 45%, #A855F7 80%, #F43F5E 100%)'
+                              : 'linear-gradient(90deg, #38BDF8 0%, #FACC15 35%, #F97316 70%, #EF4444 100%)',
+                          }}
+                        />
+                        <div
+                          className="absolute inset-y-0 bg-emerald-500/85 border-x-2 border-white shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                          style={{
+                            left: `${targetLeftPct}%`,
+                            width: `${targetWidthPct}%`,
+                          }}
+                        />
+                        <div
+                          className="absolute top-0 bottom-0 w-1.5 -ml-[3px] bg-white border border-slate-950 shadow-md"
+                          style={{ left: `${needleRatio * 100}%` }}
+                        />
+                      </div>
+
                       <button
-                        key={v.id}
+                        type="button"
+                        onClick={handleLockTemperature}
+                        className={`w-full py-1.5 rounded-lg text-xs font-extrabold transition-transform active:scale-[0.98] shadow ${
+                          isNeedleInZone
+                            ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        }`}
+                      >
+                        {isDrinks
+                          ? inStage2Phase
+                            ? 'Chốt Topping Bước 2! (Space)'
+                            : 'Chốt Pha Chế! (Space)'
+                          : 'Chốt Nhiệt Độ! (Space)'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-full flex items-center justify-between gap-2 shrink-0 pt-1 text-[10px] font-bold text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        {isDrinks ? (
+                          <Gauge className="w-3.5 h-3.5 text-slate-500" />
+                        ) : (
+                          <Thermometer className="w-3.5 h-3.5 text-slate-500" />
+                        )}
+                        <span>
+                          {readyForCurrentMethod
+                            ? isDrinks
+                              ? 'Bấm máy pha chế bên dưới để canh chuẩn!'
+                              : 'Bấm chế độ nấu bên dưới để canh nhiệt!'
+                            : inStage2Phase
+                              ? 'Thêm đủ kem & topping Bước 2 để hoàn thiện'
+                              : isDrinks
+                                ? 'Đủ ly + nguyên liệu Bước 1 để bật máy pha'
+                                : 'Đủ tô/dĩa + nguyên liệu + gia vị để bật bếp'}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Row 3: 4 Food Methods OR 4 Drink Bar Machines */}
+            <div className="grid grid-cols-4 gap-1 shrink-0">
+              {currentMethods.map((m) => {
+                const isActive = activeMethod === m.id;
+                const isTarget =
+                  !stationMismatch && currentTargetMethodId === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={!activeDish || dishCompleted || methodMatched}
+                    onClick={() => handleSelectCookingMethod(m.id)}
+                    className={`py-1.5 px-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold border inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
+                      isActive
+                        ? isDrinks
+                          ? 'bg-sky-600 text-white border-sky-700'
+                          : 'bg-orange-600 text-white border-orange-700'
+                        : isTarget && readyForCurrentMethod && !activeMethod
+                          ? 'bg-amber-100 text-amber-950 border-amber-500 ring-2 ring-amber-400 animate-pulse'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {isDrinks ? (
+                      <CupSoda className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <Flame className="w-3 h-3 shrink-0" />
+                    )}
+                    <span className="truncate">{m.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Row 4: 8 Food Seasoning Bottles OR 6 Drink Ice/Sugar/Cream Trays */}
+            {isDrinks ? (
+              <div className="grid grid-cols-6 gap-1 shrink-0">
+                {DRINK_TRAY_INGREDIENTS.map((item) => {
+                  const qty = pantryStock[item.id] ?? 0;
+                  const isNeeded = Boolean(
+                    !stationMismatch &&
+                      activeDish &&
+                      (inStage2Phase
+                        ? activeDish.stage2Ingredients?.includes(item.id)
+                        : activeDish.mainIngredients.includes(item.id))
+                  );
+                  const isDone = inStage2Phase
+                    ? addedStage2.includes(item.id)
+                    : addedMains.includes(item.id);
+                  const shouldGlow = Boolean(isNeeded && !isDone && qty > 0);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
+                        isDone
+                          ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
+                          : shouldGlow
+                            ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
+                            : isNeeded && !isDone && qty <= 0
+                              ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
+                              : qty <= 0
+                                ? 'border-slate-200 bg-slate-100/85'
+                                : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <button
                         type="button"
                         draggable={false}
-                        title={`Kéo hoặc chạm: ${v.name}`}
+                        title={
+                          qty <= 0
+                            ? `${item.name} đã hết — bấm + để mua (+${item.restockQty} · ${item.restockPackPrice} Xu)`
+                            : `${item.name} (Còn: ${qty})`
+                        }
                         onPointerDown={(e) => {
                           if (dishCompleted) return;
                           e.preventDefault();
+                          if (qty <= 0) {
+                            showQuickToast(
+                              `Hết ${item.name}! Bấm dấu + để mua (+${item.restockQty} · ${item.restockPackPrice} Xu).`
+                            );
+                            return;
+                          }
                           setDragGhost({
-                            kind: 'vessel',
-                            id: v.id,
+                            kind: 'ingredient',
+                            id: item.id,
                             x: e.clientX,
                             y: e.clientY,
                             startX: e.clientX,
@@ -763,219 +1461,44 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                             dragging: false,
                           });
                         }}
-                        className={`rounded-lg border p-1 flex flex-col items-center justify-center transition-all touch-none cursor-grab active:cursor-grabbing ${
-                          isSel
-                            ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-400'
-                            : isNeed
-                              ? 'border-amber-400 bg-amber-50/70'
-                              : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                        className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
+                          qty <= 0 && !isNeeded && !isDone ? 'opacity-60' : ''
                         }`}
                       >
-                        <VesselIcon id={v.id} size={28} />
+                        <IngredientIcon id={item.id} size={22} />
+                        <span className="text-[8px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
+                          {item.shortName ?? item.name}
+                        </span>
                       </button>
-                    );
-                  })}
-                </div>
 
-                {/* Vessel Staging Slot (also accepts drops!) */}
-                <div
-                  ref={vesselDropRef}
-                  className={`col-span-4 rounded-lg border-2 border-dashed flex items-center justify-center transition-colors ${
-                    vesselMatched
-                      ? 'border-emerald-500 bg-emerald-50'
-                      : dragHoverTarget === 'vessel'
-                        ? 'border-sky-500 bg-sky-100 ring-2 ring-sky-300'
-                        : dragGhost?.kind === 'vessel' && dragGhost.dragging
-                          ? 'border-sky-400 bg-sky-50'
-                          : 'border-slate-300 bg-slate-50'
-                  }`}
-                >
-                  {dishCompleted && activeDish ? (
-                    <DishPlateArt dishId={activeDish.id} size={40} />
-                  ) : selectedVessel ? (
-                    <VesselIcon id={selectedVessel} size={34} />
-                  ) : (
-                    <span className="text-[9px] font-bold text-slate-400 text-center leading-tight px-1">
-                      Kéo Tô/Dĩa
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 2: Visual Induction Cookware & Temperature Gauge Station */}
-              <div
-                ref={potDropRef}
-                className={`relative flex-1 min-h-0 rounded-xl border-2 p-2 flex flex-col items-center justify-between overflow-hidden transition-colors ${
-                  dishCompleted
-                    ? 'border-emerald-500 bg-emerald-50'
-                    : dragHoverTarget === 'pot'
-                      ? 'border-amber-400 bg-amber-950/90 ring-2 ring-amber-300'
-                      : methodMatched
-                        ? 'border-orange-500 bg-slate-900'
-                        : 'border-slate-700 bg-slate-900'
-                }`}
-              >
-                {statusToast && (
-                  <div className="absolute top-1.5 inset-x-2 z-10 text-center pointer-events-none">
-                    <span
-                      className={`inline-block px-2.5 py-0.5 rounded-md text-white text-[10px] font-bold shadow ${
-                        statusToast.tone === 'success'
-                          ? 'bg-emerald-600'
-                          : 'bg-rose-600'
-                      }`}
-                    >
-                      {statusToast.text}
-                    </span>
-                  </div>
-                )}
-
-                {dishCompleted && activeOrder && activeDish ? (
-                  <div className="my-auto flex flex-col items-center gap-1.5 text-center w-full">
-                    <DishPlateArt dishId={activeDish.id} size={64} />
-                    <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Đang tự mang ra {activeOrder.tableLabel}...</span>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* Cookware Prep Bowl / Pan */}
-                    <div className="w-full flex-1 min-h-0 flex items-center justify-center relative">
-                      <div
-                        className={`w-full h-full max-h-[106px] rounded-2xl border-4 flex flex-wrap items-center justify-center content-center gap-1.5 px-2 py-1 transition-all ${
-                          methodMatched
-                            ? 'border-orange-300 bg-gradient-to-b from-amber-950/85 to-orange-950/95 shadow-inner'
-                            : 'border-slate-400 bg-gradient-to-b from-slate-800 to-slate-950 shadow-inner'
-                        }`}
-                      >
-                        {addedMains.length === 0 && addedSeasonings.length === 0 ? (
-                          <span className="text-[11px] font-semibold text-slate-400 text-center px-2">
-                            {vesselMatched
-                              ? 'Chạm / kéo nguyên liệu & gia vị vào bếp'
-                              : 'Kéo / chạm Tô hoặc Dĩa trước rồi thêm nguyên liệu'}
-                          </span>
-                        ) : (
-                          [...addedMains, ...addedSeasonings].map((id) => (
-                            <div
-                              key={id}
-                              className="w-8 h-8 rounded-lg bg-white/95 border border-slate-300 flex items-center justify-center shadow"
-                            >
-                              <IngredientIcon id={id} size={26} />
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Interactive Temperature Slider (Thanh Trượt Nhiệt Độ) */}
-                    {methodMatched && activeMethodMeta ? (
-                      <div className="w-full shrink-0 pt-1.5 flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-extrabold">
-                          <span className="inline-flex items-center gap-1 text-amber-300">
-                            <Thermometer className="w-3.5 h-3.5 text-orange-400" />
-                            <span>
-                              Chuẩn: {activeMethodMeta.targetMinTemp}°–
-                              {activeMethodMeta.targetMaxTemp}°C
-                            </span>
-                          </span>
-                          <span
-                            className={`tabular-nums px-1.5 py-0.5 rounded ${
-                              isNeedleInZone
-                                ? 'bg-emerald-500 text-slate-950'
-                                : 'bg-slate-800 text-slate-200'
-                            }`}
-                          >
-                            {currentTempDisplay}°C
-                          </span>
-                        </div>
-
-                        {/* Temperature Track */}
-                        <div
-                          onClick={handleLockTemperature}
-                          className="relative w-full h-5 rounded-full bg-slate-800 border border-slate-600 overflow-hidden cursor-pointer"
-                        >
-                          {/* Cold -> Warm -> Hot gradient backdrop */}
-                          <div
-                            className="absolute inset-0 opacity-75"
-                            style={{
-                              background:
-                                'linear-gradient(90deg, #38BDF8 0%, #FACC15 35%, #F97316 70%, #EF4444 100%)',
-                            }}
-                          />
-                          {/* Target Emerald Sweet-Spot Zone */}
-                          <div
-                            className="absolute inset-y-0 bg-emerald-500/85 border-x-2 border-white shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                            style={{
-                              left: `${targetLeftPct}%`,
-                              width: `${targetWidthPct}%`,
-                            }}
-                          />
-                          {/* Sweeping Needle Indicator */}
-                          <div
-                            className="absolute top-0 bottom-0 w-1.5 -ml-[3px] bg-white border border-slate-950 shadow-md"
-                            style={{ left: `${needleRatio * 100}%` }}
-                          />
-                        </div>
-
+                      {qty <= 0 ? (
                         <button
                           type="button"
-                          onClick={handleLockTemperature}
-                          className={`w-full py-1.5 rounded-lg text-xs font-extrabold transition-transform active:scale-[0.98] shadow ${
-                            isNeedleInZone
-                              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                              : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                          }`}
+                          title={`Mua thêm ${item.name} (+${item.restockQty} · ${item.restockPackPrice} Xu)`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRestockIngredient(item.id);
+                          }}
+                          className="absolute -top-1 -right-1 h-[18px] px-1 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[8.5px] font-extrabold inline-flex items-center gap-0.5 shadow"
                         >
-                          Chốt Nhiệt Độ! (Space)
+                          <Plus className="w-2.5 h-2.5" />
+                          <span>{item.restockPackPrice}</span>
                         </button>
-                      </div>
-                    ) : (
-                      <div className="w-full flex items-center justify-between gap-2 shrink-0 pt-1 text-[10px] font-bold text-slate-400">
-                        <span className="inline-flex items-center gap-1">
-                          <Thermometer className="w-3.5 h-3.5 text-slate-500" />
-                          <span>
-                            {readyForHeat
-                              ? 'Bấm chế độ nấu bên dưới để canh nhiệt!'
-                              : 'Đủ tô/dĩa + nguyên liệu + gia vị để bật bếp'}
-                          </span>
+                      ) : (
+                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-slate-800 text-white text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
+                          {qty}
                         </span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Row 3: 4 Cooking Method Switches */}
-              <div className="grid grid-cols-4 gap-1 shrink-0">
-                {COOKING_METHOD_CATALOG.map((m) => {
-                  const isActive = activeMethod === m.id;
-                  const isTarget = activeDish?.cookingMethod === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      disabled={!activeDish || dishCompleted || methodMatched}
-                      onClick={() => handleSelectCookingMethod(m.id)}
-                      className={`py-1.5 px-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold border inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
-                        isActive
-                          ? 'bg-orange-600 text-white border-orange-700'
-                          : isTarget && readyForHeat && !activeMethod
-                            ? 'bg-amber-100 text-amber-950 border-amber-500 ring-2 ring-amber-400 animate-pulse'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Flame className="w-3 h-3 shrink-0" />
-                      <span>{SHORT_METHOD_LABEL[m.id]}</span>
-                    </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>
-
-              {/* Row 4: 8 Pixel HD Seasoning Bottles (ONLY show + when stock === 0!) */}
+            ) : (
               <div className="grid grid-cols-8 gap-1 shrink-0">
-                {SEASONING_INGREDIENTS.map((seas) => {
+                {FOOD_SEASONING_INGREDIENTS.map((seas) => {
                   const qty = pantryStock[seas.id] ?? 0;
-                  const isNeeded = activeDish?.seasonings.includes(seas.id);
+                  const isNeeded =
+                    !stationMismatch && activeDish?.seasonings.includes(seas.id);
                   const isDone = addedSeasonings.includes(seas.id);
                   const shouldGlow = Boolean(
                     allMainsAdded && isNeeded && !isDone && qty > 0
@@ -985,12 +1508,14 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                       key={seas.id}
                       className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
                         isDone
-                          ? 'border-emerald-500 bg-emerald-50 opacity-60'
+                          ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
                           : shouldGlow
-                            ? 'border-amber-500 bg-amber-100 ring-1 ring-amber-400'
-                            : qty <= 0
-                              ? 'border-rose-300 bg-rose-50'
-                              : 'border-slate-200 bg-white hover:bg-slate-50'
+                            ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
+                            : isNeeded && !isDone && qty <= 0
+                              ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
+                              : qty <= 0
+                                ? 'border-slate-200 bg-slate-100/85'
+                                : 'border-slate-200 bg-white hover:bg-slate-50'
                       }`}
                     >
                       <button
@@ -1004,7 +1529,12 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                         onPointerDown={(e) => {
                           if (dishCompleted) return;
                           e.preventDefault();
-                          if (qty <= 0) return;
+                          if (qty <= 0) {
+                            showQuickToast(
+                              `Hết ${seas.name}! Bấm dấu + để mua (+${seas.restockQty} · ${seas.restockPackPrice} Xu).`
+                            );
+                            return;
+                          }
                           setDragGhost({
                             kind: 'ingredient',
                             id: seas.id,
@@ -1015,11 +1545,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                             dragging: false,
                           });
                         }}
-                        className="w-full flex flex-col items-center justify-center p-0.5 touch-none"
+                        className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
+                          qty <= 0 && !isNeeded && !isDone ? 'opacity-60' : ''
+                        }`}
                       >
                         <IngredientIcon id={seas.id} size={22} />
                         <span className="text-[8px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
-                          {SHORT_SEASONING_LABEL[seas.id] ?? seas.name}
+                          {seas.shortName ?? seas.name}
                         </span>
                       </button>
 
@@ -1031,9 +1563,10 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                             e.stopPropagation();
                             onRestockIngredient(seas.id);
                           }}
-                          className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow"
+                          className="absolute -top-1 -right-1 h-[18px] px-1 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[8.5px] font-extrabold inline-flex items-center gap-0.5 shadow"
                         >
                           <Plus className="w-2.5 h-2.5" />
+                          <span>{seas.restockPackPrice}</span>
                         </button>
                       ) : (
                         <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-slate-800 text-white text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
@@ -1044,104 +1577,24 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                   );
                 })}
               </div>
-            </div>
-
-            {/* RIGHT: Full Visual All-In-One Pixel HD Pantry (7 cols, 6x4 = 24 items, ZERO scrolling!) */}
-            <div className="col-span-7 h-full min-h-0 bg-white rounded-xl border border-slate-200 p-2 grid grid-cols-6 grid-rows-4 gap-1.5 shadow-sm overflow-hidden">
-              {MAIN_INGREDIENTS.map((ing) => {
-                const stock = pantryStock[ing.id] ?? 0;
-                const needed = Boolean(
-                  activeDish && activeDish.mainIngredients.includes(ing.id)
-                );
-                const isAdded = addedMains.includes(ing.id);
-
-                return (
-                  <div
-                    key={ing.id}
-                    className={`relative rounded-xl border flex flex-col items-center justify-center transition-all select-none overflow-hidden ${
-                      isAdded
-                        ? 'border-emerald-500 bg-emerald-50/75 opacity-60'
-                        : needed
-                          ? 'border-amber-400 bg-amber-50/80 ring-1 ring-amber-300'
-                          : stock <= 0
-                            ? 'border-rose-300 bg-rose-50/70'
-                            : 'border-slate-200 bg-slate-50/70 hover:bg-white'
-                    }`}
-                  >
-                    {/* Main visual drag/tap target (adds 1 to pot; if stock===0 does NOT auto-buy unless user clicks +) */}
-                    <button
-                      type="button"
-                      draggable={false}
-                      title={
-                        stock <= 0
-                          ? `Hết ${ing.name}! Bấm nút + để mua +${ing.restockQty} (${ing.restockPackPrice} Xu)`
-                          : `${ing.name} (Còn: ${stock})`
-                      }
-                      onPointerDown={(e) => {
-                        if (dishCompleted) return;
-                        e.preventDefault();
-                        if (stock <= 0) {
-                          showQuickToast(`Hết ${ing.name}! Bấm dấu + để mua thêm.`);
-                          return;
-                        }
-                        setDragGhost({
-                          kind: 'ingredient',
-                          id: ing.id,
-                          x: e.clientX,
-                          y: e.clientY,
-                          startX: e.clientX,
-                          startY: e.clientY,
-                          dragging: false,
-                        });
-                      }}
-                      className="w-full h-full flex flex-col items-center justify-center p-1 touch-none"
-                    >
-                      <IngredientIcon id={ing.id} size={32} />
-                      <span className="text-[9px] font-bold text-slate-800 leading-tight mt-0.5 truncate max-w-full">
-                        {ing.name}
-                      </span>
-                    </button>
-
-                    {/* Top-right Stock Badge: plain non-clickable count when >0; clickable + ONLY when stock <= 0 */}
-                    {stock <= 0 ? (
-                      <button
-                        type="button"
-                        title={`Mua +${ing.restockQty} ${ing.name} (${ing.restockPackPrice} Xu)`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRestockIngredient(ing.id);
-                        }}
-                        className="absolute top-1 right-1 h-[18px] px-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5 shadow"
-                      >
-                        <Plus className="w-2.5 h-2.5" />
-                        <span>{ing.restockPackPrice}</span>
-                      </button>
-                    ) : (
-                      <span
-                        className={`absolute top-1 right-1 min-w-[18px] h-[16px] px-1 rounded-md text-[9px] font-extrabold tabular-nums inline-flex items-center justify-center pointer-events-none ${
-                          stock <= 3
-                            ? 'bg-amber-500 text-white'
-                            : 'bg-slate-800/85 text-white'
-                        }`}
-                      >
-                        {stock}
-                      </span>
-                    )}
-
-                    {isAdded && (
-                      <span className="absolute top-1 left-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center pointer-events-none">
-                        <Check className="w-2.5 h-2.5" />
-                      </span>
-                    )}
-                    {!isAdded && needed && (
-                      <Sparkles className="w-3 h-3 text-amber-500 absolute top-1 left-1 pointer-events-none" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            )}
           </div>
-        )}
+
+          {/* RIGHT: 6x4 Visual Pantry (Food) OR 6x4 Barista Syrup, Base & Topping Shelves (Drinks) */}
+          <div
+            className={`col-span-7 h-full min-h-0 rounded-xl border p-1.5 sm:p-2 grid grid-cols-6 grid-rows-4 gap-1 sm:gap-1.5 shadow-sm overflow-hidden ${
+              isDrinks
+                ? 'bg-[#F4FAFF] border-sky-300/90'
+                : 'bg-[#FFFBF5] border-amber-300/90'
+            }`}
+          >
+            {isDrinks
+              ? DRINK_RIGHT_INGREDIENTS.map((ing) =>
+                  renderIngredientTile(ing, { compact: true })
+                )
+              : FOOD_MAIN_INGREDIENTS.map((ing) => renderIngredientTile(ing))}
+          </div>
+        </div>
       </div>
 
       {/* Floating Pointer Drag Ghost */}

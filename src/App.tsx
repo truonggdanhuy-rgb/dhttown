@@ -41,6 +41,7 @@ import {
   createStarterPlacedDecor,
   DISH_BY_ID,
   DishId,
+  getAllDishIngredients,
   INGREDIENT_BY_ID,
   INGREDIENT_CATALOG,
   IngredientId,
@@ -237,8 +238,19 @@ function loadSavedRestaurantState(): RestaurantSavedState {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
 
+    const hasServedBefore =
+      typeof parsed?.totalServed === 'number' && parsed.totalServed > 0;
+    const hasEarnedBefore =
+      typeof parsed?.coinsEarned === 'number' && parsed.coinsEarned > 0;
+    const shouldResetLegacyStarterStock =
+      !parsed?.pantryZeroStarted && !hasServedBefore && !hasEarnedBefore;
+
     const pantryStock = { ...fallback.pantryStock };
-    if (parsed?.pantryStock && typeof parsed.pantryStock === 'object') {
+    if (
+      !shouldResetLegacyStarterStock &&
+      parsed?.pantryStock &&
+      typeof parsed.pantryStock === 'object'
+    ) {
       for (const ing of INGREDIENT_CATALOG) {
         const val = parsed.pantryStock[ing.id];
         if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
@@ -340,6 +352,7 @@ function loadSavedRestaurantState(): RestaurantSavedState {
         typeof parsed?.coinsEarned === 'number' && parsed.coinsEarned >= 0
           ? Math.floor(parsed.coinsEarned)
           : 0,
+      pantryZeroStarted: true,
     };
   } catch {
     return fallback;
@@ -2371,6 +2384,7 @@ export default function App() {
         ...cur.pantryStock,
         [ingId]: (cur.pantryStock[ingId] ?? 0) + meta.restockQty,
       },
+      pantryZeroStarted: true,
     };
     restaurantStateRef.current = nextState;
     setRestaurantState(nextState);
@@ -2380,7 +2394,7 @@ export default function App() {
     const dish = DISH_BY_ID[dishId];
     if (!dish) return;
     const cur = restaurantStateRef.current;
-    const missing = [...dish.mainIngredients, ...dish.seasonings].filter(
+    const missing = getAllDishIngredients(dish).filter(
       (id) => (cur.pantryStock[id] ?? 0) <= 0
     );
     if (missing.length === 0) return;
@@ -2401,7 +2415,11 @@ export default function App() {
         nextStock[id] = (nextStock[id] ?? 0) + meta.restockQty;
       }
     }
-    const nextState: RestaurantSavedState = { ...cur, pantryStock: nextStock };
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      pantryStock: nextStock,
+      pantryZeroStarted: true,
+    };
     restaurantStateRef.current = nextState;
     setRestaurantState(nextState);
   };

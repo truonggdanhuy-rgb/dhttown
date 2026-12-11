@@ -1927,6 +1927,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden">
         {bubbles.map((b) => {
           const dish = DISH_BY_ID[b.dishId];
+          const isDrink = dish.station === 'drinks';
           return (
             <div
               key={b.id}
@@ -1939,7 +1940,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                   aria-label={`Nhận món ${dish.name}`}
                   title={dish.name}
                   onClick={() => handleClickAcceptCustomerOrder(b)}
-                  className="w-11 h-11 rounded-2xl border-2 border-slate-900 bg-white/95 hover:bg-amber-50 shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
+                  className={`w-11 h-11 rounded-2xl border-2 shadow-lg flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
+                    isDrink
+                      ? 'border-sky-700 bg-sky-50/95 hover:bg-sky-100'
+                      : 'border-slate-900 bg-white/95 hover:bg-amber-50'
+                  }`}
                 >
                   <DishPlateArt dishId={b.dishId} size={30} />
                 </button>
@@ -1949,7 +1954,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                   aria-label={`Nấu món ${dish.name}`}
                   title={`Đang chờ: ${dish.name}`}
                   onClick={() => handleWalkAndOpenKitchen(`ord_${b.customerId}`)}
-                  className="w-10 h-10 rounded-2xl border-2 border-amber-500 bg-amber-50/95 hover:bg-amber-100 shadow-md flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                  className={`w-10 h-10 rounded-2xl border-2 shadow-md flex items-center justify-center transition-transform hover:scale-105 active:scale-95 ${
+                    isDrink
+                      ? 'border-sky-500 bg-sky-50/95 hover:bg-sky-100'
+                      : 'border-amber-500 bg-amber-50/95 hover:bg-amber-100'
+                  }`}
                 >
                   <DishPlateArt dishId={b.dishId} size={26} />
                 </button>
@@ -2057,8 +2066,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         <div className="fixed bottom-3 left-16 sm:left-1/2 sm:-translate-x-1/2 z-20 px-3.5 py-2 rounded-xl border-2 border-emerald-600 bg-white/95 shadow-lg flex items-center gap-2 text-xs font-bold text-emerald-900 whitespace-nowrap max-w-[calc(100vw-5rem)] overflow-hidden text-ellipsis">
           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
           <span className="truncate">
-            Đang bưng lồng inox mang {DISH_BY_ID[deliveringOrder.dishId].name} ra{' '}
-            {deliveringOrder.tableLabel}...
+            {DISH_BY_ID[deliveringOrder.dishId].station === 'drinks'
+              ? `Đang bưng khay ${DISH_BY_ID[deliveringOrder.dishId].name} ra ${deliveringOrder.tableLabel}...`
+              : `Đang bưng lồng inox mang ${DISH_BY_ID[deliveringOrder.dishId].name} ra ${deliveringOrder.tableLabel}...`}
           </span>
         </div>
       ) : acceptedOrders.length > 0 ? (
@@ -2070,7 +2080,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 key={ord.orderId}
                 type="button"
                 onClick={() => handleWalkAndOpenKitchen(ord.orderId)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-800 bg-white/95 hover:bg-amber-50 text-slate-900 text-xs font-bold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95"
+                className={`px-2.5 py-1.5 rounded-xl border text-slate-900 text-xs font-bold shadow-md inline-flex items-center gap-1.5 whitespace-nowrap transition-transform active:scale-95 ${
+                  dish.station === 'drinks'
+                    ? 'border-sky-600 bg-sky-50/95 hover:bg-sky-100'
+                    : 'border-slate-800 bg-white/95 hover:bg-amber-50'
+                }`}
               >
                 <DishPlateArt dishId={ord.dishId} size={18} />
                 <span>

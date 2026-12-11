@@ -1,8 +1,27 @@
-export type VesselId = 'to_su' | 'dia_tron' | 'dia_dai' | 'khuon_banh';
+export type StationMode = 'food' | 'drinks';
 
-export type IngredientCategory = 'protein' | 'produce' | 'sweet' | 'seasoning';
+export type VesselId =
+  | 'to_su'
+  | 'dia_tron'
+  | 'dia_dai'
+  | 'khuon_banh'
+  | 'ly_thuy_tinh'
+  | 'tach_su_nong'
+  | 'ly_kem_cheese'
+  | 'to_bingsu';
+
+export type IngredientCategory =
+  | 'protein'
+  | 'produce'
+  | 'sweet'
+  | 'seasoning'
+  | 'drink_base'
+  | 'drink_syrup'
+  | 'drink_ice_sugar'
+  | 'drink_topping';
 
 export type IngredientId =
+  // Food pantry & shared (32)
   | 'tom_tuoi'
   | 'thit_bo'
   | 'ca_hoi'
@@ -34,11 +53,45 @@ export type IngredientId =
   | 'nuoc_tuong'
   | 'sot_ca'
   | 'tuong_ot'
-  | 'toi_bam';
+  | 'toi_bam'
+  // Drink bar exclusives (24)
+  | 'ca_phe_phin'
+  | 'hong_tra'
+  | 'tra_o_long'
+  | 'sua_dac'
+  | 'soda_tuoi'
+  | 'syrup_dau'
+  | 'syrup_viet_quat'
+  | 'syrup_khoai_mon'
+  | 'syrup_duong_den'
+  | 'syrup_dao'
+  | 'syrup_xoai'
+  | 'da_vien'
+  | 'da_bao'
+  | 'duong_nau'
+  | 'tran_chau_den'
+  | 'tran_chau_trang'
+  | 'khuc_bach'
+  | 'thach_cu_nang'
+  | 'pudding_trung_top'
+  | 'kem_cheese'
+  | 'bot_sua'
+  | 'dau_do'
+  | 'viet_quat_tuoi'
+  | 'banh_oreo';
 
-export type CookingMethodId = 'soup' | 'fry' | 'stirfry' | 'bake';
+export type CookingMethodId =
+  | 'soup'
+  | 'fry'
+  | 'stirfry'
+  | 'bake'
+  | 'brew_espresso'
+  | 'shake_tea'
+  | 'blend_foam'
+  | 'shave_bingsu';
 
 export type DishId =
+  // Food (24)
   | 'sup_tom_nam'
   | 'banh_kem_dau'
   | 'burger_bo_pho_mai'
@@ -56,10 +109,46 @@ export type DishId =
   | 'com_suon_nuong'
   | 'matcha_tiramisu'
   | 'banh_mi_chao'
-  | 'mi_xao_hai_san';
+  | 'mi_xao_hai_san'
+  | 'ca_hoi_sot_bo'
+  | 'pizza_bo_pho_mai'
+  | 'ga_nuong_pho_mai'
+  | 'sup_ga_nam_kem'
+  | 'com_bo_xao_toi'
+  | 'banh_crepe_socola'
+  // Drinks & Bingsu (28)
+  | 'ca_phe_den_da'
+  | 'ca_phe_sua_da'
+  | 'ca_phe_truyen_thong_nong'
+  | 'bac_xiu_da'
+  | 'matcha_latte_nong'
+  | 'matcha_latte_da'
+  | 'cacao_sua_nong'
+  | 'tra_sua_truyen_thong'
+  | 'tra_sua_dau'
+  | 'tra_sua_viet_quat'
+  | 'tra_sua_o_long_khuc_bach'
+  | 'tra_dao_thach_cu_nang'
+  | 'tra_xoai_tran_chau_trang'
+  | 'soda_dau_tay'
+  | 'soda_viet_quat'
+  | 'soda_dao_xoai'
+  | 'cappuccino'
+  | 'ca_phe_muoi_kem'
+  | 'matcha_kem_man'
+  | 'sua_tuoi_tran_chau_duong_den'
+  | 'sua_tuoi_kem_cheese'
+  | 'tra_sua_khoai_mon'
+  | 'cacao_kem_cheese_oreo'
+  | 'bingsu_dau_tay'
+  | 'bingsu_matcha_dau_do'
+  | 'bingsu_viet_quat'
+  | 'bingsu_socola_oreo'
+  | 'bingsu_xoai_khuc_bach';
 
 export interface VesselMeta {
   id: VesselId;
+  station: StationMode;
   name: string;
   shortDesc: string;
   accentHex: string;
@@ -68,7 +157,9 @@ export interface VesselMeta {
 export interface IngredientMeta {
   id: IngredientId;
   name: string;
+  shortName?: string;
   category: IngredientCategory;
+  stations: StationMode[];
   unitPrice: number;
   restockQty: number;
   restockPackPrice: number;
@@ -79,7 +170,9 @@ export interface IngredientMeta {
 
 export interface CookingMethodMeta {
   id: CookingMethodId;
+  station: StationMode;
   label: string;
+  shortLabel: string;
   applianceName: string;
   durationMs: number;
   accentHex: string;
@@ -92,12 +185,15 @@ export interface CookingMethodMeta {
 
 export interface DishMeta {
   id: DishId;
+  station: StationMode;
   name: string;
   categoryLabel: string;
   vesselId: VesselId;
   mainIngredients: IngredientId[];
   cookingMethod: CookingMethodId;
   seasonings: IngredientId[];
+  stage2Ingredients?: IngredientId[];
+  stage2Method?: CookingMethodId;
   sellPrice: number;
   tipBonusMax: number;
   expReward: number;
@@ -180,31 +276,66 @@ export interface RestaurantSavedState {
   placedDecor: PlacedRestaurantDecorItem[];
   totalServed: number;
   coinsEarned: number;
+  pantryZeroStarted?: boolean;
 }
 
 export const VESSEL_CATALOG: VesselMeta[] = [
+  // Food vessels (4)
   {
     id: 'to_su',
+    station: 'food',
     name: 'Tô Sứ Sâu',
     shortDesc: 'Dùng cho Phở, Súp & Pudding',
     accentHex: '#0EA5E9',
   },
   {
     id: 'dia_tron',
+    station: 'food',
     name: 'Dĩa Tròn Lớn',
     shortDesc: 'Dùng cho Burger, Mì Ý, Cơm & Món Chiên',
     accentHex: '#F97316',
   },
   {
     id: 'dia_dai',
+    station: 'food',
     name: 'Dĩa Dài Gốm Sứ',
     shortDesc: 'Dùng cho Bít tết, Cá hồi, Bò né & Mì xào',
     accentHex: '#10B981',
   },
   {
     id: 'khuon_banh',
+    station: 'food',
     name: 'Khuôn & Đế Bánh',
-    shortDesc: 'Dùng cho Bánh kem, Tart & Tiramisu',
+    shortDesc: 'Dùng cho Bánh kem, Tart, Pizza & Tiramisu',
+    accentHex: '#EC4899',
+  },
+  // Drink vessels (4)
+  {
+    id: 'ly_thuy_tinh',
+    station: 'drinks',
+    name: 'Ly Thủy Tinh Cao',
+    shortDesc: 'Dùng cho Trà sữa, Soda & Cà phê đá',
+    accentHex: '#0284C7',
+  },
+  {
+    id: 'tach_su_nong',
+    station: 'drinks',
+    name: 'Tách Sứ Nóng',
+    shortDesc: 'Dùng cho Cappuccino, Matcha nóng & Phin nóng',
+    accentHex: '#D97706',
+  },
+  {
+    id: 'ly_kem_cheese',
+    station: 'drinks',
+    name: 'Ly Nắp Cầu Kem',
+    shortDesc: 'Dùng cho Kem Cheese, Đường Đen & Đá Xay',
+    accentHex: '#8B5CF6',
+  },
+  {
+    id: 'to_bingsu',
+    station: 'drinks',
+    name: 'Tô Tuyết Bingsu',
+    shortDesc: 'Dùng cho các loại Bingsu đá bào',
     accentHex: '#EC4899',
   },
 ];
@@ -214,9 +345,12 @@ export const VESSEL_BY_ID: Record<VesselId, VesselMeta> = Object.fromEntries(
 ) as Record<VesselId, VesselMeta>;
 
 export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
+  // Food methods (4)
   {
     id: 'soup',
+    station: 'food',
     label: 'Nấu Súp',
+    shortLabel: 'Súp',
     applianceName: 'Nồi Hầm Inox',
     durationMs: 1600,
     accentHex: '#0284C7',
@@ -228,7 +362,9 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
   },
   {
     id: 'fry',
+    station: 'food',
     label: 'Chiên / Áp Chảo',
+    shortLabel: 'Áp chảo',
     applianceName: 'Chảo Gang Nóng',
     durationMs: 1700,
     accentHex: '#EA580C',
@@ -240,7 +376,9 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
   },
   {
     id: 'stirfry',
+    station: 'food',
     label: 'Xào Lửa Lớn',
+    shortLabel: 'Xào lửa',
     applianceName: 'Chảo Wok Sâu Lòng',
     durationMs: 1550,
     accentHex: '#DC2626',
@@ -252,7 +390,9 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
   },
   {
     id: 'bake',
+    station: 'food',
     label: 'Đánh Bột & Nướng',
+    shortLabel: 'Nướng',
     applianceName: 'Lò Nướng Đối Lưu',
     durationMs: 1850,
     accentHex: '#DB2777',
@@ -262,6 +402,63 @@ export const COOKING_METHOD_CATALOG: CookingMethodMeta[] = [
     targetMaxTemp: 182,
     needlePeriodMs: 1750,
   },
+  // Drink bar machines (4) — min/max represent bar pressure / speed % (0..100%)
+  {
+    id: 'brew_espresso',
+    station: 'drinks',
+    label: 'Pha Phin / Espresso',
+    shortLabel: 'Pha Phin',
+    applianceName: 'Máy Espresso & Phin',
+    durationMs: 1450,
+    accentHex: '#92400E',
+    minTemp: 0,
+    maxTemp: 100,
+    targetMinTemp: 52,
+    targetMaxTemp: 76,
+    needlePeriodMs: 1650,
+  },
+  {
+    id: 'shake_tea',
+    station: 'drinks',
+    label: 'Lắc Bình Shaker',
+    shortLabel: 'Lắc Shaker',
+    applianceName: 'Bình Lắc Inox',
+    durationMs: 1350,
+    accentHex: '#0284C7',
+    minTemp: 0,
+    maxTemp: 100,
+    targetMinTemp: 38,
+    targetMaxTemp: 64,
+    needlePeriodMs: 1580,
+  },
+  {
+    id: 'blend_foam',
+    station: 'drinks',
+    label: 'Đánh Kem & Phủ',
+    shortLabel: 'Đánh Kem',
+    applianceName: 'Máy Đánh Foam & Phủ Sốt',
+    durationMs: 1400,
+    accentHex: '#8B5CF6',
+    minTemp: 0,
+    maxTemp: 100,
+    targetMinTemp: 46,
+    targetMaxTemp: 72,
+    needlePeriodMs: 1680,
+  },
+  {
+    id: 'shave_bingsu',
+    station: 'drinks',
+    label: 'Bào Tuyết Bingsu',
+    shortLabel: 'Bào Tuyết',
+    applianceName: 'Máy Bào Tuyết Hàn Quốc',
+    durationMs: 1500,
+    accentHex: '#EC4899',
+    minTemp: 0,
+    maxTemp: 100,
+    targetMinTemp: 32,
+    targetMaxTemp: 58,
+    needlePeriodMs: 1700,
+  },
 ];
 
 export const COOKING_METHOD_BY_ID: Record<CookingMethodId, CookingMethodMeta> =
@@ -270,15 +467,16 @@ export const COOKING_METHOD_BY_ID: Record<CookingMethodId, CookingMethodMeta> =
   ) as Record<CookingMethodId, CookingMethodMeta>;
 
 export const INGREDIENT_CATALOG: IngredientMeta[] = [
-  // Hải sản, Thịt & Trứng (8)
+  // ======================== FOOD: Hải sản, Thịt & Trứng (8) ========================
   {
     id: 'tom_tuoi',
     name: 'Tôm tươi',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 7,
-    restockQty: 6,
-    restockPackPrice: 42,
-    starterQty: 10,
+    restockQty: 3,
+    restockPackPrice: 21,
+    starterQty: 0,
     colorHex: '#FB7185',
     accentHex: '#F43F5E',
   },
@@ -286,10 +484,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'thit_bo',
     name: 'Thịt bò thăn',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 9,
-    restockQty: 6,
-    restockPackPrice: 54,
-    starterQty: 8,
+    restockQty: 3,
+    restockPackPrice: 27,
+    starterQty: 0,
     colorHex: '#DC2626',
     accentHex: '#991B1B',
   },
@@ -297,10 +496,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'ca_hoi',
     name: 'Cá hồi phi lê',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 9,
-    restockQty: 6,
-    restockPackPrice: 54,
-    starterQty: 8,
+    restockQty: 3,
+    restockPackPrice: 27,
+    starterQty: 0,
     colorHex: '#FB923C',
     accentHex: '#EA580C',
   },
@@ -308,10 +508,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'uc_ga',
     name: 'Ức gà',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 7,
-    restockQty: 6,
-    restockPackPrice: 42,
-    starterQty: 10,
+    restockQty: 3,
+    restockPackPrice: 21,
+    starterQty: 0,
     colorHex: '#FDBA74',
     accentHex: '#D97706',
   },
@@ -319,10 +520,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'thit_xay',
     name: 'Thịt băm',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 7,
-    restockQty: 6,
-    restockPackPrice: 42,
-    starterQty: 10,
+    restockQty: 3,
+    restockPackPrice: 21,
+    starterQty: 0,
     colorHex: '#EF4444',
     accentHex: '#B91C1C',
   },
@@ -330,10 +532,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'thit_ba_roi',
     name: 'Sườn cốt lết',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 8,
-    restockQty: 6,
-    restockPackPrice: 48,
-    starterQty: 8,
+    restockQty: 3,
+    restockPackPrice: 24,
+    starterQty: 0,
     colorHex: '#F87171',
     accentHex: '#B91C1C',
   },
@@ -341,10 +544,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'muc_tuoi',
     name: 'Mực tươi',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 8,
-    restockQty: 6,
-    restockPackPrice: 48,
-    starterQty: 8,
+    restockQty: 3,
+    restockPackPrice: 24,
+    starterQty: 0,
     colorHex: '#FDE2E4',
     accentHex: '#BE123C',
   },
@@ -352,23 +556,25 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'trung_ga',
     name: 'Trứng gà',
     category: 'protein',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 10,
-    restockPackPrice: 40,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#FDE68A',
     accentHex: '#F59E0B',
   },
 
-  // Rau củ, Nấm & Bơ Phô mai (6)
+  // ======================== FOOD: Rau củ, Nấm & Bơ Phô mai (6) ========================
   {
     id: 'nam_huong',
     name: 'Nấm hương',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 5,
-    restockQty: 8,
-    restockPackPrice: 40,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#D6B384',
     accentHex: '#78350F',
   },
@@ -376,10 +582,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'ca_chua',
     name: 'Cà chua',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 12,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#EF4444',
     accentHex: '#16A34A',
   },
@@ -387,10 +594,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'hanh_tay',
     name: 'Hành tây',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 12,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#E9D5FF',
     accentHex: '#9333EA',
   },
@@ -398,10 +606,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'bong_cai',
     name: 'Bông cải xanh',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 5,
-    restockQty: 8,
-    restockPackPrice: 40,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#22C55E',
     accentHex: '#15803D',
   },
@@ -409,10 +618,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'khoai_tay',
     name: 'Khoai tây',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 12,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#EAB308',
     accentHex: '#A16207',
   },
@@ -420,78 +630,90 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'pho_mai',
     name: 'Bơ & Phô mai',
     category: 'produce',
+    stations: ['food'],
     unitPrice: 5,
-    restockQty: 8,
-    restockPackPrice: 40,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#FACC15',
     accentHex: '#CA8A04',
   },
 
-  // Bột, Sữa, Tinh bột & Đồ ngọt (10)
+  // ======================== FOOD & SHARED SWEET/DAIRY (10) ========================
   {
     id: 'bot_mi',
     name: 'Bột mì',
     category: 'sweet',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 10,
-    restockPackPrice: 40,
-    starterQty: 12,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#FEF3C7',
     accentHex: '#0284C7',
   },
   {
     id: 'sua_tuoi',
     name: 'Sữa tươi',
+    shortName: 'Sữa tươi',
     category: 'sweet',
+    stations: ['food', 'drinks'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#F8FAFC',
     accentHex: '#38BDF8',
   },
   {
     id: 'kem_beo',
     name: 'Kem béo',
+    shortName: 'Kem béo',
     category: 'sweet',
+    stations: ['food', 'drinks'],
     unitPrice: 5,
-    restockQty: 8,
-    restockPackPrice: 40,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#FFF1F2',
     accentHex: '#F472B6',
   },
   {
     id: 'dau_tay',
     name: 'Dâu tây',
+    shortName: 'Dâu tây',
     category: 'sweet',
+    stations: ['food', 'drinks'],
     unitPrice: 6,
-    restockQty: 8,
-    restockPackPrice: 48,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 24,
+    starterQty: 0,
     colorHex: '#F43F5E',
     accentHex: '#16A34A',
   },
   {
     id: 'socola',
     name: 'Sô-cô-la',
+    shortName: 'Sô-cô-la',
     category: 'sweet',
+    stations: ['food', 'drinks'],
     unitPrice: 6,
-    restockQty: 8,
-    restockPackPrice: 48,
-    starterQty: 8,
+    restockQty: 4,
+    restockPackPrice: 24,
+    starterQty: 0,
     colorHex: '#78350F',
     accentHex: '#451A03',
   },
   {
     id: 'tra_xanh',
     name: 'Bột Matcha',
+    shortName: 'Matcha',
     category: 'sweet',
+    stations: ['food', 'drinks'],
     unitPrice: 6,
-    restockQty: 8,
-    restockPackPrice: 48,
-    starterQty: 8,
+    restockQty: 4,
+    restockPackPrice: 24,
+    starterQty: 0,
     colorHex: '#4ADE80',
     accentHex: '#166534',
   },
@@ -499,10 +721,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'banh_mi_burger',
     name: 'Vỏ Burger',
     category: 'sweet',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#F59E0B',
     accentHex: '#B45309',
   },
@@ -510,10 +733,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'mi_y',
     name: 'Mì Ý',
     category: 'sweet',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 8,
-    restockPackPrice: 32,
-    starterQty: 10,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
     colorHex: '#FDE047',
     accentHex: '#CA8A04',
   },
@@ -521,10 +745,11 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'com_trang',
     name: 'Cơm dẻo',
     category: 'sweet',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 10,
-    restockPackPrice: 40,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#FFFFFF',
     accentHex: '#94A3B8',
   },
@@ -532,102 +757,439 @@ export const INGREDIENT_CATALOG: IngredientMeta[] = [
     id: 'banh_pho',
     name: 'Bánh phở',
     category: 'sweet',
+    stations: ['food'],
     unitPrice: 4,
-    restockQty: 10,
-    restockPackPrice: 40,
-    starterQty: 10,
+    restockQty: 5,
+    restockPackPrice: 20,
+    starterQty: 0,
     colorHex: '#F8FAFC',
     accentHex: '#94A3B8',
   },
 
-  // Gia vị & Nước sốt (8)
+  // ======================== FOOD: Gia vị & Nước sốt (8) ========================
   {
     id: 'muoi',
     name: 'Muối',
+    shortName: 'Muối',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 2,
-    restockQty: 12,
-    restockPackPrice: 24,
-    starterQty: 15,
+    restockQty: 5,
+    restockPackPrice: 10,
+    starterQty: 0,
     colorHex: '#F1F5F9',
     accentHex: '#0284C7',
   },
   {
     id: 'duong',
     name: 'Đường',
+    shortName: 'Đường',
     category: 'seasoning',
+    stations: ['food', 'drinks'],
     unitPrice: 2,
-    restockQty: 12,
-    restockPackPrice: 24,
-    starterQty: 15,
+    restockQty: 5,
+    restockPackPrice: 10,
+    starterQty: 0,
     colorHex: '#FFFBEB',
     accentHex: '#EC4899',
   },
   {
     id: 'tieu',
     name: 'Tiêu xay',
+    shortName: 'Tiêu',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 2,
-    restockQty: 12,
-    restockPackPrice: 24,
-    starterQty: 15,
+    restockQty: 5,
+    restockPackPrice: 10,
+    starterQty: 0,
     colorHex: '#475569',
     accentHex: '#1E293B',
   },
   {
     id: 'dau_an',
     name: 'Dầu ăn',
+    shortName: 'Dầu',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 3,
-    restockQty: 10,
-    restockPackPrice: 30,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 15,
+    starterQty: 0,
     colorHex: '#FACC15',
     accentHex: '#A16207',
   },
   {
     id: 'nuoc_tuong',
     name: 'Nước tương',
+    shortName: 'Tương',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 3,
-    restockQty: 10,
-    restockPackPrice: 30,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 15,
+    starterQty: 0,
     colorHex: '#451A03',
     accentHex: '#D97706',
   },
   {
     id: 'sot_ca',
     name: 'Sốt cà chua',
+    shortName: 'Cà',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 3,
-    restockQty: 10,
-    restockPackPrice: 30,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 15,
+    starterQty: 0,
     colorHex: '#DC2626',
     accentHex: '#991B1B',
   },
   {
     id: 'tuong_ot',
     name: 'Tương ớt',
+    shortName: 'Ớt',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 3,
-    restockQty: 10,
-    restockPackPrice: 30,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 15,
+    starterQty: 0,
     colorHex: '#EA580C',
     accentHex: '#B91C1C',
   },
   {
     id: 'toi_bam',
     name: 'Tỏi băm',
+    shortName: 'Tỏi',
     category: 'seasoning',
+    stations: ['food'],
     unitPrice: 2,
-    restockQty: 12,
-    restockPackPrice: 24,
-    starterQty: 12,
+    restockQty: 5,
+    restockPackPrice: 10,
+    starterQty: 0,
     colorHex: '#FEF9C3',
     accentHex: '#A16207',
+  },
+
+  // ======================== DRINKS: Cốt Trà, Cà Phê & Soda (5) ========================
+  {
+    id: 'ca_phe_phin',
+    name: 'Cà phê Phin',
+    shortName: 'Cà phê',
+    category: 'drink_base',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#78350F',
+    accentHex: '#451A03',
+  },
+  {
+    id: 'hong_tra',
+    name: 'Hồng trà',
+    shortName: 'Hồng trà',
+    category: 'drink_base',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#B45309',
+    accentHex: '#78350F',
+  },
+  {
+    id: 'tra_o_long',
+    name: 'Trà Ô Long',
+    shortName: 'Ô Long',
+    category: 'drink_base',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#D97706',
+    accentHex: '#15803D',
+  },
+  {
+    id: 'sua_dac',
+    name: 'Sữa đặc',
+    shortName: 'Sữa đặc',
+    category: 'drink_base',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#FEF9C3',
+    accentHex: '#CA8A04',
+  },
+  {
+    id: 'soda_tuoi',
+    name: 'Nước Soda',
+    shortName: 'Soda',
+    category: 'drink_base',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#BAE6FD',
+    accentHex: '#0284C7',
+  },
+
+  // ======================== DRINKS: Dãy Chai Syrup Đủ Màu (6) ========================
+  {
+    id: 'syrup_dau',
+    name: 'Syrup Dâu',
+    shortName: 'Sy.Dâu',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#F43F5E',
+    accentHex: '#BE123C',
+  },
+  {
+    id: 'syrup_viet_quat',
+    name: 'Syrup Việt Quất',
+    shortName: 'Sy.V.Quất',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#6366F1',
+    accentHex: '#3730A3',
+  },
+  {
+    id: 'syrup_khoai_mon',
+    name: 'Syrup Khoai Môn',
+    shortName: 'Sy.Khoai Môn',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#C084FC',
+    accentHex: '#7E22CE',
+  },
+  {
+    id: 'syrup_duong_den',
+    name: 'Syrup Đường Đen',
+    shortName: 'Sy.Đường Đen',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#92400E',
+    accentHex: '#451A03',
+  },
+  {
+    id: 'syrup_dao',
+    name: 'Syrup Đào',
+    shortName: 'Sy.Đào',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#FB923C',
+    accentHex: '#EA580C',
+  },
+  {
+    id: 'syrup_xoai',
+    name: 'Syrup Xoài',
+    shortName: 'Sy.Xoài',
+    category: 'drink_syrup',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#FACC15',
+    accentHex: '#CA8A04',
+  },
+
+  // ======================== DRINKS: Khay Đá, Đường & Kem Phủ (5 + shared duong) ========================
+  {
+    id: 'da_vien',
+    name: 'Khay Đá Viên',
+    shortName: 'Đá viên',
+    category: 'drink_ice_sugar',
+    stations: ['drinks'],
+    unitPrice: 2,
+    restockQty: 6,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#E0F2FE',
+    accentHex: '#38BDF8',
+  },
+  {
+    id: 'da_bao',
+    name: 'Đá Bào Tuyết',
+    shortName: 'Đá bào',
+    category: 'drink_ice_sugar',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 5,
+    restockPackPrice: 15,
+    starterQty: 0,
+    colorHex: '#F0F9FF',
+    accentHex: '#7DD3FC',
+  },
+  {
+    id: 'duong_nau',
+    name: 'Khay Đường Nâu',
+    shortName: 'Đường nâu',
+    category: 'drink_ice_sugar',
+    stations: ['drinks'],
+    unitPrice: 2,
+    restockQty: 5,
+    restockPackPrice: 10,
+    starterQty: 0,
+    colorHex: '#D97706',
+    accentHex: '#78350F',
+  },
+  {
+    id: 'kem_cheese',
+    name: 'Kem Cheese Mặn',
+    shortName: 'Kem Cheese',
+    category: 'drink_ice_sugar',
+    stations: ['drinks'],
+    unitPrice: 5,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
+    colorHex: '#FEF3C7',
+    accentHex: '#F59E0B',
+  },
+  {
+    id: 'bot_sua',
+    name: 'Bọt Sữa Foam',
+    shortName: 'Bọt sữa',
+    category: 'drink_ice_sugar',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#FFFFFF',
+    accentHex: '#94A3B8',
+  },
+
+  // ======================== DRINKS: Topping & Trái Cây Tươi (8) ========================
+  {
+    id: 'tran_chau_den',
+    name: 'Trân châu đen',
+    shortName: 'TC Đen',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#1E293B',
+    accentHex: '#0F172A',
+  },
+  {
+    id: 'tran_chau_trang',
+    name: 'Trân châu trắng',
+    shortName: 'TC Trắng',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 3,
+    restockQty: 4,
+    restockPackPrice: 12,
+    starterQty: 0,
+    colorHex: '#F8FAFC',
+    accentHex: '#CBD5E1',
+  },
+  {
+    id: 'khuc_bach',
+    name: 'Khúc bạch',
+    shortName: 'Khúc bạch',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#FFFDF7',
+    accentHex: '#FDE68A',
+  },
+  {
+    id: 'thach_cu_nang',
+    name: 'Thạch củ năng',
+    shortName: 'Củ năng',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#FDA4AF',
+    accentHex: '#E11D48',
+  },
+  {
+    id: 'pudding_trung_top',
+    name: 'Pudding trứng',
+    shortName: 'Pudding',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#FDE047',
+    accentHex: '#92400E',
+  },
+  {
+    id: 'dau_do',
+    name: 'Đậu đỏ hầm',
+    shortName: 'Đậu đỏ',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#991B1B',
+    accentHex: '#450A0A',
+  },
+  {
+    id: 'viet_quat_tuoi',
+    name: 'Việt quất tươi',
+    shortName: 'Việt quất',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 5,
+    restockQty: 4,
+    restockPackPrice: 20,
+    starterQty: 0,
+    colorHex: '#4F46E5',
+    accentHex: '#1E1B4B',
+  },
+  {
+    id: 'banh_oreo',
+    name: 'Vụn Oreo',
+    shortName: 'Oreo',
+    category: 'drink_topping',
+    stations: ['drinks'],
+    unitPrice: 4,
+    restockQty: 4,
+    restockPackPrice: 16,
+    starterQty: 0,
+    colorHex: '#334155',
+    accentHex: '#F8FAFC',
   },
 ];
 
@@ -636,9 +1198,52 @@ export const INGREDIENT_BY_ID: Record<IngredientId, IngredientMeta> =
     INGREDIENT_CATALOG.map((ing) => [ing.id, ing])
   ) as Record<IngredientId, IngredientMeta>;
 
+// Curated Drink Bar Shelf ordering (6x4 right rack + 6-slot left ice/sugar/cream tray)
+export const DRINK_RIGHT_SHELF_IDS: IngredientId[] = [
+  // Row 1: 6 Colorful Syrup Bottles
+  'syrup_dau',
+  'syrup_viet_quat',
+  'syrup_khoai_mon',
+  'syrup_duong_den',
+  'syrup_dao',
+  'syrup_xoai',
+  // Row 2: 6 Tea, Coffee & Milk Bases
+  'ca_phe_phin',
+  'hong_tra',
+  'tra_o_long',
+  'tra_xanh',
+  'sua_tuoi',
+  'sua_dac',
+  // Row 3: 6 Soda, Chocolate, Cream & Fruit
+  'soda_tuoi',
+  'socola',
+  'kem_beo',
+  'dau_tay',
+  'viet_quat_tuoi',
+  'banh_oreo',
+  // Row 4: 6 Toppings Tray
+  'tran_chau_den',
+  'tran_chau_trang',
+  'khuc_bach',
+  'thach_cu_nang',
+  'pudding_trung_top',
+  'dau_do',
+];
+
+export const DRINK_TRAY_IDS: IngredientId[] = [
+  'da_vien',
+  'da_bao',
+  'duong',
+  'duong_nau',
+  'kem_cheese',
+  'bot_sua',
+];
+
 export const DISH_CATALOG: DishMeta[] = [
+  // ======================== BẾP ĂN (24 MÓN) ========================
   {
     id: 'sup_tom_nam',
+    station: 'food',
     name: 'Súp Tôm Nấm',
     categoryLabel: 'Món Súp',
     vesselId: 'to_su',
@@ -654,6 +1259,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'banh_kem_dau',
+    station: 'food',
     name: 'Bánh Kem Dâu Tây',
     categoryLabel: 'Món Ngọt',
     vesselId: 'khuon_banh',
@@ -669,6 +1275,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'burger_bo_pho_mai',
+    station: 'food',
     name: 'Burger Bò Phô Mai',
     categoryLabel: 'Món Nhanh',
     vesselId: 'dia_tron',
@@ -684,6 +1291,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'mi_y_bo_bam',
+    station: 'food',
     name: 'Mì Ý Sốt Bò Băm',
     categoryLabel: 'Món Mì',
     vesselId: 'dia_tron',
@@ -699,6 +1307,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'bit_tet_khoai_tay',
+    station: 'food',
     name: 'Bít Tết Bò Khoai Tây',
     categoryLabel: 'Món Âu',
     vesselId: 'dia_dai',
@@ -714,6 +1323,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'ca_hoi_ap_chao',
+    station: 'food',
     name: 'Cá Hồi Áp Chảo',
     categoryLabel: 'Món Âu',
     vesselId: 'dia_dai',
@@ -729,6 +1339,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'com_chien_hai_san',
+    station: 'food',
     name: 'Cơm Chiên Hải Sản',
     categoryLabel: 'Món Cơm',
     vesselId: 'dia_tron',
@@ -744,6 +1355,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'ga_chien_sot_cay',
+    station: 'food',
     name: 'Gà Chiên Giòn Sốt Cay',
     categoryLabel: 'Món Chiên',
     vesselId: 'dia_tron',
@@ -759,6 +1371,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'banh_tart_socola_dau',
+    station: 'food',
     name: 'Bánh Tart Sô-cô-la Dâu',
     categoryLabel: 'Món Ngọt',
     vesselId: 'khuon_banh',
@@ -774,6 +1387,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'pudding_trung_caramen',
+    station: 'food',
     name: 'Pudding Trứng Caramen',
     categoryLabel: 'Món Ngọt',
     vesselId: 'to_su',
@@ -789,6 +1403,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'sup_bong_cai_pho_mai',
+    station: 'food',
     name: 'Súp Bông Cải Phô Mai',
     categoryLabel: 'Món Súp',
     vesselId: 'to_su',
@@ -804,6 +1419,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'nam_xao_bo',
+    station: 'food',
     name: 'Nấm Xào Bơ Tỏi',
     categoryLabel: 'Món Xào',
     vesselId: 'dia_dai',
@@ -819,8 +1435,9 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'pho_bo_tai',
+    station: 'food',
     name: 'Phở Bò Tái Nạm',
-    categoryLabel: 'Món Nước',
+    categoryLabel: 'Món Phở',
     vesselId: 'to_su',
     mainIngredients: ['banh_pho', 'thit_bo', 'hanh_tay'],
     cookingMethod: 'soup',
@@ -834,6 +1451,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'muc_chien_gion',
+    station: 'food',
     name: 'Mực Vòng Chiên Giòn',
     categoryLabel: 'Món Chiên',
     vesselId: 'dia_tron',
@@ -849,6 +1467,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'com_suon_nuong',
+    station: 'food',
     name: 'Cơm Tấm Sườn Trứng',
     categoryLabel: 'Món Cơm',
     vesselId: 'dia_tron',
@@ -864,6 +1483,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'matcha_tiramisu',
+    station: 'food',
     name: 'Bánh Matcha Tiramisu',
     categoryLabel: 'Món Ngọt',
     vesselId: 'khuon_banh',
@@ -879,6 +1499,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'banh_mi_chao',
+    station: 'food',
     name: 'Bò Né Chảo Nóng',
     categoryLabel: 'Món Âu',
     vesselId: 'dia_dai',
@@ -894,6 +1515,7 @@ export const DISH_CATALOG: DishMeta[] = [
   },
   {
     id: 'mi_xao_hai_san',
+    station: 'food',
     name: 'Mì Xào Hải Sản',
     categoryLabel: 'Món Xào',
     vesselId: 'dia_dai',
@@ -907,18 +1529,601 @@ export const DISH_CATALOG: DishMeta[] = [
     platePrimaryHex: '#FDE047',
     plateSecondaryHex: '#FB7185',
   },
+  {
+    id: 'ca_hoi_sot_bo',
+    station: 'food',
+    name: 'Cá Hồi Sốt Bơ Kem',
+    categoryLabel: 'Món Âu',
+    vesselId: 'dia_dai',
+    mainIngredients: ['ca_hoi', 'kem_beo', 'khoai_tay', 'bong_cai'],
+    cookingMethod: 'fry',
+    seasonings: ['muoi', 'toi_bam'],
+    sellPrice: 51,
+    tipBonusMax: 7,
+    expReward: 4,
+    accentHex: '#EA580C',
+    platePrimaryHex: '#FB923C',
+    plateSecondaryHex: '#FEF3C7',
+  },
+  {
+    id: 'pizza_bo_pho_mai',
+    station: 'food',
+    name: 'Pizza Bò Phô Mai',
+    categoryLabel: 'Món Nướng',
+    vesselId: 'khuon_banh',
+    mainIngredients: ['bot_mi', 'thit_xay', 'ca_chua', 'pho_mai'],
+    cookingMethod: 'bake',
+    seasonings: ['sot_ca', 'tieu'],
+    sellPrice: 49,
+    tipBonusMax: 7,
+    expReward: 4,
+    accentHex: '#DC2626',
+    platePrimaryHex: '#FDE047',
+    plateSecondaryHex: '#EF4444',
+  },
+  {
+    id: 'ga_nuong_pho_mai',
+    station: 'food',
+    name: 'Gà Phô Mai Đút Lò',
+    categoryLabel: 'Món Nướng',
+    vesselId: 'dia_dai',
+    mainIngredients: ['uc_ga', 'pho_mai', 'khoai_tay'],
+    cookingMethod: 'bake',
+    seasonings: ['toi_bam', 'tuong_ot'],
+    sellPrice: 45,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#F59E0B',
+    platePrimaryHex: '#FDBA74',
+    plateSecondaryHex: '#FACC15',
+  },
+  {
+    id: 'sup_ga_nam_kem',
+    station: 'food',
+    name: 'Súp Gà Nấm Kem Béo',
+    categoryLabel: 'Món Súp',
+    vesselId: 'to_su',
+    mainIngredients: ['uc_ga', 'nam_huong', 'kem_beo', 'sua_tuoi'],
+    cookingMethod: 'soup',
+    seasonings: ['muoi', 'tieu'],
+    sellPrice: 49,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#0EA5E9',
+    platePrimaryHex: '#FFFDF7',
+    plateSecondaryHex: '#D6B384',
+  },
+  {
+    id: 'com_bo_xao_toi',
+    station: 'food',
+    name: 'Cơm Bò Lúc Lắc',
+    categoryLabel: 'Món Cơm',
+    vesselId: 'dia_tron',
+    mainIngredients: ['com_trang', 'thit_bo', 'ca_chua', 'hanh_tay'],
+    cookingMethod: 'stirfry',
+    seasonings: ['nuoc_tuong', 'toi_bam', 'tieu'],
+    sellPrice: 52,
+    tipBonusMax: 7,
+    expReward: 4,
+    accentHex: '#B91C1C',
+    platePrimaryHex: '#FFFFFF',
+    plateSecondaryHex: '#991B1B',
+  },
+  {
+    id: 'banh_crepe_socola',
+    station: 'food',
+    name: 'Bánh Crepe Sô-cô-la Dâu',
+    categoryLabel: 'Món Ngọt',
+    vesselId: 'khuon_banh',
+    mainIngredients: ['bot_mi', 'trung_ga', 'socola', 'dau_tay', 'kem_beo'],
+    cookingMethod: 'bake',
+    seasonings: ['duong'],
+    sellPrice: 51,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#92400E',
+    platePrimaryHex: '#FDE68A',
+    plateSecondaryHex: '#F43F5E',
+  },
+
+  // ======================== QUẦY NƯỚC: 1 CÔNG ĐOẠN (16 MÓN) ========================
+  {
+    id: 'ca_phe_den_da',
+    station: 'drinks',
+    name: 'Cà Phê Đen Đá',
+    categoryLabel: 'Cà Phê',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['ca_phe_phin', 'duong', 'da_vien'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    sellPrice: 31,
+    tipBonusMax: 5,
+    expReward: 3,
+    accentHex: '#451A03',
+    platePrimaryHex: '#78350F',
+    plateSecondaryHex: '#BAE6FD',
+  },
+  {
+    id: 'ca_phe_sua_da',
+    station: 'drinks',
+    name: 'Cà Phê Sữa Đá',
+    categoryLabel: 'Cà Phê',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['ca_phe_phin', 'sua_dac', 'da_vien'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    sellPrice: 32,
+    tipBonusMax: 5,
+    expReward: 3,
+    accentHex: '#92400E',
+    platePrimaryHex: '#D97706',
+    plateSecondaryHex: '#FEF3C7',
+  },
+  {
+    id: 'ca_phe_truyen_thong_nong',
+    station: 'drinks',
+    name: 'Cà Phê Phin Nóng',
+    categoryLabel: 'Đồ Nóng',
+    vesselId: 'tach_su_nong',
+    mainIngredients: ['ca_phe_phin', 'sua_dac', 'duong_nau'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    sellPrice: 32,
+    tipBonusMax: 5,
+    expReward: 3,
+    accentHex: '#78350F',
+    platePrimaryHex: '#92400E',
+    plateSecondaryHex: '#FEF9C3',
+  },
+  {
+    id: 'bac_xiu_da',
+    station: 'drinks',
+    name: 'Bạc Xỉu Đá',
+    categoryLabel: 'Cà Phê',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['ca_phe_phin', 'sua_tuoi', 'sua_dac', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 36,
+    tipBonusMax: 6,
+    expReward: 3,
+    accentHex: '#B45309',
+    platePrimaryHex: '#FFFDF7',
+    plateSecondaryHex: '#D97706',
+  },
+  {
+    id: 'matcha_latte_nong',
+    station: 'drinks',
+    name: 'Matcha Latte Nóng',
+    categoryLabel: 'Đồ Nóng',
+    vesselId: 'tach_su_nong',
+    mainIngredients: ['tra_xanh', 'sua_tuoi', 'duong', 'bot_sua'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    sellPrice: 39,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#16A34A',
+    platePrimaryHex: '#4ADE80',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'matcha_latte_da',
+    station: 'drinks',
+    name: 'Matcha Latte Đá',
+    categoryLabel: 'Matcha',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['tra_xanh', 'sua_tuoi', 'duong', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 38,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#22C55E',
+    platePrimaryHex: '#86EFAC',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'cacao_sua_nong',
+    station: 'drinks',
+    name: 'Ca Cao Sữa Nóng',
+    categoryLabel: 'Đồ Nóng',
+    vesselId: 'tach_su_nong',
+    mainIngredients: ['socola', 'sua_tuoi', 'kem_beo', 'duong'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    sellPrice: 41,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#78350F',
+    platePrimaryHex: '#78350F',
+    plateSecondaryHex: '#FFF1F2',
+  },
+  {
+    id: 'tra_sua_truyen_thong',
+    station: 'drinks',
+    name: 'Trà Sữa Trân Châu',
+    categoryLabel: 'Trà Sữa',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['hong_tra', 'sua_tuoi', 'duong', 'da_vien', 'tran_chau_den'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 38,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#D97706',
+    platePrimaryHex: '#F3D5B5',
+    plateSecondaryHex: '#1E293B',
+  },
+  {
+    id: 'tra_sua_dau',
+    station: 'drinks',
+    name: 'Trà Sữa Syrup Dâu',
+    categoryLabel: 'Trà Sữa',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['hong_tra', 'sua_tuoi', 'syrup_dau', 'da_vien', 'tran_chau_trang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 39,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#F43F5E',
+    platePrimaryHex: '#FDA4AF',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'tra_sua_viet_quat',
+    station: 'drinks',
+    name: 'Trà Sữa Việt Quất',
+    categoryLabel: 'Trà Sữa',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['tra_o_long', 'sua_tuoi', 'syrup_viet_quat', 'da_vien', 'thach_cu_nang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 42,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#6366F1',
+    platePrimaryHex: '#A5B4FC',
+    plateSecondaryHex: '#FDA4AF',
+  },
+  {
+    id: 'tra_sua_o_long_khuc_bach',
+    station: 'drinks',
+    name: 'Trà Sữa Ô Long Khúc Bạch',
+    categoryLabel: 'Trà Sữa',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['tra_o_long', 'sua_tuoi', 'duong', 'da_vien', 'khuc_bach'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 40,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#F59E0B',
+    platePrimaryHex: '#FDE68A',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'tra_dao_thach_cu_nang',
+    station: 'drinks',
+    name: 'Trà Đào Thạch Củ Năng',
+    categoryLabel: 'Trà Trái Cây',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['hong_tra', 'syrup_dao', 'duong', 'da_vien', 'thach_cu_nang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 38,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#FB923C',
+    platePrimaryHex: '#FDBA74',
+    plateSecondaryHex: '#E11D48',
+  },
+  {
+    id: 'tra_xoai_tran_chau_trang',
+    station: 'drinks',
+    name: 'Trà Xoài Trân Châu Trắng',
+    categoryLabel: 'Trà Trái Cây',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['tra_o_long', 'syrup_xoai', 'duong', 'da_vien', 'tran_chau_trang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 39,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#EAB308',
+    platePrimaryHex: '#FDE047',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'soda_dau_tay',
+    station: 'drinks',
+    name: 'Soda Dâu Tây Tươi',
+    categoryLabel: 'Soda',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['soda_tuoi', 'syrup_dau', 'dau_tay', 'da_vien', 'thach_cu_nang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 42,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#E11D48',
+    platePrimaryHex: '#FB7185',
+    plateSecondaryHex: '#BAE6FD',
+  },
+  {
+    id: 'soda_viet_quat',
+    station: 'drinks',
+    name: 'Soda Việt Quất',
+    categoryLabel: 'Soda',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['soda_tuoi', 'syrup_viet_quat', 'viet_quat_tuoi', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 38,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#4F46E5',
+    platePrimaryHex: '#818CF8',
+    plateSecondaryHex: '#BAE6FD',
+  },
+  {
+    id: 'soda_dao_xoai',
+    station: 'drinks',
+    name: 'Soda Đào Xoài Nhiệt Đới',
+    categoryLabel: 'Soda',
+    vesselId: 'ly_thuy_tinh',
+    mainIngredients: ['soda_tuoi', 'syrup_dao', 'syrup_xoai', 'da_vien', 'tran_chau_trang'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    sellPrice: 39,
+    tipBonusMax: 6,
+    expReward: 4,
+    accentHex: '#F97316',
+    platePrimaryHex: '#FACC15',
+    plateSecondaryHex: '#FB923C',
+  },
+
+  // ======================== QUẦY NƯỚC: 2 CÔNG ĐOẠN & BINGSU (12 MÓN) ========================
+  {
+    id: 'cappuccino',
+    station: 'drinks',
+    name: 'Cappuccino Nghệ Thuật',
+    categoryLabel: 'Đồ Nóng · 2 Bước',
+    vesselId: 'tach_su_nong',
+    mainIngredients: ['ca_phe_phin', 'sua_tuoi', 'duong'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    stage2Ingredients: ['bot_sua', 'socola'],
+    stage2Method: 'blend_foam',
+    sellPrice: 47,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#B45309',
+    platePrimaryHex: '#92400E',
+    plateSecondaryHex: '#FFFFFF',
+  },
+  {
+    id: 'ca_phe_muoi_kem',
+    station: 'drinks',
+    name: 'Cà Phê Muối Kem Béo',
+    categoryLabel: 'Đặc Biệt · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['ca_phe_phin', 'sua_dac', 'da_vien'],
+    cookingMethod: 'brew_espresso',
+    seasonings: [],
+    stage2Ingredients: ['kem_cheese', 'kem_beo'],
+    stage2Method: 'blend_foam',
+    sellPrice: 47,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#78350F',
+    platePrimaryHex: '#92400E',
+    plateSecondaryHex: '#FEF3C7',
+  },
+  {
+    id: 'matcha_kem_man',
+    station: 'drinks',
+    name: 'Matcha Kem Cheese Mặn',
+    categoryLabel: 'Đặc Biệt · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['tra_xanh', 'sua_tuoi', 'duong', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    stage2Ingredients: ['kem_cheese', 'tran_chau_trang'],
+    stage2Method: 'blend_foam',
+    sellPrice: 50,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#16A34A',
+    platePrimaryHex: '#4ADE80',
+    plateSecondaryHex: '#FEF3C7',
+  },
+  {
+    id: 'sua_tuoi_tran_chau_duong_den',
+    station: 'drinks',
+    name: 'Sữa Tươi Trân Châu Đường Đen',
+    categoryLabel: 'Hot Trend · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['sua_tuoi', 'syrup_duong_den', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    stage2Ingredients: ['tran_chau_den', 'duong_nau', 'kem_cheese'],
+    stage2Method: 'blend_foam',
+    sellPrice: 48,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#92400E',
+    platePrimaryHex: '#FFFFFF',
+    plateSecondaryHex: '#451A03',
+  },
+  {
+    id: 'sua_tuoi_kem_cheese',
+    station: 'drinks',
+    name: 'Kem Cheese Sữa Tươi',
+    categoryLabel: 'Hot Trend · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['sua_tuoi', 'sua_dac', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    stage2Ingredients: ['kem_cheese', 'duong_nau', 'khuc_bach'],
+    stage2Method: 'blend_foam',
+    sellPrice: 48,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#F59E0B',
+    platePrimaryHex: '#FFFDF7',
+    plateSecondaryHex: '#FDE68A',
+  },
+  {
+    id: 'tra_sua_khoai_mon',
+    station: 'drinks',
+    name: 'Trà Sữa Khoai Môn Kem',
+    categoryLabel: 'Trà Sữa · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['hong_tra', 'sua_tuoi', 'syrup_khoai_mon', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    stage2Ingredients: ['pudding_trung_top', 'kem_cheese'],
+    stage2Method: 'blend_foam',
+    sellPrice: 50,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#9333EA',
+    platePrimaryHex: '#D8B4FE',
+    plateSecondaryHex: '#FEF3C7',
+  },
+  {
+    id: 'cacao_kem_cheese_oreo',
+    station: 'drinks',
+    name: 'Ca Cao Kem Cheese Oreo',
+    categoryLabel: 'Đặc Biệt · 2 Bước',
+    vesselId: 'ly_kem_cheese',
+    mainIngredients: ['socola', 'sua_tuoi', 'duong', 'da_vien'],
+    cookingMethod: 'shake_tea',
+    seasonings: [],
+    stage2Ingredients: ['kem_cheese', 'banh_oreo'],
+    stage2Method: 'blend_foam',
+    sellPrice: 51,
+    tipBonusMax: 7,
+    expReward: 5,
+    accentHex: '#451A03',
+    platePrimaryHex: '#78350F',
+    plateSecondaryHex: '#334155',
+  },
+  {
+    id: 'bingsu_dau_tay',
+    station: 'drinks',
+    name: 'Bingsu Dâu Tây Tuyết',
+    categoryLabel: 'Bingsu · 2 Bước',
+    vesselId: 'to_bingsu',
+    mainIngredients: ['da_bao', 'sua_tuoi', 'sua_dac'],
+    cookingMethod: 'shave_bingsu',
+    seasonings: [],
+    stage2Ingredients: ['dau_tay', 'syrup_dau', 'kem_beo', 'khuc_bach'],
+    stage2Method: 'blend_foam',
+    sellPrice: 57,
+    tipBonusMax: 8,
+    expReward: 6,
+    accentHex: '#F43F5E',
+    platePrimaryHex: '#FFF1F2',
+    plateSecondaryHex: '#F43F5E',
+  },
+  {
+    id: 'bingsu_matcha_dau_do',
+    station: 'drinks',
+    name: 'Bingsu Matcha Đậu Đỏ',
+    categoryLabel: 'Bingsu · 2 Bước',
+    vesselId: 'to_bingsu',
+    mainIngredients: ['da_bao', 'sua_tuoi', 'sua_dac'],
+    cookingMethod: 'shave_bingsu',
+    seasonings: [],
+    stage2Ingredients: ['tra_xanh', 'dau_do', 'kem_beo', 'tran_chau_trang'],
+    stage2Method: 'blend_foam',
+    sellPrice: 57,
+    tipBonusMax: 8,
+    expReward: 6,
+    accentHex: '#16A34A',
+    platePrimaryHex: '#DCFCE7',
+    plateSecondaryHex: '#991B1B',
+  },
+  {
+    id: 'bingsu_viet_quat',
+    station: 'drinks',
+    name: 'Bingsu Việt Quất Kem Cheese',
+    categoryLabel: 'Bingsu · 2 Bước',
+    vesselId: 'to_bingsu',
+    mainIngredients: ['da_bao', 'sua_tuoi', 'duong'],
+    cookingMethod: 'shave_bingsu',
+    seasonings: [],
+    stage2Ingredients: ['viet_quat_tuoi', 'syrup_viet_quat', 'kem_cheese', 'thach_cu_nang'],
+    stage2Method: 'blend_foam',
+    sellPrice: 56,
+    tipBonusMax: 8,
+    expReward: 6,
+    accentHex: '#4F46E5',
+    platePrimaryHex: '#EEF2FF',
+    plateSecondaryHex: '#4F46E5',
+  },
+  {
+    id: 'bingsu_socola_oreo',
+    station: 'drinks',
+    name: 'Bingsu Sô-cô-la Oreo',
+    categoryLabel: 'Bingsu · 2 Bước',
+    vesselId: 'to_bingsu',
+    mainIngredients: ['da_bao', 'sua_tuoi', 'sua_dac'],
+    cookingMethod: 'shave_bingsu',
+    seasonings: [],
+    stage2Ingredients: ['socola', 'banh_oreo', 'kem_beo', 'pudding_trung_top'],
+    stage2Method: 'blend_foam',
+    sellPrice: 58,
+    tipBonusMax: 8,
+    expReward: 6,
+    accentHex: '#78350F',
+    platePrimaryHex: '#FEF3C7',
+    plateSecondaryHex: '#334155',
+  },
+  {
+    id: 'bingsu_xoai_khuc_bach',
+    station: 'drinks',
+    name: 'Bingsu Xoài Khúc Bạch',
+    categoryLabel: 'Bingsu · 2 Bước',
+    vesselId: 'to_bingsu',
+    mainIngredients: ['da_bao', 'sua_tuoi', 'sua_dac'],
+    cookingMethod: 'shave_bingsu',
+    seasonings: [],
+    stage2Ingredients: ['syrup_xoai', 'khuc_bach', 'kem_beo', 'tran_chau_trang'],
+    stage2Method: 'blend_foam',
+    sellPrice: 55,
+    tipBonusMax: 8,
+    expReward: 6,
+    accentHex: '#EAB308',
+    platePrimaryHex: '#FEF9C3',
+    plateSecondaryHex: '#F59E0B',
+  },
 ];
 
 export const DISH_BY_ID: Record<DishId, DishMeta> = Object.fromEntries(
   DISH_CATALOG.map((d) => [d.id, d])
 ) as Record<DishId, DishMeta>;
 
-export const DRINK_COMING_SOON_PREVIEW = [
-  { id: 'tra_sua_tran_chau', name: 'Trà Sữa Trân Châu', note: 'Coming soon' },
-  { id: 'matcha_latte_kem', name: 'Matcha Latte Kem Mặn', note: 'Coming soon' },
-  { id: 'soda_dau_bac_ha', name: 'Soda Dâu Bạc Hà', note: 'Coming soon' },
-  { id: 'ca_phe_muoi_da', name: 'Cà Phê Muối Đá', note: 'Coming soon' },
-];
+export function isTwoStageDish(dish: DishMeta): boolean {
+  return Boolean(
+    dish.stage2Ingredients &&
+      dish.stage2Ingredients.length > 0 &&
+      dish.stage2Method
+  );
+}
+
+export function getAllDishIngredients(dish: DishMeta): IngredientId[] {
+  const seen = new Set<IngredientId>();
+  for (const id of dish.mainIngredients) seen.add(id);
+  for (const id of dish.seasonings) seen.add(id);
+  if (dish.stage2Ingredients) {
+    for (const id of dish.stage2Ingredients) seen.add(id);
+  }
+  return Array.from(seen);
+}
 
 export const RESTAURANT_WALL_THEMES: RestaurantThemeMeta<RestaurantWallId>[] = [
   {
@@ -1240,15 +2445,13 @@ export function createDefaultRestaurantState(): RestaurantSavedState {
     placedDecor: createStarterPlacedDecor(),
     totalServed: 0,
     coinsEarned: 0,
+    pantryZeroStarted: true,
   };
 }
 
 export function getDishIngredientCost(dish: DishMeta): number {
   let sum = 0;
-  for (const id of dish.mainIngredients) {
-    sum += INGREDIENT_BY_ID[id]?.unitPrice ?? 0;
-  }
-  for (const id of dish.seasonings) {
+  for (const id of getAllDishIngredients(dish)) {
     sum += INGREDIENT_BY_ID[id]?.unitPrice ?? 0;
   }
   return sum;
@@ -1258,10 +2461,7 @@ export function hasIngredientsForDish(
   dish: DishMeta,
   stock: Record<IngredientId, number>
 ): boolean {
-  for (const id of dish.mainIngredients) {
-    if ((stock[id] ?? 0) <= 0) return false;
-  }
-  for (const id of dish.seasonings) {
+  for (const id of getAllDishIngredients(dish)) {
     if ((stock[id] ?? 0) <= 0) return false;
   }
   return true;
