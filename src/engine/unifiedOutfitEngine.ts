@@ -1,0 +1,528 @@
+import { SHEET_HAIR_SPRITES, SheetHairStyleId } from '../data/hairSprites';
+import { AvatarConfig } from '../types/avatar';
+
+export const UNIFIED_OUTLINE = '#1B120E';
+
+export interface PixelWriter {
+  px: (x: number, y: number, color: string) => void;
+  rect: (x: number, y: number, w: number, h: number, color: string) => void;
+  fillCircle: (cx: number, cy: number, r: number, color: string) => void;
+  fillRoundedRect: (x: number, y: number, w: number, h: number, r: number, color: string) => void;
+  fillCapsule: (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    r: number,
+    color: string
+  ) => void;
+  bitmap: (
+    ox: number,
+    oy: number,
+    rows: string[],
+    palette: Record<string, string>
+  ) => void;
+}
+
+export function mirrorRow(half: string): string {
+  return half + half.split('').reverse().join('');
+}
+
+export interface BitmapLayerSpec {
+  ox: number;
+  oy: number;
+  rows: string[];
+  palette: Record<string, string>;
+  /** When true, each row in `rows` is only the left half and will be mirrored horizontally at runtime. */
+  mirrored?: boolean;
+  /** Optional: borrow rows from SHEET_HAIR_SPRITES[baseSheetHairId][baseVariant].rows.slice(sliceStart) */
+  baseSheetHairId?: SheetHairStyleId;
+  baseSheetVariant?: 'front' | 'back' | 'frontBehind';
+  sliceStart?: number;
+}
+
+export interface SleeveSegmentSpec {
+  /** Interpolation along shoulder -> hand (0 = shoulder, 1 = hand). */
+  ratio: number;
+  radius: number;
+  color: string;
+  /** Optional different color when female/male variants aren't split into separate defs. */
+  offsetX?: number;
+  endOffsetX?: number;
+  offsetY?: number;
+  /** Flip offsetX sign on right arm (default true). */
+  mirrorOffsetX?: boolean;
+  /** Optional circle cap at end of segment (e.g. wide sleeve mouth). */
+  endCapRadius?: number;
+  endCapColor?: string;
+  /** Optional horizontal cuff highlight strip centered at segment end. */
+  cuffRect?: {
+    dx: number;
+    dy: number;
+    w: number;
+    h: number;
+    color: string;
+    glintDy?: number;
+    glintColor?: string;
+  };
+}
+
+export interface SleeveConfigSpec {
+  /** Base outline capsule drawn first from shoulder to wristRatio. */
+  outlineRadius: number;
+  outlineRatio: number;
+  outlineColor?: string;
+  segments: SleeveSegmentSpec[];
+  /** Optional tiny brocade pixel dot on left upper arm (e.g. Tây Bắc male). */
+  leftArmBadge?: {
+    ratio: number;
+    pixels: Array<{ dx: number; dy: number; color: string }>;
+  };
+}
+
+export type BootDrawOp =
+  | {
+      kind: 'bitmap';
+      dx: number;
+      dy: number;
+      rows: string[];
+      palette: Record<string, string>;
+      mirrored?: boolean;
+    }
+  | {
+      kind: 'rect';
+      dx: number;
+      dy: number;
+      w: number;
+      h: number;
+      color: string;
+      backColor?: string;
+      onlyFront?: boolean;
+    };
+
+export interface SparklePointSpec {
+  x: number;
+  y: number;
+  period: number;
+  phase: number;
+  kind?: 'gold' | 'bling' | 'jewel';
+  size?: 'large' | 'medium' | 'small';
+  tone?: 'gold' | 'jade' | 'cyan' | 'pearl' | 'pink';
+  maxAlpha?: number;
+}
+
+export interface RisingMoteSpec {
+  x: number;
+  y: number;
+  period: number;
+  phase: number;
+  rise: number;
+  color: string;
+  maxAlpha?: number;
+}
+
+export interface UnifiedOutfitVfxSpec {
+  hairFrontSparkles?: SparklePointSpec[];
+  hairBackSparkles?: SparklePointSpec[];
+  chestFrontSparkles?: SparklePointSpec[];
+  chestBackSparkles?: SparklePointSpec[];
+  motes?: RisingMoteSpec[];
+}
+
+export interface UnifiedOutfitDefinition {
+  id: string;
+  setId?: string;
+  topId?: string;
+  bottomId?: string;
+  hairStyle?: string;
+  /** Hair & headpiece layers */
+  hair?: {
+    frontBehind?: BitmapLayerSpec[];
+    front: BitmapLayerSpec[];
+    back: BitmapLayerSpec[];
+  };
+  /** Optional layers drawn behind the character body (e.g. celestial silk ribbons) */
+  behindBody?: BitmapLayerSpec[];
+  /** Articulated sleeves + torso layers */
+  top?: {
+    sleeves?: SleeveConfigSpec;
+    front: BitmapLayerSpec[];
+    back: BitmapLayerSpec[];
+  };
+  /** Skirt / lower robe drawn when bottomId matches */
+  bottomSkirt?: {
+    front: BitmapLayerSpec[];
+    back: BitmapLayerSpec[];
+    frontSit?: BitmapLayerSpec[];
+    backSit?: BitmapLayerSpec[];
+  };
+  /** Coat flaps or waist charms drawn in PASS 5 when topId matches */
+  topSkirtOverlay?: {
+    front?: BitmapLayerSpec[];
+    back?: BitmapLayerSpec[];
+    frontSit?: BitmapLayerSpec[];
+    backSit?: BitmapLayerSpec[];
+  };
+  /** Boots / leg cuffs drawn per leg [sx, legBottom] */
+  boots?: {
+    ops: BootDrawOp[];
+  };
+  /** Optional data-driven sparkles/motes so new packs need zero edits in premiumEffects.ts */
+  vfx?: UnifiedOutfitVfxSpec;
+  /** Condition for full-set special action unlock */
+  fullSetCheck?: {
+    setId: string;
+    hairStyle?: string;
+  };
+}
+
+// ============================================================================
+// REGISTRY + RESOLVED SPRITE ROW CACHE
+// ============================================================================
+
+const defsById = new Map<string, UnifiedOutfitDefinition>();
+const defsBySetId = new Map<string, UnifiedOutfitDefinition>();
+const defsByTopId = new Map<string, UnifiedOutfitDefinition>();
+const defsByBottomId = new Map<string, UnifiedOutfitDefinition>();
+const defsByHairId = new Map<string, UnifiedOutfitDefinition>();
+
+const expandedRowsCache = new WeakMap<object, string[]>();
+
+function resolveRows(spec: BitmapLayerSpec): string[] {
+  const cached = expandedRowsCache.get(spec);
+  if (cached) return cached;
+
+  let rows: string[];
+  if (spec.baseSheetHairId) {
+    const entry = SHEET_HAIR_SPRITES[spec.baseSheetHairId];
+    const variant = spec.baseSheetVariant ?? 'front';
+    const baseSprite =
+      variant === 'back'
+        ? entry.back
+        : variant === 'frontBehind'
+          ? entry.frontBehind
+          : entry.front;
+    rows = baseSprite ? baseSprite.rows.slice(spec.sliceStart ?? 0) : [];
+  } else {
+    rows = spec.mirrored ? spec.rows.map(mirrorRow) : spec.rows;
+  }
+
+  expandedRowsCache.set(spec, rows);
+  return rows;
+}
+
+function resolveBootRows(op: Extract<BootDrawOp, { kind: 'bitmap' }>): string[] {
+  const cached = expandedRowsCache.get(op);
+  if (cached) return cached;
+  const rows = op.mirrored ? op.rows.map(mirrorRow) : op.rows;
+  expandedRowsCache.set(op, rows);
+  return rows;
+}
+
+function drawBitmapLayers(
+  b: PixelWriter,
+  layers: BitmapLayerSpec[] | undefined,
+  dy: number
+): void {
+  if (!layers || layers.length === 0) return;
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    const rows = resolveRows(layer);
+    if (rows.length > 0) {
+      b.bitmap(layer.ox, layer.oy + dy, rows, layer.palette);
+    }
+  }
+}
+
+export function registerUnifiedOutfit(def: UnifiedOutfitDefinition): void {
+  defsById.set(def.id, def);
+  if (def.setId) defsBySetId.set(def.setId, def);
+  if (def.topId) defsByTopId.set(def.topId, def);
+  if (def.bottomId) defsByBottomId.set(def.bottomId, def);
+  if (def.hairStyle) defsByHairId.set(def.hairStyle, def);
+}
+
+export function registerUnifiedOutfitPack(defs: UnifiedOutfitDefinition[]): void {
+  for (let i = 0; i < defs.length; i++) {
+    registerUnifiedOutfit(defs[i]);
+  }
+}
+
+export function getUnifiedOutfitById(id: string): UnifiedOutfitDefinition | undefined {
+  return defsById.get(id);
+}
+
+export function getUnifiedOutfitBySetId(setId: string): UnifiedOutfitDefinition | undefined {
+  return defsBySetId.get(setId);
+}
+
+export function getUnifiedOutfitByTopId(topId: string): UnifiedOutfitDefinition | undefined {
+  return defsByTopId.get(topId);
+}
+
+export function getUnifiedOutfitByBottomId(bottomId: string): UnifiedOutfitDefinition | undefined {
+  return defsByBottomId.get(bottomId);
+}
+
+export function getUnifiedOutfitByHairId(hairStyle: string): UnifiedOutfitDefinition | undefined {
+  return defsByHairId.get(hairStyle);
+}
+
+export function hasUnifiedHair(hairStyle: string): boolean {
+  return Boolean(defsByHairId.get(hairStyle)?.hair);
+}
+
+export function hasUnifiedTop(topId: string): boolean {
+  return Boolean(defsByTopId.get(topId)?.top);
+}
+
+export function hasUnifiedBoots(bottomId: string): boolean {
+  return Boolean(defsByBottomId.get(bottomId)?.boots);
+}
+
+// ============================================================================
+// FULL-SET CHECKS (Used by App.tsx & all world canvases)
+// ============================================================================
+
+export function isUnifiedFullSetEquipped(config: AvatarConfig, setId: string): boolean {
+  const def = defsBySetId.get(setId);
+  if (!def?.fullSetCheck) return false;
+  if (config.setId !== def.fullSetCheck.setId) return false;
+  if (def.fullSetCheck.hairStyle && config.hairStyle !== def.fullSetCheck.hairStyle) {
+    return false;
+  }
+  return true;
+}
+
+export function isThuongQuanFullSetEquipped(config: AvatarConfig): boolean {
+  return (
+    config.setId === 'thuong_quan' &&
+    config.hairStyle === 'thuong_quan_hair'
+  );
+}
+
+export function isPhucThanFullSetEquipped(config: AvatarConfig): boolean {
+  return (
+    config.setId === 'phuc_than' &&
+    config.hairStyle === 'phuc_than_hair'
+  );
+}
+
+// ============================================================================
+// UNIFIED RENDER HOOKS (Called by base2Renderer.ts)
+// ============================================================================
+
+export function drawUnifiedBehindBody(
+  b: PixelWriter,
+  config: AvatarConfig,
+  by: number
+): boolean {
+  const def =
+    defsByBottomId.get(config.bottomId) ??
+    defsBySetId.get(config.setId) ??
+    defsByTopId.get(config.topId);
+  if (!def?.behindBody || def.behindBody.length === 0) return false;
+  drawBitmapLayers(b, def.behindBody, by);
+  return true;
+}
+
+export function drawUnifiedBoots(
+  b: PixelWriter,
+  config: AvatarConfig,
+  sxL: number,
+  sxR: number,
+  lLegBottom: number,
+  rLegBottom: number,
+  isBack: boolean
+): boolean {
+  const def = defsByBottomId.get(config.bottomId);
+  if (!def?.boots) return false;
+
+  const ops = def.boots.ops;
+  for (const [sx, legB] of [
+    [sxL, lLegBottom],
+    [sxR, rLegBottom],
+  ] as const) {
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      if (op.kind === 'bitmap') {
+        b.bitmap(sx + op.dx, legB + op.dy, resolveBootRows(op), op.palette);
+      } else {
+        if (op.onlyFront && isBack) continue;
+        const color = isBack && op.backColor ? op.backColor : op.color;
+        b.rect(sx + op.dx, legB + op.dy, op.w, op.h, color);
+      }
+    }
+  }
+  return true;
+}
+
+export function drawUnifiedTop(
+  b: PixelWriter,
+  config: AvatarConfig,
+  by: number,
+  isBack: boolean,
+  lShoulderX: number,
+  rShoulderX: number,
+  shoulderY: number,
+  leftHandX: number,
+  leftHandY: number,
+  rightHandX: number,
+  rightHandY: number
+): boolean {
+  const def = defsByTopId.get(config.topId);
+  if (!def?.top) return false;
+
+  const sleeves = def.top.sleeves;
+  if (sleeves) {
+    const outlineColor = sleeves.outlineColor ?? UNIFIED_OUTLINE;
+    const lxOut = lShoulderX + (leftHandX - lShoulderX) * sleeves.outlineRatio;
+    const lyOut = shoulderY + (leftHandY - shoulderY) * sleeves.outlineRatio;
+    const rxOut = rShoulderX + (rightHandX - rShoulderX) * sleeves.outlineRatio;
+    const ryOut = shoulderY + (rightHandY - shoulderY) * sleeves.outlineRatio;
+
+    b.fillCapsule(lShoulderX, shoulderY, lxOut, lyOut, sleeves.outlineRadius, outlineColor);
+    b.fillCapsule(rShoulderX, shoulderY, rxOut, ryOut, sleeves.outlineRadius, outlineColor);
+
+    for (let i = 0; i < sleeves.segments.length; i++) {
+      const seg = sleeves.segments[i];
+      const ox = seg.offsetX ?? 0;
+      const ex = seg.endOffsetX ?? ox;
+      const oy = seg.offsetY ?? 0;
+      const rxOff = seg.mirrorOffsetX === false ? ox : -ox;
+      const rxEndOff = seg.mirrorOffsetX === false ? ex : -ex;
+
+      const lx = lShoulderX + (leftHandX - lShoulderX) * seg.ratio;
+      const ly = shoulderY + (leftHandY - shoulderY) * seg.ratio;
+      const rx = rShoulderX + (rightHandX - rShoulderX) * seg.ratio;
+      const ry = shoulderY + (rightHandY - shoulderY) * seg.ratio;
+
+      b.fillCapsule(
+        lShoulderX + ox,
+        shoulderY + oy,
+        lx + ex,
+        ly + oy,
+        seg.radius,
+        seg.color
+      );
+      b.fillCapsule(
+        rShoulderX + rxOff,
+        shoulderY + oy,
+        rx + rxEndOff,
+        ry + oy,
+        seg.radius,
+        seg.color
+      );
+
+      if (seg.endCapRadius && seg.endCapColor) {
+        b.fillCircle(lx, ly, seg.endCapRadius, seg.endCapColor);
+        b.fillCircle(rx, ry, seg.endCapRadius, seg.endCapColor);
+      }
+
+      if (seg.cuffRect) {
+        const cr = seg.cuffRect;
+        const lgx = Math.round(lx);
+        const lgy = Math.round(ly);
+        const rgx = Math.round(rx);
+        const rgy = Math.round(ry);
+        b.rect(lgx + cr.dx, lgy + cr.dy, cr.w, cr.h, cr.color);
+        b.rect(rgx + cr.dx, rgy + cr.dy, cr.w, cr.h, cr.color);
+        if (cr.glintColor !== undefined && cr.glintDy !== undefined) {
+          b.px(lgx, lgy + cr.glintDy, cr.glintColor);
+          b.px(rgx, rgy + cr.glintDy, cr.glintColor);
+        }
+      }
+    }
+
+    if (sleeves.leftArmBadge) {
+      const badge = sleeves.leftArmBadge;
+      const bx = Math.round(lShoulderX + (leftHandX - lShoulderX) * badge.ratio);
+      const byArm = Math.round(shoulderY + (leftHandY - shoulderY) * badge.ratio);
+      for (let i = 0; i < badge.pixels.length; i++) {
+        const p = badge.pixels[i];
+        b.px(bx + p.dx, byArm + p.dy, p.color);
+      }
+    }
+  }
+
+  drawBitmapLayers(b, isBack ? def.top.back : def.top.front, by);
+  return true;
+}
+
+export function drawUnifiedBottomOverlay(
+  b: PixelWriter,
+  config: AvatarConfig,
+  by: number,
+  isBack: boolean,
+  isSit: boolean
+): void {
+  const bottomDef = defsByBottomId.get(config.bottomId);
+  if (bottomDef?.bottomSkirt) {
+    const sk = bottomDef.bottomSkirt;
+    const layers = isBack
+      ? isSit
+        ? sk.backSit ?? sk.back
+        : sk.back
+      : isSit
+        ? sk.frontSit ?? sk.front
+        : sk.front;
+    drawBitmapLayers(b, layers, by);
+  }
+
+  const topDef = defsByTopId.get(config.topId);
+  if (topDef?.topSkirtOverlay) {
+    const ov = topDef.topSkirtOverlay;
+    const layers = isBack
+      ? isSit
+        ? ov.backSit ?? ov.back
+        : ov.back
+      : isSit
+        ? ov.frontSit ?? ov.front
+        : ov.front;
+    drawBitmapLayers(b, layers, by);
+  }
+}
+
+export function drawUnifiedHairBehind(
+  b: PixelWriter,
+  config: AvatarConfig,
+  hy: number,
+  isBack: boolean
+): boolean {
+  if (isBack) return false;
+  const def = defsByHairId.get(config.hairStyle);
+  if (!def?.hair?.frontBehind || def.hair.frontBehind.length === 0) return false;
+  drawBitmapLayers(b, def.hair.frontBehind, hy);
+  return true;
+}
+
+export function drawUnifiedHair(
+  b: PixelWriter,
+  config: AvatarConfig,
+  hy: number,
+  isBack: boolean
+): boolean {
+  const def = defsByHairId.get(config.hairStyle);
+  if (!def?.hair) return false;
+  drawBitmapLayers(b, isBack ? def.hair.back : def.hair.front, hy);
+  return true;
+}
+
+export function getUnifiedActiveVfxSpecs(config: AvatarConfig): UnifiedOutfitVfxSpec[] {
+  const seen = new Set<UnifiedOutfitDefinition>();
+  const specs: UnifiedOutfitVfxSpec[] = [];
+  const candidates = [
+    defsBySetId.get(config.setId),
+    defsByTopId.get(config.topId),
+    defsByBottomId.get(config.bottomId),
+    defsByHairId.get(config.hairStyle),
+  ];
+  for (let i = 0; i < candidates.length; i++) {
+    const def = candidates[i];
+    if (def && !seen.has(def)) {
+      seen.add(def);
+      if (def.vfx) specs.push(def.vfx);
+    }
+  }
+  return specs;
+}

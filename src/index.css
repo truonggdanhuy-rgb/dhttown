@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pixelated {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes exp-star-fly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.42) rotate(-22deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.2) rotate(8deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -48px) scale(1.04) rotate(-5deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -86px) scale(0.75) rotate(16deg);
+  }
+}
+
+.animate-exp-star-fly {
+  animation: exp-star-fly 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-exp-star-fly {
+    animation-duration: 0.4s;
+  }
+}
+
+/* Custom subtle scrollbars for item grids */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
