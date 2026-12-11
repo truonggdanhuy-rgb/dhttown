@@ -23,7 +23,18 @@ import {
   buildDesertWorld,
   drawDesertOreNode,
   drawOasisAnimatedWater,
+  releaseDesertWorld,
 } from '../engine/desertRenderer';
+import {
+  getEffectiveDpr,
+  getPlayerSpriteCacheLimit,
+  getTargetFrameIntervalMs,
+  isLowQualityMode,
+  releaseCanvasMemory,
+  reportFrameRenderDuration,
+  shouldUseSmoothBlit,
+  subscribePerformanceMode,
+} from '../engine/performanceSettings';
 import {
   DESERT_BASE_VIEW_H,
   DESERT_H,
@@ -406,6 +417,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   }, [config.view]);
 
   useEffect(() => {
+    playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
     playerCacheRef.current.clear();
   }, [config]);
 
@@ -541,13 +553,15 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
     let lastNearbyCheckId: string | null = null;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(200, window.innerHeight);
+      const dpr = getEffectiveDpr(vw);
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
       stateRef.current.aspect = vw / vh;
     };
+
+    const unsubPerf = subscribePerformanceMode(resize);
 
     const onOrientation = () => {
       resize();
@@ -631,9 +645,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         rafId = requestAnimationFrame(frame);
         return;
       }
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const minInterval = getTargetFrameIntervalMs();
+      if (minInterval > 0 && now - lastTime < minInterval - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      const renderStart = performance.now();
+      const dt = Math.min(0.06, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
+      const lowQ = isLowQualityMode();
 
       const moving = stepPhysics(dt);
       const s = stateRef.current;
@@ -780,7 +801,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
       const handId = configRef.current.handId;
-      if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+      if (!lowQ && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
         if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
@@ -1071,7 +1092,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               hideShadow,
             }
           );
-          if (playerCacheRef.current.size >= 96) {
+          if (playerCacheRef.current.size >= getPlayerSpriteCacheLimit()) {
+            playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
             playerCacheRef.current.clear();
           }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -1321,19 +1343,28 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           subOffY,
           cam.viewW,
           cam.viewH,
-          upBufRef.current!
+          upBufRef.current!,
+          !shouldUseSmoothBlit()
         );
       }
 
+      reportFrameRenderDuration(performance.now() - renderStart);
       rafId = requestAnimationFrame(frame);
     };
 
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
+      unsubPerf();
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', onOrientation);
       window.visualViewport?.removeEventListener('resize', resize);
+      releaseCanvasMemory(viewBufRef.current);
+      releaseCanvasMemory(upBufRef.current);
+      playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
+      playerCacheRef.current.clear();
+      releaseDesertWorld(bakedRef.current);
+      bakedRef.current = null;
     };
   }, []);
 

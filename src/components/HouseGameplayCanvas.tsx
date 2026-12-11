@@ -33,7 +33,19 @@ import {
   BakedOrthogonalHouse,
   buildOrthogonalPixelHouse,
   drawPixelTargetRing,
+  releaseOrthogonalPixelHouse,
 } from '../engine/pixelHouseRenderer';
+import {
+  getEffectiveDpr,
+  getEffectiveHouseHdScale,
+  getPlayerSpriteCacheLimit,
+  getTargetFrameIntervalMs,
+  isLowQualityMode,
+  releaseCanvasMemory,
+  reportFrameRenderDuration,
+  shouldUseSmoothBlit,
+  subscribePerformanceMode,
+} from '../engine/performanceSettings';
 import {
   playHoaThanBurstSound,
   playHoaThanFireballLaunchSound,
@@ -131,8 +143,6 @@ interface HouseGameplayCanvasProps {
   phucThanCastTrigger?: { seq: number } | null;
   equippedPetId?: PetId | null;
 }
-
-const WORLD_HD_SCALE = 2;
 
 const CATALOG_MAP = new Map<string, FurnitureCatalogItem>(
   FURNITURE_CATALOG.map((c) => [c.id, c])
@@ -520,9 +530,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     const startTime = lastTime;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(200, window.innerHeight);
+      const dpr = getEffectiveDpr(vw);
+      const hdScale = getEffectiveHouseHdScale();
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
 
@@ -530,8 +541,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const bufW = Math.max(760, Math.round(bufH * (vw / vh)));
 
       const worldBuf = worldBufRef.current!;
-      worldBuf.width = bufW * WORLD_HD_SCALE;
-      worldBuf.height = bufH * WORLD_HD_SCALE;
+      worldBuf.width = bufW * hdScale;
+      worldBuf.height = bufH * hdScale;
 
       const s = stateRef.current;
       const prevW = s.bufW || bufW;
@@ -567,8 +578,11 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       s.bufH = bufH;
       s.aspect = vw / vh;
       s.layout = nextLayout;
+      releaseOrthogonalPixelHouse(bakedRef.current?.baked);
       bakedRef.current = null;
     };
+
+    const unsubPerf = subscribePerformanceMode(resize);
 
     const onOrientation = () => {
       resize();
@@ -663,9 +677,17 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         rafId = requestAnimationFrame(frame);
         return;
       }
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const minInterval = getTargetFrameIntervalMs();
+      if (minInterval > 0 && now - lastTime < minInterval - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      const renderStart = performance.now();
+      const dt = Math.min(0.06, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
+      const lowQ = isLowQualityMode();
+      const hdScale = getEffectiveHouseHdScale();
 
       const prevX = stateRef.current.x;
       const prevY = stateRef.current.y;
@@ -680,6 +702,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         bakedRef.current.bufW !== s.bufW ||
         bakedRef.current.bufH !== s.bufH
       ) {
+        releaseOrthogonalPixelHouse(bakedRef.current?.baked);
         const baked = buildOrthogonalPixelHouse(s.layout, themesRef.current);
         bakedRef.current = {
           themes: themesRef.current,
@@ -920,7 +943,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
       const dispCtx = canvas.getContext('2d');
 
       if (wCtx && dispCtx) {
-        wCtx.setTransform(WORLD_HD_SCALE, 0, 0, WORLD_HD_SCALE, 0, 0);
+        wCtx.setTransform(hdScale, 0, 0, hdScale, 0, 0);
         wCtx.imageSmoothingEnabled = false;
 
         // 1. Base layer: rooms, tall walls, doorway cutouts, upper wall caps
@@ -1069,7 +1092,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               hideShadow,
             }
           );
-          if (playerCacheRef.current.size >= 96) {
+          if (playerCacheRef.current.size >= getPlayerSpriteCacheLimit()) {
+            playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
             playerCacheRef.current.clear();
           }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -1421,23 +1445,33 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           canvas.width,
           canvas.height,
           worldBuf,
-          cam.camX * WORLD_HD_SCALE,
-          cam.camY * WORLD_HD_SCALE,
-          cam.viewW * WORLD_HD_SCALE,
-          cam.viewH * WORLD_HD_SCALE,
-          upBufRef.current!
+          cam.camX * hdScale,
+          cam.camY * hdScale,
+          cam.viewW * hdScale,
+          cam.viewH * hdScale,
+          upBufRef.current!,
+          !shouldUseSmoothBlit()
         );
       }
 
+      void lowQ;
+      reportFrameRenderDuration(performance.now() - renderStart);
       rafId = requestAnimationFrame(frame);
     };
 
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
+      unsubPerf();
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', onOrientation);
       window.visualViewport?.removeEventListener('resize', resize);
+      releaseCanvasMemory(worldBufRef.current);
+      releaseCanvasMemory(upBufRef.current);
+      playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
+      playerCacheRef.current.clear();
+      releaseOrthogonalPixelHouse(bakedRef.current?.baked);
+      bakedRef.current = null;
     };
   }, []);
 

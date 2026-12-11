@@ -11,6 +11,7 @@ import { getDishSpriteCanvas } from '../components/RestaurantFoodArt';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
 import { getFurnitureSprite } from './furnitureRenderer';
+import { isConstrainedPerfMode } from './performanceSettings';
 import {
   RESTAURANT_EXIT_DOOR,
   RESTAURANT_H,
@@ -1314,10 +1315,30 @@ export function buildRestaurantWorld(
   return { floorAndWalls, props };
 }
 
+export function releaseRestaurantWorld(world: BakedRestaurantWorld | null | undefined): void {
+  if (!world) return;
+  world.floorAndWalls.width = 0;
+  world.floorAndWalls.height = 0;
+  for (const prop of world.props) {
+    if (prop.canvas.width > 0) {
+      prop.canvas.width = 0;
+      prop.canvas.height = 0;
+    }
+  }
+}
+
 // =========================================================================
 // REAL IN-GAME CHARACTER RENDERING FOR RESTAURANT CUSTOMERS (FRAME CACHED)
 // =========================================================================
 const customerSpriteCache = new Map<string, HTMLCanvasElement>();
+
+export function clearRestaurantCustomerCache(): void {
+  customerSpriteCache.forEach((c) => {
+    c.width = 0;
+    c.height = 0;
+  });
+  customerSpriteCache.clear();
+}
 
 function getCustomerQuantizedFrame(
   action: CharacterAction,
@@ -1363,8 +1384,9 @@ export function drawRestaurantCustomerNpc(
       skipEffects: true,
       hideShadow: isSeated,
     });
-    if (customerSpriteCache.size > 360) {
-      customerSpriteCache.clear();
+    const maxCustCache = isConstrainedPerfMode() ? 120 : 360;
+    if (customerSpriteCache.size > maxCustCache) {
+      clearRestaurantCustomerCache();
     }
     customerSpriteCache.set(cacheKey, sprite);
   }

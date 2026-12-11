@@ -9,6 +9,7 @@ import {
   Coins,
   Crown,
   Flame,
+  Gauge,
   Gem,
   Gift,
   Lock,
@@ -24,6 +25,17 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  isAutoLowTier,
+  isLowQualityMode,
+  isLowSpecHardware,
+  setLowQualityMode,
+  subscribePerformanceMode,
+} from '../engine/performanceSettings';
+import {
+  exitSafeFullscreen,
+  isFullscreenActive,
+} from '../engine/fullscreenManager';
 import { LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
 import { getMountThumbUrl } from '../engine/mountRenderer';
 import { PET_BY_ID, PetId } from '../data/petCatalog';
@@ -514,6 +526,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const [clockText, setClockText] = useState<string>(getCurrentClockText);
   const [codeInput, setCodeInput] = useState('');
   const [codeFeedback, setCodeFeedback] = useState<CodeRedeemResult | null>(null);
+  const [lowQuality, setLowQuality] = useState<boolean>(() => isLowQualityMode());
+  const [autoLowPerf, setAutoLowPerf] = useState<boolean>(
+    () => isLowSpecHardware() || isAutoLowTier()
+  );
 
   // Horizontal drag-scroll state for Wardrobe Category rail
   const catScrollRef = useRef<HTMLDivElement | null>(null);
@@ -530,6 +546,15 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       setClockText(getCurrentClockText());
     }, 15000);
     return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const syncPerf = () => {
+      setLowQuality(isLowQualityMode());
+      setAutoLowPerf(isLowSpecHardware() || isAutoLowTier());
+    };
+    syncPerf();
+    return subscribePerformanceMode(syncPerf);
   }, []);
 
   const {
@@ -1266,16 +1291,22 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#1F150D]/55 backdrop-blur-[3px] p-2 sm:p-4"
+      className={`fixed inset-0 z-40 flex items-center justify-center p-2 sm:p-4 ${
+        lowQuality || autoLowPerf
+          ? 'bg-[#1F150D]/72'
+          : 'bg-[#1F150D]/55 backdrop-blur-[3px]'
+      }`}
       onClick={onClose}
     >
-      {/* Adaptive Smartphone Frame: Compact Cozy on Home/Profile, Wide Landscape on Wardrobe/Equip/Fishbook */}
+      {/* Adaptive Smartphone Frame: Compact Cozy on Home, Balanced Two-Column on Profile, Wide Landscape on Wardrobe/Equip/Fishbook */}
       <div
         onClick={(e) => e.stopPropagation()}
         className={`rounded-[34px] bg-gradient-to-b from-[#60422C] via-[#462F1E] to-[#322014] p-2.5 shadow-[0_24px_60px_rgba(24,14,6,0.55)] border border-[#7E5B40] flex flex-col transition-[width,height] duration-300 ease-out ${
           isWideScreen
             ? 'w-[min(96vw,880px)] h-[min(92dvh,560px)]'
-            : 'w-[min(94vw,430px)] h-[min(92dvh,590px)]'
+            : screen === 'profile'
+              ? 'w-[min(95vw,660px)] h-[min(92dvh,520px)]'
+              : 'w-[min(94vw,430px)] h-[min(92dvh,590px)]'
         }`}
       >
         <div className="flex-1 rounded-[26px] bg-[#FAF1E2] overflow-hidden flex flex-col border border-[#DFCBB0]">
@@ -1362,6 +1393,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        if (isFullscreenActive()) {
+                          void exitSafeFullscreen('input_safety');
+                        }
                         setCodeFeedback(null);
                         setScreen('profile');
                       }}
@@ -1512,55 +1546,119 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             )}
 
             {screen === 'profile' && (
-              <div className="h-full flex items-start justify-center pt-2">
-                <div className="w-full rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm space-y-3.5">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#FCE8CC] border border-[#EBC796] flex items-center justify-center text-[#B45309] shrink-0">
-                      <Gift className="w-5 h-5" />
+              <div className="h-full flex items-start justify-center pt-1">
+                <div className="w-full grid grid-cols-1 min-[500px]:grid-cols-2 gap-3 items-stretch">
+                  {/* Card 1: Nhập mã Code */}
+                  <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm flex flex-col justify-between space-y-3">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-[#FCE8CC] border border-[#EBC796] flex items-center justify-center text-[#B45309] shrink-0">
+                          <Gift className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-extrabold text-[#3D2818]">
+                            Nhập mã Code
+                          </h3>
+                          <p className="text-xs font-medium text-[#7D5D40]">
+                            Nhập mã quà tặng để nhận Xu và EXP.
+                          </p>
+                        </div>
+                      </div>
+
+                      <form onSubmit={handleSubmitCode} className="space-y-2.5">
+                        <input
+                          type="text"
+                          value={codeInput}
+                          onChange={(e) => {
+                            setCodeInput(e.target.value.toUpperCase());
+                            if (codeFeedback) setCodeFeedback(null);
+                          }}
+                          placeholder="Nhập mã code..."
+                          maxLength={24}
+                          className="w-full min-h-[44px] px-3.5 py-2 text-base font-extrabold tracking-wider uppercase rounded-xl border border-[#DBC6A6] bg-white text-[#3D2818] placeholder:text-[#A89074] placeholder:normal-case placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-[#C26A2D] focus:ring-2 focus:ring-[#F59E0B]/25"
+                        />
+                        <button
+                          type="submit"
+                          className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-sm font-extrabold shadow-sm transition-colors active:scale-[0.99]"
+                        >
+                          Xác nhận
+                        </button>
+                      </form>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-[#3D2818]">
-                        Nhập mã Code
-                      </h3>
-                      <p className="text-xs font-medium text-[#7D5D40]">
-                        Nhập mã quà tặng để nhận Xu và EXP.
-                      </p>
-                    </div>
+
+                    {codeFeedback && (
+                      <div
+                        role="status"
+                        className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                          codeFeedback.ok
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                        }`}
+                      >
+                        {codeFeedback.message}
+                      </div>
+                    )}
                   </div>
 
-                  <form onSubmit={handleSubmitCode} className="space-y-2.5">
-                    <input
-                      type="text"
-                      value={codeInput}
-                      onChange={(e) => {
-                        setCodeInput(e.target.value.toUpperCase());
-                        if (codeFeedback) setCodeFeedback(null);
-                      }}
-                      placeholder="Nhập mã code..."
-                      maxLength={24}
-                      autoFocus
-                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-extrabold tracking-wider uppercase rounded-xl border border-[#DBC6A6] bg-white text-[#3D2818] placeholder:text-[#A89074] placeholder:normal-case placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-[#C26A2D] focus:ring-2 focus:ring-[#F59E0B]/25"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-sm font-extrabold shadow-sm transition-colors active:scale-[0.99]"
-                    >
-                      Xác nhận
-                    </button>
-                  </form>
+                  {/* Card 2: Giảm chất lượng (ngay cạnh chỗ nhập code cho máy yếu / RAM 2GB) */}
+                  <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm flex flex-col justify-between space-y-3">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                            lowQuality
+                              ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
+                              : 'bg-[#F3E4CC] border-[#E0C7A0] text-[#6B4B2F]'
+                          }`}
+                        >
+                          <Gauge className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-extrabold text-[#3D2818]">
+                            Giảm chất lượng
+                          </h3>
+                          <p className="text-xs font-medium text-[#7D5D40]">
+                            Chế độ nhẹ cho máy cũ / RAM 2GB.
+                          </p>
+                        </div>
+                      </div>
 
-                  {codeFeedback && (
-                    <div
-                      role="status"
-                      className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
-                        codeFeedback.ok
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                          : 'bg-rose-50 border-rose-200 text-rose-800'
+                      <p className="text-[11.5px] leading-relaxed font-medium text-[#6B4E35] bg-[#F7EEDC] border border-[#E8D7BC] rounded-xl px-3 py-2">
+                        Giảm độ phân giải vẽ, tắt hiệu ứng hạt thừa và giữ mức 30 FPS ổn định để di chuyển mượt, không bị đơ máy.
+                      </p>
+
+                      {autoLowPerf && !lowQuality && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
+                          Trò chơi đã tự nhận diện máy cấu hình thấp và giảm tải một phần. Bật thêm chế độ này nếu vẫn hơi lag.
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={lowQuality}
+                      onClick={() => setLowQualityMode(!lowQuality)}
+                      className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
+                        lowQuality
+                          ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white shadow-sm'
+                          : 'bg-[#F3E4CC] hover:bg-[#E9D5B6] border-[#D9BE96] text-[#4A321F]'
                       }`}
                     >
-                      {codeFeedback.message}
-                    </div>
-                  )}
+                      <span className="truncate">
+                        {lowQuality ? 'Đang bật · Tiết kiệm RAM' : 'Đang tắt · Chất lượng chuẩn'}
+                      </span>
+                      <span
+                        className={`w-9 h-5 rounded-full p-0.5 flex items-center shrink-0 transition-colors ${
+                          lowQuality
+                            ? 'bg-emerald-900/40 justify-end'
+                            : 'bg-[#CBB18D] justify-start'
+                        }`}
+                      >
+                        <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

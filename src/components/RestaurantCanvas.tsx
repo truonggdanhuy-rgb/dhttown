@@ -41,11 +41,23 @@ import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   BakedRestaurantWorld,
   buildRestaurantWorld,
+  clearRestaurantCustomerCache,
   drawRestaurantCustomerNpc,
   drawServedDishOnTable,
   getRestaurantDecorSprite,
+  releaseRestaurantWorld,
   RestaurantCustomerRenderSpec,
 } from '../engine/restaurantRenderer';
+import {
+  getEffectiveDpr,
+  getPlayerSpriteCacheLimit,
+  getTargetFrameIntervalMs,
+  isLowQualityMode,
+  releaseCanvasMemory,
+  reportFrameRenderDuration,
+  shouldUseSmoothBlit,
+  subscribePerformanceMode,
+} from '../engine/performanceSettings';
 import {
   findRestaurantPath,
   getFloorDecorObstacles,
@@ -554,6 +566,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   }, [phucThanCastTrigger]);
 
   useEffect(() => {
+    playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
     playerCacheRef.current.clear();
   }, [config]);
 
@@ -609,9 +622,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     if (!upBufRef.current) {
       upBufRef.current = document.createElement('canvas');
     }
-    if (!bakedRef.current) {
-      bakedRef.current = buildRestaurantWorld(wallId, floorId);
+    if (bakedRef.current) {
+      releaseRestaurantWorld(bakedRef.current);
+      bakedRef.current = null;
     }
+    bakedRef.current = buildRestaurantWorld(wallId, floorId);
 
     // Seed initial restaurant customers immediately at 2 of the 4 fixed tables
     if (customersRef.current.length === 0) {
@@ -658,13 +673,15 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     const startTime = lastTime;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(200, window.innerHeight);
+      const dpr = getEffectiveDpr(vw);
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
       stateRef.current.aspect = vw / vh;
     };
+
+    const unsubPerf = subscribePerformanceMode(resize);
 
     const onOrientation = () => {
       resize();
@@ -858,9 +875,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         rafId = requestAnimationFrame(frame);
         return;
       }
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const minInterval = getTargetFrameIntervalMs();
+      if (minInterval > 0 && now - lastTime < minInterval - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      const renderStart = performance.now();
+      const dt = Math.min(0.06, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
+      const lowQ = isLowQualityMode();
 
       const moving = stepPhysics(dt);
       stepCustomers(dt, now);
@@ -997,7 +1021,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       }
 
       const handId = configRef.current.handId;
-      if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+      if (!lowQ && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
         if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
@@ -1452,7 +1476,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 skipEffects: true,
                 hideShadow,
               });
-              if (playerCacheRef.current.size >= 96) {
+              if (playerCacheRef.current.size >= getPlayerSpriteCacheLimit()) {
+                playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
                 playerCacheRef.current.clear();
               }
               playerCacheRef.current.set(cacheKey, sprite);
@@ -1582,7 +1607,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           subOffY,
           cam.viewW,
           cam.viewH,
-          upBufRef.current!
+          upBufRef.current!,
+          !shouldUseSmoothBlit()
         );
       }
 
@@ -1646,15 +1672,24 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         setExpStarPopups(nextExpStars);
       }
 
+      reportFrameRenderDuration(performance.now() - renderStart);
       rafId = requestAnimationFrame(frame);
     };
 
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
+      unsubPerf();
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', onOrientation);
       window.visualViewport?.removeEventListener('resize', resize);
+      releaseCanvasMemory(viewBufRef.current);
+      releaseCanvasMemory(upBufRef.current);
+      playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
+      playerCacheRef.current.clear();
+      clearRestaurantCustomerCache();
+      releaseRestaurantWorld(bakedRef.current);
+      bakedRef.current = null;
     };
   }, [wallId, floorId]);
 

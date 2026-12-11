@@ -1,4 +1,5 @@
 import { MANNEQUIN_BASE_CONFIG } from '../data/catalog';
+import { isConstrainedPerfMode } from './performanceSettings';
 import {
   CROPPED_HAIR_SPRITES,
   CroppedHairStyleId,
@@ -7018,7 +7019,12 @@ export function renderMannequinPreview(
     }
   }
   const dataUrl = outCanvas.toDataURL('image/png');
-  if (mannequinCache.size >= 240) {
+  fullCanvas.width = 0;
+  fullCanvas.height = 0;
+  outCanvas.width = 0;
+  outCanvas.height = 0;
+  const maxCache = isConstrainedPerfMode() ? 120 : 240;
+  if (mannequinCache.size >= maxCache) {
     mannequinCache.clear();
   }
   mannequinCache.set(key, dataUrl);

@@ -839,3 +839,15 @@ export function buildOrthogonalPixelHouse(
     layerBottomCaps: botCaps.toCanvas(),
   };
 }
+
+export function releaseOrthogonalPixelHouse(
+  baked: BakedOrthogonalHouse | null | undefined
+): void {
+  if (!baked) return;
+  baked.layerBase.width = 0;
+  baked.layerBase.height = 0;
+  baked.layerMidCaps.width = 0;
+  baked.layerMidCaps.height = 0;
+  baked.layerBottomCaps.width = 0;
+  baked.layerBottomCaps.height = 0;
+}

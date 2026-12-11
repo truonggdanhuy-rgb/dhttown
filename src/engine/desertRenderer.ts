@@ -1676,6 +1676,8 @@ export function buildDesertWorld(): BakedDesertWorld {
   tileR
     .getContext('2d')!
     .drawImage(groundFull, tileW, 0, DESERT_W - tileW, DESERT_H, 0, 0, DESERT_W - tileW, DESERT_H);
+  groundFull.width = 0;
+  groundFull.height = 0;
 
   const spriteCache = new Map<DesertDecorKind, HTMLCanvasElement>();
   const getDecorCanvas = (kind: DesertDecorKind) => {
@@ -1725,6 +1727,28 @@ export function buildDesertWorld(): BakedDesertWorld {
     oreSpritesActive,
     oreSpritesDepleted,
   };
+}
+
+export function releaseDesertWorld(world: BakedDesertWorld | null | undefined): void {
+  if (!world) return;
+  for (const tile of world.groundTiles) {
+    tile.canvas.width = 0;
+    tile.canvas.height = 0;
+  }
+  for (const prop of world.props) {
+    if (prop.canvas.width > 0) {
+      prop.canvas.width = 0;
+      prop.canvas.height = 0;
+    }
+  }
+  for (const c of Object.values(world.oreSpritesActive)) {
+    c.width = 0;
+    c.height = 0;
+  }
+  for (const c of Object.values(world.oreSpritesDepleted)) {
+    c.width = 0;
+    c.height = 0;
+  }
 }
 
 const SPARKLE_COLORS_BY_KIND: Record<OreNodeVisualKind, string[]> = {

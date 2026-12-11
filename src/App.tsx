@@ -5,12 +5,24 @@ import {
   Coins,
   Home,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   RotateCw,
   Smartphone,
   Smile,
   Sun,
   Trees,
 } from 'lucide-react';
+import {
+  exitSafeFullscreen,
+  installFullscreenSafetyGuards,
+  isFullscreenActive,
+  isFullscreenSupported,
+  isStandaloneDisplayMode,
+  requestSafeFullscreen,
+  subscribeFullscreenChange,
+  tryAutoFullscreenOnTouchClick,
+} from './engine/fullscreenManager';
 import { ActionMenu } from './components/ActionMenu';
 import { BagModal, EditModeDock } from './components/BagModal';
 import {
@@ -948,6 +960,11 @@ export default function App() {
 
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    isFullscreenActive()
+  );
+  const [fullscreenNotice, setFullscreenNotice] = useState<string | null>(null);
+  const fullscreenNoticeTimerRef = useRef<number | null>(null);
 
   const [coins, setCoins] = useState<number>(() => loadSavedCoins());
   const coinsRef = useRef<number>(coins);
@@ -1456,6 +1473,68 @@ export default function App() {
     setHoaThanSpiritFlyTrigger(null);
     setThuongQuanCastTrigger(null);
     setZoom((z) => Math.max(1, Math.min(2.5, z)));
+  };
+
+  useEffect(() => {
+    const cleanupGuards = installFullscreenSafetyGuards();
+    const unsubFs = subscribeFullscreenChange((active) => {
+      setIsFullscreen(active);
+    });
+    setIsFullscreen(isFullscreenActive());
+
+    const onFirstTouchClick = (e: MouseEvent) => {
+      void tryAutoFullscreenOnTouchClick(
+        e.target,
+        e.isTrusted,
+        document.documentElement
+      ).then(() => {
+        document.removeEventListener('click', onFirstTouchClick, true);
+      });
+    };
+
+    document.addEventListener('click', onFirstTouchClick, { capture: true });
+
+    return () => {
+      document.removeEventListener('click', onFirstTouchClick, true);
+      unsubFs();
+      cleanupGuards();
+      if (fullscreenNoticeTimerRef.current) {
+        window.clearTimeout(fullscreenNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    if (isFullscreenActive()) {
+      await exitSafeFullscreen('user');
+      return;
+    }
+    if (!isFullscreenSupported(document.documentElement)) {
+      setFullscreenNotice(
+        'Trình duyệt này hạn chế toàn màn hình. Dùng Chrome hoặc thêm game ra Màn hình chính nhé!'
+      );
+      if (fullscreenNoticeTimerRef.current) {
+        window.clearTimeout(fullscreenNoticeTimerRef.current);
+      }
+      fullscreenNoticeTimerRef.current = window.setTimeout(() => {
+        setFullscreenNotice(null);
+      }, 3400);
+      return;
+    }
+    const ok = await requestSafeFullscreen(document.documentElement, {
+      userInitiated: true,
+    });
+    if (!ok) {
+      setFullscreenNotice(
+        'Không thể bật toàn màn hình trong khung trình duyệt hiện tại.'
+      );
+      if (fullscreenNoticeTimerRef.current) {
+        window.clearTimeout(fullscreenNoticeTimerRef.current);
+      }
+      fullscreenNoticeTimerRef.current = window.setTimeout(() => {
+        setFullscreenNotice(null);
+      }, 3000);
+    }
   };
 
   useEffect(() => {
@@ -3151,8 +3230,33 @@ export default function App() {
         </div>
       </div>
 
-      {/* Top-Right Compact HUD: Action + Phone */}
+      {/* Top-Right Compact HUD: Fullscreen + Action + Phone */}
       <div className="fixed top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 flex items-center gap-1.5">
+        {!isStandaloneDisplayMode() && (
+          <button
+            type="button"
+            data-no-auto-fullscreen="true"
+            aria-label={
+              isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'
+            }
+            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+            onClick={() => {
+              void handleToggleFullscreen();
+            }}
+            className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border shadow-md flex items-center justify-center transition-transform active:scale-95 ${
+              isFullscreen
+                ? 'bg-emerald-600 border-emerald-800 text-white hover:bg-emerald-700'
+                : 'bg-white/95 border-slate-700 text-slate-800 hover:bg-emerald-50'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           aria-label="Hành động"
@@ -3502,6 +3606,15 @@ export default function App() {
         <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
           <div className="px-4 py-2 rounded-2xl bg-amber-500/95 text-white border-2 border-amber-200 shadow-2xl flex items-center gap-2 text-xs sm:text-sm font-extrabold">
             <span>{levelUpNotice}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Compatibility Notice Banner */}
+      {fullscreenNotice && (
+        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none max-w-[92vw]">
+          <div className="px-3.5 py-2 rounded-2xl bg-slate-900/95 text-white border border-slate-600 shadow-2xl text-xs font-bold text-center">
+            {fullscreenNotice}
           </div>
         </div>
       )}

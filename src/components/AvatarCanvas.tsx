@@ -22,6 +22,12 @@ import {
   computeHoaThanCastFrame,
   getHoaThanCastDurationMs,
 } from '../engine/upgradeVfx';
+import {
+  getTargetFrameIntervalMs,
+  isConstrainedPerfMode,
+  isLowQualityMode,
+  releaseCanvasMemory,
+} from '../engine/performanceSettings';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 
 interface AvatarCanvasProps {
@@ -106,17 +112,30 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   const startRef = useRef<number>(performance.now());
 
   useEffect(() => {
+    frameCacheRef.current.forEach((c) => releaseCanvasMemory(c));
     frameCacheRef.current.clear();
     const unsubPack = subscribePackLoaded(() => {
+      frameCacheRef.current.forEach((c) => releaseCanvasMemory(c));
       frameCacheRef.current.clear();
     });
     let rafId = 0;
+    let lastDrawAt = 0;
 
     const frame = (now: number) => {
       if (document.hidden) {
         rafId = requestAnimationFrame(frame);
         return;
       }
+      const previewMinInterval = isLowQualityMode()
+        ? 85
+        : isConstrainedPerfMode()
+          ? Math.max(45, getTargetFrameIntervalMs())
+          : 0;
+      if (previewMinInterval > 0 && now - lastDrawAt < previewMinInterval - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      lastDrawAt = now;
       const canvas = canvasRef.current;
       if (canvas) {
         const tick = now - startRef.current;
@@ -135,6 +154,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             skipEffects: true,
           });
           if (frameCacheRef.current.size >= 16) {
+            frameCacheRef.current.forEach((c) => releaseCanvasMemory(c));
             frameCacheRef.current.clear();
           }
           frameCacheRef.current.set(pFrame, fullCanvas);
@@ -186,6 +206,9 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       unsubPack();
+      frameCacheRef.current.forEach((c) => releaseCanvasMemory(c));
+      frameCacheRef.current.clear();
+      releaseCanvasMemory(canvasRef.current);
     };
   }, [config, scale, action]);
 

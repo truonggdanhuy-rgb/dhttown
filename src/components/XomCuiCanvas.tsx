@@ -35,16 +35,28 @@ import {
   BakedXomCuiWorld,
   buildXomCuiWorld,
   drawRiverOverlay,
+  releaseXomCuiWorld,
 } from '../engine/xomCuiRenderer';
 import { drawShopAnimatedAccent } from '../engine/xomCuiTownProps';
 import { drawSanrioDoorAndWelcomeOverlay } from '../engine/sanrioStoreProps';
 import { drawRestaurantDoorAndWelcomeOverlay } from '../engine/restaurantExteriorProps';
 import {
+  clearNpcFrameCache,
   createXomCuiNpcs,
   drawVillageNpc,
   updateXomCuiNpcs,
   VillageNpc,
 } from '../engine/xomCuiNpcs';
+import {
+  getEffectiveDpr,
+  getPlayerSpriteCacheLimit,
+  getTargetFrameIntervalMs,
+  isLowQualityMode,
+  releaseCanvasMemory,
+  reportFrameRenderDuration,
+  shouldUseSmoothBlit,
+  subscribePerformanceMode,
+} from '../engine/performanceSettings';
 import {
   findXomCuiPath,
   FORGE_STALL,
@@ -580,13 +592,15 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     const startTime = lastTime;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(200, window.innerHeight);
+      const dpr = getEffectiveDpr(vw);
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
       stateRef.current.aspect = vw / vh;
     };
+
+    const unsubPerf = subscribePerformanceMode(resize);
 
     const onOrientation = () => {
       resize();
@@ -670,9 +684,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         rafId = requestAnimationFrame(frame);
         return;
       }
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const minInterval = getTargetFrameIntervalMs();
+      if (minInterval > 0 && now - lastTime < minInterval - 1) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      const renderStart = performance.now();
+      const dt = Math.min(0.06, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
+      const lowQ = isLowQualityMode();
 
       const moving = stepPhysics(dt);
       const s = stateRef.current;
@@ -867,7 +888,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
       const handId = configRef.current.handId;
-      if (moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+      if (!lowQ && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
         if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
@@ -1034,12 +1055,22 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       cam.focusY = cam.camY + cam.viewH / 2;
 
       // Update NPCs with viewport bounds so offscreen NPC animations & heavy AI are paused!
-      updateXomCuiNpcs(npcs, dt, now, tick, s.x, s.y, activeAction, {
-        minX: cam.camX - 160,
-        maxX: cam.camX + cam.viewW + 160,
-        minY: cam.camY - 180,
-        maxY: cam.camY + cam.viewH + 160,
-      });
+      updateXomCuiNpcs(
+        npcs,
+        dt,
+        now,
+        tick,
+        s.x,
+        s.y,
+        activeAction,
+        {
+          minX: cam.camX - 160,
+          maxX: cam.camX + cam.viewW + 160,
+          minY: cam.camY - 180,
+          maxY: cam.camY + cam.viewH + 160,
+        },
+        lowQ
+      );
 
       const bufW = Math.max(1, Math.ceil(cam.viewW) + 2);
       const bufH = Math.max(1, Math.ceil(cam.viewH) + 2);
@@ -1085,7 +1116,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
         // 2. Real-time river ripples & bobbing wooden sampans
         if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
-          drawRiverOverlay(vCtx, tick, ixCamX, bufW);
+          drawRiverOverlay(vCtx, tick, ixCamX, bufW, lowQ);
         }
 
         // 3. Target walk ring
@@ -1198,7 +1229,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               hideShadow,
             }
           );
-          if (playerCacheRef.current.size >= 96) {
+          if (playerCacheRef.current.size >= getPlayerSpriteCacheLimit()) {
+            playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
             playerCacheRef.current.clear();
           }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
@@ -1418,7 +1450,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             } else if (entry.prop.id === 'restaurant_stall') {
               drawRestaurantDoorAndWelcomeOverlay(vCtx, restaurantDoorOpenRef.current, tick);
             }
-            drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
+            if (!lowQ) {
+              drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
+            }
           } else if (entry.kind === 'npc') {
             drawVillageNpc(vCtx, entry.npc, now, tick);
           } else if (entry.kind === 'fire') {
@@ -1469,19 +1503,30 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           subOffY,
           cam.viewW,
           cam.viewH,
-          upBufRef.current!
+          upBufRef.current!,
+          !shouldUseSmoothBlit()
         );
       }
 
+      reportFrameRenderDuration(performance.now() - renderStart);
       rafId = requestAnimationFrame(frame);
     };
 
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
+      unsubPerf();
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', onOrientation);
       window.visualViewport?.removeEventListener('resize', resize);
+      releaseCanvasMemory(viewBufRef.current);
+      releaseCanvasMemory(upBufRef.current);
+      playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
+      playerCacheRef.current.clear();
+      clearNpcFrameCache();
+      releaseXomCuiWorld(bakedRef.current);
+      bakedRef.current = null;
+      npcsRef.current = null;
     };
   }, []);
 

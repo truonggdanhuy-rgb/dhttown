@@ -1,4 +1,5 @@
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from './base2Renderer';
+import { isConstrainedPerfMode } from './performanceSettings';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import { AvatarConfig, CharacterAction, ViewDirection } from '../types/avatar';
 import {
@@ -84,6 +85,14 @@ export interface VillageNpc {
 
 const npcFrameCache = new Map<string, HTMLCanvasElement>();
 
+export function clearNpcFrameCache(): void {
+  npcFrameCache.forEach((c) => {
+    c.width = 0;
+    c.height = 0;
+  });
+  npcFrameCache.clear();
+}
+
 function getQuantizedFrame(
   action: CharacterAction,
   tick: number
@@ -136,8 +145,9 @@ function getCachedNpcFrame(
     tick: sampleTick,
     skipEffects: true,
   });
-  if (npcFrameCache.size >= 360) {
-    npcFrameCache.clear();
+  const maxNpcCache = isConstrainedPerfMode() ? 140 : 360;
+  if (npcFrameCache.size >= maxNpcCache) {
+    clearNpcFrameCache();
   }
   npcFrameCache.set(key, c);
   bakeBudget.left--;
@@ -690,7 +700,8 @@ export function updateXomCuiNpcs(
   playerX: number,
   playerY: number,
   playerAction: CharacterAction,
-  viewBounds: ViewBounds
+  viewBounds: ViewBounds,
+  lowQuality = false
 ) {
   const byId = new Map<string, VillageNpc>();
   for (const n of npcs) byId.set(n.id, n);
@@ -1126,7 +1137,7 @@ export function updateXomCuiNpcs(
   }
 
   // 8. Pause animation updates when NPC is offscreen; only animate visible NPCs!
-  const bakeBudget = { left: 2 };
+  const bakeBudget = { left: lowQuality ? 1 : 2 };
   for (const npc of npcs) {
     if (!isNpcInView(npc, viewBounds)) continue;
     npc.spriteCanvas = getCachedNpcFrame(npc, tick, bakeBudget);

@@ -592,6 +592,8 @@ function buildMeadowAndRoadsLayer(): HTMLCanvasElement {
   }
 
   const maskData = mCtx.getImageData(0, 0, nw, nh).data;
+  maskCanvas.width = 0;
+  maskCanvas.height = 0;
   const rawRoad = new Uint8Array(nw * nh);
   for (let i = 0; i < rawRoad.length; i++) {
     rawRoad[i] = maskData[i * 4 + 3] > 110 ? 1 : 0;
@@ -1037,6 +1039,9 @@ function buildGroundTiles(): HTMLCanvasElement[] {
     tileRight.width,
     meadowLayer
   );
+
+  meadowLayer.width = 0;
+  meadowLayer.height = 0;
 
   return [tileLeft, tileRight];
 }
@@ -2328,6 +2333,20 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
   return { groundTiles, props };
 }
 
+export function releaseXomCuiWorld(world: BakedXomCuiWorld | null | undefined): void {
+  if (!world) return;
+  for (const tile of world.groundTiles) {
+    tile.canvas.width = 0;
+    tile.canvas.height = 0;
+  }
+  for (const prop of world.props) {
+    if (prop.canvas.width > 0) {
+      prop.canvas.width = 0;
+      prop.canvas.height = 0;
+    }
+  }
+}
+
 // =========================================================================
 // SUBTLE RIVER ANIMATION (Gentle ripples & wooden sampans on bottom river)
 // =========================================================================
@@ -2383,22 +2402,25 @@ export function drawRiverOverlay(
   ctx: CanvasRenderingContext2D,
   tick: number,
   camX: number,
-  viewW: number
+  viewW: number,
+  lowQuality = false
 ) {
-  const phase = tick * 0.0022;
-  const startX = Math.max(0, Math.floor(camX / 72) * 72);
-  const endX = Math.min(XOM_CUI_W, Math.ceil((camX + viewW) / 72) * 72);
+  if (!lowQuality) {
+    const phase = tick * 0.0022;
+    const startX = Math.max(0, Math.floor(camX / 72) * 72);
+    const endX = Math.min(XOM_CUI_W, Math.ceil((camX + viewW) / 72) * 72);
 
-  for (let rx = startX; rx < endX; rx += 72) {
-    for (let row = 0; row < 5; row++) {
-      const ry = RIVER_TOP_Y + 34 + row * 48;
-      if (ry >= XOM_CUI_H - 12) continue;
-      const offset = Math.round(Math.sin(phase + rx * 0.015 + row * 1.4) * 10);
-      const wx = rx + offset + ((row * 27) % 32);
-      const wLen = 20 + ((rx + row * 11) % 16);
-      ctx.fillStyle =
-        row <= 1 ? 'rgba(224, 247, 255, 0.45)' : 'rgba(186, 236, 252, 0.30)';
-      ctx.fillRect(wx, ry, wLen, 3);
+    for (let rx = startX; rx < endX; rx += 72) {
+      for (let row = 0; row < 5; row++) {
+        const ry = RIVER_TOP_Y + 34 + row * 48;
+        if (ry >= XOM_CUI_H - 12) continue;
+        const offset = Math.round(Math.sin(phase + rx * 0.015 + row * 1.4) * 10);
+        const wx = rx + offset + ((row * 27) % 32);
+        const wLen = 20 + ((rx + row * 11) % 16);
+        ctx.fillStyle =
+          row <= 1 ? 'rgba(224, 247, 255, 0.45)' : 'rgba(186, 236, 252, 0.30)';
+        ctx.fillRect(wx, ry, wLen, 3);
+      }
     }
   }
 

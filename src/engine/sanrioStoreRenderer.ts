@@ -514,6 +514,20 @@ export function buildSanrioInteriorWorld(): BakedSanrioInteriorWorld {
   return { floorAndWalls, props };
 }
 
+export function releaseSanrioInteriorWorld(
+  world: BakedSanrioInteriorWorld | null | undefined
+): void {
+  if (!world) return;
+  world.floorAndWalls.width = 0;
+  world.floorAndWalls.height = 0;
+  for (const prop of world.props) {
+    if (prop.canvas.width > 0) {
+      prop.canvas.width = 0;
+      prop.canvas.height = 0;
+    }
+  }
+}
+
 /**
  * Draws the cute Pixel HD NPC Kitty standing behind the checkout counter!
  * Features snowy white cat head, signature red bow on her left ear, whiskers,
