@@ -174,6 +174,18 @@ export type TopId =
   | 'tay_bac_female_top'
   | 'thailand_male_top'
   | 'thailand_female_top'
+  | 'he_tuoi_mat_male_top'
+  | 'he_tuoi_tre_male_top'
+  | 'ba_lo_thuy_thu_male_top'
+  | 'he_tuoi_tre_female_top'
+  | 'he_tuoi_mat_female_top'
+  | 'thun_gau_male_top'
+  | 'he_sang_khoai_male_top'
+  | 'tieu_nhi_duong_pho_female_top'
+  | 'nu_sinh_trung_hoc_female_top'
+  | 'lien_hoan_lop_female_top'
+  | 'bo_the_duc_male_top'
+  | 'hoodie_rong_den_male_top'
   | (string & {});
 
 export type BottomId =
@@ -230,6 +242,18 @@ export type BottomId =
   | 'tay_bac_female_bottom'
   | 'thailand_male_bottom'
   | 'thailand_female_bottom'
+  | 'he_tuoi_mat_male_bottom'
+  | 'he_tuoi_tre_male_bottom'
+  | 'ba_lo_thuy_thu_male_bottom'
+  | 'he_tuoi_tre_female_bottom'
+  | 'he_tuoi_mat_female_bottom'
+  | 'thun_gau_male_bottom'
+  | 'he_sang_khoai_male_bottom'
+  | 'tieu_nhi_duong_pho_female_bottom'
+  | 'nu_sinh_trung_hoc_female_bottom'
+  | 'lien_hoan_lop_female_bottom'
+  | 'bo_the_duc_male_bottom'
+  | 'hoodie_rong_den_male_bottom'
   | (string & {});
 
 export type SetId =
@@ -271,6 +295,18 @@ export type SetId =
   | 'tay_bac_female'
   | 'thailand_male'
   | 'thailand_female'
+  | 'he_tuoi_mat_male'
+  | 'he_tuoi_tre_male'
+  | 'ba_lo_thuy_thu_male'
+  | 'he_tuoi_tre_female'
+  | 'he_tuoi_mat_female'
+  | 'thun_gau_male'
+  | 'he_sang_khoai_male'
+  | 'tieu_nhi_duong_pho_female'
+  | 'nu_sinh_trung_hoc_female'
+  | 'lien_hoan_lop_female'
+  | 'bo_the_duc_male'
+  | 'hoodie_rong_den_male'
   | (string & {});
 
 export type MascotId = 'none';

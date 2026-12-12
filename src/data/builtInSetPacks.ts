@@ -2612,6 +2612,2728 @@ const THAILAND_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+// ============================================================================
+// 9 - 13. ROW 1 SUMMER BASIC PACKS (HÈ TƯƠI MÁT / HÈ TƯƠI TRẺ / BA LỖ THỦY THỦ)
+// ============================================================================
+
+const HE_TUOI_MAT_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Pure crisp shirt specular highlight
+  F: '#F1F7FF', // Cool icy white-blue Aloha shirt base
+  L: '#DCEBFF', // Soft sky cotton drape shadow
+  S: '#B7D2FA', // Collar / hem / underarm crease
+  K: '#334155', // Charcoal shirt buttons & pocket line
+  P: '#93C5FD', // Pocket shadow accent
+  B: '#4A96FF', // Vibrant sky-blue hibiscus flower
+  H: '#8EC5FF', // Bright hibiscus petal highlight
+  D: '#256BE0', // Deep petal crease & denim shadow
+  M: '#4B8BF0', // Medium-blue denim shorts base
+  T: '#7DB3FF', // Denim thigh highlight & cuff
+  N: '#1D4ED8', // Deep indigo cuff & pocket seam
+  C: '#A5CCFF', // Turned-up shorts cuff highlight
+};
+
+const HE_TUOI_MAT_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'he_tuoi_mat_male',
+  setId: 'he_tuoi_mat_male',
+  topId: 'he_tuoi_mat_male_top',
+  bottomId: 'he_tuoi_mat_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.46,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.46, radius: 2.8, color: '#B7D2FA' },
+        {
+          ratio: 0.44,
+          radius: 2.75,
+          color: '#F1F7FF',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#DCEBFF', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.41, radius: 1.45, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+      leftArmBadge: {
+        ratio: 0.28,
+        pixels: [
+          { dx: 0, dy: -1, color: '#4A96FF' },
+          { dx: -1, dy: 0, color: '#8EC5FF' },
+          { dx: 1, dy: 0, color: '#4A96FF' },
+          { dx: 0, dy: 1, color: '#256BE0' },
+        ],
+      },
+    },
+    front: [
+      {
+        // Cool white-blue Cuban-collar Aloha shirt w/ 5-petal blue hibiscus prints & left chest pocket (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          '....OOOO....OOOO....', // y=49: open Cuban collar tops
+          '...OWFFWO..OWFFWO...', // y=50: crisp collar wings
+          '..OOWWFLCOOCLFWWOO..', // y=51: V-neck open collar lapel
+          '.OWFFFBWCOOCWBFFFWO.', // y=52: blue flower peek on upper shoulder
+          'LFFBBFFWCOOCWFFLFFFL', // y=53: open lapel tips & top placket
+          'LFBHBFWFFKKFFWFFLFFL', // y=54: 5-petal blue flower + top button
+          'LFFBBFFFFLKFFFFFFFFL', // y=55: left flower bottom
+          'LFFFFFFFFLKFFFFFFFFL', // y=56
+          'LFFFFFFFFLKFFPPPPFFL', // y=57: left chest pocket rim (viewer's right)
+          'LFFFFFFFFKKFFLWWLFFL', // y=58: mid button + pocket highlight
+          'LFFFFFFFFLKFFLFFLFFL', // y=59: pocket body
+          'SFFFBFFFFLKFFPPPPBBF', // y=60: lower-left & right-side hibiscus petals
+          'SFFBHBFWWLKFFFFFBHBF', // y=61: crisp 5-petal blue flowers
+          'SFFBBBFWWKKFFFFFBBBF', // y=62: third button + flower cluster
+          'SFFBFBFWWLKFFFFFFFFS', // y=63: lower petals
+          'SFFFFFFFFLKFFFBFFFFS', // y=64: lower-right flower top
+          'SSFFFFFFFLKFFBHBFLLS', // y=65: flower center
+          'SSFFFFFFFKKFFBBBFLSS', // y=66: bottom button + petal base
+          'SSLLFFFFFLKFFBFBFLLS', // y=67
+          'SSSLLFFFFLKFFFFFFLLS', // y=68: soft cotton folds
+          'SSSSLLLFFLLFFFFLLLSS', // y=69: hem drape shadow
+          'LLLLLLLWWKKWWLLLLLLL', // y=70: crisp shirt bottom before overlay
+        ],
+      },
+    ],
+    back: [
+      {
+        // Cool white-blue Aloha shirt back w/ large sky-blue tropical flowers (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOO....', // y=49: neat back collar edge
+          '...OWWWWWWWWWWWWO...', // y=50: collar fold highlight
+          '..OOLFFFFFFFFFFLLOO.', // y=51: back collar seam
+          '.OWFFFFFFFFFFFFFFWO.', // y=52: shoulder yoke
+          'LFFWWWWWWWWWWWWWWFFL', // y=53: yoke highlight
+          'LLLFFFFFFFFBFBBBBLLL', // y=54: upper-right back flower top
+          'LFFFFFFFFFBHBHBBHFFL', // y=55
+          'LFFFBFFFFFFBBBBBFFFL', // y=56: left & right flowers
+          'LFFBHBFWWWWBFBFBFFFL', // y=57
+          'LFFBBBFWWWWFFFFFFFFL', // y=58
+          'LFFBFBFWWWWFFFFFFFFL', // y=59
+          'SFFFFFFFFFFFFFBFFFFS', // y=60: lower-right tropical flower
+          'SFFFFFFFBFFFFBHBFLLS', // y=61: mid-left flower + right flower
+          'SFFFFFFBHBFWWBBBFLSS', // y=62
+          'SFFFFFFBBBFWWBFBFLSS', // y=63
+          'SSFFFFFBFBFWWWWFFLLS', // y=64
+          'SSFFFBFFFFFFFFFFLLSS', // y=65: lower-left accent flower
+          'SSFFBHBFWWWWFFFFLLSS', // y=66
+          'SSSFFBBFWWWWFFFFLSSS', // y=67
+          'SSSLLBFBFLLFFFFLLSSS', // y=68
+          'SSSSLLLFFFFFFFLLLLSS', // y=69
+          'LLLLLLLLLLLLLLLLLLLL', // y=70
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Untucked Aloha shirt bottom hem draping cleanly over shorts waistband (ox=37, oy=70, w=22)
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLWWKKWWLLLLLLLO', // y=70: side outline + centered placket button
+          '.OSSSSSSLLKKLLSSSSSSO.', // y=71: crisp hem shadow fold
+          '..OOOOOOO.OO.OOOOOOO..', // y=72: neat untucked hem split at placket
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLWWKKWWLLLLLLLO',
+          '.OSSSSSSLLKKLLSSSSSSO.',
+          '..OOOOOOO.OO.OOOOOOO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLLLLLLLLLLLLO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLLLLLLLLLLLLO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#4B8BF0',
+    shadeColor: '#256BE0',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Medium-blue cuffed denim shorts w/ thigh highlights & crisp cuffed hems (ox=37, oy=71, w=22 => x=37..58)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDN', // y=71: waistband
+          'OMMMMMMMMMD', // y=72
+          'OMMTTMMMMMD', // y=73: subtle front pocket stitch & sheen
+          'OMDTTMMMMND', // y=74
+          'OMMMMMMMMMD', // y=75
+          'OMMTTMMMMMO', // y=76
+          'OMTTTMMMDO.', // y=77: shorts leg separation starts at x=47..48
+          'OMTTTMMMO..', // y=78
+          'OMMTTMMMO..', // y=79
+          'OCCCCCCCO..', // y=80: light sky-blue turned-up cuff highlight
+          'ONTTTTTNO..', // y=81: cuff fold
+          '.OOOOOOO...', // y=82: crisp cuff outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD', // y=71: waistband back
+          'OMMMMMMMMMD', // y=72
+          'OMMNNNNNMMD', // y=73: back patch pocket top
+          'OMMNTTTNMMD', // y=74
+          'OMMNNNNNMMD', // y=75: pocket bottom stitch
+          'OMMMMMMMMMD', // y=76
+          'OMMTTMMMDO.', // y=77
+          'OMMTTMMMO..', // y=78
+          'OMMMMMMMO..', // y=79
+          'OCCCCCCCO..', // y=80: turned-up cuff
+          'ONTTTTTNO..', // y=81
+          '.OOOOOOO...', // y=82
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDN',
+          'OMMTTMMMMMD',
+          'OMDTTMMMMND',
+          'OMMMMMMMMMD',
+          'OMTTTMMMDO.',
+          'OCCCCCCCO..',
+          'ONTTTTTNO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_MAT_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD',
+          'OMMNNNNNMMD',
+          'OMMNNNNNMMD',
+          'OMMMMMMMMMD',
+          'OMMTTMMMDO.',
+          'OCCCCCCCO..',
+          'ONTTTTTNO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Ocean-blue & crisp white summer beach slides (leaves toes visible on top)
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#256BE0', backColor: '#1D4ED8' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#60A5FA', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#F1F7FF', backColor: '#B7D2FA' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HE_TUOI_TRE_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  P: '#F48EB2', // Rosy pastel pink Aloha shirt base
+  L: '#FBCFE8', // Soft milk-pink highlight
+  S: '#D96490', // Mid-pink fold & collar shadow
+  D: '#B3436E', // Deep berry pocket/seam & shirt button
+  W: '#FFFDF9', // Crisp white 5-petal plumeria flower
+  C: '#FCE7F3', // Subtle flower petal shadow
+  Y: '#FACC15', // Sunny golden flower center
+  A: '#F59E0B', // Warm amber center dot
+  I: '#EAF4FF', // Ultra-pale ice-blue shorts base
+  H: '#FFFFFF', // Pure ice highlight
+  Q: '#C2DBF8', // Ice-blue waistband & fold shade
+  E: '#97BCEB', // Crisp shorts pocket & cuff shadow
+};
+
+const HE_TUOI_TRE_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'he_tuoi_tre_male',
+  setId: 'he_tuoi_tre_male',
+  topId: 'he_tuoi_tre_male_top',
+  bottomId: 'he_tuoi_tre_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.46,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.46, radius: 2.8, color: '#D96490' },
+        {
+          ratio: 0.44,
+          radius: 2.75,
+          color: '#F48EB2',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#D96490', glintDy: -1, glintColor: '#FBCFE8' },
+        },
+        { ratio: 0.41, radius: 1.4, color: '#FBCFE8', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+      leftArmBadge: {
+        ratio: 0.28,
+        pixels: [
+          { dx: 0, dy: -1, color: '#FFFDF9' },
+          { dx: -1, dy: 0, color: '#FFFDF9' },
+          { dx: 0, dy: 0, color: '#FACC15' },
+          { dx: 1, dy: 0, color: '#FFFDF9' },
+          { dx: 0, dy: 1, color: '#FCE7F3' },
+        ],
+      },
+    },
+    front: [
+      {
+        // Pastel pink Cuban-collar Aloha shirt w/ white yellow-center 5-petal flowers & chest pocket (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          '....OOOO....OOOO....', // y=49: open Cuban collar tops
+          '...OLPPLO..OLPPLO...', // y=50
+          '..OOLPSDOOOODSPLOO..', // y=51: V-neck lapel
+          '.OLPPPPWCOOCWPPPPLO.', // y=52: collar points & flower tips
+          'LPPWWPPPDOODPPPPPPPL', // y=53: upper-left white flower
+          'LPWYWPPWSDDSWPPWWPPL', // y=54: yellow flower center + top button
+          'LPPWWPPPPSDPSPPWYWPL', // y=55: right-shoulder white flower
+          'LPPPPPPPPSDPPPPPWWPL', // y=56
+          'LPPPPPPPPSDPSDDDDPPL', // y=57: left chest pocket rim (viewer's right)
+          'LPPPPPPPPDDPSLWWLPPD', // y=58: mid button + pocket glint
+          'LPPPPPPPPSDPSLPPDWWP', // y=59: pocket base + lower-right flower edge
+          'SPPPWPPPPDDPSDDDDYWP', // y=60: flower clusters
+          'SPPWYWPPPSDPSPPPWWPS', // y=61
+          'SPPPWWPPPDDPSPPPPWWS', // y=62: third button + flower
+          'SPPPCCPPPPSDPSPPWYWS', // y=63
+          'SSPPPPPPPSDPSSPPPWWP', // y=64
+          'SSPWPPPPPSDPSPPWWPPS', // y=65: bottom-left flower
+          'SSWYWPPPPDDPSPWYWPSS', // y=66: bottom button + right-bottom flower
+          'SSSWWLLPPPSDPSWWLLSS', // y=67
+          'SSSCCPPPPPSDPSCCLLSS', // y=68
+          'SSSSLLLPPSSPPSSLLLSS', // y=69: soft hem folds
+          'LLLLLLLPPSDPSLLLLLLL', // y=70
+        ],
+      },
+    ],
+    back: [
+      {
+        // Pastel pink Aloha shirt back w/ white-yellow 5-petal flowers (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOO....', // y=49
+          '...OLLLLLLLLLLLLO...', // y=50
+          '..OOLPPPPPPPPPPLLOO.', // y=51
+          '.OLPPPPPPPPPPPPPPLO.', // y=52
+          'LPPLLLLLLLLLLLLLLPPL', // y=53: yoke highlight
+          'LLLPPPPPPPPPWWPPPLLL', // y=54: upper-right flower
+          'LPPPPWPPPPPPWYWPPPPL', // y=55: upper-left flower + yellow center
+          'LPPPWYWPPPPPPWWPPPPL', // y=56
+          'LPPPPWWLLLLLLCCPPPPL', // y=57
+          'LPPPPCCPPPPPPPPPPPPL', // y=58
+          'SPPPPPPPPPPWPPPPPPPS', // y=59: center-right flower
+          'SPPPPPPWWPPWYWPPPPPS', // y=60: mid-left & right flowers
+          'SPPPPPWYWPPWWCPPPPPS', // y=61
+          'SSPPPPPWWLLLLPPPPPSS', // y=62
+          'SSPPPPPCCPPPPWPPPPSS', // y=63: lower-right flower
+          'SSPPWPPPPPPPWYWPPPSS', // y=64: lower-left flower
+          'SSPWYWLLLLPPPWWPPPSS', // y=65
+          'SSSPWWPPPPPPPCCPPPSS', // y=66
+          'SSSLLCCPPPPPPLLLLLSS', // y=67
+          'SSSSLLLPPPPPPPLLLLSS', // y=68
+          'SSSSSSSLLLLLLSSSSSSS', // y=69
+          'LLLLLLLLLLLLLLLLLLLL', // y=70
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLPPDDPPLLLLLLLO',
+          '.OSSSSSSPPDDPPSSSSSSO.',
+          '..OOOOOOO.OO.OOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLPPDDPPLLLLLLLO',
+          '.OSSSSSSPPDDPPSSSSSSO.',
+          '..OOOOOOO.OO.OOOOOOO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLLLLLLLLLLLLO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLLLLLLLLLLLLO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#EAF4FF',
+    shadeColor: '#C2DBF8',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Pale ice-blue cuffed shorts (ox=37, oy=71, w=22 mirrored)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OQQQQQQQQQE', // y=71: ice-blue waistband
+          'OIIIIIIIIIE', // y=72
+          'OIHHIIIIIIE', // y=73: side pocket stitch
+          'OIQHHIIIIQE', // y=74
+          'OIIIIIIIIIQ', // y=75
+          'OIHHIIIIIIO', // y=76
+          'OIHHHIIIQO.', // y=77
+          'OIHHHIIIO..', // y=78
+          'OIIHHIIIO..', // y=79
+          'OHHHHHHHO..', // y=80: crisp bright cuffed hem
+          'OEQQQQQEO..', // y=81: cuff shade
+          '.OOOOOOO...', // y=82
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OQQQQQQQQQQ',
+          'OIIIIIIIIIQ',
+          'OIIEEEEEIIQ', // y=73: twin back pocket seams
+          'OIIEHHHEIIQ',
+          'OIIEEEEEIIQ',
+          'OIIIIIIIIII',
+          'OIIHHIIIQO.',
+          'OIIHHIIIO..',
+          'OIIIIIIIO..',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OQQQQQQQQQE',
+          'OIHHIIIIIIE',
+          'OIQHHIIIIQE',
+          'OIIIIIIIIIQ',
+          'OIHHHIIIQO.',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_TUOI_TRE_MALE_PALETTE,
+        rows: [
+          'OQQQQQQQQQQ',
+          'OIIEEEEEIIQ',
+          'OIIEEEEEIIQ',
+          'OIIIIIIIIII',
+          'OIIHHIIIQO.',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Pastel-pink & crisp white summer beach slides
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#F472B6', backColor: '#DB2777' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FBCFE8', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#FFFDF9', backColor: '#C2DBF8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const BA_LO_THUY_THU_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  N: '#1E3A8A', // Sailor navy collar & armhole binding
+  K: '#14275E', // Deep navy shadow & anchor outline
+  A: '#2563EB', // Bright navy trim highlight
+  W: '#FFFFFF', // Pure crisp white sailor stripe & drawstring
+  C: '#DCE6F2', // White stripe edge shadow
+  B: '#4898EE', // Ocean sky-blue stripe
+  H: '#7CC2FC', // Stripe center highlight
+  D: '#2B75CC', // Stripe shade
+  S: '#242E49', // Midnight navy shorts body
+  M: '#364366', // Shorts thigh highlight
+  P: '#171E33', // Deep navy shorts fold & pocket seam
+  R: '#F43F5E', // Tiny sailor star hem glint
+};
+
+const BA_LO_THUY_THU_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'ba_lo_thuy_thu_male',
+  setId: 'ba_lo_thuy_thu_male',
+  topId: 'ba_lo_thuy_thu_male_top',
+  bottomId: 'ba_lo_thuy_thu_male_bottom',
+  top: {
+    // Sleeveless bare-shoulder sailor tank top matching tank_white silhouette (NO sleeves -> bare skin arms!)
+    front: [
+      {
+        // Classic sleeveless U-neck sailor tank: thin navy piping, crisp white upper chest, sky-blue chest block w/ white anchor, & lower stripes (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          '...OOO....', // y=49: crisp tank shoulder straps
+          '...ONO....', // y=50: navy strap trim
+          '...ONWO...', // y=51: white strap w/ crisp navy rim
+          '..ONWWO...', // y=52: wide U-scoop neckline skin reveal
+          '..ONWWOOOO', // y=53: scoop U-neck outline at x=44..51
+          '.ONWWNNNNN', // y=54: deep navy collar rim + white shoulder trim
+          'ONWWWWWWWW', // y=55: armhole meets 20px full torso cleanly
+          'ONCCCCCCCC', // y=56: white chest band shading
+          'DBBBBBBBBW', // y=57: sky-blue chest block starts + white anchor top ring
+          'DBBBBBBBWB', // y=58: anchor ring hole
+          'DBBBBBBWWW', // y=59: crisp white anchor crossbar
+          'DBBBBBBBBW', // y=60: white anchor shaft
+          'DBBBBWBBBW', // y=61: anchor fluke tips rising
+          'DBBBBBWWWW', // y=62: curved white anchor lower flukes
+          'DBBBBBBBWW', // y=63: anchor base point
+          'DHHHHHHHHH', // y=64: chest band lower highlight
+          'CWWWWWWWWW', // y=65: crisp white waist stripe
+          'CWWWWWWWWW', // y=66
+          'DBBBBBBBBB', // y=67: lower sky-blue stripe
+          'DHHHHHHHHH', // y=68
+          'CWWWWWWWWW', // y=69: tucked cleanly into navy shorts at y=71
+          'CCCCCCCCCC', // y=70
+        ],
+      },
+    ],
+    back: [
+      {
+        // Sleeveless sailor tank back w/ classic U-neck navy piping & continuous horizontal white/sky-blue stripes (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          '...OOO....', // y=49
+          '...ONO....', // y=50
+          '...ONWOOOO', // y=51: shallow back scoop neckline
+          '..ONWNNNNN', // y=52: navy back collar trim
+          '..ONWWWWWW', // y=53: white stripe
+          '.ONWCCCCCC', // y=54
+          'ONBBBBBBBB', // y=55: blue stripe at full 20px torso width
+          'ONHHHHHHHH', // y=56
+          'CWWWWWWWWW', // y=57: white stripe
+          'CCCCCCCCCC', // y=58
+          'DBBBBBBBBB', // y=59: blue stripe
+          'DHHHHHHHHH', // y=60
+          'CWWWWWWWWW', // y=61: white stripe
+          'CCCCCCCCCC', // y=62
+          'DBBBBBBBBB', // y=63: blue stripe
+          'DHHHHHHHHH', // y=64
+          'CWWWWWWWWW', // y=65: white stripe
+          'CCCCCCCCCC', // y=66
+          'DBBBBBBBBB', // y=67: blue stripe
+          'DHHHHHHHHH', // y=68
+          'CWWWWWWWWW', // y=69: white stripe
+          'CCCCCCCCCC', // y=70
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#242E49',
+    shadeColor: '#171E33',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Deep navy sailor shorts w/ crisp white knotted drawstring bow & tiny corner star glints (ox=37, oy=71, w=22 mirrored)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPWCW', // y=71: crisp navy waistband + white bow loops
+          'OSSSSSSSWWC', // y=72: drawstring knot
+          'OSMMMMSPWSS', // y=73: white dangling cord tail
+          'OSPMMMSPWSS', // y=74: side pocket slash + cord tip
+          'OSSSSSSPCSS', // y=75: cord aglet
+          'OSMMMSSSSSO', // y=76
+          'OSMMMSSSPO.', // y=77: thigh split at x=47..48
+          'OSMMMSSSO..', // y=78
+          'OSSMMSSSO..', // y=79
+          'ORWSSSSSO..', // y=80: crisp red/white star sparkle at outer cuff corner
+          'OPPPPPPPO..', // y=81: cuff shadow
+          '.OOOOOOO...', // y=82
+        ],
+      },
+    ],
+    back: [
+      {
+        // Navy sailor shorts back w/ centered white waist tab & crisp rear pockets (ox=37, oy=71, w=22 mirrored)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPWWW', // y=71: centered white waist clasp tab
+          'OSSSSSSSWCS', // y=72
+          'OSPPPPPSSSP', // y=73: twin back pockets
+          'OSPMMMMSSSP', // y=74
+          'OSPPPPPSSSP', // y=75
+          'OSSSSSSSSSS', // y=76
+          'OSMMMSSSPO.', // y=77
+          'OSMMMSSSO..', // y=78
+          'OSSMMSSSO..', // y=79
+          'OSSSSSSSO..', // y=80
+          'OPPPPPPPO..', // y=81
+          '.OOOOOOO...', // y=82
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPWCW',
+          'OSSSSSSSWWC',
+          'OSMMMMSPWSS',
+          'OSPMMMSPWSS',
+          'OSMMMSSSPO.',
+          'ORWSSSSSO..',
+          'OPPPPPPPO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BA_LO_THUY_THU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPWWW',
+          'OSSSSSSSWCS',
+          'OSPPPPPSSSP',
+          'OSPPPPPSSSP',
+          'OSMMMSSSPO.',
+          'OSSSSSSSO..',
+          'OPPPPPPPO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Navy & white sailor deck sandals
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#1E3A8A', backColor: '#14275E' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFFFF', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#DCE6F2', backColor: '#364366' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HE_TUOI_TRE_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  P: '#F9A8D4', // Pastel rose-pink bikini & pleated skirt base
+  L: '#FBCFE8', // Soft milk-pink highlight
+  W: '#FFF5F9', // Bright pearly-pink highlight
+  M: '#F472B6', // Warm candy-pink shading
+  D: '#DB2777', // Deep rose bow knot & pleat crease
+  S: '#9D174D', // Berry under-bust & hem line
+};
+
+const HE_TUOI_TRE_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'he_tuoi_tre_female',
+  setId: 'he_tuoi_tre_female',
+  topId: 'he_tuoi_tre_female_top',
+  bottomId: 'he_tuoi_tre_female_bottom',
+  top: {
+    // Sleeveless pink bikini top: dainty 1px shoulder straps over bare collarbone (y=51..55), sculpted cups covering actual chest (y=56..62), bare waist (y=63..68)
+    front: [
+      {
+        ox: 38,
+        oy: 51,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '..OOO.....', // y=51: strap cap on shoulder
+          '..OPO.....', // y=52: dainty 1px strap leaving collarbone 100% bare!
+          '..OPO.....', // y=53: bare collarbone (y=53..54)
+          '..OPO.....', // y=54: bare upper chest
+          '..OPO.....', // y=55: bare upper chest
+          '.OOPLPO...', // y=56: upper cup arch begins
+          '.OPWWPPO..', // y=57: rounded cup sheen + 4px bare cleavage
+          'OOPPLPPOOO', // y=58: cups wrap to full chest width + bow top outline
+          'OPPWPLOWMD', // y=59: bust cup + crisp horizontal bow wing & knot
+          'OMPPPMOWMD', // y=60: covers chest y=60 cleanly + bow center
+          '.ODMMPOOOO', // y=61: rounded lower cup curve + bow bottom outline
+          '..OOOOOOO.', // y=62: crisp sculpted under-bust curve, bare belly y=63..68!
+        ],
+      },
+    ],
+    back: [
+      {
+        // Dainty shoulder straps + bare shoulder blades + horizontal clasp band aligned at mid-back (y=57..61)
+        ox: 38,
+        oy: 51,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '..OOO.....', // y=51
+          '..OPO.....', // y=52: bare upper back
+          '..OPO.....', // y=53
+          '..OPO.....', // y=54
+          '..OPO.....', // y=55
+          '..OPLPO...', // y=56
+          'OOOOOOOOOO', // y=57: horizontal back band top aligned w/ chest cups
+          'OLLLLLLLLW', // y=58: highlight + clasp gleam
+          'OPPPPPPPPD', // y=59: clasp center
+          'OMMMMMMMMD', // y=60: under-band shade
+          'OOOOOOOOOO', // y=61: crisp back band bottom, bare lower back y=62..68!
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#F472B6',
+    shadeColor: '#DB2777',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // High-waisted flared pleated pink mini skirt w/ scalloped bottom hem (ox=33, oy=69, w=30 mirrored => x=33..62)
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO', // y=69: high waistband top (5+10=15 => x=38..57)
+          '....OMMMMMMMMMM', // y=70: fitted waistband (4+11=15)
+          '....OLLLLLLLLLL', // y=71: waistband highlight (4+11=15)
+          '...OOPPPPPPPPPP', // y=72: pleated flare begins (3+12=15)
+          '...OPLLPDPPLPPD', // y=73: crisp pleat ribs & creases
+          '..OOPLLPDPLLPPD', // y=74
+          '..OPWLLPDPLLPPD', // y=75
+          '..OPWLLMPPLLMPM', // y=76
+          '.OOPWLLMPPLLMPM', // y=77
+          '.OPWWLLMPPLLMPL', // y=78
+          '.OMWWLLDMPLLMPL', // y=79: scalloped lower flare
+          '.ODDDDDDODDDDDO', // y=80: scalloped pleat hem edge
+          '..OOOOO..OOOOO.', // y=81: dainty scalloped bottom outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....OMMMMMMMMMM',
+          '....OLLLLLLLLLL',
+          '...OOPPPPPPPPPP',
+          '...OPLLPDPPLPPD',
+          '..OOPLLPDPLLPPD',
+          '..OPWLLPDPLLPPD',
+          '..OPWLLMPPLLMPM',
+          '.OOPWLLMPPLLMPM',
+          '.OPWWLLMPPLLMPL',
+          '.OMWWLLDMPLLMPL',
+          '.ODDDDDDODDDDDO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....OMMMMMMMMMM',
+          '....OLLLLLLLLLL',
+          '...OPLLPDPPLPPD',
+          '..OOPLLPDPLLPPD',
+          '..OPWLLMPPLLMPM',
+          '.OOPWWLMPPLLMPL',
+          '.ODDDDDDODDDDDO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_TRE_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....OMMMMMMMMMM',
+          '....OLLLLLLLLLL',
+          '...OPLLPDPPLPPD',
+          '..OOPLLPDPLLPPD',
+          '..OPWLLMPPLLMPM',
+          '.OOPWWLMPPLLMPL',
+          '.ODDDDDDODDDDDO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Dainty pastel-pink ribbon summer sandals
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#F9A8D4', backColor: '#F472B6' },
+      { kind: 'rect', dx: 3, dy: -3, w: 1, h: 1, color: '#DB2777', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#FFF5F9', backColor: '#FBCFE8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HE_TUOI_MAT_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  B: '#3B82F6', // Bright ocean-sky blue base
+  L: '#60A5FA', // Soft sky highlight
+  H: '#93C5FD', // Crisp light sky highlight
+  D: '#1D4ED8', // Deep royal blue pleat & band shadow
+  K: '#1E3A8A', // Dark indigo under-bust & hem line
+  W: '#FFFFFF', // Pure crisp white stripe & centered bow
+  C: '#E2E8F0', // White stripe & bow shading
+  S: '#94A3B8', // Crisp bow knot shadow
+};
+
+const HE_TUOI_MAT_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'he_tuoi_mat_female',
+  setId: 'he_tuoi_mat_female',
+  topId: 'he_tuoi_mat_female_top',
+  bottomId: 'he_tuoi_mat_female_bottom',
+  top: {
+    // Sleeveless blue-and-white striped bikini top: dainty 1px straps over bare collarbone (y=51..55), striped cups covering chest (y=56..62) w/ white bow & bare waist (y=63..68)
+    front: [
+      {
+        ox: 38,
+        oy: 51,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '..OOO.....', // y=51: strap cap on shoulder
+          '..OBO.....', // y=52: dainty 1px ocean-blue strap leaving collarbone bare!
+          '..OBO.....', // y=53: bare collarbone (y=53..54)
+          '..OBO.....', // y=54: bare upper chest
+          '..OBO.....', // y=55: bare upper chest
+          '.OOBLBO...', // y=56: upper cup slope begins
+          '.OWWWBBO..', // y=57: crisp white upper stripe + 4px bare cleavage
+          'OOBLLLBOOO', // y=58: bright sky-blue stripe across chest + white bow top rim
+          'OBBBBBOWWC', // y=59: ocean-blue cup + crisp white bow wing & knot shadow
+          'OWWWWCOWWS', // y=60: white lower stripe covering chest y=60 + white bow center
+          '.ODBBBOOOO', // y=61: deep blue cup rim + bow bottom outline
+          '..OOOOOOO.', // y=62: crisp sculpted under-bust curve, bare belly y=63..68!
+        ],
+      },
+    ],
+    back: [
+      {
+        // Dainty shoulder straps + bare shoulder blades + blue-and-white striped back band aligned at mid-back (y=57..61)
+        ox: 38,
+        oy: 51,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '..OOO.....', // y=51
+          '..OBO.....', // y=52: bare upper back
+          '..OBO.....', // y=53
+          '..OBO.....', // y=54
+          '..OBO.....', // y=55
+          '..OBLBO...', // y=56
+          'OOOOOOOOOO', // y=57: striped back band top
+          'OBLLLLLLLS', // y=58: blue stripe + clasp
+          'OWWWWWWWWC', // y=59: crisp white middle stripe
+          'ODDDDDDDDS', // y=60: blue lower stripe + clasp
+          'OOOOOOOOOO', // y=61: crisp back band bottom, bare lower back y=62..68!
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#2563EB',
+    shadeColor: '#1D4ED8',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // High-waisted sky-blue -> crisp white middle band -> ocean-blue scalloped pleated mini skirt (ox=33, oy=69, w=30 mirrored => x=33..62)
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO', // y=69: high waistband top (5+10=15)
+          '....ODDDDDDDDDD', // y=70: royal-blue fitted waist (4+11=15)
+          '....OLLLLLLLLLL', // y=71: sky highlight (4+11=15)
+          '...OOBBBBBBBBBB', // y=72: upper flared blue pleats
+          '...OBHHBDLBBLBD', // y=73: blue pleat folds
+          '..OOBHHBDLBBLBD', // y=74
+          '..OWWWWCCWWWWCW', // y=75: signature crisp white mid-skirt band!
+          '..OWWWWCCWWWWCW', // y=76: pleated shading across white panel
+          '.OOWWWWCCWWWWCW', // y=77
+          '.OBHHBBDBLBBLBL', // y=78: blue lower pleated ruffle tier
+          '.ODBBBBDBDBBBDB', // y=79
+          '.OKKKKKDOKKKKKO', // y=80: scalloped pleat hem edge
+          '..OOOOO..OOOOO.', // y=81: scalloped mini skirt outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....ODDDDDDDDDD',
+          '....OLLLLLLLLLL',
+          '...OOBBBBBBBBBB',
+          '...OBHHBDLBBLBD',
+          '..OOBHHBDLBBLBD',
+          '..OWWWWCCWWWWCW',
+          '..OWWWWCCWWWWCW',
+          '.OOWWWWCCWWWWCW',
+          '.OBHHBBDBLBBLBL',
+          '.ODBBBBDBDBBBDB',
+          '.OKKKKKDOKKKKKO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....ODDDDDDDDDD',
+          '....OLLLLLLLLLL',
+          '...OBHHBDLBBLBD',
+          '..OOWWWCCWWWWCW',
+          '..OWWWWCCWWWWCW',
+          '.OOBHHBBDBLBBLB',
+          '.OKKKKKDOKKKKKO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: HE_TUOI_MAT_FEMALE_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....ODDDDDDDDDD',
+          '....OLLLLLLLLLL',
+          '...OBHHBDLBBLBD',
+          '..OOWWWCCWWWWCW',
+          '..OWWWWCCWWWWCW',
+          '.OOBHHBBDBLBBLB',
+          '.OKKKKKDOKKKKKO',
+          '..OOOOO..OOOOO.',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Ocean-blue & crisp white summer beach sandals
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#3B82F6', backColor: '#1D4ED8' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFFFF', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#E2E8F0', backColor: '#60A5FA' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+// ============================================================================
+// 14 - 20. ROW 2 & ROW 3 BASIC PACKS
+// (THUN GẤU / HÈ SẢNG KHOÁI / TIỂU NHÍ ĐƯỜNG PHỐ / NỮ SINH TRUNG HỌC /
+//  LIÊN HOAN LỚP / BỘ THỂ DỤC / HOODIE RỘNG ĐEN)
+// ============================================================================
+
+const THUN_GAU_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFDF9', // Pure warm ivory tee highlight
+  C: '#FBF5EA', // Creamy off-white tee base
+  L: '#EFE4D2', // Soft cotton drape fold
+  S: '#D9CBB6', // Underarm & hem shade
+  B: '#9C6644', // Bear fur base
+  H: '#BC845E', // Bear fur highlight
+  K: '#4A2C1D', // Bear dark outline, eyes & smile
+  M: '#FDEBD2', // Bear creamy muzzle patch
+  D: '#5C4030', // Chocolate-brown shorts base
+  T: '#73523F', // Shorts thigh highlight
+  P: '#432D21', // Waistband & pocket shadow
+  N: '#2D1D14', // Deep seam crease
+};
+
+const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'thun_gau_male',
+  setId: 'thun_gau_male',
+  topId: 'thun_gau_male_top',
+  bottomId: 'thun_gau_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.45,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.45, radius: 2.8, color: '#D9CBB6' },
+        {
+          ratio: 0.43,
+          radius: 2.75,
+          color: '#FBF5EA',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#D9CBB6', glintDy: -1, glintColor: '#FFFDF9' },
+        },
+        { ratio: 0.4, radius: 1.4, color: '#FFFDF9', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Creamy off-white boxy tee w/ centered smiling brown bear head strictly over chest (y=56..62) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          '...OOO....', // y=49: shoulder collar rim
+          '..OWCLO...', // y=50: gentle crew neck curve
+          '..OCLLOOOO', // y=51: neck outline
+          '.OWCCCCCCC', // y=52: bare neck above, soft ivory tee shoulder
+          'OWWWCCCCCC', // y=53: upper chest highlight
+          'OWCCCCCCCC', // y=54: clean upper chest
+          'OCCCCCKKCC', // y=55: cute round bear ears (x=44..45 & x=50..51)
+          'CCCCCKHBKK', // y=56: ear fur & rounded bear head crown over chest
+          'CCCCCKBBBB', // y=57: bear forehead
+          'CCCCCKBKBM', // y=58: dark dot eyes (x=45 & x=50) + muzzle bridge
+          'SCCCCKBBMK', // y=59: cheeks + cream muzzle + cute nose
+          'SCCCCCKBMM', // y=60: rounded lower cheeks + smile muzzle
+          'SSCCCCCKKK', // y=61: bottom bear chin outline
+          'SSCCCCCCCC', // y=62: clean chest tee below bear
+          'SSCCCCCCCC', // y=63
+          'SSLLCCCCCC', // y=64: soft cotton folds
+          'SSSLLCCCCL', // y=65
+          'SSSCCCCLLL', // y=66
+          'SSLLLLCCCC', // y=67
+          'SSSSLLLLLL', // y=68
+          'LLLLLLLLLL', // y=69: leads into untucked boxy tee hem
+        ],
+      },
+    ],
+    back: [
+      {
+        // Clean creamy off-white tee back w/ subtle cotton fold shading (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          '...OOOOOOO', // y=49: clean back crew neck rim
+          '..OWWWWWWW', // y=50: collar highlight
+          '..OCCCCCCC', // y=51
+          '.OWWWWWWWW', // y=52: shoulder yoke highlight
+          'OWWWCCCCCC', // y=53
+          'OWCCCCCCCC', // y=54
+          'CCCCCCCCCC', // y=55
+          'CCCCCCCCCC', // y=56
+          'CCCCCCCCCC', // y=57
+          'CCCCCCCCCC', // y=58
+          'SCCCCCCCCL', // y=59
+          'SCCCCCCCCL', // y=60
+          'SSCCCCCCCL', // y=61
+          'SSCCCCCCLL', // y=62
+          'SSCCCCCCLL', // y=63
+          'SSLLCCCCLL', // y=64
+          'SSSLLCCLLL', // y=65
+          'SSSLLLLLLL', // y=66
+          'SSLLLLCCCC', // y=67
+          'SSSSLLLLLL', // y=68
+          'LLLLLLLLLL', // y=69
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Relaxed untucked cream tee hem over brown shorts waistband (ox=37, oy=70, w=22 mirrored)
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLL', // y=70: boxy hem drape
+          '.OSSSSSSSSS', // y=71: soft hem shadow
+          '..OOOOOOOOO', // y=72: crisp tee hem edge
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLL',
+          '.OSSSSSSSSS',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLL',
+          '.OSSSSSSSSS',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OLLLLLLLLLL',
+          '.OSSSSSSSSS',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#5C4030',
+    shadeColor: '#432D21',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Dark chocolate-brown relaxed shorts (ox=37, oy=71, w=22 mirrored)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPPPN', // y=71: waistband
+          'ODDDDDDDDDP', // y=72
+          'ODTTTDDDDDP', // y=73: thigh highlight + side seam
+          'ODPTTTDDDDN', // y=74: front pocket slant
+          'ODDDDDDDDDP', // y=75
+          'ODTTTDDDDDO', // y=76
+          'ODTTTDDDPO.', // y=77: thigh split
+          'ODTTDDDDDO.', // y=78
+          'ODDDDDDDDO.', // y=79
+          'OPPPPPPPPO.', // y=80: stitched shorts hem
+          'ONNNNNNNNO.', // y=81: hem fold shadow
+          '.OOOOOOOO..', // y=82
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPPPP', // y=71: waistband back
+          'ODDDDDDDDDP', // y=72
+          'ODPPPPPDDDP', // y=73: twin rear patch pockets
+          'ODPTTTDPDDP', // y=74
+          'ODPPPPPDDDP', // y=75
+          'ODDDDDDDDDP', // y=76
+          'ODTTTDDDPO.', // y=77
+          'ODDDDDDDDO.', // y=78
+          'ODDDDDDDDO.', // y=79
+          'OPPPPPPPPO.', // y=80
+          'ONNNNNNNNO.', // y=81
+          '.OOOOOOOO..', // y=82
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPPPN',
+          'ODTTTDDDDDP',
+          'ODPTTTDDDDN',
+          'ODDDDDDDDDP',
+          'ODTTTDDDPO.',
+          'OPPPPPPPPO.',
+          'ONNNNNNNNO.',
+          '.OOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: THUN_GAU_MALE_PALETTE,
+        rows: [
+          'OPPPPPPPPPP',
+          'ODPPPPPDDDP',
+          'ODPPPPPDDDP',
+          'ODDDDDDDDDP',
+          'ODTTTDDDPO.',
+          'OPPPPPPPPO.',
+          'ONNNNNNNNO.',
+          '.OOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Warm cream & cocoa-brown casual low-top sneakers
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#FBF5EA', backColor: '#EFE4D2' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#5C4030', backColor: '#432D21' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFDF9', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#E2D4C0', backColor: '#C5B39B' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HE_SANG_KHOAI_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  B: '#6EB6FA', // Sky-blue Cuban shirt base
+  L: '#9CD2FF', // Soft sky highlight
+  S: '#4992E6', // Shirt drape shadow
+  D: '#2B6EC4', // Deep collar / pocket / placket fold
+  K: '#1E3A8A', // Crisp dark shirt buttons
+  F: '#D4EBFF', // Pale ice-blue tropical flower petals
+  W: '#EDF7FF', // Bright petal highlight
+  M: '#87C2FF', // Soft flower center dot
+  C: '#F8F4EA', // Creamy off-white shorts base
+  H: '#FFFFFF', // Shorts highlight
+  Q: '#E5DEC9', // Shorts fold shade
+  E: '#C4B99F', // Waistband & cuff crease
+};
+
+const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'he_sang_khoai_male',
+  setId: 'he_sang_khoai_male',
+  topId: 'he_sang_khoai_male_top',
+  bottomId: 'he_sang_khoai_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.46,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.46, radius: 2.8, color: '#4992E6' },
+        {
+          ratio: 0.44,
+          radius: 2.75,
+          color: '#6EB6FA',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#4992E6', glintDy: -1, glintColor: '#9CD2FF' },
+        },
+        { ratio: 0.41, radius: 1.45, color: '#9CD2FF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+      leftArmBadge: {
+        ratio: 0.28,
+        pixels: [
+          { dx: 0, dy: -1, color: '#D4EBFF' },
+          { dx: -1, dy: 0, color: '#EDF7FF' },
+          { dx: 0, dy: 0, color: '#87C2FF' },
+          { dx: 1, dy: 0, color: '#D4EBFF' },
+          { dx: 0, dy: 1, color: '#D4EBFF' },
+        ],
+      },
+    },
+    front: [
+      {
+        // Sky-blue Cuban Aloha shirt w/ pale ice-blue flowers, buttons & left chest pocket (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          '....OOOO....OOOO....', // y=49: open Cuban collar tops
+          '...OLBBLO..OLBBLO...', // y=50
+          '..OOLBSDOOOODSBLLO..', // y=51: V-neck open lapel
+          '.OLBBBBWDOODWBBBBLO.', // y=52: lapel points
+          'LBBFFBBBDOODBBBFBBBL', // y=53: upper-left flower + lapel base
+          'LBFWFBBLSKKSBBBBBBBL', // y=54: top button + 5-petal ice flower
+          'LBBFFBBBSDLBBBBBBBBF', // y=55: right shoulder petal
+          'LBBBBBBBSDLBBBBBFWFB', // y=56: right side flower
+          'LBBBBBBBSDLBBDDDDFFB', // y=57: left chest pocket rim (viewer's right)
+          'LBBBBBBBSKKBBLHHBBBL', // y=58: mid button + pocket highlight
+          'LBBBFBBBSDLBBLBBBFBL', // y=59: pocket base + lower-left flower
+          'SBBFWFBBSDLBBDDDDFWL', // y=60: pale ice flowers
+          'SBBBFFBBSDLBBBBBBBFL', // y=61
+          'SBBBBBBBSKKBBBBFBBBS', // y=62: third button + flower
+          'SBBBBBBBSDLBBBFWFBBS', // y=63
+          'SSBBBFBBSDLBBBBFFBBS', // y=64: lower-left flower
+          'SSBBFWFBSKKBBBBBBBSS', // y=65: bottom button
+          'SSBBBFFBSDLBBBBFBBSS', // y=66
+          'SSSBBLLLSDLBBBFWFSSS', // y=67: soft drape
+          'SSSSLLLBBSSBBBFFLLSS', // y=68
+          'SSSSBBBBSSSDSSBBBBSS', // y=69
+          'BBBBBBBBSKKBSBBBBBBB', // y=70: crisp shirt base before overlay
+        ],
+      },
+    ],
+    back: [
+      {
+        // Sky-blue Cuban Aloha shirt back w/ pale ice-blue 5-petal flowers (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOO....', // y=49
+          '...OLLLLLLLLLLLLO...', // y=50
+          '..OOLBBBBBBBBBBLLOO.', // y=51
+          '.OLBBBBBBBBBBBBBBLO.', // y=52
+          'LBBLLLLLLLLLLLLLLBBL', // y=53: shoulder yoke highlight
+          'LLLBBBBBBBBFBBBBBLLL', // y=54: upper-right flower
+          'LBBBFBBBBBFWFBBBBFFL', // y=55: upper-left & right flowers
+          'LBBFWFBBBBFFBBBBFWFL', // y=56
+          'LBBBFFLLLLLLLLBBBFFL', // y=57
+          'LBBBBBBBBBBBBBBBBFFL', // y=58
+          'SBBBBBBBBBBBFBBBBBBBS'.slice(0, 20), // y=59
+          'SBBBBBFBBBBFWFBBBBBS', // y=60
+          'SBBBBFWFBBBBFFBBBBBS', // y=61
+          'SSBBBBFFLLLLBBBBBBSS', // y=62
+          'SSBBBBBBBBBBBFBBBBSS', // y=63: lower-right flower
+          'SSBBFBBBBBBBFWFBBBSS', // y=64: lower-left flower
+          'SSBFWFLLLLBBBFFBBBSS', // y=65
+          'SSSBBFFBBBBBBBBBBBSS', // y=66
+          'SSSLLLBBBBBBBBLLLLSS', // y=67
+          'SSSSLLLBBBBBBBLLLLSS', // y=68
+          'SSSSSSSLLLLLLSSSSSSS', // y=69
+          'BBBBBBBBBBBBBBBBBBBB', // y=70
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OBBBBBBBBSKKBSBBBBBBBO',
+          '.OSSSSSSBSKKBSSSSSSSO.',
+          '..OOOOOOO.OO.OOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OBBBBBBBBSKKBSBBBBBBBO',
+          '.OSSSSSSBSKKBSSSSSSSO.',
+          '..OOOOOOO.OO.OOOOOOO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OBBBBBBBBBBBBBBBBBBBBO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OBBBBBBBBBBBBBBBBBBBBO',
+          '.OSSSSSSSSSSSSSSSSSSO.',
+          '..OOOOOOOOOOOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#F8F4EA',
+    shadeColor: '#E5DEC9',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Creamy off-white relaxed cuffed shorts (ox=37, oy=71, w=22 mirrored)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OEEEEEEEEQE', // y=71: waistband
+          'OCCCCCCCCCE', // y=72
+          'OCHHCCCCCCQ', // y=73: side pocket stitch
+          'OCQHHCCCCQE', // y=74
+          'OCCCCCCCCCQ', // y=75
+          'OCHHCCCCCCO', // y=76
+          'OCHHHCCCQO.', // y=77
+          'OCHHHCCCO..', // y=78
+          'OCCHHCCCO..', // y=79
+          'OHHHHHHHO..', // y=80: clean cuff highlight
+          'OEQQQQQEO..', // y=81: cuff shade
+          '.OOOOOOO...', // y=82
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OEEEEEEEEEE',
+          'OCCCCCCCCCQ',
+          'OCCEEEEECCQ', // y=73: twin rear patch pockets
+          'OCCEHHHECCQ',
+          'OCCEEEEECCQ',
+          'OCCCCCCCCCC',
+          'OCCHHCCCQO.',
+          'OCCHHCCCO..',
+          'OCCCCCCCO..',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OEEEEEEEEQE',
+          'OCHHCCCCCCQ',
+          'OCQHHCCCCQE',
+          'OCCCCCCCCCQ',
+          'OCHHHCCCQO.',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HE_SANG_KHOAI_MALE_PALETTE,
+        rows: [
+          'OEEEEEEEEEE',
+          'OCCEEEEECCQ',
+          'OCCEEEEECCQ',
+          'OCCCCCCCCCC',
+          'OCCHHCCCQO.',
+          'OHHHHHHHO..',
+          'OEQQQQQEO..',
+          '.OOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Sky-blue & creamy-white beach slides
+      { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#6EB6FA', backColor: '#4992E6' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#D4EBFF', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#F8F4EA', backColor: '#C4B99F' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const TIEU_NHI_DUONG_PHO_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  K: '#262831', // Matte charcoal-black crop tee base
+  H: '#3C404E', // Subtle cotton highlight
+  S: '#181A20', // Crop tee crease & hem shadow
+  P: '#F9A8D4', // Pastel-pink 5-point chest star
+  L: '#FBCFE8', // Bright star center highlight
+  M: '#EC4899', // Star crisp edge accent
+  D: '#354970', // Dark-blue denim cargo shorts base
+  B: '#4B6394', // Denim thigh highlight
+  N: '#22314F', // Denim pocket & cargo flap shadow
+  Z: '#172138', // Deep seam & belt leather
+  W: '#F8FAFC', // Bright silver-steel belt buckle highlight
+  C: '#94A3B8', // Steel buckle frame
+};
+
+const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'tieu_nhi_duong_pho_female',
+  setId: 'tieu_nhi_duong_pho_female',
+  topId: 'tieu_nhi_duong_pho_female_top',
+  bottomId: 'tieu_nhi_duong_pho_female_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.65,
+      outlineRatio: 0.45,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.45, radius: 2.75, color: '#181A20' },
+        {
+          ratio: 0.43,
+          radius: 2.7,
+          color: '#262831',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#181A20', glintDy: -1, glintColor: '#3C404E' },
+        },
+        { ratio: 0.4, radius: 1.35, color: '#3C404E', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Charcoal-black cropped tee (y=49..64, leaving y=65..68 bare belly!) w/ centered 5-point pastel-pink star over chest (y=56..61) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '...OOO....', // y=49: collar shoulder
+          '..OHKSO...', // y=50: gentle crew neck
+          '..OKKSOOOO', // y=51: neck outline
+          '.OHKKKKKKK', // y=52: bare neck above, upper tee shoulder
+          'OHHHKKKKKK', // y=53: upper highlight
+          'OHKKKKKKKK', // y=54: clean upper chest (collarbone area clear)
+          'OKKKKKKKKK', // y=55
+          'KKKKKKKKKL', // y=56: 5-point star top tip right over chest
+          'KKKKKKKPKL'.replace('PKL', 'KLP'), // y=57: upper cone (x=46..49)
+          'KKKKKLLLLP', // y=58: wide star arms (x=43..52)
+          'SKKKKKPPPL', // y=59: star center body
+          'SKKKKKPPP.', // y=60: lower star waist w/ center notch at x=47..48 -> wait: 'SKKKKKPPP.' has col 9=P, col 10=. => gap at 47..48!
+          'SSKKKPPKKK', // y=61: bottom twin star points (x=43..44 & x=51..52)!
+          'SSKKKKKKKK', // y=62
+          'SSSSSSSSSS', // y=63: cropped hem shadow
+          'OOOOOOOOOO', // y=64: crisp cropped hem, bare midriff y=65..68!
+        ],
+      },
+    ],
+    back: [
+      {
+        // Charcoal-black cropped tee back (y=49..64) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '...OOOOOOO', // y=49
+          '..OHHHHHHH', // y=50
+          '..OKKKKKKK', // y=51
+          '.OHHHHHHHH', // y=52
+          'OHHHKKKKKK', // y=53
+          'OHKKKKKKKK', // y=54
+          'KKKKKKKKKK', // y=55
+          'KKKKKKKKKK', // y=56
+          'KKKKKKKKKK', // y=57
+          'KKKKKKKKKK', // y=58
+          'SKKKKKKKKK', // y=59
+          'SKKKKKKKKK', // y=60
+          'SSKKKKKKKK', // y=61
+          'SSKKKKKKKK', // y=62
+          'SSSSSSSSSS', // y=63
+          'OOOOOOOOOO', // y=64: clean crop outline above bare waist y=65..68
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#354970',
+    shadeColor: '#22314F',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // High-waisted dark denim cargo shorts w/ silver belt buckle & flared side cargo flap pockets (ox=36, oy=69, w=24 mirrored => x=36..59)
+        ox: 36,
+        oy: 69,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOZZOOW', // y=69: belt + steel buckle top (x=38..57)
+          '..OZZZZCZOCC', // y=70: belt loop + metallic buckle center
+          '..ONNNNNNNNO', // y=71: high denim waistband
+          '..ODBBBBDDNZ', // y=72: pocket stitch & fly seam
+          '..ODBDBBDDDD', // y=73: front pocket opening
+          '.OOZDDDDDDDD', // y=74: flared side cargo pocket top outline
+          '.ONBBDDDDDDD', // y=75: cargo flap
+          '.ONZZZZDDDDO', // y=76: cargo flap hem + thigh separation starts
+          '.ONBBBDDDDZ.', // y=77: cargo pouch highlight
+          '.ONNBBDDDDO.', // y=78
+          '..OZZDDDDDO.', // y=79: cargo pocket bottom tuck
+          '..ONBBBBBN..', // y=80: cuffed denim hem
+          '..OZZZZZZO..', // y=81: crisp bottom edge
+          '...OOOOOO...', // y=82
+        ],
+      },
+    ],
+    back: [
+      {
+        // High-waisted denim cargo shorts back w/ belt loops, side cargo pockets & twin rear pockets (ox=36, oy=69, w=24 mirrored)
+        ox: 36,
+        oy: 69,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOZZOZZ', // y=69: belt back
+          '..OZZZZCZZZZ', // y=70: belt loops
+          '..ONNNNNNNNN', // y=71
+          '..ODNZZZZZDD', // y=72: twin rear pockets top
+          '..ODNZBBBZDD', // y=73
+          '.OOZNZDDDZDD', // y=74: side cargo pocket flare
+          '.ONBBNZZZZDD', // y=75
+          '.ONZZZZDDDDO', // y=76
+          '.ONBBBDDDDZ.', // y=77
+          '.ONNBBDDDDO.', // y=78
+          '..OZZDDDDDO.', // y=79
+          '..ONBBBBBN..', // y=80
+          '..OZZZZZZO..', // y=81
+          '...OOOOOO...', // y=82
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 69,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOZZOOW',
+          '..OZZZZCZOCC',
+          '..ONNNNNNNNO',
+          '..ODBBBBDDNZ',
+          '.OOZDDDDDDDD',
+          '.ONZZZZDDDDO',
+          '.ONBBBDDDDZ.',
+          '..ONBBBBBN..',
+          '..OZZZZZZO..',
+          '...OOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 69,
+        mirrored: true,
+        palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOZZOZZ',
+          '..OZZZZCZZZZ',
+          '..ONNNNNNNNN',
+          '..ODNZZZZZDD',
+          '.OOZNZDDDZDD',
+          '.ONZZZZDDDDO',
+          '.ONBBBDDDDZ.',
+          '..ONBBBBBN..',
+          '..OZZZZZZO..',
+          '...OOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Charcoal-black & white street sneakers
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#262831', backColor: '#181A20' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#475569', backColor: '#334155' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#F8FAFC', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#E2E8F0', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const NU_SINH_TRUNG_HOC_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Pure crisp white sailor blouse
+  F: '#F1F5F9', // Soft blouse fold
+  C: '#CBD5E1', // Blouse shade & skirt glint
+  N: '#1E2D5C', // Classic sailor deep navy collar & skirt
+  H: '#2D448A', // Navy collar & pleat highlight
+  D: '#121C3D', // Deep navy shadow & pleat fold
+  K: '#0B122A', // Deepest pleat crease
+  R: '#E11D48', // Crimson red sailor bow ribbon
+  P: '#FB7185', // Bow highlight
+  M: '#9F1239', // Bow knot shadow
+};
+
+const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'nu_sinh_trung_hoc_female',
+  setId: 'nu_sinh_trung_hoc_female',
+  topId: 'nu_sinh_trung_hoc_female_top',
+  bottomId: 'nu_sinh_trung_hoc_female_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.46,
+      outlineColor: OUTLINE,
+      segments: [
+        // Crisp white short sleeves w/ signature navy sailor cuff band!
+        { ratio: 0.36, radius: 2.75, color: '#CBD5E1' },
+        { ratio: 0.34, radius: 2.7, color: '#FFFFFF' },
+        {
+          ratio: 0.46,
+          radius: 2.8,
+          color: '#1E2D5C',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#2D448A' },
+        },
+        { ratio: 0.32, radius: 1.35, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Crisp white sailor blouse w/ deep navy white-striped V-collar & centered red ribbon bow (y=55..60) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '..OOOO....', // y=49: sailor collar top over shoulders
+          '..ONHNO...', // y=50: navy lapel + crisp white stripe
+          '..ONWNO...', // y=51: V-collar slopes inward
+          '.ONNWNO...', // y=52: bare neck skin in center V
+          '.ONNNWNO..', // y=53: navy lapel narrows toward chest
+          'OWONNNWNO.', // y=54: white blouse shoulder + navy V-collar tip
+          'OWWONNPRMR', // y=55: bright crimson sailor bow wings & knot (x=44..51)
+          'OWWWORPRRO', // y=56: crisp red bow highlight + collar outline
+          'OWWWWWWRRM', // y=57: twin red ribbon tails start
+          'OWWWWWWRRO', // y=58: flared red ribbon tails
+          'OWWWWWWRRO', // y=59: ribbon tail tips
+          'OWWWWWWMMO', // y=60: crisp red bow shading
+          'FWWWWWWWWW', // y=61: pure white blouse torso
+          'FWWWWWWWWW', // y=62
+          'FFWWWWWWWW', // y=63
+          'FFWWWWWWWW', // y=64
+          'CFFWWWWWFF', // y=65: subtle blouse folds
+          'CCFFWWWWFF', // y=66
+          'CCFFWWWWFF', // y=67
+          'CCCFFFFFFF', // y=68: tucked neatly into navy pleated skirt
+          'CCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+    back: [
+      {
+        // White sailor blouse back w/ signature square deep-navy sailor collar flap & white border stripe (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOOOO', // y=49: back sailor collar top
+          '..ONNNNNNN', // y=50: deep navy sailor flap
+          '..ONHHHHHN', // y=51: navy flap highlight
+          '.OONNNNNNN', // y=52: square sailor back collar covers y=49..58
+          '.OWONNNNNN', // y=53
+          'OWWONNNNNN', // y=54
+          'OWWWONNNNN', // y=55
+          'OWWWONWWWW', // y=56: signature crisp white stripe inside navy flap!
+          'OWWWONDDDD', // y=57: navy bottom rim
+          'OWWWOOOOOO', // y=58: clean square collar bottom outline
+          'OWWWWWWWWW', // y=59: white blouse below collar flap
+          'FWWWWWWWWW', // y=60
+          'FWWWWWWWWW', // y=61
+          'FFWWWWWWWW', // y=62
+          'FFWWWWWWWW', // y=63
+          'CFFWWWWWFF', // y=64
+          'CCFFWWWWFF', // y=65
+          'CCFFWWWWFF', // y=66
+          'CCCFFFFFFF', // y=67
+          'CCCCCCCCCC', // y=68
+          'CCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#121C3D',
+    shadeColor: '#0B122A',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Deep navy flared pleated school mini skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO', // y=69: fitted school waistband top (4+10=14 => x=38..57)
+          '...ODDDDDDDDDD', // y=70: waistband
+          '...ONHHHHHHHHN', // y=71: top pleat fold
+          '..OOKNHDKNHDKN', // y=72: crisp vertical alternating pleats
+          '..ONKNHNKNHDKN', // y=73
+          '..ONKNHNKNHDKN', // y=74
+          '.OONKNHNKNHDKN', // y=75: gentle school A-line flare
+          '.ONNKNHNKNHDKN', // y=76
+          '.ONNKNHNKNHDKN', // y=77
+          '.ODNKNDNKNDDKN', // y=78
+          '.ODDDDDKDDDDKD', // y=79: crisp pleat hem
+          '.OKKKKKOKKKKOK', // y=80
+          '..OOOOOOOOOOOO', // y=81: clean straight-pleated skirt outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '..ONKNHNKNHDKN',
+          '..ONKNHNKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODNKNDNKNDDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White ankle sock rim + classic dark navy/charcoal school loafers
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1E2028', backColor: '#121318' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#334155', backColor: '#1E293B' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#475569', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const LIEN_HOAN_LOP_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Crisp snow-white blouse
+  F: '#F1F5F9', // Soft blouse fold
+  C: '#CBD5E1', // Collar crease & button seam
+  N: '#1E2D5C', // Deep navy bow tie & pleated skirt
+  H: '#2D448A', // Navy bow highlight & skirt pleat rib
+  D: '#121C3D', // Deep navy crease
+  K: '#0B122A', // Deepest fold
+};
+
+const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'lien_hoan_lop_female',
+  setId: 'lien_hoan_lop_female',
+  topId: 'lien_hoan_lop_female_top',
+  bottomId: 'lien_hoan_lop_female_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.46,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.46, radius: 2.8, color: '#CBD5E1' },
+        {
+          ratio: 0.44,
+          radius: 2.75,
+          color: '#FFFFFF',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#CBD5E1', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.41, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Crisp white dress-collar short-sleeve blouse w/ pointed collar & neat dark-navy ribbon bow tie (y=52..57) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '..OOOO....', // y=49: crisp white collar sides
+          '..OWWOO...', // y=50: pointed shirt collar folds
+          '.OWWCWO...', // y=51: pointed collar wing + center clasp
+          '.OWWOWOONH', // y=52: pointed collar tips + dark-navy bow knot!
+          'OWWOOOWONH', // y=53: navy bow loops
+          'OWWWWWWNNO', // y=54: bow bottom knot
+          'OWWWWWWNDO', // y=55: twin hanging dark-navy ribbon tails
+          'OWWWWWWNDO', // y=56: ribbon tail tips
+          'OWWWWWWMDO'.replace('M', 'C'), // y=57: subtle button placket center
+          'OWWWWWWWWC', // y=58
+          'OWWWWWWWWF', // y=59
+          'FWWWWWWWWC', // y=60: center button
+          'FWWWWWWWWF', // y=61
+          'FFWWWWWWWC', // y=62
+          'FFWWWWWWWF', // y=63
+          'CFFWWWWFFC', // y=64: soft waist folds
+          'CCFFWWWFFF', // y=65
+          'CCFFWWWFFC', // y=66
+          'CCFFWWWFFF', // y=67
+          'CCCFFFFFFF', // y=68: tucked neatly into navy pleated skirt
+          'CCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+    back: [
+      {
+        // Crisp white blouse back w/ thin navy collar rim matching Row 3 #2 back view (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOOOO', // y=49: neat navy collar rim
+          '..ONNNNNNN', // y=50: navy trim edge on back collar
+          '..OWWWWWWW', // y=51: crisp white blouse back
+          '.OWWWWWWWW', // y=52
+          'OWWWWWWWWW', // y=53
+          'OWWWWWWWWW', // y=54
+          'OWWWWWWWWW', // y=55
+          'OWWWWWWWWW', // y=56
+          'OWWWWWWWWW', // y=57
+          'FWWWWWWWWW', // y=58
+          'FWWWWWWWWW', // y=59
+          'FFWWWWWWWW', // y=60
+          'FFWWWWWWWW', // y=61
+          'FFWWWWWWWW', // y=62
+          'CFFWWWWWFF', // y=63
+          'CCFFWWWWFF', // y=64
+          'CCFFWWWWFF', // y=65
+          'CCFFWWWWFF', // y=66
+          'CCCFFFFFFF', // y=67
+          'CCCCCCCCCC', // y=68
+          'CCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#121C3D',
+    shadeColor: '#0B122A',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Deep navy pleated school mini skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '..ONKNHNKNHDKN',
+          '..ONKNHNKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODNKNDNKNDDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '..ONKNHNKNHDKN',
+          '..ONKNHNKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODNKNDNKNDDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONHHHHHHHHN',
+          '..OOKNHDKNHDKN',
+          '.OONKNHNKNHDKN',
+          '.ONNKNHNKNHDKN',
+          '.ODDDDDKDDDDKD',
+          '.OKKKKKOKKKKOK',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White ankle socks + dark school loafers
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1E2028', backColor: '#121318' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#334155', backColor: '#1E293B' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#475569', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const BO_THE_DUC_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Crisp white track jacket chest & side leg stripes
+  F: '#F1F5F9', // Soft white fold highlight
+  C: '#CBD5E1', // Zipper & jacket crease
+  S: '#5EB4FC', // Sky-blue shoulder blocks, hem & cuff
+  L: '#93CEFF', // Bright sky highlight
+  B: '#1E4ED8', // Royal-blue athletic collar, track pants & bands
+  H: '#3B6FF5', // Royal-blue pant thigh highlight
+  D: '#16359E', // Deep royal-blue shadow & seam
+  N: '#0E236B', // Darkest athletic crease
+};
+
+const BO_THE_DUC_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'bo_the_duc_male',
+  setId: 'bo_the_duc_male',
+  topId: 'bo_the_duc_male_top',
+  bottomId: 'bo_the_duc_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Sky-blue raglan upper sleeve -> royal-blue athletic band -> white lower sleeve -> sky-blue ribbed cuff!
+        { ratio: 0.78, radius: 2.75, color: '#3B82F6' },
+        {
+          ratio: 0.71,
+          radius: 2.8,
+          color: '#FFFFFF',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#5EB4FC', glintDy: -1, glintColor: '#93CEFF' },
+        },
+        { ratio: 0.45, radius: 2.8, color: '#1E4ED8' },
+        { ratio: 0.37, radius: 2.8, color: '#5EB4FC' },
+        { ratio: 0.35, radius: 1.45, color: '#93CEFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Sporty white & sky-blue zip track jacket w/ royal-blue collar rim, center zipper & left-chest crest (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          '...OOOO......OOOO...', // y=49: royal-blue folded collar tops
+          '..OBBBBOOOOOOBBBBO..', // y=50: collar rim around neck
+          '..OSBBOCCCCCCOBBSO..', // y=51: sky-blue raglan shoulders + zipper collar
+          '.OSSSBOWWWWWWOSSSSO.', // y=52: sky-blue shoulder panels framing white chest
+          'OSSSSWWWWCCWWWWSSSSO', // y=53: centered zipper seam
+          'OSSLWWWWWCWWWWWWLSSO', // y=54
+          'OSSWWWWWWCCWWWBWWWSS', // y=55: tiny blue spade/shield badge on left chest (viewer's right)!
+          'OOWWWWWWWCWWBBBWWWOO', // y=56: chest badge body
+          'WWWWWWWWWCWWWBWWWWWW', // y=57: badge base point
+          'WWWWWWWWWCWWWWWWWWWW', // y=58
+          'WWWWWWWWWCWWWWWWWWWW', // y=59
+          'FWWWWWWWWCWWWWWWWWWF', // y=60
+          'FFWWWWWWWCWWWWWWWWFF', // y=61
+          'FFWWWWWWWCWWWWWWWWFF', // y=62: subtle sporty seam
+          'CCFWWWWWFCWWWWWWWFCC', // y=63
+          'CFWWWWWWWCWWWWWWWWFC', // y=64
+          'CCWWWWWWWCWWWWWWWWCC', // y=65
+          'SSSSSSSSSCSSSSSSSSSS', // y=66: sky-blue lower hem band starts
+          'LLLLLLLLLCLLLLLLLLLL', // y=67: bright hem highlight
+          'SSSSSSSSSCSSSSSSSSSS', // y=68
+          'BBBBBBBBBCBBBBBBBBBB', // y=69: royal-blue hem piping into overlay
+        ],
+      },
+    ],
+    back: [
+      {
+        // Sporty track jacket back w/ royal-blue collar/hood fold, sky-blue shoulder panels & sky-blue hem (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          '...OOOOOOO', // y=49: royal-blue folded collar back
+          '..OBBBBBBB', // y=50
+          '..ODDDDDDD', // y=51: collar seam
+          '.OSSSSSSSS', // y=52: sky-blue back yoke
+          'OSSSSLLLLL', // y=53
+          'OSSSBBBBBB', // y=54: royal-blue athletic piping
+          'OOWWWWWWWW', // y=55: crisp white back torso
+          'WWWWWWWWWW', // y=56
+          'WWWWWWWWWW', // y=57
+          'WWWWWWWWWW', // y=58
+          'WWWWWWWWWW', // y=59
+          'FWWWWWWWWW', // y=60
+          'FFWWWWWWWW', // y=61
+          'FFWWWWWWWW', // y=62
+          'CCFWWWWWWW', // y=63
+          'CFWWWWWWWW', // y=64
+          'CCWWWWWWWW', // y=65
+          'SSSSSSSSSS', // y=66: sky-blue lower hem
+          'LLLLLLLLLL', // y=67
+          'SSSSSSSSSS', // y=68
+          'BBBBBBBBBB', // y=69
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSC', // y=70: sky-blue jacket hem w/ center zipper
+          '.ODDDDDDDDC', // y=71: crisp athletic waistband shadow
+          '..OOOOOOOOO', // y=72: hem bottom outline
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSC',
+          '.ODDDDDDDDC',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSS',
+          '.ODDDDDDDDD',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSS',
+          '.ODDDDDDDDD',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#1E4ED8',
+    shadeColor: '#16359E',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Full-length royal-blue track pants w/ crisp white vertical outer stripes down both legs (ox=37, oy=71, w=22 mirrored => y=71..90)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'ONDDDDDDDDN', // y=71: track waistband
+          'OWBBBBBBBBD', // y=72: outer white stripe down outer leg only!
+          'OWBBHHBBBBD', // y=73: thigh highlight
+          'OWDBHHBBBBD', // y=74: pocket line
+          'OWBBBBBBBBD', // y=75
+          'OWBBHHBBBBO', // y=76
+          '.OWBHHBBDO.', // y=77: pant legs separate cleanly at x=47..48 (9px per leg)
+          '.OWBHHBBDO.', // y=78
+          '.OWBBBHBDO.', // y=79
+          '.OWBBBBDBO.', // y=80
+          '.OWBHHBBDO.', // y=81
+          '.OWBHHBBDO.', // y=82
+          '.OWBBBBBDO.', // y=83
+          '.OWBBBBBDO.', // y=84
+          '.OWBHHBBDO.', // y=85
+          '.OWBBBBDBO.', // y=86
+          '.OWBBBBDBO.', // y=87
+          '.OWDDDDDDO.', // y=88: lower cuff shading
+          '.ONNNNNNNO.', // y=89: track hem cuff
+          '..OOOOOOO..', // y=90: crisp pant hem right above white/blue sneakers!
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'ONDDDDDDDDD', // y=71
+          'OWBBBBBBBBD', // y=72
+          'OWBDDDDDBBD', // y=73
+          'OWBBBBBBBBD', // y=74
+          'OWBBBBBBBBD', // y=75
+          'OWBBHHBBBBD', // y=76
+          '.OWBHHBBDO.', // y=77
+          '.OWBBBBDBO.', // y=78
+          '.OWBBBBDBO.', // y=79
+          '.OWBBBBBDO.', // y=80
+          '.OWBHHBBDO.', // y=81
+          '.OWBHHBBDO.', // y=82
+          '.OWBBBBBDO.', // y=83
+          '.OWBBBBBDO.', // y=84
+          '.OWBHHBBDO.', // y=85
+          '.OWBBBBDBO.', // y=86
+          '.OWBBBBDBO.', // y=87
+          '.OWDDDDDDO.', // y=88
+          '.ONNNNNNNO.', // y=89
+          '..OOOOOOO..', // y=90
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'ONDDDDDDDDN',
+          'OWBBHHBBBBD',
+          'OWDBHHBBBBD',
+          'OWBBBBBBBBD',
+          '.OWBHHBBDO.',
+          '.OWBBBBDBO.',
+          '.OWDDDDDDO.',
+          '.ONNNNNNNO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: BO_THE_DUC_MALE_PALETTE,
+        rows: [
+          'ONDDDDDDDDD',
+          'OWBDDDDDBBD',
+          'OWBBBBBBBBD',
+          'OWBBHHBBBBD',
+          '.OWBHHBBDO.',
+          '.OWBBBBDBO.',
+          '.OWDDDDDDO.',
+          '.ONNNNNNNO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White & royal-blue sporty sneakers starting at dy=-6 so they sit flush under the y=90 track pant hem
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#FFFFFF', backColor: '#CBD5E1' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#1E4ED8', backColor: '#16359E' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#5EB4FC', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HOODIE_RONG_DEN_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  K: '#262932', // Oversized charcoal-black hoodie base
+  H: '#3C414F', // Matte charcoal highlight
+  S: '#1C1E26', // Shadow & ribbed cuff/hem
+  D: '#13151B', // Deep hood & pocket seam
+  Z: '#4B5263', // Subtle center zip seam highlight
+  P: '#2C303A', // Relaxed charcoal straight-leg pants base
+  L: '#414756', // Pant thigh fold highlight
+  N: '#1A1C23', // Pant shadow & cuffed hem
+};
+
+const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'hoodie_rong_den_male',
+  setId: 'hoodie_rong_den_male',
+  topId: 'hoodie_rong_den_male_top',
+  bottomId: 'hoodie_rong_den_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.8,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 2.85, color: '#1C1E26' },
+        {
+          ratio: 0.71,
+          radius: 2.9,
+          color: '#262932',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#1C1E26', glintDy: -1, glintColor: '#3C414F' },
+        },
+        { ratio: 0.65, radius: 1.45, color: '#3C414F', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Oversized matte charcoal-black zip hoodie w/ draped collar, subtle zip seam & pocket flaps (NO white drawstrings!) (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          '..OOOOO...', // y=49: draped charcoal hood collar sides
+          '.OHKKKDO..', // y=50: bulky matte hood folds
+          '.OKKKHDOOO', // y=51: hood neckline closes
+          'OHKKKDDKKZ', // y=52: subtle center zip line
+          'OHHHKKKKKZ', // y=53: roomy shoulders
+          'OHKKKKKKKZ', // y=54
+          'OKKKKKKKKZ', // y=55
+          'OKKKKKKKKZ', // y=56
+          'OKKKKKKKKS', // y=57
+          'OKKKKKKKKZ', // y=58
+          'SKKKKKKKKZ', // y=59
+          'SKKKKKKKKZ', // y=60
+          'SSKKKKKKKS', // y=61
+          'SSKKDDDDDZ', // y=62: kangaroo front pocket top seam
+          'SSKDDKKKKZ', // y=63: roomy hoodie pocket
+          'SSKDKHHKKZ', // y=64
+          'SSKDKKKKKZ', // y=65: pocket lower fold
+          'SSSDDDDDDS', // y=66
+          'SSSSSSSSSS', // y=67: ribbed dark hoodie hem
+          'DDDDDDDDDZ', // y=68
+          'SSSSSSSSSS', // y=69: leads into relaxed overlay hem
+        ],
+      },
+    ],
+    back: [
+      {
+        // Oversized charcoal-black hoodie back w/ large rounded draped hood resting at y=49..58 (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          '..OOOOOOOO', // y=49: draped hood crest
+          '.OHHHHHHHH', // y=50: hood top fold highlight
+          '.OKKKKKKKD', // y=51: subtle center hood seam
+          'OHKKKKKKKK', // y=52: wide rounded hood shoulder drape
+          'OKKKKKKKKK', // y=53
+          'OKKHHHHKKD', // y=54: hood volume highlight
+          'OKKKKKKKKS', // y=55
+          'OKDDDDDDDS', // y=56: lower hood curve shadow
+          'OKOOOOOOOO', // y=57: crisp curved bottom outline of resting hood!
+          'OKKKKKKKKK', // y=58: back hoodie torso below hood
+          'SKKKKKKKKK', // y=59
+          'SKKKKKKKKS', // y=60
+          'SSKKKKKKKK', // y=61
+          'SSKKKKKKKS', // y=62
+          'SSKKKKKKKK', // y=63
+          'SSKKKKKKKS', // y=64
+          'SSKKKKKKKK', // y=65
+          'SSSSSSSSSS', // y=66: ribbed waist
+          'SSSSSSSSSS', // y=67
+          'DDDDDDDDDD', // y=68
+          'SSSSSSSSSS', // y=69
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSZ', // y=70: oversized ribbed hem + zip
+          '.ODDDDDDDDZ', // y=71: shadow fold
+          '..OOOOOOOOO', // y=72: hem bottom outline
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSZ',
+          '.ODDDDDDDDZ',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSS',
+          '.ODDDDDDDDD',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSS',
+          '.ODDDDDDDDD',
+          '..OOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#2C303A',
+    shadeColor: '#1A1C23',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Relaxed dark charcoal straight-leg pants (ox=37, oy=71, w=22 mirrored => y=71..90)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNZ', // y=71: waistband
+          'OPPPPPPPPPP', // y=72
+          'OPPLLPPPPPN', // y=73: relaxed thigh highlight + pocket
+          'OPNLLPPPPPN', // y=74
+          'OPPPPPPPPPN', // y=75
+          'OPPLLPPPPPO', // y=76
+          '.OPPLLPPNO.', // y=77: straight legs separate cleanly at x=47..48
+          '.OPPLLPPNO.', // y=78
+          '.OPPPPLPNO.', // y=79
+          '.OPPPPNPNO.', // y=80
+          '.OPPLLPPNO.', // y=81
+          '.OPPLLPPNO.', // y=82
+          '.OPPPPPPNO.', // y=83
+          '.OPPPPPPNO.', // y=84
+          '.OPPLLPPNO.', // y=85
+          '.OPPPPNPNO.', // y=86
+          '.OPPPPNPNO.', // y=87
+          '.OPNNNNNNO.', // y=88: cuff crease
+          '.ONNNNNNNO.', // y=89: straight hem
+          '..OOOOOOO..', // y=90: crisp hem right above street sneakers!
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNN', // y=71
+          'OPPPPPPPPPN', // y=72
+          'OPPNNNNNPPN', // y=73: twin rear patch pockets
+          'OPPNLLLNPPN', // y=74
+          'OPPNNNNNPPN', // y=75
+          'OPPPPPPPPPN', // y=76
+          '.OPPLLPPNO.', // y=77
+          '.OPPPPNPNO.', // y=78
+          '.OPPPPNPNO.', // y=79
+          '.OPPPPPPNO.', // y=80
+          '.OPPLLPPNO.', // y=81
+          '.OPPLLPPNO.', // y=82
+          '.OPPPPPPNO.', // y=83
+          '.OPPPPPPNO.', // y=84
+          '.OPPLLPPNO.', // y=85
+          '.OPPPPNPNO.', // y=86
+          '.OPPPPNPNO.', // y=87
+          '.OPNNNNNNO.', // y=88
+          '.ONNNNNNNO.', // y=89
+          '..OOOOOOO..', // y=90
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNZ',
+          'OPPLLPPPPPN',
+          'OPNLLPPPPPN',
+          'OPPPPPPPPPN',
+          '.OPPLLPPNO.',
+          '.OPPPPNPNO.',
+          '.OPNNNNNNO.',
+          '.ONNNNNNNO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNN',
+          'OPPNNNNNPPN',
+          'OPPNNNNNPPN',
+          'OPPPPPPPPPN',
+          '.OPPLLPPNO.',
+          '.OPPPPNPNO.',
+          '.OPNNNNNNO.',
+          '.ONNNNNNNO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Dark charcoal & slate street sneakers starting at dy=-6 under y=90 hem
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#262932', backColor: '#13151B' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#1C1E26', backColor: '#13151B' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#3C414F', backColor: '#262932' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#64748B', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#475569', backColor: '#334155' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -2621,6 +5343,18 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   TAY_BAC_MALE_DEF,
   THAILAND_MALE_DEF,
   THAILAND_FEMALE_DEF,
+  HE_TUOI_MAT_MALE_DEF,
+  HE_TUOI_TRE_MALE_DEF,
+  BA_LO_THUY_THU_MALE_DEF,
+  HE_TUOI_TRE_FEMALE_DEF,
+  HE_TUOI_MAT_FEMALE_DEF,
+  THUN_GAU_MALE_DEF,
+  HE_SANG_KHOAI_MALE_DEF,
+  TIEU_NHI_DUONG_PHO_FEMALE_DEF,
+  NU_SINH_TRUNG_HOC_FEMALE_DEF,
+  LIEN_HOAN_LOP_FEMALE_DEF,
+  BO_THE_DUC_MALE_DEF,
+  HOODIE_RONG_DEN_MALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

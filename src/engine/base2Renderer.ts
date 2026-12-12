@@ -385,9 +385,12 @@ function getBase2Anim(
       leftHandY = (isCamera ? restLeftY : restLeftY) + bodyY;
       rightHandY = (isCamera ? restRightY : restRightY) + bodyY;
     } else {
+      bodyY = bob;
       headY = bob;
-      leftHandY = isCamera ? restLeftY : restLeftY + bob;
-      rightHandY = isCamera ? restRightY : restRightY + bob;
+      leftLegDy = -bob;
+      rightLegDy = -bob;
+      leftHandY = restLeftY + bob;
+      rightHandY = restRightY + bob;
     }
   } else if (action === 'walk') {
     if (mount.active) {
@@ -489,22 +492,30 @@ function getBase2Anim(
   } else if (action === 'feed') {
     const bob = breath === 1 ? 1 : 0;
     const toss = Math.sin((tick % 480) / 480 * Math.PI * 2);
-    bodyY = mount.active ? mount.bodyYOffset : 0;
-    headY = bob + bodyY;
+    bodyY = mount.active ? mount.bodyYOffset : bob;
+    headY = bob + (mount.active ? mount.bodyYOffset : 0);
+    if (!mount.active) {
+      leftLegDy = -bob;
+      rightLegDy = -bob;
+    }
     leftHandX = 28;
-    leftHandY = 67 + bob + bodyY;
+    leftHandY = 67 + bob + (mount.active ? mount.bodyYOffset : 0);
     rightHandX = 63 + Math.round(toss * 5);
     rightHandY = 58 + bodyY + Math.round(Math.cos((tick % 480) / 480 * Math.PI * 2) * 5);
     if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
     if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'fish_wait') {
     const bob = breath === 1 ? 1 : 0;
-    bodyY = mount.active ? mount.bodyYOffset : 0;
-    headY = bob + bodyY;
+    bodyY = mount.active ? mount.bodyYOffset : bob;
+    headY = bob + (mount.active ? mount.bodyYOffset : 0);
+    if (!mount.active) {
+      leftLegDy = -bob;
+      rightLegDy = -bob;
+    }
     leftHandX = leftExtended ? 27 : 33;
-    leftHandY = 68 + bob + bodyY;
+    leftHandY = 68 + bob + (mount.active ? mount.bodyYOffset : 0);
     rightHandX = rightExtended ? 68 : 62;
-    rightHandY = 68 + bob + bodyY;
+    rightHandY = 68 + bob + (mount.active ? mount.bodyYOffset : 0);
     if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
     if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   } else if (action === 'fish_bite') {
