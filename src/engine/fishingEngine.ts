@@ -745,33 +745,9 @@ export function updateFishingSession(
 }
 
 export function getFishingCameraShake(
-  session: FishingSession,
-  now: number
+  _session: FishingSession,
+  _now: number
 ): { x: number; y: number } {
-  if (session.phase === 'biting') {
-    const amp =
-      session.species?.rarity === 'rare'
-        ? 2.2
-        : session.species?.rarity === 'medium'
-          ? 1.5
-          : 1.0;
-    return {
-      x: Math.sin(now * 0.09) * amp,
-      y: Math.cos(now * 0.11) * amp * 0.7,
-    };
-  }
-  if (session.phase === 'reeling') {
-    const amp =
-      session.species?.rarity === 'rare'
-        ? 2.6
-        : session.species?.rarity === 'medium'
-          ? 1.8
-          : 1.2;
-    return {
-      x: Math.sin(now * 0.13) * amp,
-      y: Math.cos(now * 0.16) * amp * 0.8,
-    };
-  }
   return { x: 0, y: 0 };
 }
 

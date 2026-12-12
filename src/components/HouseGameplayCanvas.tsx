@@ -109,6 +109,11 @@ import {
   PhucThanCastState,
 } from '../engine/phucThanVfx';
 import {
+  drawAllOverheadNameplates,
+  getAvatarNameplateOffsetY,
+  NameplateDrawItem,
+} from '../engine/playerNameplateRenderer';
+import {
   AvatarConfig,
   CharacterAction,
   FurnitureCatalogItem,
@@ -142,6 +147,7 @@ interface HouseGameplayCanvasProps {
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
   equippedPetId?: PetId | null;
+  characterName?: string;
 }
 
 const CATALOG_MAP = new Map<string, FurnitureCatalogItem>(
@@ -204,6 +210,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
   equippedPetId = null,
+  characterName = 'Nhân vật',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -212,6 +219,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
 
   const configRef = useRef(config);
   configRef.current = config;
+  const characterNameRef = useRef(characterName);
+  characterNameRef.current = characterName;
   const manualActionRef = useRef(manualAction);
   manualActionRef.current = manualAction;
   const themesRef = useRef(houseThemes);
@@ -1099,6 +1108,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
+        const nameplates: NameplateDrawItem[] = [];
+
         const drawCharacter = () => {
           const liveConfig = { ...configRef.current, view: s.view };
           const drawX = sittingChairPos ? sittingChairPos.cx : s.x;
@@ -1219,6 +1230,16 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           if (hoaThanSpiritRef.current.alpha > 0.04) {
             drawHoaThanLv3Spirit(wCtx, hoaThanSpiritRef.current, tick);
           }
+          nameplates.push({
+            x: drawX + mt.offsetX,
+            topY:
+              drawY -
+              charLift +
+              mt.offsetY -
+              getAvatarNameplateOffsetY(liveConfig, activeAction),
+            name: characterNameRef.current,
+            isLocal: true,
+          });
         };
 
         const baseFloorItems = floorDrawables.filter(
@@ -1438,6 +1459,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             );
           }
         }
+
+        // 7b. Top-most layer: Player overhead nameplate always above walls, hats, hair, pets & VFX
+        drawAllOverheadNameplates(wCtx, nameplates);
 
         // 8. Smooth bandlimited blit zoomed viewport onto full-screen display canvas
         blitViewportSmooth(

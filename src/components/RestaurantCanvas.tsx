@@ -124,6 +124,11 @@ import {
 } from '../engine/phucThanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
+  drawAllOverheadNameplates,
+  getAvatarNameplateOffsetY,
+  NameplateDrawItem,
+} from '../engine/playerNameplateRenderer';
+import {
   AvatarConfig,
   BottomId,
   CharacterAction,
@@ -163,6 +168,7 @@ interface RestaurantCanvasProps {
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
+  characterName?: string;
 }
 
 interface LiveCustomer extends RestaurantCustomerRenderSpec {
@@ -311,6 +317,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
+  characterName = 'Nhân vật',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -331,6 +338,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
 
   const configRef = useRef(config);
   configRef.current = config;
+  const characterNameRef = useRef(characterName);
+  characterNameRef.current = characterName;
   const manualActionRef = useRef(manualAction);
   manualActionRef.current = manualAction;
   const onClearActionRef = useRef(onClearManualAction);
@@ -1388,6 +1397,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           dt
         );
 
+        const nameplates: NameplateDrawItem[] = [];
+
         for (const entry of drawList) {
           if (entry.kind === 'prop') {
             vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
@@ -1567,6 +1578,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
               }
             }
+            nameplates.push({
+              x: s.x + mt.offsetX,
+              topY:
+                s.y -
+                charLift +
+                mt.offsetY -
+                getAvatarNameplateOffsetY(drawCfg, activeAction),
+              name: characterNameRef.current,
+              isLocal: true,
+            });
           }
         }
 
@@ -1592,6 +1613,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             }
           );
         }
+
+        // Top-most layer: Player overhead nameplate always above hats, hair, pets & VFX
+        drawAllOverheadNameplates(vCtx, nameplates);
 
         vCtx.restore();
 

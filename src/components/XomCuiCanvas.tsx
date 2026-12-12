@@ -25,12 +25,21 @@ import {
   drawActiveFishingWorld,
   FishingHudState,
   FishingSession,
-  getFishingCameraShake,
   getFishingHudSnapshot,
   pullFishingLine,
   startFishingCast,
   updateFishingSession,
 } from '../engine/fishingEngine';
+import {
+  MultiplayerRoomManager,
+  RemotePlayerEntity,
+} from '../engine/multiplayerClient';
+import {
+  drawAllOverheadNameplates,
+  drawRemoteMultiplayerPlayer,
+  getAvatarNameplateOffsetY,
+  NameplateDrawItem,
+} from '../engine/playerNameplateRenderer';
 import { drawPixelTargetRing } from '../engine/pixelHouseRenderer';
 import {
   BakedXomCuiWorld,
@@ -166,6 +175,8 @@ interface XomCuiCanvasProps {
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
+  characterName?: string;
+  multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
 }
 
 function playSanrioDoorChime() {
@@ -237,7 +248,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
+  characterName = '',
+  multiplayerRoomRef,
 }) => {
+  const characterNameRef = useRef(characterName);
+  characterNameRef.current = characterName;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
   const upBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -703,8 +718,12 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const tick = now - startTime;
       const lowQ = isLowQualityMode();
 
-      const moving = stepPhysics(dt);
       const s = stateRef.current;
+      const prevX = s.x;
+      const prevY = s.y;
+      const moving = stepPhysics(dt);
+      const vx = dt > 0.0005 ? (s.x - prevX) / dt : 0;
+      const vy = dt > 0.0005 ? (s.y - prevY) / dt : 0;
       const baked = bakedRef.current!;
       const npcs = npcsRef.current!;
 
@@ -1035,6 +1054,27 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       }
       lastPetIdRef.current = curPetId;
 
+      const mpRoom = multiplayerRoomRef?.current;
+      if (mpRoom) {
+        mpRoom.publishLocalSnapshot(
+          {
+            x: s.x,
+            y: s.y,
+            vx: moving ? vx : 0,
+            vy: moving ? vy : 0,
+            view: s.view,
+            action: activeAction,
+            sitting: sittingTargetRef.current.active,
+            petId: curPetId,
+            liftY: flyRes.liftY,
+            config: configRef.current,
+            characterName: characterNameRef.current,
+          },
+          now
+        );
+        mpRoom.step(dt, now, tick);
+      }
+
       // Camera view sizing scaled cleanly with zoom and clamped to Xom Cui world bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -1131,11 +1171,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
 
         vCtx.save();
-        const fishShake = getFishingCameraShake(fishSess, now);
-        vCtx.translate(
-          -ixCamX + fishShake.x,
-          -ixCamY + fishShake.y
-        );
+        vCtx.translate(-ixCamX, -ixCamY);
 
         // 2. Real-time river ripples & bobbing wooden sampans
         if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
@@ -1259,6 +1295,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           }
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
+
+        const nameplates: NameplateDrawItem[] = [];
 
         const drawCharacter = () => {
           const liveConfig = { ...configRef.current, view: s.view };
@@ -1408,6 +1446,17 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           if (hoaThanSpiritRef.current.alpha > 0.04) {
             drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
           }
+
+          nameplates.push({
+            x: s.x + mt.offsetX,
+            topY:
+              s.y -
+              charLift +
+              mt.offsetY -
+              getAvatarNameplateOffsetY(liveConfig, activeAction),
+            name: characterNameRef.current,
+            isLocal: true,
+          });
         };
 
         // Level 2 Fire God Scepter walking ember trail on ground
@@ -1417,7 +1466,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           dt
         );
 
-        // 5. Y-Sorted Village Props, NPCs, Ground Spells, Pet & Player (with viewport culling)
+        // 5. Y-Sorted Village Props, NPCs, Ground Spells, Pets & Players (with viewport culling)
         const minX = ixCamX - 380;
         const maxX = ixCamX + bufW + 380;
         const minY = ixCamY - 280;
@@ -1428,6 +1477,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           | { kind: 'npc'; groundY: number; npc: VillageNpc }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'pet'; groundY: number; petId: PetId }
+          | { kind: 'remote_pet'; groundY: number; rp: RemotePlayerEntity }
+          | { kind: 'remote_player'; groundY: number; rp: RemotePlayerEntity }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
@@ -1437,6 +1488,25 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             groundY: petStateRef.current.y,
             petId: curPetId,
           });
+        }
+
+        const remotePlayers = mpRoom ? mpRoom.getRemotePlayers() : [];
+        for (const rp of remotePlayers) {
+          if (
+            rp.x + 140 >= minX &&
+            rp.x - 140 <= maxX &&
+            rp.y + 140 >= minY &&
+            rp.y - 180 <= maxY
+          ) {
+            renderList.push({ kind: 'remote_player', groundY: rp.y, rp });
+            if (rp.petId) {
+              renderList.push({
+                kind: 'remote_pet',
+                groundY: rp.petState.y,
+                rp,
+              });
+            }
+          }
         }
 
         for (const f of hoaThanFiresRef.current) {
@@ -1486,6 +1556,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else if (entry.kind === 'pet') {
             drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
+          } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
+            drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
+          } else if (entry.kind === 'remote_player') {
+            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
           } else {
             drawCharacter();
           }
@@ -1515,6 +1589,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
         // Draw active fishing rod bend, line, bobber, fish shadows & leaping catch
         drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);
+
+        // Top-most layer: ALL player overhead nameplates always render above hats, hair, pets, props & VFX
+        drawAllOverheadNameplates(vCtx, nameplates);
 
         vCtx.restore();
 

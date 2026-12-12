@@ -12,6 +12,7 @@ import {
   Smile,
   Sun,
   Trees,
+  Users,
 } from 'lucide-react';
 import {
   exitSafeFullscreen,
@@ -23,7 +24,23 @@ import {
   subscribeFullscreenChange,
   tryAutoFullscreenOnTouchClick,
 } from './engine/fullscreenManager';
+import {
+  ActionResult,
+  AuthResult,
+  changeAccountPassword,
+  logoutPlayerAccount,
+  PersistedGameState,
+  PlayerSession,
+  saveAccountGameState,
+  updatePlayerCharacterName,
+} from './engine/authService';
+import {
+  isSharedMultiplayerMap,
+  MultiplayerRoomManager,
+} from './engine/multiplayerClient';
+import { clearRemotePlayerSpriteCache } from './engine/playerNameplateRenderer';
 import { ActionMenu } from './components/ActionMenu';
+import { LobbyAuthScreen } from './components/LobbyAuthScreen';
 import { BagModal, EditModeDock } from './components/BagModal';
 import {
   ActiveRestaurantOrder,
@@ -221,19 +238,6 @@ const WALL_PAINT_PATTERN_MAP: Partial<Record<FurnitureItemId, WallPatternId>> = 
   paint_wall_med_lime: 'med_lime',
 };
 
-const STORAGE_KEY_COINS = 'dhttown_coins_v1';
-const LEGACY_STORAGE_KEY_GARDEN = 'dhttown_garden_state_v1';
-const STORAGE_KEY_FISHING = 'dhttown_fishing_state_v1';
-const STORAGE_KEY_XOM_CUI_ORDERS = 'dhttown_xom_cui_orders_v1';
-const STORAGE_KEY_FASHION = 'dhttown_fashion_state_v1';
-const STORAGE_KEY_PROGRESS = 'dhttown_player_progress_v1';
-const STORAGE_KEY_MINING = 'dhttown_mining_state_v1';
-const STORAGE_KEY_UPGRADES = 'dhttown_upgrades_state_v1';
-const STORAGE_KEY_PETS = 'dhttown_pets_v1';
-const STORAGE_KEY_MOUNTS = 'dhttown_mounts_v1';
-const STORAGE_KEY_HOUSE = 'dhttown_house_state_v1';
-const STORAGE_KEY_RESTAURANT = 'dhttown_restaurant_state_v1';
-
 const VALID_WALL_ID_SET = new Set<string>(RESTAURANT_WALL_THEMES.map((t) => t.id));
 const VALID_FLOOR_ID_SET = new Set<string>(
   RESTAURANT_FLOOR_THEMES.map((t) => t.id)
@@ -243,13 +247,11 @@ const VALID_DECOR_ID_SET = new Set<string>(
   RESTAURANT_DECOR_CATALOG.map((d) => d.id)
 );
 
-function loadSavedRestaurantState(): RestaurantSavedState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedRestaurantState(parsed: any): RestaurantSavedState {
   const fallback = createDefaultRestaurantState();
+  if (!parsed || typeof parsed !== 'object') return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_RESTAURANT);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-
     const hasServedBefore =
       typeof parsed?.totalServed === 'number' && parsed.totalServed > 0;
     const hasEarnedBefore =
@@ -376,7 +378,8 @@ const VALID_FURNITURE_ID_SET = new Set<string>(
 );
 const VALID_ROOM_ID_SET = new Set<string>(HOUSE_ROOMS_META.map((r) => r.id));
 
-function loadSavedHouseState(): {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedHouseState(parsed: any): {
   inventoryCounts: Record<FurnitureItemId, number>;
   placedItems: PlacedFurnitureItem[];
 } {
@@ -384,11 +387,10 @@ function loadSavedHouseState(): {
     ...EMPTY_INVENTORY,
   };
   let placedItems: PlacedFurnitureItem[] = [];
+  if (!parsed || typeof parsed !== 'object') {
+    return { inventoryCounts, placedItems };
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_HOUSE);
-    if (!raw) return { inventoryCounts, placedItems };
-    const parsed = JSON.parse(raw);
-
     if (parsed?.inventoryCounts && typeof parsed.inventoryCounts === 'object') {
       for (const [k, v] of Object.entries(parsed.inventoryCounts)) {
         if (
@@ -425,11 +427,10 @@ function loadSavedHouseState(): {
   return { inventoryCounts, placedItems };
 }
 
-function loadSavedPetsState(): PlayerPetsState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedPetsState(parsed: any): PlayerPetsState {
+  if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PETS_STATE };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_PETS);
-    if (!raw) return { ...DEFAULT_PETS_STATE };
-    const parsed = JSON.parse(raw);
     const ownedPets: PetId[] = Array.isArray(parsed?.ownedPets)
       ? Array.from(
           new Set(
@@ -451,11 +452,10 @@ function loadSavedPetsState(): PlayerPetsState {
   }
 }
 
-function loadSavedMountsState(): PlayerMountsState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedMountsState(parsed: any): PlayerMountsState {
+  if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_MOUNTS_STATE };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_MOUNTS);
-    if (!raw) return { ...DEFAULT_MOUNTS_STATE };
-    const parsed = JSON.parse(raw);
     const ownedMounts: LiveMountId[] = Array.isArray(parsed?.ownedMounts)
       ? Array.from(
           new Set(
@@ -477,11 +477,12 @@ function loadSavedMountsState(): PlayerMountsState {
   }
 }
 
-function loadSavedUpgradesState(): PlayerUpgradesState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedUpgradesState(parsed: any): PlayerUpgradesState {
+  if (!parsed || typeof parsed !== 'object') {
+    return { ...DEFAULT_UPGRADES_STATE };
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_UPGRADES);
-    if (!raw) return { ...DEFAULT_UPGRADES_STATE };
-    const parsed = JSON.parse(raw);
     const lvRaw = parsed?.hoaThanLevel;
     const hoaThanLevel: ScepterLevel =
       lvRaw === 3 ? 3 : lvRaw === 2 ? 2 : lvRaw === 1 ? 1 : 0;
@@ -502,17 +503,16 @@ interface SavedMiningState {
   jewelryInventory: JewelryInventoryMap;
 }
 
-function loadSavedMiningState(): SavedMiningState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedMiningState(parsed: any): SavedMiningState {
   const fallback: SavedMiningState = {
     ownsPickaxe: false,
     pickaxeDurability: PICKAXE_MAX_DURABILITY,
     oreInventory: createInitialOreInventory(),
     jewelryInventory: createInitialJewelryInventory(),
   };
+  if (!parsed || typeof parsed !== 'object') return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_MINING);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
     if (typeof parsed?.ownsPickaxe === 'boolean') {
       fallback.ownsPickaxe = parsed.ownsPickaxe;
     }
@@ -550,11 +550,12 @@ function loadSavedMiningState(): SavedMiningState {
   }
 }
 
-function loadSavedPlayerProgress(): PlayerProgressState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedPlayerProgress(parsed: any): PlayerProgressState {
+  if (!parsed || typeof parsed !== 'object') {
+    return { ...DEFAULT_PLAYER_PROGRESS };
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_PROGRESS);
-    if (!raw) return { ...DEFAULT_PLAYER_PROGRESS };
-    const parsed = JSON.parse(raw);
     const level =
       typeof parsed?.level === 'number' && parsed.level >= 1
         ? Math.floor(parsed.level)
@@ -593,7 +594,8 @@ interface SavedFashionState {
   avatarConfig: AvatarConfig;
 }
 
-function loadSavedFashionState(): SavedFashionState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedFashionState(parsed: any): SavedFashionState {
   const fallback: SavedFashionState = {
     ownedPresets: [...DEFAULT_OWNED_PRESETS],
     ownedHairs: [...DEFAULT_OWNED_HAIRS],
@@ -604,11 +606,8 @@ function loadSavedFashionState(): SavedFashionState {
     ownedHands: [...DEFAULT_OWNED_HANDS],
     avatarConfig: { ...DEFAULT_AVATAR_CONFIG },
   };
+  if (!parsed || typeof parsed !== 'object') return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_FASHION);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-
     const presetSet = new Set<string>(DEFAULT_OWNED_PRESETS);
     if (Array.isArray(parsed?.ownedPresets)) {
       for (const rawPid of parsed.ownedPresets) {
@@ -733,7 +732,10 @@ function loadSavedFashionState(): SavedFashionState {
   }
 }
 
-function loadSavedXomCuiOrders(
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedXomCuiOrders(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  parsed: any,
   initialFishInventory: FishInventoryMap,
   initialOreInventory: OreInventoryMap,
   initialJewelryInventory: JewelryInventoryMap
@@ -749,13 +751,10 @@ function loadSavedXomCuiOrders(
     initialJewelryInventory
   );
 
+  if (!parsed || typeof parsed !== 'object') {
+    return { villageOrders: fallbackVillage, oxcartOrders: fallbackOxcart };
+  }
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_XOM_CUI_ORDERS);
-    if (!raw) {
-      return { villageOrders: fallbackVillage, oxcartOrders: fallbackOxcart };
-    }
-    const parsed = JSON.parse(raw);
-
     let villageOrders = fallbackVillage;
     if (
       parsed?.villageOrders?.dateKey === today &&
@@ -861,7 +860,8 @@ interface SavedFishingState {
   fishingStaminaUpdatedAt: number;
 }
 
-function loadSavedFishingState(): SavedFishingState {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSavedFishingState(parsed: any): SavedFishingState {
   const now = Date.now();
   const fallback: SavedFishingState = {
     ownsBambooRod: false,
@@ -869,10 +869,8 @@ function loadSavedFishingState(): SavedFishingState {
     fishingStamina: FISH_STAMINA_MAX,
     fishingStaminaUpdatedAt: now,
   };
+  if (!parsed || typeof parsed !== 'object') return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_FISHING);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
     if (typeof parsed?.ownsBambooRod === 'boolean') {
       fallback.ownsBambooRod = parsed.ownsBambooRod;
     }
@@ -902,30 +900,25 @@ function loadSavedFishingState(): SavedFishingState {
   }
 }
 
-function loadSavedCoins(): number {
-  try {
-    const direct = localStorage.getItem(STORAGE_KEY_COINS);
-    if (direct !== null) {
-      const parsed = Number(direct);
-      if (Number.isFinite(parsed) && parsed >= 0) {
-        return Math.floor(parsed);
-      }
-    }
-    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY_GARDEN);
-    if (legacyRaw) {
-      const legacy = JSON.parse(legacyRaw);
-      if (typeof legacy?.coins === 'number' && Number.isFinite(legacy.coins) && legacy.coins >= 0) {
-        return Math.floor(legacy.coins);
-      }
-    }
-  } catch {
-    // Ignore storage read errors
+function parseSavedCoins(val: unknown): number {
+  if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+    return Math.floor(val);
   }
   return 150;
 }
 
 export default function App() {
-  const initialFashion = useMemo(() => loadSavedFashionState(), []);
+  const [session, setSession] = useState<PlayerSession | null>(null);
+  const sessionRef = useRef<PlayerSession | null>(session);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+  const hydratedPublicIdRef = useRef<string | null>(null);
+
+  const roomManagerRef = useRef<MultiplayerRoomManager | null>(null);
+  const [roomOnlineCount, setRoomOnlineCount] = useState<number>(1);
+
+  const initialFashion = useMemo(() => parseSavedFashionState(null), []);
 
   const [config, setConfig] = useState<AvatarConfig>(
     () => initialFashion.avatarConfig
@@ -966,7 +959,7 @@ export default function App() {
   const [fullscreenNotice, setFullscreenNotice] = useState<string | null>(null);
   const fullscreenNoticeTimerRef = useRef<number | null>(null);
 
-  const [coins, setCoins] = useState<number>(() => loadSavedCoins());
+  const [coins, setCoins] = useState<number>(() => parseSavedCoins(null));
   const coinsRef = useRef<number>(coins);
   useEffect(() => {
     coinsRef.current = coins;
@@ -989,7 +982,7 @@ export default function App() {
   };
 
   const [playerProgress, setPlayerProgress] = useState<PlayerProgressState>(
-    () => loadSavedPlayerProgress()
+    () => parseSavedPlayerProgress(null)
   );
   const playerProgressRef = useRef<PlayerProgressState>(playerProgress);
   useEffect(() => {
@@ -1086,7 +1079,7 @@ export default function App() {
     }, 3200);
   };
 
-  const initialHouse = useMemo(() => loadSavedHouseState(), []);
+  const initialHouse = useMemo(() => parseSavedHouseState(null), []);
   const [inventoryCounts, setInventoryCounts] = useState<
     Record<FurnitureItemId, number>
   >(() => initialHouse.inventoryCounts);
@@ -1119,13 +1112,13 @@ export default function App() {
   const [toyShopOpen, setToyShopOpen] = useState(false);
   const [showroomOpen, setShowroomOpen] = useState(false);
   const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
-    loadSavedPetsState()
+    parseSavedPetsState(null)
   );
   const [mountsState, setMountsState] = useState<PlayerMountsState>(() =>
-    loadSavedMountsState()
+    parseSavedMountsState(null)
   );
   const [upgradeState, setUpgradeState] = useState<PlayerUpgradesState>(
-    () => loadSavedUpgradesState()
+    () => parseSavedUpgradesState(null)
   );
   const [hoaThanCastTrigger, setHoaThanCastTrigger] = useState<{
     seq: number;
@@ -1144,7 +1137,7 @@ export default function App() {
     seq: number;
   } | null>(null);
   const phucThanCastSeqRef = useRef<number>(0);
-  const initialFishing = useMemo(() => loadSavedFishingState(), []);
+  const initialFishing = useMemo(() => parseSavedFishingState(null), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
   );
@@ -1164,7 +1157,7 @@ export default function App() {
   }));
   const savedHandBeforeRodRef = useRef<AvatarConfig['handId']>('none');
 
-  const initialMining = useMemo(() => loadSavedMiningState(), []);
+  const initialMining = useMemo(() => parseSavedMiningState(null), []);
   const [ownsPickaxe, setOwnsPickaxe] = useState<boolean>(
     () => initialMining.ownsPickaxe
   );
@@ -1192,7 +1185,8 @@ export default function App() {
 
   const initialOrders = useMemo(
     () =>
-      loadSavedXomCuiOrders(
+      parseSavedXomCuiOrders(
+        null,
         initialFishing.fishInventory,
         initialMining.oreInventory,
         initialMining.jewelryInventory
@@ -1208,7 +1202,7 @@ export default function App() {
   );
 
   const [restaurantState, setRestaurantState] = useState<RestaurantSavedState>(() =>
-    loadSavedRestaurantState()
+    parseSavedRestaurantState(null)
   );
   const restaurantStateRef = useRef<RestaurantSavedState>(restaurantState);
   useEffect(() => {
@@ -1237,142 +1231,343 @@ export default function App() {
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
 
+  const applyPersistedAccountState = (
+    rawBlob: Record<string, unknown> | null,
+    charName: string
+  ) => {
+    const fashion = parseSavedFashionState(rawBlob?.fashion ?? null);
+    fashion.avatarConfig = {
+      ...fashion.avatarConfig,
+      name: charName || 'Nhân vật',
+    };
+    const nextCoins = parseSavedCoins(rawBlob?.coins);
+    const nextProgress = parseSavedPlayerProgress(rawBlob?.playerProgress ?? null);
+    const nextHouse = parseSavedHouseState(rawBlob?.house ?? null);
+    const nextRestaurant = parseSavedRestaurantState(rawBlob?.restaurant ?? null);
+    const nextFishing = parseSavedFishingState(rawBlob?.fishing ?? null);
+    const nextMining = parseSavedMiningState(rawBlob?.mining ?? null);
+    const nextUpgrades = parseSavedUpgradesState(rawBlob?.upgrades ?? null);
+    const nextPets = parseSavedPetsState(rawBlob?.pets ?? null);
+    const nextMounts = parseSavedMountsState(rawBlob?.mounts ?? null);
+    const nextOrders = parseSavedXomCuiOrders(
+      rawBlob?.xomCuiOrders ?? null,
+      nextFishing.fishInventory,
+      nextMining.oreInventory,
+      nextMining.jewelryInventory
+    );
+
+    coinsRef.current = nextCoins;
+    setCoins(nextCoins);
+
+    playerProgressRef.current = nextProgress;
+    setPlayerProgress(nextProgress);
+
+    setConfig(fashion.avatarConfig);
+    setOwnedPresets(fashion.ownedPresets);
+    setOwnedHairs(fashion.ownedHairs);
+    setOwnedTops(fashion.ownedTops);
+    setOwnedBottoms(fashion.ownedBottoms);
+    setOwnedHeadwear(fashion.ownedHeadwear);
+    setOwnedBacks(fashion.ownedBacks);
+    setOwnedHands(fashion.ownedHands);
+
+    inventoryCountsRef.current = nextHouse.inventoryCounts;
+    setInventoryCounts(nextHouse.inventoryCounts);
+    setPlacedItems(nextHouse.placedItems);
+
+    restaurantStateRef.current = nextRestaurant;
+    setRestaurantState(nextRestaurant);
+
+    setOwnsBambooRod(nextFishing.ownsBambooRod);
+    fishInventoryRef.current = nextFishing.fishInventory;
+    setFishInventory(nextFishing.fishInventory);
+    setFishingStaminaState({
+      stamina: nextFishing.fishingStamina,
+      updatedAt: nextFishing.fishingStaminaUpdatedAt,
+    });
+
+    setOwnsPickaxe(nextMining.ownsPickaxe);
+    pickaxeDurabilityRef.current = nextMining.pickaxeDurability;
+    setPickaxeDurability(nextMining.pickaxeDurability);
+    oreInventoryRef.current = nextMining.oreInventory;
+    setOreInventory(nextMining.oreInventory);
+    jewelryInventoryRef.current = nextMining.jewelryInventory;
+    setJewelryInventory(nextMining.jewelryInventory);
+
+    setUpgradeState(nextUpgrades);
+    setPetsState(nextPets);
+    setMountsState(nextMounts);
+    setVillageOrders(nextOrders.villageOrders);
+    setOxcartOrders(nextOrders.oxcartOrders);
+
+    savedHandBeforeRodRef.current = 'none';
+    setActiveMap('xom_cui');
+    setActiveRoomId('living');
+    setXomCuiSpawn(null);
+    setZoom(1);
+    setPhoneOpen(false);
+    setActionMenuOpen(false);
+    setMapMenuOpen(false);
+    setBagOpen(false);
+    setFurnitureStoreOpen(false);
+    setForgeOpen(false);
+    setUpgradeStallOpen(false);
+    setFishingStallOpen(false);
+    setVillageOrderOpen(false);
+    setOxcartOrderOpen(false);
+    setHairSalonOpen(false);
+    setBoutiqueShopOpen(false);
+    setPetStationOpen(false);
+    setToyShopOpen(false);
+    setShowroomOpen(false);
+    setCookingPanelOpen(false);
+    setRestaurantDecorOpen(false);
+    setRestaurantDecorEditMode(false);
+    setSelectedRestaurantDecorId(null);
+    setAcceptedRestaurantOrders([]);
+    setDeliveringRestaurantOrder(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setSittingInstanceId(null);
+    setManualAction(null);
+    setHoaThanCastTrigger(null);
+    setHoaThanSpiritFlyTrigger(null);
+    setThuongQuanCastTrigger(null);
+    setPhucThanCastTrigger(null);
+  };
+
+  const latestSnapshot = useMemo<PersistedGameState>(
+    () => ({
+      version: 1,
+      coins,
+      playerProgress,
+      fashion: {
+        ownedPresets,
+        ownedHairs,
+        ownedTops,
+        ownedBottoms,
+        ownedHeadwear,
+        ownedBacks,
+        ownedHands,
+        avatarConfig: config,
+      },
+      house: {
+        inventoryCounts,
+        placedItems,
+      },
+      restaurant: restaurantState,
+      fishing: {
+        ownsBambooRod,
+        fishInventory,
+        fishingStamina: fishingStaminaState.stamina,
+        fishingStaminaUpdatedAt: fishingStaminaState.updatedAt,
+      },
+      mining: {
+        ownsPickaxe,
+        pickaxeDurability,
+        oreInventory,
+        jewelryInventory,
+      },
+      upgrades: upgradeState,
+      pets: petsState,
+      mounts: mountsState,
+      xomCuiOrders: {
+        villageOrders,
+        oxcartOrders,
+      },
+    }),
+    [
+      coins,
+      playerProgress,
+      ownedPresets,
+      ownedHairs,
+      ownedTops,
+      ownedBottoms,
+      ownedHeadwear,
+      ownedBacks,
+      ownedHands,
+      config,
+      inventoryCounts,
+      placedItems,
+      restaurantState,
+      ownsBambooRod,
+      fishInventory,
+      fishingStaminaState,
+      ownsPickaxe,
+      pickaxeDurability,
+      oreInventory,
+      jewelryInventory,
+      upgradeState,
+      petsState,
+      mountsState,
+      villageOrders,
+      oxcartOrders,
+    ]
+  );
+  const latestSnapshotRef = useRef<PersistedGameState>(latestSnapshot);
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_RESTAURANT,
-        JSON.stringify(restaurantState)
+    latestSnapshotRef.current = latestSnapshot;
+  }, [latestSnapshot]);
+
+  // Debounced per-account cloud/local persistence
+  useEffect(() => {
+    if (
+      !session ||
+      session.needsCharacterName ||
+      hydratedPublicIdRef.current !== session.publicId
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void saveAccountGameState(session, latestSnapshot);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [session, latestSnapshot]);
+
+  // Flush state save on tab backgrounding or page close
+  useEffect(() => {
+    const flushSave = () => {
+      const active = sessionRef.current;
+      if (
+        !active ||
+        active.needsCharacterName ||
+        hydratedPublicIdRef.current !== active.publicId
+      ) {
+        return;
+      }
+      void saveAccountGameState(active, latestSnapshotRef.current);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flushSave();
+      }
+    };
+    window.addEventListener('pagehide', flushSave);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushSave);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // Shared multiplayer room sync (every map EXCEPT private solo maps 'house' & 'restaurant')
+  const sessionPublicId = session?.publicId ?? null;
+  const sessionNeedsName = session?.needsCharacterName ?? true;
+  useEffect(() => {
+    roomManagerRef.current?.destroy();
+    roomManagerRef.current = null;
+    clearRemotePlayerSpriteCache();
+
+    if (
+      sessionPublicId &&
+      !sessionNeedsName &&
+      isSharedMultiplayerMap(activeMap)
+    ) {
+      roomManagerRef.current = new MultiplayerRoomManager(
+        sessionPublicId,
+        activeMap,
+        setRoomOnlineCount
       );
-    } catch {
-      // Ignore storage quota errors
+    } else {
+      setRoomOnlineCount(1);
     }
-  }, [restaurantState]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_COINS, String(coins));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [coins]);
+    return () => {
+      roomManagerRef.current?.destroy();
+      roomManagerRef.current = null;
+      clearRemotePlayerSpriteCache();
+    };
+  }, [sessionPublicId, sessionNeedsName, activeMap]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_HOUSE,
-        JSON.stringify({ inventoryCounts, placedItems })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [inventoryCounts, placedItems]);
+  const handleAuthenticated = (res: AuthResult) => {
+    if (!res.ok || !res.session) return;
+    applyPersistedAccountState(
+      res.initialState ?? null,
+      res.session.characterName
+    );
+    hydratedPublicIdRef.current = res.session.publicId;
+    setSession(res.session);
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_FISHING,
-        JSON.stringify({
-          ownsBambooRod,
-          fishInventory,
-          fishingStamina: fishingStaminaState.stamina,
-          fishingStaminaUpdatedAt: fishingStaminaState.updatedAt,
-        })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [ownsBambooRod, fishInventory, fishingStaminaState]);
+  const handleCharacterNamed = (charName: string) => {
+    const active = sessionRef.current;
+    if (!active) return;
+    const nextSession: PlayerSession = {
+      ...active,
+      characterName: charName,
+      needsCharacterName: false,
+    };
+    hydratedPublicIdRef.current = nextSession.publicId;
+    setConfig((prev) => ({ ...prev, name: charName }));
+    setActiveMap('xom_cui');
+    setSession(nextSession);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_XOM_CUI_ORDERS,
-        JSON.stringify({ villageOrders, oxcartOrders })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [villageOrders, oxcartOrders]);
+    const immediateSnapshot: PersistedGameState = {
+      ...latestSnapshotRef.current,
+      fashion: {
+        ...latestSnapshotRef.current.fashion,
+        avatarConfig: {
+          ...latestSnapshotRef.current.fashion.avatarConfig,
+          name: charName,
+        },
+      },
+    };
+    void saveAccountGameState(nextSession, immediateSnapshot);
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_FASHION,
-        JSON.stringify({
-          ownedPresets,
-          ownedHairs,
-          ownedTops,
-          ownedBottoms,
-          ownedHeadwear,
-          ownedBacks,
-          ownedHands,
-          avatarConfig: config,
-        })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [
-    ownedPresets,
-    ownedHairs,
-    ownedTops,
-    ownedBottoms,
-    ownedHeadwear,
-    ownedBacks,
-    ownedHands,
-    config,
-  ]);
+  const handleResetLobbySession = () => {
+    roomManagerRef.current?.destroy();
+    roomManagerRef.current = null;
+    hydratedPublicIdRef.current = null;
+    applyPersistedAccountState(null, '');
+    setSession(null);
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_PROGRESS,
-        JSON.stringify(playerProgress)
-      );
-    } catch {
-      // Ignore storage quota errors
+  const handleUpdateCharacterName = async (
+    nextName: string
+  ): Promise<ActionResult> => {
+    const active = sessionRef.current;
+    if (!active) return { ok: false, error: 'Chưa đăng nhập.' };
+    const res = await updatePlayerCharacterName(active, nextName);
+    if (res.ok && res.characterName) {
+      const updated: PlayerSession = {
+        ...active,
+        characterName: res.characterName,
+        needsCharacterName: false,
+      };
+      setSession(updated);
+      setConfig((prev) => ({ ...prev, name: res.characterName! }));
     }
-  }, [playerProgress]);
+    return res;
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_MINING,
-        JSON.stringify({
-          ownsPickaxe,
-          pickaxeDurability,
-          oreInventory,
-          jewelryInventory,
-        })
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [ownsPickaxe, pickaxeDurability, oreInventory, jewelryInventory]);
+  const handleChangePassword = async (
+    oldPw: string,
+    newPw: string
+  ): Promise<ActionResult> => {
+    const active = sessionRef.current;
+    if (!active) return { ok: false, error: 'Chưa đăng nhập.' };
+    return changeAccountPassword(active, oldPw, newPw);
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_UPGRADES, JSON.stringify(upgradeState));
-    } catch {
-      // Ignore storage quota errors
+  const handleLogout = async () => {
+    const active = sessionRef.current;
+    if (
+      active &&
+      !active.needsCharacterName &&
+      hydratedPublicIdRef.current === active.publicId
+    ) {
+      await saveAccountGameState(active, latestSnapshotRef.current);
     }
-  }, [upgradeState]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_PETS, JSON.stringify(petsState));
-    } catch {
-      // Ignore storage quota errors
+    if (active) {
+      await logoutPlayerAccount(active);
     }
-  }, [petsState]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_MOUNTS, JSON.stringify(mountsState));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [mountsState]);
+    roomManagerRef.current?.destroy();
+    roomManagerRef.current = null;
+    hydratedPublicIdRef.current = null;
+    applyPersistedAccountState(null, '');
+    setSession(null);
+  };
 
   // Automatic daily reset at 00:00 local midnight for "Đơn hàng Thị Trấn"
   useEffect(() => {
@@ -2823,6 +3018,18 @@ export default function App() {
       null
     : null;
 
+  if (!session || session.needsCharacterName) {
+    return (
+      <LobbyAuthScreen
+        session={session}
+        previewAvatarConfig={effectiveConfig}
+        onAuthenticated={handleAuthenticated}
+        onCharacterNamed={handleCharacterNamed}
+        onResetSession={handleResetLobbySession}
+      />
+    );
+  }
+
   return (
     <main
       className={`relative w-dvw h-dvh overflow-hidden select-none ${
@@ -2841,6 +3048,8 @@ export default function App() {
       {activeMap === 'xom_cui' ? (
         <XomCuiCanvas
           config={effectiveConfig}
+          characterName={session.characterName}
+          multiplayerRoomRef={roomManagerRef}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
@@ -3036,6 +3245,7 @@ export default function App() {
       ) : activeMap === 'restaurant' ? (
         <RestaurantCanvas
           config={effectiveConfig}
+          characterName={session.characterName}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
@@ -3087,6 +3297,8 @@ export default function App() {
       ) : activeMap === 'desert' ? (
         <DesertCanvas
           config={effectiveConfig}
+          characterName={session.characterName}
+          multiplayerRoomRef={roomManagerRef}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
@@ -3107,6 +3319,8 @@ export default function App() {
       ) : activeMap === 'sanrio_store' ? (
         <SanrioStoreCanvas
           config={effectiveConfig}
+          characterName={session.characterName}
+          multiplayerRoomRef={roomManagerRef}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
@@ -3124,6 +3338,7 @@ export default function App() {
       ) : (
         <HouseGameplayCanvas
           config={effectiveConfig}
+          characterName={session.characterName}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
@@ -3228,6 +3443,13 @@ export default function App() {
           <Coins className="w-3 h-3 text-amber-500 shrink-0" />
           <span>{coins.toLocaleString()} Xu</span>
         </div>
+
+        {isSharedMultiplayerMap(activeMap) && session.mode === 'supabase' && (
+          <div className="flex items-center gap-1 h-5.5 px-2 rounded-lg border border-sky-700/80 bg-white/95 shadow-sm text-sky-900 text-[10px] font-extrabold whitespace-nowrap tabular-nums">
+            <Users className="w-3 h-3 text-sky-600 shrink-0" />
+            <span>Online: {roomOnlineCount}</span>
+          </div>
+        )}
       </div>
 
       {/* Top-Right Compact HUD: Fullscreen + Action + Phone */}
@@ -3566,7 +3788,13 @@ export default function App() {
       {/* Landscape Smartphone Overlay */}
       {phoneOpen && (
         <PhoneOverlay
-          config={effectiveConfig}
+          username={session.username}
+          characterName={session.characterName}
+          serverMode={session.mode}
+          onUpdateCharacterName={handleUpdateCharacterName}
+          onChangePassword={handleChangePassword}
+          onLogout={handleLogout}
+          config={{ ...effectiveConfig, name: session.characterName }}
           onUpdateConfig={handlePhoneUpdateConfig}
           coins={coins}
           level={playerProgress.level}

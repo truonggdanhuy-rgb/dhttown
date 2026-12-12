@@ -103,6 +103,16 @@ import {
   PhucThanCastState,
 } from '../engine/phucThanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
+import {
+  MultiplayerRoomManager,
+  RemotePlayerEntity,
+} from '../engine/multiplayerClient';
+import {
+  drawAllOverheadNameplates,
+  drawRemoteMultiplayerPlayer,
+  getAvatarNameplateOffsetY,
+  NameplateDrawItem,
+} from '../engine/playerNameplateRenderer';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 
 interface SanrioStoreCanvasProps {
@@ -117,6 +127,8 @@ interface SanrioStoreCanvasProps {
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
+  characterName?: string;
+  multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
 }
 
 type InteriorPopup =
@@ -158,6 +170,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
+  characterName = 'Nhân vật',
+  multiplayerRoomRef,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -170,6 +184,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
 
   const configRef = useRef(config);
   configRef.current = config;
+  const characterNameRef = useRef(characterName);
+  characterNameRef.current = characterName;
   const manualActionRef = useRef(manualAction);
   manualActionRef.current = manualAction;
   const onClearActionRef = useRef(onClearManualAction);
@@ -510,8 +526,12 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       const tick = now - startTime;
       const lowQ = isLowQualityMode();
 
-      const moving = stepPhysics(dt);
       const s = stateRef.current;
+      const prevX = s.x;
+      const prevY = s.y;
+      const moving = stepPhysics(dt);
+      const vx = dt > 0.0005 ? (s.x - prevX) / dt : 0;
+      const vy = dt > 0.0005 ? (s.y - prevY) / dt : 0;
       const baked = bakedRef.current!;
 
       // Check exit door threshold trigger
@@ -701,6 +721,27 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       }
       lastPetIdRef.current = curPetId;
 
+      const mpRoom = multiplayerRoomRef?.current;
+      if (mpRoom) {
+        mpRoom.publishLocalSnapshot(
+          {
+            x: s.x,
+            y: s.y,
+            vx: moving ? vx : 0,
+            vy: moving ? vy : 0,
+            view: s.view,
+            action: activeAction,
+            sitting: false,
+            petId: curPetId,
+            liftY: flyRes.liftY,
+            config: configRef.current,
+            characterName: characterNameRef.current,
+          },
+          now
+        );
+        mpRoom.step(dt, now, tick);
+      }
+
       // Camera view sizing centered cleanly inside the 920x560 boutique interior
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH = SANRIO_INTERIOR_BASE_VIEW_H;
@@ -870,6 +911,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
+        const nameplates: NameplateDrawItem[] = [];
+
         const drawCharacter = () => {
           const liveConfig = { ...configRef.current, view: s.view };
           const charLift = Math.round(flyRes.liftY);
@@ -988,6 +1031,16 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           if (hoaThanSpiritRef.current.alpha > 0.04) {
             drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
           }
+          nameplates.push({
+            x: s.x + mt.offsetX,
+            topY:
+              s.y -
+              charLift +
+              mt.offsetY -
+              getAvatarNameplateOffsetY(liveConfig, activeAction),
+            name: characterNameRef.current,
+            isLocal: true,
+          });
         };
 
         hoaThanTrailRef.current = updateAndDrawHoaThanTrail(
@@ -1007,6 +1060,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           | { kind: 'npc_kitty'; groundY: number }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'pet'; groundY: number; petId: PetId }
+          | { kind: 'remote_pet'; groundY: number; rp: RemotePlayerEntity }
+          | { kind: 'remote_player'; groundY: number; rp: RemotePlayerEntity }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [
@@ -1020,6 +1075,30 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             petId: curPetId,
           });
         }
+
+        const minX = ixCamX - 180;
+        const maxX = ixCamX + bufW + 180;
+        const minY = ixCamY - 180;
+        const maxY = ixCamY + bufH + 180;
+        const remotePlayers = mpRoom ? mpRoom.getRemotePlayers() : [];
+        for (const rp of remotePlayers) {
+          if (
+            rp.x + 120 >= minX &&
+            rp.x - 120 <= maxX &&
+            rp.y + 120 >= minY &&
+            rp.y - 160 <= maxY
+          ) {
+            renderList.push({ kind: 'remote_player', groundY: rp.y, rp });
+            if (rp.petId) {
+              renderList.push({
+                kind: 'remote_pet',
+                groundY: rp.petState.y,
+                rp,
+              });
+            }
+          }
+        }
+
         for (const f of hoaThanFiresRef.current) {
           renderList.push({ kind: 'fire', groundY: f.y, fire: f });
         }
@@ -1038,6 +1117,10 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else if (entry.kind === 'pet') {
             drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
+          } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
+            drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
+          } else if (entry.kind === 'remote_player') {
+            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
           } else {
             drawCharacter();
           }
@@ -1067,6 +1150,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         if (!lowQ) {
           drawBoutiqueAmbientSparkles(vCtx, tick);
         }
+
+        // Top-most layer: ALL player overhead nameplates always render above hats, hair, pets, props & VFX
+        drawAllOverheadNameplates(vCtx, nameplates);
 
         vCtx.restore();
 

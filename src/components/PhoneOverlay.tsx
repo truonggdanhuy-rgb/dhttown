@@ -8,23 +8,35 @@ import {
   ChevronRight,
   Coins,
   Crown,
+  Edit3,
+  Eye,
+  EyeOff,
   Flame,
   Gauge,
   Gem,
   Gift,
+  KeyRound,
   Lock,
+  LogOut,
   PawPrint,
   Pickaxe,
   Shield,
+  ShieldCheck,
   Signal,
   Sparkles,
   Star,
+  User,
   Wand2,
   Wifi,
   Wrench,
   X,
   Zap,
 } from 'lucide-react';
+import {
+  ActionResult,
+  validateCharacterNameInput,
+  validatePasswordInput,
+} from '../engine/authService';
 import {
   isAutoLowTier,
   isLowQualityMode,
@@ -123,6 +135,12 @@ export interface CodeRedeemResult {
 }
 
 interface PhoneOverlayProps {
+  username: string;
+  characterName: string;
+  serverMode?: 'supabase' | 'local';
+  onUpdateCharacterName: (nextName: string) => Promise<ActionResult>;
+  onChangePassword: (oldPw: string, newPw: string) => Promise<ActionResult>;
+  onLogout: () => Promise<void> | void;
   config: AvatarConfig;
   onUpdateConfig: (updater: (prev: AvatarConfig) => AvatarConfig) => void;
   coins: number;
@@ -487,6 +505,12 @@ const WIDE_APP_TABS: {
 ];
 
 export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
+  username,
+  characterName,
+  serverMode = 'local',
+  onUpdateCharacterName,
+  onChangePassword,
+  onLogout,
   config,
   onUpdateConfig,
   coins,
@@ -531,6 +555,22 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     () => isLowSpecHardware() || isAutoLowTier()
   );
 
+  // Account & profile controls
+  const [showUsername, setShowUsername] = useState(false);
+  const [charNameDraft, setCharNameDraft] = useState(characterName);
+  const [savingCharName, setSavingCharName] = useState(false);
+  const [charNameFeedback, setCharNameFeedback] = useState<CodeRedeemResult | null>(
+    null
+  );
+  const [pwFormOpen, setPwFormOpen] = useState(false);
+  const [oldPw, setOldPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmNewPw, setConfirmNewPw] = useState('');
+  const [showPwFields, setShowPwFields] = useState(false);
+  const [savingPw, setSavingPw] = useState(false);
+  const [pwFeedback, setPwFeedback] = useState<CodeRedeemResult | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   // Horizontal drag-scroll state for Wardrobe Category rail
   const catScrollRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<{
@@ -540,6 +580,10 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     moved: boolean;
   }>({ active: false, startX: 0, startScrollLeft: 0, moved: false });
   const [isDraggingCat, setIsDraggingCat] = useState(false);
+
+  useEffect(() => {
+    setCharNameDraft(characterName);
+  }, [characterName]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -594,6 +638,86 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     setCodeFeedback(res);
     if (res.ok) {
       setCodeInput('');
+    }
+  };
+
+  const handleSaveCharacterName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingCharName) return;
+    setCharNameFeedback(null);
+    const err = validateCharacterNameInput(charNameDraft);
+    if (err) {
+      setCharNameFeedback({ ok: false, message: err });
+      return;
+    }
+    setSavingCharName(true);
+    try {
+      const res = await onUpdateCharacterName(charNameDraft);
+      if (!res.ok) {
+        setCharNameFeedback({
+          ok: false,
+          message: res.error ?? 'Không thể đổi tên nhân vật.',
+        });
+        return;
+      }
+      setCharNameFeedback({
+        ok: true,
+        message: 'Đã cập nhật tên nhân vật!',
+      });
+    } finally {
+      setSavingCharName(false);
+    }
+  };
+
+  const handleSubmitChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingPw) return;
+    setPwFeedback(null);
+    if (!oldPw) {
+      setPwFeedback({ ok: false, message: 'Vui lòng nhập mật khẩu hiện tại.' });
+      return;
+    }
+    const pErr = validatePasswordInput(newPw);
+    if (pErr) {
+      setPwFeedback({ ok: false, message: pErr });
+      return;
+    }
+    if (newPw !== confirmNewPw) {
+      setPwFeedback({
+        ok: false,
+        message: 'Mật khẩu mới xác nhận chưa trùng khớp.',
+      });
+      return;
+    }
+    setSavingPw(true);
+    try {
+      const res = await onChangePassword(oldPw, newPw);
+      if (!res.ok) {
+        setPwFeedback({
+          ok: false,
+          message: res.error ?? 'Đổi mật khẩu thất bại.',
+        });
+        return;
+      }
+      setOldPw('');
+      setNewPw('');
+      setConfirmNewPw('');
+      setPwFeedback({
+        ok: true,
+        message: 'Đổi mật khẩu thành công!',
+      });
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
+  const handleTriggerLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await onLogout();
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -1305,7 +1429,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
           isWideScreen
             ? 'w-[min(96vw,880px)] h-[min(92dvh,560px)]'
             : screen === 'profile'
-              ? 'w-[min(95vw,660px)] h-[min(92dvh,520px)]'
+              ? 'w-[min(95vw,690px)] h-[min(92dvh,570px)]'
               : 'w-[min(94vw,430px)] h-[min(92dvh,590px)]'
         }`}
       >
@@ -1417,7 +1541,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-sm font-extrabold text-[#3D2818] truncate">
-                          {config.name || 'Nhân vật'}
+                          {characterName || config.name || 'Nhân vật'}
                         </div>
                         <div className="flex items-center gap-1 text-xs font-extrabold text-[#B45309] tabular-nums shrink-0">
                           <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
@@ -1546,8 +1670,253 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             )}
 
             {screen === 'profile' && (
-              <div className="h-full flex items-start justify-center pt-1">
+              <div className="flex items-start justify-center pt-1 pb-2">
                 <div className="w-full grid grid-cols-1 min-[500px]:grid-cols-2 gap-3 items-stretch">
+                  {/* Account & Character Name Card (Private username + Public characterName + Change Password) */}
+                  <div className="min-[500px]:col-span-2 rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 shrink-0">
+                          <ShieldCheck className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h3 className="text-sm font-extrabold text-[#3D2818]">
+                              Tài khoản &amp; Nhân vật
+                            </h3>
+                            <span
+                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
+                                serverMode === 'supabase'
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                  : 'bg-slate-100 border-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {serverMode === 'supabase' ? 'Online Server' : 'Lưu cục bộ'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium text-[#7D5D40]">
+                            Tài khoản chỉ mình bạn nhìn thấy; mọi người chỉ thấy Tên nhân vật.
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={loggingOut}
+                        onClick={() => {
+                          void handleTriggerLogout();
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors active:scale-95 disabled:opacity-60"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{loggingOut ? 'Đang thoát...' : 'Đăng xuất'}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Private Account ID + Change Password button */}
+                      <div className="rounded-xl bg-[#F7EEDC] border border-[#E6D4B7] p-3 flex flex-col justify-between gap-2.5">
+                        <div>
+                          <div className="text-[11px] font-bold text-[#6E5035] flex items-center gap-1">
+                            <User className="w-3.5 h-3.5 text-[#9A6B38]" />
+                            <span>Tài khoản (Riêng tư)</span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-white border border-[#DFCBB0] px-2.5 py-1.5">
+                            <span className="text-xs font-extrabold text-[#3D2818] font-mono-num truncate">
+                              {showUsername ? username : '••••••••••'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowUsername((v) => !v)}
+                              aria-label={showUsername ? 'Ẩn tài khoản' : 'Hiện tài khoản'}
+                              className="px-2 py-0.5 rounded-md bg-[#F3E4CC] hover:bg-[#E8D4B7] text-[#5A3D26] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                            >
+                              {showUsername ? (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  <span>Ẩn</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="w-3 h-3" />
+                                  <span>Xem</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPwFeedback(null);
+                            setPwFormOpen((v) => !v);
+                          }}
+                          className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99] ${
+                            pwFormOpen
+                              ? 'bg-[#4A321F] border-[#3A2719] text-white'
+                              : 'bg-white hover:bg-[#FFFDF8] border-[#D9BE96] text-[#4A321F]'
+                          }`}
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>{pwFormOpen ? 'Đóng đổi mật khẩu' : 'Đổi mật khẩu'}</span>
+                        </button>
+                      </div>
+
+                      {/* Public Character Name */}
+                      <form
+                        onSubmit={handleSaveCharacterName}
+                        className="rounded-xl bg-[#F7EEDC] border border-[#E6D4B7] p-3 flex flex-col justify-between gap-2"
+                      >
+                        <div>
+                          <label
+                            htmlFor="profile-char-name"
+                            className="text-[11px] font-bold text-[#6E5035] flex items-center gap-1"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-[#9A6B38]" />
+                            <span>Tên nhân vật trong game</span>
+                          </label>
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <input
+                              id="profile-char-name"
+                              type="text"
+                              value={charNameDraft}
+                              onChange={(e) => {
+                                setCharNameDraft(e.target.value);
+                                if (charNameFeedback) setCharNameFeedback(null);
+                              }}
+                              maxLength={20}
+                              placeholder="2–20 ký tự"
+                              className="min-w-0 flex-1 min-h-[36px] px-2.5 py-1 text-xs sm:text-sm font-bold rounded-lg border border-[#DBC6A6] bg-white text-[#3D2818] focus:outline-none focus:border-[#C26A2D]"
+                            />
+                            <button
+                              type="submit"
+                              disabled={savingCharName}
+                              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shrink-0 transition-colors disabled:opacity-60"
+                            >
+                              {savingCharName ? 'Lưu...' : 'Lưu tên'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {charNameFeedback ? (
+                          <div
+                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                              charNameFeedback.ok
+                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                : 'bg-rose-50 border border-rose-200 text-rose-700'
+                            }`}
+                          >
+                            {charNameFeedback.message}
+                          </div>
+                        ) : (
+                          <p className="text-[10.5px] font-medium text-[#7D5D40]">
+                            Hiển thị nổi trên đầu nhân vật khi đi dạo cùng mọi người.
+                          </p>
+                        )}
+                      </form>
+                    </div>
+
+                    {pwFormOpen && (
+                      <form
+                        onSubmit={handleSubmitChangePassword}
+                        className="rounded-xl bg-white border border-[#DEC9A6] p-3 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[#3D2818] inline-flex items-center gap-1.5">
+                            <Lock className="w-3.5 h-3.5 text-[#C26A2D]" />
+                            <span>Đổi mật khẩu tài khoản</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowPwFields((v) => !v)}
+                            className="text-[11px] font-bold text-[#7D5D40] hover:text-[#3D2818] inline-flex items-center gap-1"
+                          >
+                            {showPwFields ? (
+                              <>
+                                <EyeOff className="w-3 h-3" />
+                                <span>Ẩn</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3 h-3" />
+                                <span>Hiện mật khẩu</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type={showPwFields ? 'text' : 'password'}
+                            value={oldPw}
+                            onChange={(e) => {
+                              setOldPw(e.target.value);
+                              if (pwFeedback) setPwFeedback(null);
+                            }}
+                            placeholder="Mật khẩu hiện tại"
+                            autoComplete="current-password"
+                            className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DBC6A6] bg-[#FFFDF8] text-[#3D2818] focus:outline-none focus:border-[#C26A2D]"
+                          />
+                          <input
+                            type={showPwFields ? 'text' : 'password'}
+                            value={newPw}
+                            onChange={(e) => {
+                              setNewPw(e.target.value);
+                              if (pwFeedback) setPwFeedback(null);
+                            }}
+                            placeholder="Mật khẩu mới (6+ ký tự)"
+                            autoComplete="new-password"
+                            className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DBC6A6] bg-[#FFFDF8] text-[#3D2818] focus:outline-none focus:border-[#C26A2D]"
+                          />
+                          <input
+                            type={showPwFields ? 'text' : 'password'}
+                            value={confirmNewPw}
+                            onChange={(e) => {
+                              setConfirmNewPw(e.target.value);
+                              if (pwFeedback) setPwFeedback(null);
+                            }}
+                            placeholder="Nhập lại mật khẩu mới"
+                            autoComplete="new-password"
+                            className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DBC6A6] bg-[#FFFDF8] text-[#3D2818] focus:outline-none focus:border-[#C26A2D]"
+                          />
+                        </div>
+
+                        {pwFeedback && (
+                          <div
+                            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${
+                              pwFeedback.ok
+                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                                : 'bg-rose-50 border border-rose-200 text-rose-700'
+                            }`}
+                          >
+                            {pwFeedback.message}
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPwFormOpen(false);
+                              setPwFeedback(null);
+                            }}
+                            className="px-3 py-1.5 rounded-lg border border-[#DBC6A6] bg-[#FAF1E2] text-[#5A3D26] text-xs font-bold hover:bg-[#F3E4CC]"
+                          >
+                            Hủy
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={savingPw}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shadow-sm disabled:opacity-60"
+                          >
+                            {savingPw ? 'Đang lưu...' : 'Xác nhận đổi'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+
                   {/* Card 1: Nhập mã Code */}
                   <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm flex flex-col justify-between space-y-3">
                     <div className="space-y-3">

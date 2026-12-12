@@ -107,6 +107,16 @@ import {
   PhucThanCastState,
 } from '../engine/phucThanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
+import {
+  MultiplayerRoomManager,
+  RemotePlayerEntity,
+} from '../engine/multiplayerClient';
+import {
+  drawAllOverheadNameplates,
+  drawRemoteMultiplayerPlayer,
+  getAvatarNameplateOffsetY,
+  NameplateDrawItem,
+} from '../engine/playerNameplateRenderer';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import {
   BrokenPickaxePrompt,
@@ -135,6 +145,8 @@ interface DesertCanvasProps {
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
   equippedPetId?: PetId | null;
+  characterName?: string;
+  multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
 }
 
 interface MineSpark {
@@ -170,7 +182,11 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
   equippedPetId = null,
+  characterName = '',
+  multiplayerRoomRef,
 }) => {
+  const characterNameRef = useRef(characterName);
+  characterNameRef.current = characterName;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
   const upBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -656,8 +672,12 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       const tick = now - startTime;
       const lowQ = isLowQualityMode();
 
-      const moving = stepPhysics(dt);
       const s = stateRef.current;
+      const prevX = s.x;
+      const prevY = s.y;
+      const moving = stepPhysics(dt);
+      const vx = dt > 0.0005 ? (s.x - prevX) / dt : 0;
+      const vy = dt > 0.0005 ? (s.y - prevY) / dt : 0;
       const baked = bakedRef.current!;
 
       // Auto-trigger mining once player arrives at clicked ore rock
@@ -922,6 +942,27 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       }
       lastPetIdRef.current = curPetId;
 
+      const mpRoom = multiplayerRoomRef?.current;
+      if (mpRoom) {
+        mpRoom.publishLocalSnapshot(
+          {
+            x: s.x,
+            y: s.y,
+            vx: moving ? vx : 0,
+            vy: moving ? vy : 0,
+            view: s.view,
+            action: activeAction,
+            sitting: false,
+            petId: curPetId,
+            liftY: flyRes.liftY,
+            config: configRef.current,
+            characterName: characterNameRef.current,
+          },
+          now
+        );
+        mpRoom.step(dt, now, tick);
+      }
+
       // Camera view sizing scaled cleanly with zoom and clamped to Desert bounds
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH =
@@ -1099,6 +1140,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           playerCacheRef.current.set(pKey, playerFrameCanvas);
         }
 
+        const nameplates: NameplateDrawItem[] = [];
+
         const drawCharacter = () => {
           const liveConfig = { ...configRef.current, view: s.view };
           const charLift = Math.round(flyRes.liftY);
@@ -1217,6 +1260,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           if (hoaThanSpiritRef.current.alpha > 0.04) {
             drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
           }
+          nameplates.push({
+            x: s.x + mt.offsetX,
+            topY:
+              s.y -
+              charLift +
+              mt.offsetY -
+              getAvatarNameplateOffsetY(liveConfig, activeAction),
+            name: characterNameRef.current,
+            isLocal: true,
+          });
         };
 
         const minX = ixCamX - 300;
@@ -1235,6 +1288,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           | { kind: 'ore'; groundY: number; node: OreNodeSpec }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'pet'; groundY: number; petId: PetId }
+          | { kind: 'remote_pet'; groundY: number; rp: RemotePlayerEntity }
+          | { kind: 'remote_player'; groundY: number; rp: RemotePlayerEntity }
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
@@ -1244,6 +1299,25 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             groundY: petStateRef.current.y,
             petId: curPetId,
           });
+        }
+
+        const remotePlayers = mpRoom ? mpRoom.getRemotePlayers() : [];
+        for (const rp of remotePlayers) {
+          if (
+            rp.x + 140 >= minX &&
+            rp.x - 140 <= maxX &&
+            rp.y + 140 >= minY &&
+            rp.y - 180 <= maxY
+          ) {
+            renderList.push({ kind: 'remote_player', groundY: rp.y, rp });
+            if (rp.petId) {
+              renderList.push({
+                kind: 'remote_pet',
+                groundY: rp.petState.y,
+                rp,
+              });
+            }
+          }
         }
 
         for (const f of hoaThanFiresRef.current) {
@@ -1298,6 +1372,10 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
           } else if (entry.kind === 'pet') {
             drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
+          } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
+            drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
+          } else if (entry.kind === 'remote_player') {
+            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
           } else {
             drawCharacter();
           }
@@ -1329,6 +1407,9 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           vCtx.fillStyle = sp.color;
           vCtx.fillRect(Math.round(sp.x), Math.round(sp.y), 3, 3);
         }
+
+        // Top-most layer: ALL player overhead nameplates always render above hats, hair, pets, props & VFX
+        drawAllOverheadNameplates(vCtx, nameplates);
 
         vCtx.restore();
 
