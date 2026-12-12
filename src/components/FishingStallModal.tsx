@@ -381,7 +381,7 @@ export const FishingStallModal: React.FC<FishingStallModalProps> = ({
 
                         <p
                           title={fish.name}
-                          className="mt-1 text-[11px] font-extrabold text-slate-900 truncate w-full"
+                          className="mt-1 text-[11px] font-extrabold text-slate-900 leading-[1.2] line-clamp-2 min-h-[26px] w-full text-center flex items-center justify-center"
                         >
                           {fish.name}
                         </p>

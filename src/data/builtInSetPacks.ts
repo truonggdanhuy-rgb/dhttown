@@ -3669,18 +3669,21 @@ const HE_TUOI_MAT_FEMALE_DEF: UnifiedOutfitDefinition = {
 
 const THUN_GAU_MALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  W: '#FFFDF9', // Pure warm ivory tee highlight
-  C: '#FBF5EA', // Creamy off-white tee base
-  L: '#EFE4D2', // Soft cotton drape fold
-  S: '#D9CBB6', // Underarm & hem shade
-  B: '#9C6644', // Bear fur base
-  H: '#BC845E', // Bear fur highlight
-  K: '#4A2C1D', // Bear dark outline, eyes & smile
-  M: '#FDEBD2', // Bear creamy muzzle patch
-  D: '#5C4030', // Chocolate-brown shorts base
-  T: '#73523F', // Shorts thigh highlight
-  P: '#432D21', // Waistband & pocket shadow
-  N: '#2D1D14', // Deep seam crease
+  W: '#FFFDF8', // Pure warm cream tee highlight
+  C: '#F8EFE0', // Cozy ivory cotton tee base
+  L: '#ECE0CC', // Smooth cotton drape shadow
+  S: '#D4C3AA', // Collar / underarm / hem fold shade
+  K: '#5A341F', // Warm espresso teddy bear contour
+  E: '#2B160B', // Bear expressive dark cocoa eyes, nose & mouth
+  B: '#B87A4B', // Teddy bear warm caramel fur
+  H: '#D99E6E', // Bear golden-tan forehead highlight
+  T: '#F2CBA5', // Peach-cream inner ears
+  M: '#FDF1DF', // Creamy bear snout muzzle
+  R: '#F0948B', // Sweet rosy blush cheeks
+  D: '#583A2A', // Chocolate-brown relaxed shorts base
+  G: '#734E3A', // Shorts thigh highlight
+  P: '#3F281C', // Shorts waistband & pocket shadow
+  N: '#28170F', // Deep shorts stitch crease
 };
 
 const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
@@ -3694,57 +3697,57 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
       outlineRatio: 0.45,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.45, radius: 2.8, color: '#D9CBB6' },
+        { ratio: 0.45, radius: 2.8, color: '#D4C3AA' },
         {
           ratio: 0.43,
           radius: 2.75,
-          color: '#FBF5EA',
-          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#D9CBB6', glintDy: -1, glintColor: '#FFFDF9' },
+          color: '#F8EFE0',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#D4C3AA', glintDy: -1, glintColor: '#FFFDF8' },
         },
-        { ratio: 0.4, radius: 1.4, color: '#FFFDF9', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.4, radius: 1.4, color: '#FFFDF8', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
       ],
     },
     front: [
       {
-        // Creamy off-white boxy tee w/ centered smiling brown bear head strictly over chest (y=56..62) (ox=38, oy=49, w=20 mirrored)
+        // Warm ivory oversized tee w/ cute round Pixel HD teddy bear face graphic (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          '...OOO....', // y=49: shoulder collar rim
-          '..OWCLO...', // y=50: gentle crew neck curve
-          '..OCLLOOOO', // y=51: neck outline
-          '.OWCCCCCCC', // y=52: bare neck above, soft ivory tee shoulder
+          '...OOO....', // y=49: crew neck shoulder rim
+          '..OWCCO...', // y=50: curved collar
+          '..OLCSOOOO', // y=51: ribbed neckline
+          '.OWWCCCCCC', // y=52: smooth shoulder curve
           'OWWWCCCCCC', // y=53: upper chest highlight
           'OWCCCCCCCC', // y=54: clean upper chest
-          'OCCCCCKKCC', // y=55: cute round bear ears (x=44..45 & x=50..51)
-          'CCCCCKHBKK', // y=56: ear fur & rounded bear head crown over chest
-          'CCCCCKBBBB', // y=57: bear forehead
-          'CCCCCKBKBM', // y=58: dark dot eyes (x=45 & x=50) + muzzle bridge
-          'SCCCCKBBMK', // y=59: cheeks + cream muzzle + cute nose
-          'SCCCCCKBMM', // y=60: rounded lower cheeks + smile muzzle
-          'SSCCCCCKKK', // y=61: bottom bear chin outline
-          'SSCCCCCCCC', // y=62: clean chest tee below bear
-          'SSCCCCCCCC', // y=63
-          'SSLLCCCCCC', // y=64: soft cotton folds
-          'SSSLLCCCCL', // y=65
-          'SSSCCCCLLL', // y=66
-          'SSLLLLCCCC', // y=67
-          'SSSSLLLLLL', // y=68
-          'LLLLLLLLLL', // y=69: leads into untucked boxy tee hem
+          'CCCCCKKCCC', // y=55: cute round bear ear tops (x=43..44 & 51..52)
+          'CCCCKTBKKK', // y=56: tan inner ears + rounded bear crown
+          'CCCCKBBHHH', // y=57: caramel & golden-tan forehead
+          'CCCCKBEBHH', // y=58: bright dark button eyes at x=44 & x=51
+          'SCCCKRBMME', // y=59: rosy blush cheeks + cream muzzle + cute nose
+          'SCCCCKBMEM', // y=60: soft smiling bear muzzle
+          'SCCCCCKKKK', // y=61: rounded bear chin
+          'SCCCCCCCCC', // y=62: smooth clean ivory tee drape
+          'SCCCCWCCCC', // y=63
+          'SSCCCWCCCC', // y=64: gentle fabric highlight
+          'SSCCCCCCCC', // y=65
+          'SSLLCCCCLL', // y=66: subtle cotton folds
+          'SSSLLCCCLL', // y=67
+          'SSSLLLLLLL', // y=68
+          'LLLLLLLLLL', // y=69: leads smoothly into boxy hem
         ],
       },
     ],
     back: [
       {
-        // Clean creamy off-white tee back w/ subtle cotton fold shading (ox=38, oy=49, w=20 mirrored)
+        // Clean warm ivory tee back w/ smooth cotton shading (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          '...OOOOOOO', // y=49: clean back crew neck rim
+          '...OOOOOOO', // y=49: back crew neck rim
           '..OWWWWWWW', // y=50: collar highlight
           '..OCCCCCCC', // y=51
           '.OWWWWWWWW', // y=52: shoulder yoke highlight
@@ -3752,18 +3755,18 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
           'OWCCCCCCCC', // y=54
           'CCCCCCCCCC', // y=55
           'CCCCCCCCCC', // y=56
-          'CCCCCCCCCC', // y=57
-          'CCCCCCCCCC', // y=58
-          'SCCCCCCCCL', // y=59
-          'SCCCCCCCCL', // y=60
-          'SSCCCCCCCL', // y=61
-          'SSCCCCCCLL', // y=62
-          'SSCCCCCCLL', // y=63
-          'SSLLCCCCLL', // y=64
-          'SSSLLCCLLL', // y=65
+          'CCCCWCCCCC', // y=57
+          'SCCCWCCCCC', // y=58
+          'SCCCCCCCCC', // y=59
+          'SCCCCCCCCC', // y=60
+          'SSCCCCCCCC', // y=61
+          'SSCCCCCCCC', // y=62
+          'SSCCCLCCCC', // y=63
+          'SSCCCLCCCC', // y=64
+          'SSSLLLLCCL', // y=65
           'SSSLLLLLLL', // y=66
-          'SSLLLLCCCC', // y=67
-          'SSSSLLLLLL', // y=68
+          'SSSLLLLLLL', // y=67
+          'SSSLLLLLLL', // y=68
           'LLLLLLLLLL', // y=69
         ],
       },
@@ -3772,15 +3775,15 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
   topSkirtOverlay: {
     front: [
       {
-        // Relaxed untucked cream tee hem over brown shorts waistband (ox=37, oy=70, w=22 mirrored)
+        // Clean relaxed untucked ivory tee hem over brown shorts waistband (ox=37, oy=70, w=22 mirrored)
         ox: 37,
         oy: 70,
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          'OLLLLLLLLLL', // y=70: boxy hem drape
+          'OCCCCCCCCCC', // y=70: boxy hem
           '.OSSSSSSSSS', // y=71: soft hem shadow
-          '..OOOOOOOOO', // y=72: crisp tee hem edge
+          '..OOOOOOOOO', // y=72: crisp tee bottom edge
         ],
       },
     ],
@@ -3791,7 +3794,7 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          'OLLLLLLLLLL',
+          'OCCCCCCCCCC',
           '.OSSSSSSSSS',
           '..OOOOOOOOO',
         ],
@@ -3804,7 +3807,7 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          'OLLLLLLLLLL',
+          'OCCCCCCCCCC',
           '.OSSSSSSSSS',
           '..OOOOOOOOO',
         ],
@@ -3817,7 +3820,7 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
         mirrored: true,
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
-          'OLLLLLLLLLL',
+          'OCCCCCCCCCC',
           '.OSSSSSSSSS',
           '..OOOOOOOOO',
         ],
@@ -3825,13 +3828,13 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
     ],
   },
   bottomUnder: {
-    color: '#5C4030',
-    shadeColor: '#432D21',
+    color: '#583A2A',
+    shadeColor: '#3F281C',
   },
   bottomSkirt: {
     front: [
       {
-        // Dark chocolate-brown relaxed shorts (ox=37, oy=71, w=22 mirrored)
+        // Rich chocolate-brown tailored relaxed shorts (ox=37, oy=71, w=22 mirrored)
         ox: 37,
         oy: 71,
         mirrored: true,
@@ -3839,15 +3842,15 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           'OPPPPPPPPPN', // y=71: waistband
           'ODDDDDDDDDP', // y=72
-          'ODTTTDDDDDP', // y=73: thigh highlight + side seam
-          'ODPTTTDDDDN', // y=74: front pocket slant
+          'ODGGGDDDDDP', // y=73: thigh sheen + side pocket stitch
+          'ODPGGGDDDDN', // y=74
           'ODDDDDDDDDP', // y=75
-          'ODTTTDDDDDO', // y=76
-          'ODTTTDDDPO.', // y=77: thigh split
-          'ODTTDDDDDO.', // y=78
+          'ODGGGDDDDDO', // y=76
+          'ODGGGDDDPO.', // y=77: thigh split
+          'ODGGDDDDDO.', // y=78
           'ODDDDDDDDO.', // y=79
-          'OPPPPPPPPO.', // y=80: stitched shorts hem
-          'ONNNNNNNNO.', // y=81: hem fold shadow
+          'OGGGGGGGGO.', // y=80: stitched shorts cuff highlight
+          'OPPPPPPPPO.', // y=81: cuff fold shadow
           '.OOOOOOOO..', // y=82
         ],
       },
@@ -3862,14 +3865,14 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
           'OPPPPPPPPPP', // y=71: waistband back
           'ODDDDDDDDDP', // y=72
           'ODPPPPPDDDP', // y=73: twin rear patch pockets
-          'ODPTTTDPDDP', // y=74
+          'ODPGGGDPDDP', // y=74
           'ODPPPPPDDDP', // y=75
           'ODDDDDDDDDP', // y=76
-          'ODTTTDDDPO.', // y=77
+          'ODGGGDDDPO.', // y=77
           'ODDDDDDDDO.', // y=78
           'ODDDDDDDDO.', // y=79
-          'OPPPPPPPPO.', // y=80
-          'ONNNNNNNNO.', // y=81
+          'OGGGGGGGGO.', // y=80
+          'OPPPPPPPPO.', // y=81
           '.OOOOOOOO..', // y=82
         ],
       },
@@ -3882,12 +3885,12 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
         palette: THUN_GAU_MALE_PALETTE,
         rows: [
           'OPPPPPPPPPN',
-          'ODTTTDDDDDP',
-          'ODPTTTDDDDN',
+          'ODGGGDDDDDP',
+          'ODPGGGDDDDN',
           'ODDDDDDDDDP',
-          'ODTTTDDDPO.',
+          'ODGGGDDDPO.',
+          'OGGGGGGGGO.',
           'OPPPPPPPPO.',
-          'ONNNNNNNNO.',
           '.OOOOOOOO..',
         ],
       },
@@ -3903,9 +3906,9 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
           'ODPPPPPDDDP',
           'ODPPPPPDDDP',
           'ODDDDDDDDDP',
-          'ODTTTDDDPO.',
+          'ODGGGDDDPO.',
+          'OGGGGGGGGO.',
           'OPPPPPPPPO.',
-          'ONNNNNNNNO.',
           '.OOOOOOOO..',
         ],
       },
@@ -3913,11 +3916,13 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // Warm cream & cocoa-brown casual low-top sneakers
-      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#FBF5EA', backColor: '#EFE4D2' },
-      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#5C4030', backColor: '#432D21' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFDF9', onlyFront: true },
-      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#E2D4C0', backColor: '#C5B39B' },
+      // White ankle crew sock rim + warm cream & espresso retro sneakers
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 2, color: '#FFFFFF', backColor: '#ECE0CC' },
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#D4C3AA' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#F8EFE0', backColor: '#ECE0CC' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#583A2A', backColor: '#3F281C' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFDF8', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#DFD2BE', backColor: '#C5B39B' },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
     ],
   },
@@ -3925,18 +3930,19 @@ const THUN_GAU_MALE_DEF: UnifiedOutfitDefinition = {
 
 const HE_SANG_KHOAI_MALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  B: '#6EB6FA', // Sky-blue Cuban shirt base
-  L: '#9CD2FF', // Soft sky highlight
-  S: '#4992E6', // Shirt drape shadow
-  D: '#2B6EC4', // Deep collar / pocket / placket fold
+  B: '#65B1FA', // Sky-blue Cuban resort shirt base
+  L: '#9FD4FF', // Soft sky highlight & collar fold
+  S: '#468EE3', // Smooth shirt drape & pocket shadow
+  D: '#2B6EC2', // Deep collar & placket crease
   K: '#1E3A8A', // Crisp dark shirt buttons
-  F: '#D4EBFF', // Pale ice-blue tropical flower petals
-  W: '#EDF7FF', // Bright petal highlight
-  M: '#87C2FF', // Soft flower center dot
-  C: '#F8F4EA', // Creamy off-white shorts base
-  H: '#FFFFFF', // Shorts highlight
-  Q: '#E5DEC9', // Shorts fold shade
-  E: '#C4B99F', // Waistband & cuff crease
+  F: '#DCF0FF', // Soft ice-blue Aloha flower petals
+  W: '#FFFFFF', // Crisp white flower petal highlight
+  M: '#75C0FF', // Flower stamen center
+  C: '#FAF5EB', // Warm cream-sand linen shorts base
+  H: '#FFFFFF', // Linen highlight
+  Q: '#E7DEC9', // Linen fold shade
+  E: '#CBBFA5', // Waistband & cuff fold shadow
+  R: '#B2A487', // Pocket stitch & hem shade
 };
 
 const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
@@ -3950,61 +3956,61 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
       outlineRatio: 0.46,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.46, radius: 2.8, color: '#4992E6' },
+        { ratio: 0.46, radius: 2.8, color: '#468EE3' },
         {
           ratio: 0.44,
           radius: 2.75,
-          color: '#6EB6FA',
-          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#4992E6', glintDy: -1, glintColor: '#9CD2FF' },
+          color: '#65B1FA',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#468EE3', glintDy: -1, glintColor: '#9FD4FF' },
         },
-        { ratio: 0.41, radius: 1.45, color: '#9CD2FF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.41, radius: 1.45, color: '#9FD4FF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
       ],
       leftArmBadge: {
         ratio: 0.28,
         pixels: [
-          { dx: 0, dy: -1, color: '#D4EBFF' },
-          { dx: -1, dy: 0, color: '#EDF7FF' },
-          { dx: 0, dy: 0, color: '#87C2FF' },
-          { dx: 1, dy: 0, color: '#D4EBFF' },
-          { dx: 0, dy: 1, color: '#D4EBFF' },
+          { dx: 0, dy: -1, color: '#FFFFFF' },
+          { dx: -1, dy: 0, color: '#DCF0FF' },
+          { dx: 0, dy: 0, color: '#75C0FF' },
+          { dx: 1, dy: 0, color: '#DCF0FF' },
+          { dx: 0, dy: 1, color: '#FFFFFF' },
         ],
       },
     },
     front: [
       {
-        // Sky-blue Cuban Aloha shirt w/ pale ice-blue flowers, buttons & left chest pocket (ox=38, oy=49, w=20)
+        // Sky-blue Cuban Aloha shirt w/ diagonal 5-petal ice-white blossoms, smooth collar & refined pocket (ox=38, oy=49, w=20)
         ox: 38,
         oy: 49,
         palette: HE_SANG_KHOAI_MALE_PALETTE,
         rows: [
           '....OOOO....OOOO....', // y=49: open Cuban collar tops
           '...OLBBLO..OLBBLO...', // y=50
-          '..OOLBSDOOOODSBLLO..', // y=51: V-neck open lapel
-          '.OLBBBBWDOODWBBBBLO.', // y=52: lapel points
-          'LBBFFBBBDOODBBBFBBBL', // y=53: upper-left flower + lapel base
-          'LBFWFBBLSKKSBBBBBBBL', // y=54: top button + 5-petal ice flower
-          'LBBFFBBBSDLBBBBBBBBF', // y=55: right shoulder petal
-          'LBBBBBBBSDLBBBBBFWFB', // y=56: right side flower
-          'LBBBBBBBSDLBBDDDDFFB', // y=57: left chest pocket rim (viewer's right)
+          '..OOBBSDLOOLDSBBOO..', // y=51: smooth V-neck open collar (no harsh internal dots)
+          '.OLBBBBBLDDLBBBBBLO.', // y=52: crisp lapel points
+          'LBBBBBBBLDDLBBBBBBBL', // y=53: lapel base
+          'LBBWFBBBSKKSBBBBWFBL', // y=54: top button + crisp diagonal blossoms
+          'LBWMWFBBSDLBBBBWMWFL', // y=55: left flower + right shoulder blossom
+          'LBBFFWBBSDLBBBBBFWBL', // y=56
+          'LBBBBBBBSKLBBSSSSBBL', // y=57: subtle left chest pocket top rim
           'LBBBBBBBSKKBBLHHBBBL', // y=58: mid button + pocket highlight
-          'LBBBFBBBSDLBBLBBBFBL', // y=59: pocket base + lower-left flower
-          'SBBFWFBBSDLBBDDDDFWL', // y=60: pale ice flowers
-          'SBBBFFBBSDLBBBBBBBFL', // y=61
-          'SBBBBBBBSKKBBBBFBBBS', // y=62: third button + flower
-          'SBBBBBBBSDLBBBFWFBBS', // y=63
-          'SSBBBFBBSDLBBBBFFBBS', // y=64: lower-left flower
-          'SSBBFWFBSKKBBBBBBBSS', // y=65: bottom button
-          'SSBBBFFBSDLBBBBFBBSS', // y=66
-          'SSSBBLLLSDLBBBFWFSSS', // y=67: soft drape
-          'SSSSLLLBBSSBBBFFLLSS', // y=68
-          'SSSSBBBBSSSDSSBBBBSS', // y=69
+          'LBBWFFBBSDLBBLBBBBBL', // y=59: pocket body + lower-left blossom
+          'SBWMWFBBSDLBBSSSSBBL', // y=60: subtle pocket base
+          'SBBFFWBBSDLBBBBBBBBL', // y=61
+          'SBBBBBBBSKKBBBWFFBBS', // y=62: third button + lower-right blossom
+          'SBBBBBBBSDLBBWMWFBBS', // y=63
+          'SSBBBBBBSDLBBBFWFBBS', // y=64
+          'SSBBWFBBSDLBBBBBBBSS', // y=65: lower-left blossom
+          'SSBWMWBBSKKBBBBBBBSS', // y=66: bottom button
+          'SSSBFWBBSDLBBBBLLLSS', // y=67: soft drape
+          'SSSLLLBBSSSLBBBLLLSS', // y=68
+          'SSSSLLBBSSSLBBLLLLSS', // y=69
           'BBBBBBBBSKKBSBBBBBBB', // y=70: crisp shirt base before overlay
         ],
       },
     ],
     back: [
       {
-        // Sky-blue Cuban Aloha shirt back w/ pale ice-blue 5-petal flowers (ox=38, oy=49, w=20)
+        // Sky-blue Cuban Aloha shirt back w/ diagonal ice-white tropical blossoms (ox=38, oy=49, w=20)
         ox: 38,
         oy: 49,
         palette: HE_SANG_KHOAI_MALE_PALETTE,
@@ -4014,19 +4020,19 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
           '..OOLBBBBBBBBBBLLOO.', // y=51
           '.OLBBBBBBBBBBBBBBLO.', // y=52
           'LBBLLLLLLLLLLLLLLBBL', // y=53: shoulder yoke highlight
-          'LLLBBBBBBBBFBBBBBLLL', // y=54: upper-right flower
-          'LBBBFBBBBBFWFBBBBFFL', // y=55: upper-left & right flowers
-          'LBBFWFBBBBFFBBBBFWFL', // y=56
-          'LBBBFFLLLLLLLLBBBFFL', // y=57
+          'LLLBBBBBBBWFFBBBBLLL', // y=54: upper-right blossom
+          'LBBWFFBBBWMWFBBBFWFL', // y=55: upper-left & right blossoms
+          'LBWMWFBBBBFFWBBWMWFL', // y=56
+          'LBBFFWLLLLLLLLBBFFBL', // y=57
           'LBBBBBBBBBBBBBBBBFFL', // y=58
-          'SBBBBBBBBBBBFBBBBBBBS'.slice(0, 20), // y=59
-          'SBBBBBFBBBBFWFBBBBBS', // y=60
-          'SBBBBFWFBBBBFFBBBBBS', // y=61
-          'SSBBBBFFLLLLBBBBBBSS', // y=62
-          'SSBBBBBBBBBBBFBBBBSS', // y=63: lower-right flower
-          'SSBBFBBBBBBBFWFBBBSS', // y=64: lower-left flower
-          'SSBFWFLLLLBBBFFBBBSS', // y=65
-          'SSSBBFFBBBBBBBBBBBSS', // y=66
+          'SBBBBBBBBBBWFFBBBBBS', // y=59
+          'SBBBBWFFBBWMWFBBBBBS', // y=60
+          'SBBBWMWFBBBFWFBBBBBS', // y=61
+          'SSBBBFWFLLLLBBBBBBSS', // y=62
+          'SSBBBBBBBBBBBWFFBBSS', // y=63: lower-right blossom
+          'SSBBBWFFBBBBWMWFBBSS', // y=64: lower-left blossom
+          'SSBBWMWFLLLLBFWFBBSS', // y=65
+          'SSSBBFFWBBBBBBBBBBSS', // y=66
           'SSSLLLBBBBBBBBLLLLSS', // y=67
           'SSSSLLLBBBBBBBLLLLSS', // y=68
           'SSSSSSSLLLLLLSSSSSSS', // y=69
@@ -4038,13 +4044,14 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
   topSkirtOverlay: {
     front: [
       {
+        // Clean unbroken untucked Aloha shirt hem (ox=37, oy=70, w=22)
         ox: 37,
         oy: 70,
         palette: HE_SANG_KHOAI_MALE_PALETTE,
         rows: [
           'OBBBBBBBBSKKBSBBBBBBBO',
           '.OSSSSSSBSKKBSSSSSSSO.',
-          '..OOOOOOO.OO.OOOOOOO..',
+          '..OOOOOOOOOOOOOOOOOO..',
         ],
       },
     ],
@@ -4056,7 +4063,7 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           'OBBBBBBBBSKKBSBBBBBBBO',
           '.OSSSSSSBSKKBSSSSSSSO.',
-          '..OOOOOOO.OO.OOOOOOO..',
+          '..OOOOOOOOOOOOOOOOOO..',
         ],
       },
     ],
@@ -4086,29 +4093,29 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
     ],
   },
   bottomUnder: {
-    color: '#F8F4EA',
-    shadeColor: '#E5DEC9',
+    color: '#FAF5EB',
+    shadeColor: '#E7DEC9',
   },
   bottomSkirt: {
     front: [
       {
-        // Creamy off-white relaxed cuffed shorts (ox=37, oy=71, w=22 mirrored)
+        // Warm cream-sand linen cuffed shorts w/ smooth shading & tailored cuffs (ox=37, oy=71, w=22 mirrored)
         ox: 37,
         oy: 71,
         mirrored: true,
         palette: HE_SANG_KHOAI_MALE_PALETTE,
         rows: [
           'OEEEEEEEEQE', // y=71: waistband
-          'OCCCCCCCCCE', // y=72
-          'OCHHCCCCCCQ', // y=73: side pocket stitch
-          'OCQHHCCCCQE', // y=74
+          'OCCCCCCCCCQ', // y=72
+          'OCCHHCCCCRE', // y=73: side pocket stitch
+          'OCQHHHCCCRE', // y=74
           'OCCCCCCCCCQ', // y=75
-          'OCHHCCCCCCO', // y=76
-          'OCHHHCCCQO.', // y=77
-          'OCHHHCCCO..', // y=78
-          'OCCHHCCCO..', // y=79
-          'OHHHHHHHO..', // y=80: clean cuff highlight
-          'OEQQQQQEO..', // y=81: cuff shade
+          'OCCHHCCCCCO', // y=76
+          'OCCHHHCCQO.', // y=77
+          'OCCCCHCCO..', // y=78
+          'OCCCCCCCO..', // y=79
+          'OQHCCCHQO..', // y=80: soft cream cuff top
+          'ORQQQQQRO..', // y=81: cuff shade
           '.OOOOOOO...', // y=82
         ],
       },
@@ -4122,15 +4129,15 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           'OEEEEEEEEEE',
           'OCCCCCCCCCQ',
-          'OCCEEEEECCQ', // y=73: twin rear patch pockets
-          'OCCEHHHECCQ',
-          'OCCEEEEECCQ',
+          'OCCRRRRRCCQ', // y=73: twin rear patch pockets
+          'OCCRHHHRCCQ',
+          'OCCRRRRRCCQ',
           'OCCCCCCCCCC',
           'OCCHHCCCQO.',
           'OCCHHCCCO..',
           'OCCCCCCCO..',
-          'OHHHHHHHO..',
-          'OEQQQQQEO..',
+          'OQHCCCHQO..',
+          'ORQQQQQRO..',
           '.OOOOOOO...',
         ],
       },
@@ -4143,12 +4150,12 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
         palette: HE_SANG_KHOAI_MALE_PALETTE,
         rows: [
           'OEEEEEEEEQE',
-          'OCHHCCCCCCQ',
-          'OCQHHCCCCQE',
+          'OCCHHCCCCRE',
+          'OCQHHHCCCRE',
           'OCCCCCCCCCQ',
-          'OCHHHCCCQO.',
-          'OHHHHHHHO..',
-          'OEQQQQQEO..',
+          'OCCHHHCCQO.',
+          'OQHCCCHQO..',
+          'ORQQQQQRO..',
           '.OOOOOOO...',
         ],
       },
@@ -4161,12 +4168,12 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
         palette: HE_SANG_KHOAI_MALE_PALETTE,
         rows: [
           'OEEEEEEEEEE',
-          'OCCEEEEECCQ',
-          'OCCEEEEECCQ',
+          'OCCRRRRRCCQ',
+          'OCCRRRRRCCQ',
           'OCCCCCCCCCC',
           'OCCHHCCCQO.',
-          'OHHHHHHHO..',
-          'OEQQQQQEO..',
+          'OQHCCCHQO..',
+          'ORQQQQQRO..',
           '.OOOOOOO...',
         ],
       },
@@ -4174,11 +4181,11 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // Sky-blue & creamy-white beach slides
+      // Sky-blue & warm cream beach slides
       { kind: 'rect', dx: 0, dy: -3, w: 7, h: 1, color: OUTLINE },
-      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#6EB6FA', backColor: '#4992E6' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#D4EBFF', onlyFront: true },
-      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#F8F4EA', backColor: '#C4B99F' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#65B1FA', backColor: '#468EE3' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#DCF0FF', onlyFront: true },
+      { kind: 'rect', dx: 1, dy: -2, w: 5, h: 1, color: '#FAF5EB', backColor: '#CBBFA5' },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
     ],
   },
@@ -4186,18 +4193,19 @@ const HE_SANG_KHOAI_MALE_DEF: UnifiedOutfitDefinition = {
 
 const TIEU_NHI_DUONG_PHO_FEMALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  K: '#262831', // Matte charcoal-black crop tee base
-  H: '#3C404E', // Subtle cotton highlight
-  S: '#181A20', // Crop tee crease & hem shadow
+  K: '#23252E', // Matte charcoal-black ribbed crop tee base
+  H: '#383C4A', // Soft cotton highlight
+  S: '#15171E', // Crop tee crease & hem shadow
+  L: '#FFF1F7', // Bright Y2K star center glint
   P: '#F9A8D4', // Pastel-pink 5-point chest star
-  L: '#FBCFE8', // Bright star center highlight
-  M: '#EC4899', // Star crisp edge accent
-  D: '#354970', // Dark-blue denim cargo shorts base
-  B: '#4B6394', // Denim thigh highlight
-  N: '#22314F', // Denim pocket & cargo flap shadow
-  Z: '#172138', // Deep seam & belt leather
-  W: '#F8FAFC', // Bright silver-steel belt buckle highlight
-  C: '#94A3B8', // Steel buckle frame
+  M: '#EC4899', // Crisp rose star edge bevel
+  B: '#4B69A6', // Dark-indigo washed denim highlight
+  D: '#344B7D', // Dark-indigo cargo shorts base
+  N: '#23355C', // Denim pocket & cargo flap shadow
+  Z: '#17233D', // Deep denim seam & black leather belt
+  W: '#FFFFFF', // Bright brushed-steel buckle highlight
+  C: '#CBD5E1', // Steel buckle & cargo snap trim
+  G: '#64748B', // Steel buckle inner frame
 };
 
 const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
@@ -4206,45 +4214,46 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
   topId: 'tieu_nhi_duong_pho_female_top',
   bottomId: 'tieu_nhi_duong_pho_female_bottom',
   top: {
+    torsoSideBottom: 65,
     sleeves: {
       outlineRadius: 3.65,
       outlineRatio: 0.45,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.45, radius: 2.75, color: '#181A20' },
+        { ratio: 0.45, radius: 2.75, color: '#15171E' },
         {
           ratio: 0.43,
           radius: 2.7,
-          color: '#262831',
-          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#181A20', glintDy: -1, glintColor: '#3C404E' },
+          color: '#23252E',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#15171E', glintDy: -1, glintColor: '#383C4A' },
         },
-        { ratio: 0.4, radius: 1.35, color: '#3C404E', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.4, radius: 1.35, color: '#383C4A', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
       ],
     },
     front: [
       {
-        // Charcoal-black cropped tee (y=49..64, leaving y=65..68 bare belly!) w/ centered 5-point pastel-pink star over chest (y=56..61) (ox=38, oy=49, w=20 mirrored)
+        // Matte charcoal-black crop tee (y=49..64) w/ sharp symmetric 5-point Y2K pastel-pink star (y=54..61) (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
         rows: [
           '...OOO....', // y=49: collar shoulder
-          '..OHKSO...', // y=50: gentle crew neck
+          '..OHKSO...', // y=50: curved crew neck
           '..OKKSOOOO', // y=51: neck outline
           '.OHKKKKKKK', // y=52: bare neck above, upper tee shoulder
           'OHHHKKKKKK', // y=53: upper highlight
-          'OHKKKKKKKK', // y=54: clean upper chest (collarbone area clear)
-          'OKKKKKKKKK', // y=55
-          'KKKKKKKKKL', // y=56: 5-point star top tip right over chest
-          'KKKKKKKPKL'.replace('PKL', 'KLP'), // y=57: upper cone (x=46..49)
-          'KKKKKLLLLP', // y=58: wide star arms (x=43..52)
-          'SKKKKKPPPL', // y=59: star center body
-          'SKKKKKPPP.', // y=60: lower star waist w/ center notch at x=47..48 -> wait: 'SKKKKKPPP.' has col 9=P, col 10=. => gap at 47..48!
-          'SSKKKPPKKK', // y=61: bottom twin star points (x=43..44 & x=51..52)!
+          'OHKKKKKKKP', // y=54: 5-point star top apex (x=47..48)
+          'OKKKKKKKPL', // y=55: star upper cone (x=46..49)
+          'KKKKKMPPLL', // y=56: crisp horizontal left/right star wings (x=43..52!)
+          'KKKKKKMPLP', // y=57: slanted underside of wings
+          'SKKKKKKPLP', // y=58: pinched star waist
+          'SKKKKKPLPM', // y=59: bottom star legs flare + center notch begins
+          'SSKKKMPMKK', // y=60: twin separated lower star legs!
+          'SSKKKMKKKK', // y=61: sharp pointed bottom star tips (x=43 & x=52)!
           'SSKKKKKKKK', // y=62
-          'SSSSSSSSSS', // y=63: cropped hem shadow
-          'OOOOOOOOOO', // y=64: crisp cropped hem, bare midriff y=65..68!
+          'SSSSSSSSSS', // y=63: ribbed crop hem shadow
+          'OOOOOOOOOO', // y=64: crisp cropped hem, clean bare midriff y=65..68!
         ],
       },
     ],
@@ -4277,54 +4286,54 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
     ],
   },
   bottomUnder: {
-    color: '#354970',
-    shadeColor: '#22314F',
+    color: '#344B7D',
+    shadeColor: '#23355C',
   },
   bottomSkirt: {
     front: [
       {
-        // High-waisted dark denim cargo shorts w/ silver belt buckle & flared side cargo flap pockets (ox=36, oy=69, w=24 mirrored => x=36..59)
+        // High-waisted dark-indigo denim cargo shorts w/ bold brushed-steel buckle & sleek gusseted cargo flaps (ox=36, oy=69, w=24 mirrored => x=36..59)
         ox: 36,
         oy: 69,
         mirrored: true,
         palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
         rows: [
-          '..OOOOOZZOOW', // y=69: belt + steel buckle top (x=38..57)
-          '..OZZZZCZOCC', // y=70: belt loop + metallic buckle center
-          '..ONNNNNNNNO', // y=71: high denim waistband
-          '..ODBBBBDDNZ', // y=72: pocket stitch & fly seam
-          '..ODBDBBDDDD', // y=73: front pocket opening
-          '.OOZDDDDDDDD', // y=74: flared side cargo pocket top outline
+          '..OOOOOOOOCW', // y=69: leather belt + centered 4x2 brushed-steel buckle top (x=46..49)
+          '..OZZZZZZZCG', // y=70: belt strap + steel buckle frame
+          '..ONNNNNNNNZ', // y=71: high denim waistband
+          '..ODBBBBBDDZ', // y=72: washed denim thigh highlight & fly seam
+          '..ONDBBBBDDN', // y=73: front scoop pocket curve
+          '.OZNDDDDDDDD', // y=74: sleek 1px gusseted side cargo pocket top
           '.ONBBDDDDDDD', // y=75: cargo flap
-          '.ONZZZZDDDDO', // y=76: cargo flap hem + thigh separation starts
+          '.ONCNZZZDDDO', // y=76: silver snap + cargo flap hem + thigh separation
           '.ONBBBDDDDZ.', // y=77: cargo pouch highlight
           '.ONNBBDDDDO.', // y=78
-          '..OZZDDDDDO.', // y=79: cargo pocket bottom tuck
-          '..ONBBBBBN..', // y=80: cuffed denim hem
-          '..OZZZZZZO..', // y=81: crisp bottom edge
+          '..OZDDDDDDO.', // y=79: cargo pocket tuck
+          '..ONBBBBBN..', // y=80: clean washed denim hem
+          '..OZZZZZZO..', // y=81: crisp bottom stitch
           '...OOOOOO...', // y=82
         ],
       },
     ],
     back: [
       {
-        // High-waisted denim cargo shorts back w/ belt loops, side cargo pockets & twin rear pockets (ox=36, oy=69, w=24 mirrored)
+        // High-waisted dark-indigo denim cargo shorts back w/ belt, side cargo pockets & twin rear pockets (ox=36, oy=69, w=24 mirrored)
         ox: 36,
         oy: 69,
         mirrored: true,
         palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
         rows: [
-          '..OOOOOZZOZZ', // y=69: belt back
-          '..OZZZZCZZZZ', // y=70: belt loops
+          '..OOOOOOZZOZ', // y=69: belt back
+          '..OZZZZZZCZZ', // y=70: belt loop highlight
           '..ONNNNNNNNN', // y=71
           '..ODNZZZZZDD', // y=72: twin rear pockets top
           '..ODNZBBBZDD', // y=73
-          '.OOZNZDDDZDD', // y=74: side cargo pocket flare
-          '.ONBBNZZZZDD', // y=75
-          '.ONZZZZDDDDO', // y=76
+          '.OZNDDDDDDDD', // y=74: side cargo pocket flare
+          '.ONBBZZZZDDD', // y=75
+          '.ONCNZZZDDDO', // y=76
           '.ONBBBDDDDZ.', // y=77
           '.ONNBBDDDDO.', // y=78
-          '..OZZDDDDDO.', // y=79
+          '..OZDDDDDDO.', // y=79
           '..ONBBBBBN..', // y=80
           '..OZZZZZZO..', // y=81
           '...OOOOOO...', // y=82
@@ -4338,12 +4347,12 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
         mirrored: true,
         palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
         rows: [
-          '..OOOOOZZOOW',
-          '..OZZZZCZOCC',
-          '..ONNNNNNNNO',
-          '..ODBBBBDDNZ',
-          '.OOZDDDDDDDD',
-          '.ONZZZZDDDDO',
+          '..OOOOOOOOCW',
+          '..OZZZZZZZCG',
+          '..ONNNNNNNNZ',
+          '..ODBBBBBDDZ',
+          '.OZNDDDDDDDD',
+          '.ONCNZZZDDDO',
           '.ONBBBDDDDZ.',
           '..ONBBBBBN..',
           '..OZZZZZZO..',
@@ -4358,12 +4367,12 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
         mirrored: true,
         palette: TIEU_NHI_DUONG_PHO_FEMALE_PALETTE,
         rows: [
-          '..OOOOOZZOZZ',
-          '..OZZZZCZZZZ',
+          '..OOOOOOZZOZ',
+          '..OZZZZZZCZZ',
           '..ONNNNNNNNN',
           '..ODNZZZZZDD',
-          '.OOZNZDDDZDD',
-          '.ONZZZZDDDDO',
+          '.OZNDDDDDDDD',
+          '.ONCNZZZDDDO',
           '.ONBBBDDDDZ.',
           '..ONBBBBBN..',
           '..OZZZZZZO..',
@@ -4374,10 +4383,12 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // Charcoal-black & white street sneakers
-      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#262831', backColor: '#181A20' },
+      // White street ankle socks + charcoal-black & white sneakers
+      { kind: 'rect', dx: 1, dy: -7, w: 5, h: 3, color: '#FFFFFF', backColor: '#F1F5F9' },
+      { kind: 'rect', dx: 1, dy: -7, w: 5, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#23252E', backColor: '#15171E' },
       { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#475569', backColor: '#334155' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#F8FAFC', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#FFFFFF', onlyFront: true },
       { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#E2E8F0', backColor: '#94A3B8' },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
     ],
@@ -4386,16 +4397,18 @@ const TIEU_NHI_DUONG_PHO_FEMALE_DEF: UnifiedOutfitDefinition = {
 
 const NU_SINH_TRUNG_HOC_FEMALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  W: '#FFFFFF', // Pure crisp white sailor blouse
-  F: '#F1F5F9', // Soft blouse fold
-  C: '#CBD5E1', // Blouse shade & skirt glint
-  N: '#1E2D5C', // Classic sailor deep navy collar & skirt
-  H: '#2D448A', // Navy collar & pleat highlight
-  D: '#121C3D', // Deep navy shadow & pleat fold
-  K: '#0B122A', // Deepest pleat crease
-  R: '#E11D48', // Crimson red sailor bow ribbon
-  P: '#FB7185', // Bow highlight
-  M: '#9F1239', // Bow knot shadow
+  W: '#FFFFFF', // Pure crisp white sailor blouse & hem stripe
+  F: '#F3F6FB', // Soft cotton blouse body
+  E: '#DDE5F0', // Smooth blouse shade & fold
+  N: '#1E306E', // Classic deep navy sailor collar & pleated skirt
+  H: '#334EA3', // Navy collar & pleat highlight rib
+  D: '#121E4A', // Smooth dark-navy collar edge & pleat shadow
+  K: '#0B1230', // Deepest knife-pleat fold crease
+  R: '#E11D48', // Rich crimson red sailor bow silk
+  P: '#FB7185', // Bright rose bow highlight
+  G: '#FFE4E6', // Glossy silk knot specular highlight
+  M: '#9F1239', // Deep crimson bow shadow
+  B: '#6E0C27', // Soft dark-burgundy bow contour (no harsh 8-bit black!)
 };
 
 const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
@@ -4406,112 +4419,112 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
   top: {
     sleeves: {
       outlineRadius: 3.7,
-      outlineRatio: 0.46,
+      outlineRatio: 0.47,
       outlineColor: OUTLINE,
       segments: [
-        // Crisp white short sleeves w/ signature navy sailor cuff band!
-        { ratio: 0.36, radius: 2.75, color: '#CBD5E1' },
-        { ratio: 0.34, radius: 2.7, color: '#FFFFFF' },
+        // Longest ratio first so white short sleeve stays crisp with a neat navy sailor cuff band!
         {
-          ratio: 0.46,
+          ratio: 0.47,
           radius: 2.8,
-          color: '#1E2D5C',
-          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#2D448A' },
+          color: '#1E306E',
+          cuffRect: { dx: -1, dy: -1, w: 3, h: 1, color: '#FFFFFF', glintDy: 0, glintColor: '#121E4A' },
         },
-        { ratio: 0.32, radius: 1.35, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.39, radius: 2.75, color: '#DDE5F0' },
+        { ratio: 0.37, radius: 2.7, color: '#FFFFFF' },
+        { ratio: 0.33, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
       ],
     },
     front: [
       {
-        // Crisp white sailor blouse w/ deep navy white-striped V-collar & centered red ribbon bow (y=55..60) (ox=38, oy=49, w=20 mirrored)
+        // Crisp white sailor blouse w/ smooth white-striped navy V-collar & 5-tone crimson bow (y=54..60) (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
         rows: [
-          '..OOOO....', // y=49: sailor collar top over shoulders
-          '..ONHNO...', // y=50: navy lapel + crisp white stripe
-          '..ONWNO...', // y=51: V-collar slopes inward
-          '.ONNWNO...', // y=52: bare neck skin in center V
-          '.ONNNWNO..', // y=53: navy lapel narrows toward chest
-          'OWONNNWNO.', // y=54: white blouse shoulder + navy V-collar tip
-          'OWWONNPRMR', // y=55: bright crimson sailor bow wings & knot (x=44..51)
-          'OWWWORPRRO', // y=56: crisp red bow highlight + collar outline
-          'OWWWWWWRRM', // y=57: twin red ribbon tails start
-          'OWWWWWWRRO', // y=58: flared red ribbon tails
-          'OWWWWWWRRO', // y=59: ribbon tail tips
-          'OWWWWWWMMO', // y=60: crisp red bow shading
-          'FWWWWWWWWW', // y=61: pure white blouse torso
+          '..OOOO....', // y=49: sailor collar top
+          '..DHHND...', // y=50: navy V-collar top fold
+          '.FDNWNND..', // y=51: crisp white sailor stripe along lapel (neck bare in center)
+          'FFDNWNND..', // y=52: smooth white shoulder + angled navy lapel
+          'WWFDNWNNDD', // y=53: V-collar meets neatly at chest
+          'WWWFDBPRMP', // y=54: bow top loops & glossy knot start (x=43..52)
+          'WWWWFBGRMR', // y=55: plump silk crimson bow wings + center knot
+          'WWWWFBRRBM', // y=56: lower bow wing contour + pinched knot shade
+          'WWWWWWBPRW', // y=57: two separated swallowtail ribbon tails (white gap x=47..48!)
+          'WWWWWBPRMW', // y=58: gently flared crimson ribbon tails
+          'WWWWWBMRBW', // y=59: crisp tapered ribbon tails
+          'WWWWWWBBWW', // y=60: neat diagonal tail tips
+          'FWWWWWWWWW', // y=61: smooth crisp white sailor blouse
           'FWWWWWWWWW', // y=62
           'FFWWWWWWWW', // y=63
           'FFWWWWWWWW', // y=64
-          'CFFWWWWWFF', // y=65: subtle blouse folds
-          'CCFFWWWWFF', // y=66
-          'CCFFWWWWFF', // y=67
-          'CCCFFFFFFF', // y=68: tucked neatly into navy pleated skirt
-          'CCCCCCCCCC', // y=69
+          'EFFWWWWWWF', // y=65: gentle blouse drape
+          'EEFFWWWWFF', // y=66
+          'EEFFWWWWFF', // y=67
+          'EEEFFFFFFF', // y=68: tucked neatly into navy pleated skirt
+          'EEEEEEEEEE', // y=69
         ],
       },
     ],
     back: [
       {
-        // White sailor blouse back w/ signature square deep-navy sailor collar flap & white border stripe (ox=38, oy=49, w=20 mirrored)
+        // White sailor blouse back w/ crisp square deep-navy sailor collar & clean white border stripe (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
         rows: [
-          '..OOOOOOOO', // y=49: back sailor collar top
-          '..ONNNNNNN', // y=50: deep navy sailor flap
-          '..ONHHHHHN', // y=51: navy flap highlight
-          '.OONNNNNNN', // y=52: square sailor back collar covers y=49..58
-          '.OWONNNNNN', // y=53
-          'OWWONNNNNN', // y=54
-          'OWWWONNNNN', // y=55
-          'OWWWONWWWW', // y=56: signature crisp white stripe inside navy flap!
-          'OWWWONDDDD', // y=57: navy bottom rim
-          'OWWWOOOOOO', // y=58: clean square collar bottom outline
-          'OWWWWWWWWW', // y=59: white blouse below collar flap
+          '..OOOOOOOO', // y=49: square collar top edge
+          '..DHHHHHHH', // y=50: soft navy collar sheen
+          '.FDNWNNNNN', // y=51: crisp vertical white sailor stripe inside collar
+          'FFDNWNNNNN', // y=52: smooth white shoulder + navy collar flap
+          'WWDNWNNNNN', // y=53
+          'WWDNWNNNNN', // y=54
+          'WWDNWNNNNN', // y=55
+          'WWDNWWWWWW', // y=56: crisp horizontal white sailor stripe turning corner cleanly
+          'WWDNNNNNNN', // y=57: navy bottom trim
+          'WWDDDDDDDD', // y=58: soft dark-navy square collar hem
+          'WWFWWWWWWW', // y=59: pure white blouse back below collar
           'FWWWWWWWWW', // y=60
           'FWWWWWWWWW', // y=61
           'FFWWWWWWWW', // y=62
           'FFWWWWWWWW', // y=63
-          'CFFWWWWWFF', // y=64
-          'CCFFWWWWFF', // y=65
-          'CCFFWWWWFF', // y=66
-          'CCCFFFFFFF', // y=67
-          'CCCCCCCCCC', // y=68
-          'CCCCCCCCCC', // y=69
+          'EFFWWWWWWF', // y=64
+          'EEFFWWWWFF', // y=65
+          'EEFFWWWWFF', // y=66
+          'EEEFFFFFFF', // y=67
+          'EEEEEEEEEE', // y=68
+          'EEEEEEEEEE', // y=69
         ],
       },
     ],
   },
   bottomUnder: {
-    color: '#121C3D',
-    shadeColor: '#0B122A',
+    color: '#121E4A',
+    shadeColor: '#0B1230',
   },
   bottomSkirt: {
     front: [
       {
-        // Deep navy flared pleated school mini skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
+        // Deep navy flared A-line pleated sailor skirt w/ crisp white hem stripe (ox=34, oy=69, w=28 mirrored => x=34..61)
         ox: 34,
         oy: 69,
         mirrored: true,
         palette: NU_SINH_TRUNG_HOC_FEMALE_PALETTE,
         rows: [
-          '....OOOOOOOOOO', // y=69: fitted school waistband top (4+10=14 => x=38..57)
-          '...ODDDDDDDDDD', // y=70: waistband
-          '...ONHHHHHHHHN', // y=71: top pleat fold
-          '..OOKNHDKNHDKN', // y=72: crisp vertical alternating pleats
-          '..ONKNHNKNHDKN', // y=73
-          '..ONKNHNKNHDKN', // y=74
-          '.OONKNHNKNHDKN', // y=75: gentle school A-line flare
-          '.ONNKNHNKNHDKN', // y=76
-          '.ONNKNHNKNHDKN', // y=77
-          '.ODNKNDNKNDDKN', // y=78
-          '.ODDDDDKDDDDKD', // y=79: crisp pleat hem
-          '.OKKKKKOKKKKOK', // y=80
-          '..OOOOOOOOOOOO', // y=81: clean straight-pleated skirt outline
+          '....OOOOOOOOOO', // y=69: fitted school skirt waistband top (x=38..57)
+          '...ODDDDDDDDDD', // y=70: smooth waistband
+          '...ONNNNNNNNND', // y=71: pleat origin fold
+          '..OONHNKNHNKNH', // y=72: smooth 3D directional knife pleats
+          '..ONNHNKNHNKNH', // y=73
+          '..ONDHNKNHNKNH', // y=74
+          '.OONDHNKNHNKNH', // y=75: gentle school A-line flare
+          '.ONDHNKDNHNKNH', // y=76
+          '.ONDHNKDNHNKND', // y=77
+          '.ODDHNKDNHNKND', // y=78
+          '.OFWWWFWWWWFWW', // y=79: crisp white sailor hem stripe shaded in pleat creases!
+          '.ODDDDKDDDDKDD', // y=80: clean navy bottom edge
+          '..OOOOOOOOOOOO', // y=81: crisp bottom outline
         ],
       },
     ],
@@ -4524,16 +4537,16 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '..ONKNHNKNHDKN',
-          '..ONKNHNKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODNKNDNKNDDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '..ONNHNKNHNKNH',
+          '..ONDHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ONDHNKDNHNKNH',
+          '.ONDHNKDNHNKND',
+          '.ODDHNKDNHNKND',
+          '.OFWWWFWWWWFWW',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4547,12 +4560,12 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ODDHNKDNHNKND',
+          '.OFWWWFWWWWFWW',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4566,12 +4579,12 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ODDHNKDNHNKND',
+          '.OFWWWFWWWWFWW',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4579,11 +4592,12 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // White ankle sock rim + classic dark navy/charcoal school loafers
-      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#FFFFFF', backColor: '#E2E8F0' },
-      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1E2028', backColor: '#121318' },
-      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#334155', backColor: '#1E293B' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#475569', onlyFront: true },
+      // Crisp white school crew socks + glossy dark navy/black school loafers
+      { kind: 'rect', dx: 1, dy: -9, w: 5, h: 5, color: '#FFFFFF', backColor: '#F1F5F9' },
+      { kind: 'rect', dx: 1, dy: -9, w: 5, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1B1E28', backColor: '#11131A' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#333C4D', backColor: '#1E2430' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#64748B', onlyFront: true },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
     ],
   },
@@ -4591,13 +4605,14 @@ const NU_SINH_TRUNG_HOC_FEMALE_DEF: UnifiedOutfitDefinition = {
 
 const LIEN_HOAN_LOP_FEMALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  W: '#FFFFFF', // Crisp snow-white blouse
-  F: '#F1F5F9', // Soft blouse fold
-  C: '#CBD5E1', // Collar crease & button seam
-  N: '#1E2D5C', // Deep navy bow tie & pleated skirt
-  H: '#2D448A', // Navy bow highlight & skirt pleat rib
-  D: '#121C3D', // Deep navy crease
-  K: '#0B122A', // Deepest fold
+  W: '#FFFFFF', // Crisp snow-white blouse & pointed dress collar
+  F: '#F3F6FB', // Soft shirt body
+  C: '#D9E2EE', // Delicate waist pleats & shadow
+  S: '#94A6C2', // Refined slate collar wing line & pearl button shade
+  H: '#3B55A3', // Navy bow silk highlight & skirt pleat highlight
+  N: '#1E306E', // Deep navy bow tie & pleated mini-skirt
+  D: '#111C45', // Smooth dark-navy bow shadow & fold
+  K: '#0A112B', // Deepest bow knot crease & skirt crease
 };
 
 const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
@@ -4608,74 +4623,74 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
   top: {
     sleeves: {
       outlineRadius: 3.7,
-      outlineRatio: 0.46,
+      outlineRatio: 0.45,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.46, radius: 2.8, color: '#CBD5E1' },
         {
-          ratio: 0.44,
-          radius: 2.75,
-          color: '#FFFFFF',
+          ratio: 0.45,
+          radius: 2.8,
+          color: '#D9E2EE',
           cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#CBD5E1', glintDy: -1, glintColor: '#FFFFFF' },
         },
-        { ratio: 0.41, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.42, radius: 2.75, color: '#FFFFFF' },
+        { ratio: 0.38, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
       ],
     },
     front: [
       {
-        // Crisp white dress-collar short-sleeve blouse w/ pointed collar & neat dark-navy ribbon bow tie (y=52..57) (ox=38, oy=49, w=20 mirrored)
+        // Crisp snow-white dress-collar blouse w/ sculpted pointed collar wings, 4-tone navy bow tie & pearl placket (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
         rows: [
-          '..OOOO....', // y=49: crisp white collar sides
-          '..OWWOO...', // y=50: pointed shirt collar folds
-          '.OWWCWO...', // y=51: pointed collar wing + center clasp
-          '.OWWOWOONH', // y=52: pointed collar tips + dark-navy bow knot!
-          'OWWOOOWONH', // y=53: navy bow loops
-          'OWWWWWWNNO', // y=54: bow bottom knot
-          'OWWWWWWNDO', // y=55: twin hanging dark-navy ribbon tails
-          'OWWWWWWNDO', // y=56: ribbon tail tips
-          'OWWWWWWMDO'.replace('M', 'C'), // y=57: subtle button placket center
-          'OWWWWWWWWC', // y=58
-          'OWWWWWWWWF', // y=59
-          'FWWWWWWWWC', // y=60: center button
-          'FWWWWWWWWF', // y=61
-          'FFWWWWWWWC', // y=62
+          '..OOOO....', // y=49: crisp white collar tops
+          '..OWWSO...', // y=50: shirt collar curves around neck
+          '.FOWWWWS..', // y=51: pointed white collar wing + bare neck V
+          'FFWWWSWSDN', // y=52: pointed collar fold + bow knot top
+          'WWWWSDHNDH', // y=53: navy bow upper wings + glossy knot
+          'WWWWDNHDND', // y=54: full crisp 10px navy bow tie span (x=43..52)
+          'WWWWWWSDND', // y=55: pinched knot base
+          'WWWWWWSDNW', // y=56: twin split navy ribbon tails (white gap x=47..48!)
+          'WWWWWWDDWW', // y=57: crisp ribbon tail tips
+          'FWWWWWWWWF', // y=58: pure white blouse placket
+          'FWWWWWWWWS', // y=59: tiny pearl button accent
+          'FWWWWWWWWF', // y=60
+          'FFWWWWWWWS', // y=61: tiny pearl button accent
+          'FFWWWWWWWF', // y=62
           'FFWWWWWWWF', // y=63
-          'CFFWWWWFFC', // y=64: soft waist folds
-          'CCFFWWWFFF', // y=65
-          'CCFFWWWFFC', // y=66
-          'CCFFWWWFFF', // y=67
-          'CCCFFFFFFF', // y=68: tucked neatly into navy pleated skirt
+          'CFFWWWWFFC', // y=64: soft tucked waist folds
+          'CCFFWWWWFS', // y=65: pearl button
+          'CCFFWWWWFF', // y=66
+          'CCFFWWWWFF', // y=67
+          'CCCFFFFFFF', // y=68: tucked neatly into solid navy pleated skirt
           'CCCCCCCCCC', // y=69
         ],
       },
     ],
     back: [
       {
-        // Crisp white blouse back w/ thin navy collar rim matching Row 3 #2 back view (ox=38, oy=49, w=20 mirrored)
+        // Clean crisp white dress-shirt back w/ neat folded white collar seam (ox=38, oy=49, w=20 mirrored)
         ox: 38,
         oy: 49,
         mirrored: true,
         palette: LIEN_HOAN_LOP_FEMALE_PALETTE,
         rows: [
-          '..OOOOOOOO', // y=49: neat navy collar rim
-          '..ONNNNNNN', // y=50: navy trim edge on back collar
-          '..OWWWWWWW', // y=51: crisp white blouse back
-          '.OWWWWWWWW', // y=52
-          'OWWWWWWWWW', // y=53
-          'OWWWWWWWWW', // y=54
-          'OWWWWWWWWW', // y=55
-          'OWWWWWWWWW', // y=56
-          'OWWWWWWWWW', // y=57
+          '..OOOOOOOO', // y=49: clean back collar top
+          '..OWWWWWWW', // y=50: crisp snow-white back collar
+          '.FOWWWWWWW', // y=51
+          'FFWSSSSSSS', // y=52: refined 1px soft-slate collar fold line
+          'WWWWWWWWWW', // y=53
+          'WWWWWWWWWW', // y=54
+          'WWWWWWWWWW', // y=55
+          'WWWWWWWWWW', // y=56
+          'WWWWWWWWWW', // y=57
           'FWWWWWWWWW', // y=58
           'FWWWWWWWWW', // y=59
           'FFWWWWWWWW', // y=60
           'FFWWWWWWWW', // y=61
           'FFWWWWWWWW', // y=62
-          'CFFWWWWWFF', // y=63
+          'CFFWWWWWWF', // y=63
           'CCFFWWWWFF', // y=64
           'CCFFWWWWFF', // y=65
           'CCFFWWWWFF', // y=66
@@ -4687,13 +4702,13 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
     ],
   },
   bottomUnder: {
-    color: '#121C3D',
-    shadeColor: '#0B122A',
+    color: '#111C45',
+    shadeColor: '#0A112B',
   },
   bottomSkirt: {
     front: [
       {
-        // Deep navy pleated school mini skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
+        // Solid midnight-navy A-line pleated school mini-skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
         ox: 34,
         oy: 69,
         mirrored: true,
@@ -4701,16 +4716,16 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '..ONKNHNKNHDKN',
-          '..ONKNHNKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODNKNDNKNDDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '..ONNHNKNHNKNH',
+          '..ONDHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ONDHNKDNHNKNH',
+          '.ONDHNKDNHNKND',
+          '.ODDHNKDNHNKND',
+          '.ONDHNKDNHNKND',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4724,16 +4739,16 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '..ONKNHNKNHDKN',
-          '..ONKNHNKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODNKNDNKNDDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '..ONNHNKNHNKNH',
+          '..ONDHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ONDHNKDNHNKNH',
+          '.ONDHNKDNHNKND',
+          '.ODDHNKDNHNKND',
+          '.ONDHNKDNHNKND',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4747,12 +4762,12 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ODDHNKDNHNKND',
+          '.ONDHNKDNHNKND',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4766,12 +4781,12 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
         rows: [
           '....OOOOOOOOOO',
           '...ODDDDDDDDDD',
-          '...ONHHHHHHHHN',
-          '..OOKNHDKNHDKN',
-          '.OONKNHNKNHDKN',
-          '.ONNKNHNKNHDKN',
-          '.ODDDDDKDDDDKD',
-          '.OKKKKKOKKKKOK',
+          '...ONNNNNNNNND',
+          '..OONHNKNHNKNH',
+          '.OONDHNKNHNKNH',
+          '.ODDHNKDNHNKND',
+          '.ONDHNKDNHNKND',
+          '.ODDDDKDDDDKDD',
           '..OOOOOOOOOOOO',
         ],
       },
@@ -4779,11 +4794,12 @@ const LIEN_HOAN_LOP_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // White ankle socks + dark school loafers
-      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#FFFFFF', backColor: '#E2E8F0' },
-      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1E2028', backColor: '#121318' },
+      // White school socks + glossy black Mary Jane shoes
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#FFFFFF', backColor: '#F1F5F9' },
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#181A22', backColor: '#101218' },
       { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#334155', backColor: '#1E293B' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#475569', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#64748B', onlyFront: true },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
     ],
   },
@@ -5065,14 +5081,16 @@ const BO_THE_DUC_MALE_DEF: UnifiedOutfitDefinition = {
 
 const HOODIE_RONG_DEN_MALE_PALETTE: Record<string, string> = {
   O: OUTLINE,
-  K: '#262932', // Oversized charcoal-black hoodie base
-  H: '#3C414F', // Matte charcoal highlight
-  S: '#1C1E26', // Shadow & ribbed cuff/hem
-  D: '#13151B', // Deep hood & pocket seam
-  Z: '#4B5263', // Subtle center zip seam highlight
-  P: '#2C303A', // Relaxed charcoal straight-leg pants base
-  L: '#414756', // Pant thigh fold highlight
-  N: '#1A1C23', // Pant shadow & cuffed hem
+  K: '#16171D', // Deep true matte-black oversized hoodie base
+  H: '#2A2D38', // Soft matte-black drape fold highlight
+  M: '#1F212A', // Subtle shoulder/hood midtone
+  S: '#0E0F14', // Deep hoodie crease & ribbed cuff/hem
+  D: '#090A0D', // Deepest hood & kangaroo pocket shadow
+  Z: '#4B5260', // Subtle metallic dark-gunmetal zipper teeth
+  G: '#333744', // Zipper tape trim
+  P: '#121318', // True jet-black wide baggy pants base ("đen chuẩn")
+  L: '#1E2028', // Subtle matte black pant crease highlight
+  N: '#0A0B0E', // Deep true-black pant seam & cuff shadow
 };
 
 const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
@@ -5081,82 +5099,106 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
   topId: 'hoodie_rong_den_male_top',
   bottomId: 'hoodie_rong_den_male_bottom',
   top: {
+    skipSideOutline: true,
     sleeves: {
-      outlineRadius: 3.8,
+      outlineRadius: 4.35,
       outlineRatio: 0.78,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.78, radius: 2.85, color: '#1C1E26' },
+        { ratio: 0.78, radius: 3.35, color: '#0E0F14' },
         {
-          ratio: 0.71,
-          radius: 2.9,
-          color: '#262932',
-          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#1C1E26', glintDy: -1, glintColor: '#3C414F' },
+          ratio: 0.7,
+          radius: 3.45,
+          color: '#16171D',
+          cuffRect: { dx: -1, dy: 0, w: 4, h: 1, color: '#0E0F14', glintDy: -1, glintColor: '#2A2D38' },
         },
-        { ratio: 0.65, radius: 1.45, color: '#3C414F', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+        { ratio: 0.63, radius: 1.85, color: '#242731', offsetX: -0.35, endOffsetX: -0.15, offsetY: -0.5 },
       ],
     },
     front: [
       {
-        // Oversized matte charcoal-black zip hoodie w/ draped collar, subtle zip seam & pocket flaps (NO white drawstrings!) (ox=38, oy=49, w=20 mirrored)
-        ox: 38,
-        oy: 49,
+        // Wide boxy oversized true-black zip hoodie (ox=36, oy=48, w=24 mirrored => x=36..59, 4px wider than base body!)
+        ox: 36,
+        oy: 48,
         mirrored: true,
         palette: HOODIE_RONG_DEN_MALE_PALETTE,
         rows: [
-          '..OOOOO...', // y=49: draped charcoal hood collar sides
-          '.OHKKKDO..', // y=50: bulky matte hood folds
-          '.OKKKHDOOO', // y=51: hood neckline closes
-          'OHKKKDDKKZ', // y=52: subtle center zip line
-          'OHHHKKKKKZ', // y=53: roomy shoulders
-          'OHKKKKKKKZ', // y=54
-          'OKKKKKKKKZ', // y=55
-          'OKKKKKKKKZ', // y=56
-          'OKKKKKKKKS', // y=57
-          'OKKKKKKKKZ', // y=58
-          'SKKKKKKKKZ', // y=59
-          'SKKKKKKKKZ', // y=60
-          'SSKKKKKKKS', // y=61
-          'SSKKDDDDDZ', // y=62: kangaroo front pocket top seam
-          'SSKDDKKKKZ', // y=63: roomy hoodie pocket
-          'SSKDKHHKKZ', // y=64
-          'SSKDKKKKKZ', // y=65: pocket lower fold
-          'SSSDDDDDDS', // y=66
-          'SSSSSSSSSS', // y=67: ribbed dark hoodie hem
-          'DDDDDDDDDZ', // y=68
-          'SSSSSSSSSS', // y=69: leads into relaxed overlay hem
+          '....OOOO....', // y=48: chunky layered hood cowl around neck
+          '...OHKKDO...', // y=49: thick draped collar folds
+          '..OOHKKHDO..', // y=50: roomy cowl neck
+          '..OMKKKKDDOO', // y=51: hood neckline meets zipper collar
+          '.OOHKKKKDGKZ', // y=52: drop-shoulder wide frame + metallic zip top
+          'OOHMKKKKKKGZ', // y=53: wide 24px oversized shoulders
+          'OMMMKKKKKKGZ', // y=54: drop shoulder drape
+          'OKKKKKKKKKGZ', // y=55
+          'OKHKKKKKKKGZ', // y=56: relaxed chest volume highlight
+          'OKKKKKKKKKGZ', // y=57
+          'OKKKKKKKKKGS', // y=58: wide boxy side seam starts
+          'OKKKKKMKKKGZ', // y=59
+          'SKKKKKKKKKGZ', // y=60
+          'SKKKDDDDDDGZ', // y=61: kangaroo pocket top welt
+          'SKKDDKKKKKGZ', // y=62: spacious slanted front pockets
+          'SKKDKHMKKKGZ', // y=63: pocket drape fold
+          'SKKDKMKKKKGZ', // y=64
+          'SSKDKKKKKKGS', // y=65: pocket base stitch
+          'SSSDDDDDDDGS', // y=66
+          'SSSSSSSSSSGZ', // y=67: wide boxy ribbed hem band
+          'SDDDDDDDDDGZ', // y=68
+          'SSSSSSSSSSGS', // y=69: leads flush into wide overlay hem
         ],
       },
     ],
     back: [
       {
-        // Oversized charcoal-black hoodie back w/ large rounded draped hood resting at y=49..58 (ox=38, oy=49, w=20 mirrored)
-        ox: 38,
+        // Wide boxy true-black hoodie back torso (ox=36, oy=49, w=24 mirrored)
+        ox: 36,
         oy: 49,
         mirrored: true,
         palette: HOODIE_RONG_DEN_MALE_PALETTE,
         rows: [
-          '..OOOOOOOO', // y=49: draped hood crest
-          '.OHHHHHHHH', // y=50: hood top fold highlight
-          '.OKKKKKKKD', // y=51: subtle center hood seam
-          'OHKKKKKKKK', // y=52: wide rounded hood shoulder drape
-          'OKKKKKKKKK', // y=53
-          'OKKHHHHKKD', // y=54: hood volume highlight
-          'OKKKKKKKKS', // y=55
-          'OKDDDDDDDS', // y=56: lower hood curve shadow
-          'OKOOOOOOOO', // y=57: crisp curved bottom outline of resting hood!
-          'OKKKKKKKKK', // y=58: back hoodie torso below hood
-          'SKKKKKKKKK', // y=59
-          'SKKKKKKKKS', // y=60
-          'SSKKKKKKKK', // y=61
-          'SSKKKKKKKS', // y=62
-          'SSKKKKKKKK', // y=63
-          'SSKKKKKKKS', // y=64
-          'SSKKKKKKKK', // y=65
-          'SSSSSSSSSS', // y=66: ribbed waist
-          'SSSSSSSSSS', // y=67
-          'DDDDDDDDDD', // y=68
-          'SSSSSSSSSS', // y=69
+          '...OOOOOOOOO', // y=49
+          '..OMMMMMMMMM', // y=50
+          '.OHKKKKKKKKK', // y=51
+          '.OMKKKKKKKKK', // y=52
+          'OOMKKKKKKKKK', // y=53: wide 24px oversized shoulders
+          'OHKKKKKKKKKK', // y=54
+          'OKKKKKKKKKKK', // y=55
+          'OKKKKKKKKKKK', // y=56
+          'OKKKKKKKKKKK', // y=57
+          'OKKKKKKKKKKK', // y=58
+          'OKKKKKKKKKKK', // y=59
+          'SKKKKKKKKKKK', // y=60
+          'SKKDDDMMMMKK', // y=61: soft back drape fold below big hood
+          'SKKKKKKKKKKK', // y=62
+          'SSKKKMMKKKKK', // y=63
+          'SSKKKKKKKKKK', // y=64
+          'SSSKKKKKKKKS', // y=65
+          'SSSDDDDDDDDS', // y=66
+          'SSSSSSSSSSSS', // y=67: wide boxy ribbed waistband
+          'SDDDDDDDDDDD', // y=68
+          'SSSSSSSSSSSS', // y=69
+        ],
+      },
+      {
+        // Big, voluminous, wide 3D draped hoodie hood resting heavily across back & shoulders (ox=33, oy=48, w=30 mirrored => x=33..62!)
+        ox: 33,
+        oy: 48,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOOO', // y=48: top hood crest behind head
+          '...OHHHHHHHHHHD', // y=49: puffy hood fold peeking at sides of neck
+          '..OOHKKKKKKKKKD', // y=50: broad hood drapes across shoulders
+          '..OMKKKKKKKKKKD', // y=51
+          '.OOHKKKMHHKKKKD', // y=52: wide 28px rounded puffy hood body
+          '.OHKKKKHHHKKKKS', // y=53: soft 3D cloth volume highlights
+          '.OKKKKKKKKKKKKS', // y=54
+          '.ODKKKKKKKKKKDS', // y=55: hood outer fold curves
+          '..ODKKKMMMKKKDS', // y=56
+          '..ODKKKKKKKKKDD', // y=57: heavy cozy lower hood fold
+          '...ODDDDDDDDDDD', // y=58: deep under-hood crease shadow
+          '....OODDDDDDDDD', // y=59: thick rounded lower hood lip
+          '.....OOOOOOOOOO', // y=60: crisp deep rounded hood contour resting on back!
         ],
       },
     ],
@@ -5164,14 +5206,290 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
   topSkirtOverlay: {
     front: [
       {
-        ox: 37,
+        // Wide boxy non-pinched ribbed hoodie hem (ox=36, oy=70, w=24 mirrored => x=36..59)
+        ox: 36,
         oy: 70,
         mirrored: true,
         palette: HOODIE_RONG_DEN_MALE_PALETTE,
         rows: [
-          'OSSSSSSSSSZ', // y=70: oversized ribbed hem + zip
-          '.ODDDDDDDDZ', // y=71: shadow fold
-          '..OOOOOOOOO', // y=72: hem bottom outline
+          'OSSSSSSSSSGZ', // y=70: full 24px boxy ribbed hem + zipper
+          'ODDDDDDDDDGZ', // y=71: relaxed deep shadow hem (no inward taper!)
+          '.OOOOOOOOOO.', // y=72: crisp wide boxy hem edge
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSGZ',
+          'ODDDDDDDDDGZ',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSSS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'OSSSSSSSSSSS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#121318',
+    shadeColor: '#0A0B0E',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // True jet-black wide baggy streetwear cargo pants ("đen chuẩn") (ox=36, oy=71, w=24 mirrored => y=71..90)
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNNG', // y=71: true-black waistband
+          'OPPPPPPPPPPN', // y=72
+          'OPPLLPPPPPPN', // y=73: subtle matte-black thigh crease + pocket
+          'OPNLLPPPPPPN', // y=74
+          'OPPPPPPPPPPN', // y=75
+          'OPPLLPPPPPPN', // y=76: wide baggy upper drape
+          '.ONLLPPPPNO.', // y=77: wide pant legs separate cleanly (10px wide per leg!)
+          '.OPPLLPPPPO.', // y=78: integrated subtle cargo pocket line
+          '.OPNLLPPPPO.', // y=79
+          '.OPPPPPPPPO.', // y=80
+          '.OPPLLPPPPO.', // y=81: subtle knee fold highlight
+          '.OPPLLPPPPO.', // y=82
+          '.OPPPPPNPPO.', // y=83: knee dart seam
+          '.OPPPPPPPPO.', // y=84
+          '.OPPLLPPPPO.', // y=85
+          '.OPPPPNPPPO.', // y=86
+          '.OPPPPNPPPO.', // y=87
+          '.OPNNNNNNNO.', // y=88: baggy trouser stack fold
+          '.ONNNNNNNNO.', // y=89: straight wide cuff
+          '..OOOOOOOO..', // y=90: crisp wide hem above black street sneakers
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNNN', // y=71
+          'OPPPPPPPPPPN', // y=72
+          'OPPNNNNNNPPN', // y=73: wide twin rear pockets
+          'OPPNLLLLNPPN', // y=74
+          'OPPNNNNNNPPN', // y=75
+          'OPPPPPPPPPPN', // y=76
+          '.OPPLLPPPPO.', // y=77
+          '.OPPPPNPPPO.', // y=78
+          '.OPPPPNPPPO.', // y=79
+          '.OPPPPPPPPO.', // y=80
+          '.OPPLLPPPPO.', // y=81
+          '.OPPLLPPPPO.', // y=82
+          '.OPPPPPPPPO.', // y=83
+          '.OPPPPPPPPO.', // y=84
+          '.OPPLLPPPPO.', // y=85
+          '.OPPPPNPPPO.', // y=86
+          '.OPPPPNPPPO.', // y=87
+          '.OPNNNNNNNO.', // y=88
+          '.ONNNNNNNNO.', // y=89
+          '..OOOOOOOO..', // y=90
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNNG',
+          'OPPLLPPPPPPN',
+          'OPNLLPPPPPPN',
+          'OPPPPPPPPPPN',
+          '.OPPLLPPPPO.',
+          '.OPPPPNPPPO.',
+          '.OPNNNNNNNO.',
+          '.ONNNNNNNNO.',
+          '..OOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        rows: [
+          'ONNNNNNNNNNN',
+          'OPPNNNNNNPPN',
+          'OPPNNNNNNPPN',
+          'OPPPPPPPPPPN',
+          '.OPPLLPPPPO.',
+          '.OPPPPNPPPO.',
+          '.OPNNNNNNNO.',
+          '.ONNNNNNNNO.',
+          '..OOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // True jet-black street sneakers with crisp contrast midsole line starting at dy=-6 under y=90 hem
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#16171D', backColor: '#0A0B0E' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#121318', backColor: '#0A0B0E' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#282B36', backColor: '#16171D' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#4B5260', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#D1D5DB', backColor: '#64748B' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const TONG_DAI_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Crisp white dress shirt & pocket square tip
+  F: '#E8EEF5', // Soft dress shirt collar fold
+  C: '#CBD5E1', // Silver belt buckle & cuff trim
+  G: '#64748B', // Steel buckle frame & chest badge accent
+  H: '#444957', // Charcoal suit wool highlight (lapels, shoulders, trouser crease)
+  S: '#2B2F3A', // Tailored dark charcoal-black suit base
+  M: '#20232C', // Suit wool shadow, necktie blade & jacket fold
+  D: '#15171E', // Deep lapel crease, belt, pocket welt & trouser seam
+  T: '#353B4B', // Necktie knot highlight
+};
+
+const TONG_DAI_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'tong_dai_male',
+  setId: 'tong_dai_male',
+  topId: 'tong_dai_male_top',
+  bottomId: 'tong_dai_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Longest ratio first: crisp white dress shirt cuff peeking beneath dark tailored jacket sleeves
+        {
+          ratio: 0.78,
+          radius: 2.75,
+          color: '#FFFFFF',
+          cuffRect: { dx: -1, dy: -1, w: 3, h: 1, color: '#CBD5E1' },
+        },
+        { ratio: 0.71, radius: 2.8, color: '#20232C' },
+        { ratio: 0.69, radius: 2.8, color: '#2B2F3A' },
+        { ratio: 0.65, radius: 1.4, color: '#444957', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Tailored dark charcoal-black 2-piece suit w/ notched lapels, white shirt V, necktie, left chest pocket square & silver belt buckle (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: TONG_DAI_MALE_PALETTE,
+        rows: [
+          '...OOOO......OOOO...', // y=49: suit collar tops
+          '..OSHWWOO..OOWWHSO..', // y=50: crisp shirt collar + suit shoulders
+          '.OSHWWWFFOOFFWWWHSO.', // y=51: shirt collar folds around neck
+          'OSHHWWWWSTTSWWWWHHSO', // y=52: notched lapels + tie knot top
+          'SHHHSWWWDMMSWWWSHHHS', // y=53: lapel notch dip + tie knot base
+          'SHHHSSWWDMMDWWSSHHHS', // y=54: structured notched lapels
+          'SSSSSSWWDMMDWWSSSSSS', // y=55
+          'SSSMSSSWDMMDWSSSGWSS', // y=56: left chest pocket square (viewer's right)
+          'SSSSMSSWDMMDWSSMDSSS', // y=57: lapel narrows cleanly
+          'SSSSHSSSDMMDSSSHSSSS', // y=58: lapels close over tie tip
+          'SSSSSHSSDMMDSSHSSSSS', // y=59
+          'SSSSSSHSDMMDSHSSSSSS', // y=60: tie tip meets blazer closure
+          'MMMMMSSSDDDDSSSMMMMM', // y=61: suit front button placket
+          'MMMMSSSSDGGDSSSSMMMM', // y=62: metallic charcoal suit button
+          'MMMMSSSSSDDSSSSSMMMM', // y=63
+          'MMMMSSSSSSSSSSSSMMMM', // y=64
+          'MMMSSSSSSSSSSSSSSMMM', // y=65
+          'MMDDDDSSSMMSSSDDDDMM', // y=66: twin tailored hip flap pockets
+          'MMHHHSSSSDDSSSSHHHMM', // y=67: pocket flap highlight + bottom V cutaway
+          'MMMMMSSSSWWSSSSMMMMM', // y=68: crisp white shirt V peek at waist
+          'MMMMMMSSDCCDSSMMMMMM', // y=69: silver metallic belt buckle centered at waist
+          'MMMMMMMMDDDDMMMMMMMM', // y=70
+        ],
+      },
+    ],
+    back: [
+      {
+        // Tailored charcoal suit jacket back w/ collar fold, center back seam & vent slit (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: TONG_DAI_MALE_PALETTE,
+        rows: [
+          '...OOOOOOO', // y=49: back suit collar top
+          '..OSHHHHHH', // y=50: rolled collar highlight
+          '.OSHDDDDDD', // y=51: collar underside crease
+          'OSHHSSSSSM', // y=52: structured shoulder yoke
+          'SHHHSSSSSM', // y=53
+          'SHHSSSSSSM', // y=54
+          'SSSSSSSSSM', // y=55
+          'SSSSSSSSSM', // y=56
+          'SSSSSSSSSM', // y=57
+          'SSSSSSSSSM', // y=58
+          'MSSSSSSSSM', // y=59
+          'MSSSSSSSSM', // y=60
+          'MSSSSSSSSM', // y=61
+          'MSSSSSSSSM', // y=62
+          'MMSSSSSSSM', // y=63
+          'MMSSSSSSSM', // y=64
+          'MMSSSSSSSM', // y=65
+          'MMSSSSSSSM', // y=66
+          'MMSSSSSSSD', // y=67: back vent seam
+          'MMSSSSSSMD', // y=68
+          'MMMSSSSSSD', // y=69: crisp center vent opening
+          'MMMMMMMMMD', // y=70
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Suit jacket front hem cutaway notch exposing trousers center cleanly (ox=37, oy=70, w=22)
+        ox: 37,
+        oy: 70,
+        palette: TONG_DAI_MALE_PALETTE,
+        rows: [
+          'OMMMMMMMDDDDMMMMMMMMMO',
+          '.OSSSSSSSDDSSSSSSSSSO.',
+          '..OOOOOOO..OOOOOOOOO..',
         ],
       },
     ],
@@ -5179,25 +5497,24 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
       {
         ox: 37,
         oy: 70,
-        mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'OSSSSSSSSSZ',
-          '.ODDDDDDDDZ',
-          '..OOOOOOOOO',
+          'OMMMMMMMDDDDMMMMMMMMMO',
+          '.OSSSSSSSDDSSSSSSSSSO.',
+          '..OOOOOOO..OOOOOOOOO..',
         ],
       },
     ],
     back: [
       {
+        // Suit jacket back hem w/ crisp center back vent slit (ox=37, oy=70, w=22)
         ox: 37,
         oy: 70,
-        mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'OSSSSSSSSSS',
-          '.ODDDDDDDDD',
-          '..OOOOOOOOO',
+          'OMMMMMMMMDDMMMMMMMMMMO',
+          '.OSSSSSSSDDSSSSSSSSSO.',
+          '..OOOOOOOO.OOOOOOOOO..',
         ],
       },
     ],
@@ -5205,50 +5522,49 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
       {
         ox: 37,
         oy: 70,
-        mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'OSSSSSSSSSS',
-          '.ODDDDDDDDD',
-          '..OOOOOOOOO',
+          'OMMMMMMMMDDMMMMMMMMMMO',
+          '.OSSSSSSSDDSSSSSSSSSO.',
+          '..OOOOOOOO.OOOOOOOOO..',
         ],
       },
     ],
   },
   bottomUnder: {
-    color: '#2C303A',
-    shadeColor: '#1A1C23',
+    color: '#2B2F3A',
+    shadeColor: '#15171E',
     extendToCalf: true,
   },
   bottomSkirt: {
     front: [
       {
-        // Relaxed dark charcoal straight-leg pants (ox=37, oy=71, w=22 mirrored => y=71..90)
+        // Tailored dark charcoal-black suit trousers w/ pressed vertical leg crease (ox=37, oy=71, w=22 mirrored => y=71..90)
         ox: 37,
         oy: 71,
         mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'ONNNNNNNNNZ', // y=71: waistband
-          'OPPPPPPPPPP', // y=72
-          'OPPLLPPPPPN', // y=73: relaxed thigh highlight + pocket
-          'OPNLLPPPPPN', // y=74
-          'OPPPPPPPPPN', // y=75
-          'OPPLLPPPPPO', // y=76
-          '.OPPLLPPNO.', // y=77: straight legs separate cleanly at x=47..48
-          '.OPPLLPPNO.', // y=78
-          '.OPPPPLPNO.', // y=79
-          '.OPPPPNPNO.', // y=80
-          '.OPPLLPPNO.', // y=81
-          '.OPPLLPPNO.', // y=82
-          '.OPPPPPPNO.', // y=83
-          '.OPPPPPPNO.', // y=84
-          '.OPPLLPPNO.', // y=85
-          '.OPPPPNPNO.', // y=86
-          '.OPPPPNPNO.', // y=87
-          '.OPNNNNNNO.', // y=88: cuff crease
-          '.ONNNNNNNO.', // y=89: straight hem
-          '..OOOOOOO..', // y=90: crisp hem right above street sneakers!
+          'ODDDDDDDCCD', // y=71: waistband + buckle lower rim
+          'OSSSSSSSSSD', // y=72
+          'OMSSHHSSSSD', // y=73: side pocket slant + pressed crease highlight
+          'ODSSHHSSSSD', // y=74
+          'OSSSSSSSSSD', // y=75
+          'OMSSHHSSSSD', // y=76
+          '.OSSHHSSSO.', // y=77: tailored trouser legs separate cleanly
+          '.OSSHHSSSO.', // y=78
+          '.OSSHHSSSO.', // y=79
+          '.OSSSSSSSO.', // y=80
+          '.OSSHHSSSO.', // y=81: vertical trouser crease
+          '.OSSHHSSSO.', // y=82
+          '.OMSHHSSMO.', // y=83
+          '.OSSSSSSSO.', // y=84
+          '.OSSHHSSSO.', // y=85
+          '.OSSSSSSSO.', // y=86
+          '.OMSSSSSMO.', // y=87
+          '.OMMMMMMMO.', // y=88
+          '.ODDDDDDDO.', // y=89: crisp tailored hem cuff
+          '..OOOOOOO..', // y=90
         ],
       },
     ],
@@ -5257,28 +5573,28 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 71,
         mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'ONNNNNNNNNN', // y=71
-          'OPPPPPPPPPN', // y=72
-          'OPPNNNNNPPN', // y=73: twin rear patch pockets
-          'OPPNLLLNPPN', // y=74
-          'OPPNNNNNPPN', // y=75
-          'OPPPPPPPPPN', // y=76
-          '.OPPLLPPNO.', // y=77
-          '.OPPPPNPNO.', // y=78
-          '.OPPPPNPNO.', // y=79
-          '.OPPPPPPNO.', // y=80
-          '.OPPLLPPNO.', // y=81
-          '.OPPLLPPNO.', // y=82
-          '.OPPPPPPNO.', // y=83
-          '.OPPPPPPNO.', // y=84
-          '.OPPLLPPNO.', // y=85
-          '.OPPPPNPNO.', // y=86
-          '.OPPPPNPNO.', // y=87
-          '.OPNNNNNNO.', // y=88
-          '.ONNNNNNNO.', // y=89
-          '..OOOOOOO..', // y=90
+          'ODDDDDDDDDD',
+          'OSSSSSSSSSD',
+          'OSDDDDDDSSD', // y=73: twin rear welt pockets
+          'OSSHHHHHSSD',
+          'OSSSSSSSSSD',
+          'OSSSSSSSSSD',
+          '.OSSHHSSSO.',
+          '.OSSHHSSSO.',
+          '.OSSHHSSSO.',
+          '.OSSSSSSSO.',
+          '.OSSHHSSSO.',
+          '.OSSSSSSSO.',
+          '.OSSSSSSSO.',
+          '.OSSSSSSSO.',
+          '.OSSHHSSSO.',
+          '.OSSSSSSSO.',
+          '.OMSSSSSMO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
+          '..OOOOOOO..',
         ],
       },
     ],
@@ -5287,16 +5603,16 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 71,
         mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'ONNNNNNNNNZ',
-          'OPPLLPPPPPN',
-          'OPNLLPPPPPN',
-          'OPPPPPPPPPN',
-          '.OPPLLPPNO.',
-          '.OPPPPNPNO.',
-          '.OPNNNNNNO.',
-          '.ONNNNNNNO.',
+          'ODDDDDDDCCD',
+          'OMSSHHSSSSD',
+          'ODSSHHSSSSD',
+          'OSSSSSSSSSD',
+          '.OSSHHSSSO.',
+          '.OMSHHSSMO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
           '..OOOOOOO..',
         ],
       },
@@ -5306,16 +5622,16 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 71,
         mirrored: true,
-        palette: HOODIE_RONG_DEN_MALE_PALETTE,
+        palette: TONG_DAI_MALE_PALETTE,
         rows: [
-          'ONNNNNNNNNN',
-          'OPPNNNNNPPN',
-          'OPPNNNNNPPN',
-          'OPPPPPPPPPN',
-          '.OPPLLPPNO.',
-          '.OPPPPNPNO.',
-          '.OPNNNNNNO.',
-          '.ONNNNNNNO.',
+          'ODDDDDDDDDD',
+          'OSDDDDDDSSD',
+          'OSSSSSSSSSD',
+          'OSSSSSSSSSD',
+          '.OSSHHSSSO.',
+          '.OSSSSSSSO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
           '..OOOOOOO..',
         ],
       },
@@ -5323,13 +5639,2480 @@ const HOODIE_RONG_DEN_MALE_DEF: UnifiedOutfitDefinition = {
   },
   boots: {
     ops: [
-      // Dark charcoal & slate street sneakers starting at dy=-6 under y=90 hem
-      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#262932', backColor: '#13151B' },
-      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#1C1E26', backColor: '#13151B' },
-      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#3C414F', backColor: '#262932' },
-      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#64748B', onlyFront: true },
-      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#475569', backColor: '#334155' },
+      // Dark tailored dress socks for sit pose (hidden under y=90 trousers when standing) + polished black Oxford shoes
+      { kind: 'rect', dx: 1, dy: -13, w: 5, h: 7, color: '#20232C', backColor: '#15171E' },
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#20232C', backColor: '#15171E' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#1B1E26', backColor: '#12141A' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#353B4B', backColor: '#20232C' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#444957', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#15171E', backColor: '#0D0E12' },
       { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HOC_VIEN_AO_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Pure white crisp dress shirt
+  F: '#F1F5F9', // Soft shirt fold
+  C: '#CBD5E1', // Shirt shade & cuff
+  L: '#94A6C2', // Refined shirt collar underside seam
+  H: '#444957', // Dark charcoal waistcoat highlight
+  V: '#2C303B', // Waistcoat & trousers core charcoal
+  M: '#1E2129', // Waistcoat lower fold & trouser shade
+  D: '#13151B', // Deep vest lapel, tie & welt pocket crease
+  G: '#FACC15', // Gleaming gold waistcoat buttons & watch chain highlight
+  Y: '#D97706', // Warm amber-gold watch chain shadow & chest crest accent
+};
+
+const HOC_VIEN_AO_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'hoc_vien_ao_male',
+  setId: 'hoc_vien_ao_male',
+  topId: 'hoc_vien_ao_male_top',
+  bottomId: 'hoc_vien_ao_male_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Crisp white long dress-shirt sleeves
+        {
+          ratio: 0.78,
+          radius: 2.75,
+          color: '#CBD5E1',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#94A6C2', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.69, radius: 2.8, color: '#F1F5F9' },
+        { ratio: 0.65, radius: 1.45, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Crisp white dress shirt w/ dark charcoal sleeveless waistcoat, necktie, twin gold buttons & curved gold pocket-watch chain (ox=38, oy=49, w=20)
+        ox: 38,
+        oy: 49,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          '...OOOO......OOOO...', // y=49: crisp white collar tops
+          '..OWWWLO....OLWWWO..', // y=50: pointed dress collar wings
+          '.OWWWWFLOOOOOLWWWWF.', // y=51: shirt collar folds around neck
+          'WFHVDWWWWDDWWWWVDHFW', // y=52: white armholes + vest shoulders + dark tie knot
+          'WFHVVDWWWDMWWWDVVHFW', // y=53: tie blade inside white shirt V
+          'FCHVVDWWWDMDWWVDVHCF', // y=54
+          'FDVVVVDWWDMDWWDVVVVF', // y=55: tailored vest V narrows
+          'ODVVVVVDWDMDWDVVVVVO', // y=56
+          'OHVVVVVVDMMMDVVVVVHO', // y=57: waistcoat closes cleanly over tie
+          'OVVVVVVVDDDDDVVYVVVO', // y=58: subtle amber crest glint on upper right chest
+          'OVVVVVVVVDMDVVVVVVVO', // y=59
+          'OVVVVVVVDDGDDVVVVVVO', // y=60: top gleaming gold waistcoat button
+          'OVVVVVVVVDDMDVVVVVVO', // y=61
+          'OMVVVVVVVDMDVVVVVVMO', // y=62
+          'OMVVDDDDVDMDVVVVVVMO', // y=63: lower-left welt pocket
+          'OMVVVVVVVDGDVVVVGVMO', // y=64: 2nd gleaming gold button + watch chain clasp
+          'OMMMMMMVDMGVVVGYVVMO', // y=65: draping gold pocket-watch chain
+          'OMMMMMMVDMVGYGYVVVMO', // y=66: curved golden chain U-arc across right hip
+          'OMMMMMMMVDMDVVVVMMMO', // y=67
+          'OMMMMMMMMDMDMMMMMMMO', // y=68
+          'OMMMMMMMDWWDMMMMMMMO', // y=69: waistcoat bottom V-notch revealing white shirt
+          'OMMMMMMMWWWWMMMMMMMO', // y=70
+        ],
+      },
+    ],
+    back: [
+      {
+        // White dress collar & outer shirt armholes flanking dark charcoal waistcoat back (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          '...OOOOOOO', // y=49: white back collar
+          '..OWWWWWWW', // y=50
+          '.FOWLLLLLL', // y=51: subtle collar underside seam
+          'WFOVVVVVVM', // y=52: white shoulder edge + dark vest back
+          'WFOVVVVVVM', // y=53
+          'FCOWVVVVVM', // y=54
+          'FDOVVVVVVM', // y=55
+          'ODVVVVVVVM', // y=56
+          'OHVVVVVVVM', // y=57
+          'OVVVVVVVVM', // y=58
+          'OVVVVVVVVM', // y=59
+          'OVVVVVVVVM', // y=60
+          'OVVVVVVVVM', // y=61
+          'OMVVVVVVVM', // y=62
+          'OMVVVVVVVM', // y=63
+          'OMMMMMMMMD', // y=64: subtle vest back cinch seam
+          'OMVVVVVVVM', // y=65
+          'OMMMMMMMVM', // y=66
+          'OMMMMMMMVM', // y=67
+          'OMMMMMMMMD', // y=68
+          'OWFMMMMMMD', // y=69: crisp white shirt corner & center peek
+          'OWWFMMMMMW', // y=70
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Pointed waistcoat front hem w/ inverted-V notch exposing white shirt center (ox=37, oy=70, w=22)
+        ox: 37,
+        oy: 70,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'OOMMMMMMWWWWWWMMMMMMOO',
+          '.OOMMMMMMWWWWMMMMMMOO.',
+          '...OOOOOO....OOOOOO...',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'OOMMMMMMWWWWWWMMMMMMOO',
+          '.OOMMMMMMWWWWMMMMMMOO.',
+          '...OOOOOO....OOOOOO...',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Waistcoat back hem w/ crisp white shirt corners peeking beneath (ox=37, oy=70, w=22)
+        ox: 37,
+        oy: 70,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'OOWWFMMMMMWWMMMMMFWWOO',
+          '.OOWWFMMMMMMMMMMFWWOO.',
+          '...OOOOOOOOOOOOOOOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 70,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'OOWWFMMMMMWWMMMMMFWWOO',
+          '.OOWWFMMMMMMMMMMFWWOO.',
+          '...OOOOOOOOOOOOOOOO...',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#2C303B',
+    shadeColor: '#13151B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Tailored dark charcoal-black academy slacks (ox=37, oy=71, w=22 mirrored => y=71..90)
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD', // y=71: waistband
+          'OVVVVVVVVVD', // y=72
+          'OMVVHHVVVVD', // y=73: side pocket slant & crisp crease highlight
+          'ODVVHHVVVVD', // y=74
+          'OVVVVVVVVVD', // y=75
+          'OMVVHHVVVVD', // y=76
+          '.OVVHHVVVO.', // y=77
+          '.OVVHHVVVO.', // y=78
+          '.OVVHHVVVO.', // y=79
+          '.OVVVVVVVO.', // y=80
+          '.OVVHHVVVO.', // y=81
+          '.OVVHHVVVO.', // y=82
+          '.OMVHHVVMO.', // y=83
+          '.OVVVVVVVO.', // y=84
+          '.OVVHHVVVO.', // y=85
+          '.OVVVVVVVO.', // y=86
+          '.OMVVVVVMO.', // y=87
+          '.OMMMMMMMO.', // y=88
+          '.ODDDDDDDO.', // y=89
+          '..OOOOOOO..', // y=90
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD',
+          'OVVVVVVVVVD',
+          'OVDDDDDDVVD',
+          'OVVHHHHHVVD',
+          'OVVVVVVVVVD',
+          'OVVVVVVVVVD',
+          '.OVVHHVVVO.',
+          '.OVVHHVVVO.',
+          '.OVVHHVVVO.',
+          '.OVVVVVVVO.',
+          '.OVVHHVVVO.',
+          '.OVVVVVVVO.',
+          '.OVVVVVVVO.',
+          '.OVVVVVVVO.',
+          '.OVVHHVVVO.',
+          '.OVVVVVVVO.',
+          '.OMVVVVVMO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD',
+          'OMVVHHVVVVD',
+          'ODVVHHVVVVD',
+          'OVVVVVVVVVD',
+          '.OVVHHVVVO.',
+          '.OMVHHVVMO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 71,
+        mirrored: true,
+        palette: HOC_VIEN_AO_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDD',
+          'OVDDDDDDVVD',
+          'OVVVVVVVVVD',
+          'OVVVVVVVVVD',
+          '.OVVHHVVVO.',
+          '.OVVVVVVVO.',
+          '.OMMMMMMMO.',
+          '.ODDDDDDDO.',
+          '..OOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Dark dress socks for sit pose (hidden under y=90 trousers when standing) + polished black Oxford dress shoes
+      { kind: 'rect', dx: 1, dy: -13, w: 5, h: 7, color: '#1E2129', backColor: '#13151B' },
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#1E2129', backColor: '#13151B' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#1B1D24', backColor: '#111318' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#383C4A', backColor: '#1E2129' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#444957', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#13151B', backColor: '#0D0E12' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HOC_VIEN_AO_FEMALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Crisp pure-white long-sleeve blouse
+  F: '#F3F6FB', // Soft blouse fold
+  C: '#D6DFEE', // Sleeve cuffs & waist pleat shadow
+  S: '#94A6C2', // Soft cool-slate collar line & pearl button shade
+  N: '#2D3E73', // Rich indigo-navy silk bow & tartan skirt core
+  H: '#526AA8', // Soft periwinkle bow highlight & medium tartan check
+  I: '#A5B4D8', // Soft muted ice-blue horizontal tartan cross-line
+  D: '#1D2952', // Deep navy bow shadow & tartan crease
+  K: '#121B3B', // Deepest knife-pleat fold crease
+  P: '#CBD5E1', // Tiny silver-pearl bow pin & light plaid grid highlight
+  B: '#C28554', // Cute back-shoulder caramel bear crest
+  T: '#7A4824', // Bear crest dark eye & outline accent
+  M: '#FCE8D2', // Bear crest tiny snout highlight
+};
+
+const HOC_VIEN_AO_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'hoc_vien_ao_female',
+  setId: 'hoc_vien_ao_female',
+  topId: 'hoc_vien_ao_female_top',
+  bottomId: 'hoc_vien_ao_female_bottom',
+  top: {
+    sleeves: {
+      outlineRadius: 3.75,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Crisp white slightly-billowed long blouse sleeves w/ neat button cuffs
+        {
+          ratio: 0.78,
+          radius: 2.7,
+          color: '#D6DFEE',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#94A6C2', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.69, radius: 2.9, color: '#F3F6FB' },
+        { ratio: 0.64, radius: 1.5, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // White dress-collar blouse w/ lush indigo-navy silk bow, silver pin & pearl buttons (ox=38, oy=49, w=20 mirrored)
+        ox: 38,
+        oy: 49,
+        mirrored: true,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '..OOOO....', // y=49: rounded crisp white collar top
+          '..OWWSO...', // y=50: soft collar fold
+          '.FOWWWWS..', // y=51: pointed/rounded collar wings + throat open
+          'FFWWWSWSDN', // y=52: navy bow upper knot
+          'WWWWSDHNDP', // y=53: navy silk bow wings + tiny silver pearl pin!
+          'WWWWDNHDNW', // y=54: plump bow loops + pearl pin center highlight
+          'WWWWWWDDND', // y=55: pinched knot base
+          'WWWWWWSDNW', // y=56: flowing navy ribbon tails flanking center gap
+          'WWWWWWHDNW', // y=57: pleated ribbon sheen
+          'FWWWWWDNWW', // y=58: soft tapered ribbon tail tips
+          'FWWWWWWWWF', // y=59: crisp white blouse front
+          'FWWWWWWWWS', // y=60: pearl placket button
+          'FFWWWWWWWF', // y=61
+          'FFWWWWWWWF', // y=62
+          'FFWWWWWWWS', // y=63: pearl placket button
+          'CFFWWWWFFC', // y=64: gentle waist pleats
+          'CCFFWWWWFF', // y=65
+          'CCFFWWWWFS', // y=66: pearl placket button
+          'CCFFWWWWFF', // y=67
+          'CCCFFFFFFF', // y=68: tucked neatly into tartan plaid skirt
+          'CCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+    back: [
+      {
+        // Smooth white blouse back w/ center seam & cute brown bear crest on upper-right shoulder (ox=38, oy=49, w=20 unmirrored)
+        ox: 38,
+        oy: 49,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '..OOOOOO....OOOOOO..', // y=49: crisp white back collar edge
+          '..OWWWWWWWWWWWWWWO..', // y=50
+          '.FOWWWWWWWWWWWWWWF..', // y=51: clean folded collar seam
+          'FFWSSSSSSSSSSSSSSWFF', // y=52
+          'WWWWWWWWWSWWWWWWWWWW', // y=53: subtle center back seam
+          'WWWWWWWWWSWWBBWBBWWW', // y=54: two distinct rounded bear ears (x=50..54)
+          'WWWWWWWWWSWWBTBTBWWW', // y=55: caramel bear face w/ tiny dark eyes
+          'WWWWWWWWWSWWBMMMBWWW', // y=56: cute cream bear muzzle
+          'WWWWWWWWWSWWTBBBTWWW', // y=57: rounded bear crest chin
+          'FWWWWWWWWCWWWWWWWWWF', // y=58
+          'FWWWWWWWWCWWWWWWWWWF', // y=59
+          'FFWWWWWWWCWWWWWWWWFF', // y=60
+          'FFWWWWWWWCWWWWWWWWFF', // y=61
+          'FFWWWWWWWCWWWWWWWWFF', // y=62
+          'CFFWWWWWWCWWWWWWWFFC', // y=63
+          'CCFFWWWWWCWWWWWWFFCC', // y=64
+          'CCFFWWWWWCWWWWWWFFCC', // y=65
+          'CCFFWWWWWCWWWWWWFFCC', // y=66
+          'CCCFFFFFFCFFFFFFFCCC', // y=67
+          'CCCCCCCCCCCCCCCCCCCC', // y=68
+          'CCCCCCCCCCCCCCCCCCCC', // y=69
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#1D2952',
+    shadeColor: '#121B3B',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Soft slate-indigo & ice-periwinkle tartan plaid A-line pleated mini-skirt (ox=34, oy=69, w=28 mirrored => x=34..61)
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO', // y=69: fitted skirt waistband
+          '...ODDDDDDDDDD', // y=70: dark navy waistband
+          '...ONNNNNNNNND', // y=71
+          '..OONHIKHNPHKH', // y=72: vertical ice-blue tartan checks + deep pleat folds
+          '..ONNHIKHNPHKH', // y=73
+          '..ONIPDKIDPIKD', // y=74: balanced soft ice-blue tartan cross-bar broken cleanly by pleat grooves!
+          '.OONNHIKHNPHKH', // y=75: gentle school A-line flare
+          '.ONNDHIKHNPHKH', // y=76
+          '.ONIPDKIDPIKDN', // y=77: second ice-periwinkle tartan cross-bar
+          '.ODDDHIKHNPHKN', // y=78
+          '.ONNDHIKHNPHKN', // y=79
+          '.ODDDDKDDDKDDD', // y=80: neat pleated skirt hem
+          '..OOOOOOOOOOOO', // y=81: clean bottom outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONNNNNNNNND',
+          '..OONHIKHNPHKH',
+          '..ONNHIKHNPHKH',
+          '..ONIPDKIDPIKD',
+          '.OONNHIKHNPHKH',
+          '.ONNDHIKHNPHKH',
+          '.ONIPDKIDPIKDN',
+          '.ODDDHIKHNPHKN',
+          '.ONNDHIKHNPHKN',
+          '.ODDDDKDDDKDDD',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONNNNNNNNND',
+          '..OONHIKHNPHKH',
+          '.ONIPDKIDPIKDN',
+          '.ODDDHIKHNPHKN',
+          '.ONNDHIKHNPHKN',
+          '.ODDDDKDDDKDDD',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 34,
+        oy: 69,
+        mirrored: true,
+        palette: HOC_VIEN_AO_FEMALE_PALETTE,
+        rows: [
+          '....OOOOOOOOOO',
+          '...ODDDDDDDDDD',
+          '...ONNNNNNNNND',
+          '..OONHIKHNPHKH',
+          '.ONIPDKIDPIKDN',
+          '.ODDDHIKHNPHKN',
+          '.ONNDHIKHNPHKN',
+          '.ODDDDKDDDKDDD',
+          '..OOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Crisp white school crew socks + glossy dark navy/black Mary Jane shoes
+      { kind: 'rect', dx: 1, dy: -9, w: 5, h: 5, color: '#FFFFFF', backColor: '#F1F5F9' },
+      { kind: 'rect', dx: 1, dy: -9, w: 5, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#191D28', backColor: '#10121A' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#334155', backColor: '#1E293B' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#64748B', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const HOODIE_CATX_MALE_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  H: '#625766', // Soft smoky-charcoal highlight (hood rim, shoulder dome, thigh fold)
+  K: '#49414B', // Authentic smoky plum-charcoal hoodie & pants base
+  S: '#38313A', // Ribbed cuff/hem band, pocket & hood fold shadow
+  D: '#262028', // Deep under-hood drop shadow, rib groove, drawstrings & cuff crease
+  N: '#1C171E', // Deepest V-neck throat overlap shadow
+  C: '#2F211B', // Warm dark-espresso outline framing the cream kitty face
+  W: '#FFF9ED', // Pure warm cream kitty face highlight
+  M: '#F7E5C8', // Warm butter-cream lower kitty cheek fill
+  R: '#F4978E', // Peach-pink inner cat ears & rosy cheek blushes
+  E: '#1B120E', // Crisp kitty eyes, tiny nose & cat smile
+};
+
+const HOODIE_CATX_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'hoodie_catx_male',
+  setId: 'hoodie_catx_male',
+  topId: 'hoodie_catx_male_top',
+  bottomId: 'hoodie_catx_male_bottom',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.05,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Longest ratio first: puffy smoky-charcoal hoodie sleeves ending in crisp ribbed cuffs
+        {
+          ratio: 0.78,
+          radius: 3.1,
+          color: '#38313A',
+          cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#262028', glintDy: -1, glintColor: '#49414B' },
+        },
+        { ratio: 0.67, radius: 3.2, color: '#49414B' },
+        { ratio: 0.62, radius: 1.65, color: '#625766', offsetX: -0.3, endOffsetX: -0.15, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Smoky plum-charcoal boxy oversized hoodie w/ thick cowl hood, drawstrings, wide cute cream kitty face, kangaroo pocket & ribbed waistband (ox=36, oy=48, w=24 mirrored)
+        ox: 36,
+        oy: 48,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          '...OOOOOOOOO', // y=48: thick rounded hood collar around neck
+          '..OHHHKKKKDN', // y=49: puffy hood brim roll + deep throat fold
+          '.OOHKKKDDDNN', // y=50: generous hood cowl + drawstring top
+          '.OKKKKKSDDNN', // y=51: crossed front hood fold + subtle drawstring tips
+          'HHKKKKKKSDKK', // y=52: clean drop-shoulder fabric separation above kitty ears
+          'HKKKKKKKCKKK', // y=53: pointed triangular cat ear apexes (x=44 & x=51)
+          'OKKKKKKCWCKK', // y=54: cream cat ear triangles w/ crisp open space between ears
+          'OKKKKKCWRWCC', // y=55: bright peach-pink inner ears + dipped forehead crown!
+          'OKKKKKCWWWWW', // y=56: smooth plump cream kitty forehead (x=43..52)
+          'OKKKKCWWWEWW', // y=57: chubby flared cheeks + crisp 2px tall dark eyes (x=45 & x=50)
+          'OKKKKCWWWEWE', // y=58: eye bottoms + centered cute dark kitty nose (x=47..48)
+          'OKKKKCMRMMCC', // y=59: rosy peach-pink cheek blushes + buttery cheeks + center `:3` mouth
+          'SKKKKKCMMMMM', // y=60: rounded lower cheeks tapering smoothly toward chin
+          'SKKKKKKCCCCC', // y=61: rounded cream kitty chin contour
+          'SKKKKKKKKKKK', // y=62: clean fabric space above kangaroo pocket
+          'OKKKKDDDDDDD', // y=63: kangaroo pocket top welt
+          'OKKKDKHHHHHK', // y=64: slanted kangaroo pocket seam + highlight
+          'OKKDKSSSSSSK', // y=65: pocket volume shadow
+          'OKDKSSSSSSSS', // y=66
+          'OSKDDDDDDDDD', // y=67: pocket bottom stitch
+          'OSSSDSSDSSDS', // y=68: signature vertical-ribbed hoodie waistband
+          'OSSSDSSDSSDS', // y=69
+        ],
+      },
+    ],
+    back: [
+      {
+        // Smoky plum-charcoal hoodie back featuring tall wide plump U-shaped 3D hood w/ highlight lip, fold crease & under-hood drop shadow (ox=36, oy=48, w=24 mirrored)
+        ox: 36,
+        oy: 48,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          '...OOOOOOOOO', // y=48: wide rounded upper hood crest behind head
+          '..OHHHHHHHHH', // y=49: bright rolled top hood highlight lip
+          '.OOHKKKKKKKK', // y=50: wide puffy hood drapes smoothly across shoulders
+          '.OHHKKKKKKKK', // y=51: soft upper hood dome highlight
+          'HHOKSSSSSSSS', // y=52: curved horizontal hood seam crease across upper hood
+          'KKOKKKKKKKKK', // y=53: wide vertical outer hood side
+          'KKKOSKKKKKKK', // y=54: outer hood curves inward gracefully
+          'OKKKOSSSSSSS', // y=55: gentle lower hood volume shading
+          'OKKKKOSSSSSS', // y=56: rounded U-contour continues tapering inward
+          'OKKKKKODDDDD', // y=57: deep under-curl shadow near lower hood rim
+          'OKKKKKKODDDD', // y=58: deep rounded U-pouch curve
+          'OKKKKKKKOOOO', // y=59: crisp narrow rounded U-bottom hood tip (x=44..51)!
+          'OKKKKKKKDDDD', // y=60: 1px crisp #262028 drop shadow cast under the U-hood tip
+          'OKKKKKKKKKKK', // y=61: smooth smoky-charcoal mid-back body
+          'OKKKHHHKKKKK', // y=62: subtle cloth highlight fold
+          'OKKKKKKKKKKK', // y=63
+          'SKKKKKKKKKKK', // y=64
+          'SKKKKKKKKKKK', // y=65
+          'SKKKKKKKKKKK', // y=66
+          'SKKKSSSSSSSK', // y=67
+          'OSSSDSSDSSDS', // y=68: matching vertical-ribbed waistband
+          'OSSSDSSDSSDS', // y=69
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Wide boxy vertical-ribbed hoodie waistband hem (ox=36, oy=70, w=24 mirrored)
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'OSSSDSSDSSDS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'OSSSDSSDSSDS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'OSSSDSSDSSDS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 70,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'OSSSDSSDSSDS',
+          'ODDDDDDDDDDD',
+          '.OOOOOOOOOO.',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#49414B',
+    shadeColor: '#262028',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Matching smoky plum-charcoal relaxed straight-leg pants (ox=36, oy=71, w=24 mirrored => y=71..90)
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDDD', // y=71: waistband
+          'OKKKKKKKKKKD', // y=72
+          'OSKKHHKKKKKD', // y=73: thigh crease highlight & pocket stitch
+          'ODKKHHKKKKKD', // y=74
+          'OKKKKKKKKKKD', // y=75
+          'OKKKHHKKKKKD', // y=76
+          '.OKKHHKKKKO.', // y=77: wide straight trouser legs
+          '.OKKHHKKKKO.', // y=78
+          '.OKKKKKKKKO.', // y=79
+          '.OKKKHKKKKO.', // y=80
+          '.OKKHHKKKKO.', // y=81: subtle knee fold highlight
+          '.OKKKKKKKKO.', // y=82
+          '.OSKKKKKKSO.', // y=83
+          '.OKKKKKKKKO.', // y=84
+          '.OKKHHKKKKO.', // y=85
+          '.OKKKKKKKKO.', // y=86
+          '.OSKKKKKKSO.', // y=87
+          '.OSSSSSSSSO.', // y=88: double-stitched hem cuff highlight
+          '.ODDDDDDDDO.', // y=89: cuff bottom fold
+          '..OOOOOOOO..', // y=90: crisp hem over dark sneakers
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDDD',
+          'OKKKKKKKKKKD',
+          'OKSDDDDDKKKD',
+          'OKSDHHHHKKKD',
+          'OKKKKKKKKKKD',
+          'OKKKKKKKKKKD',
+          '.OKKHHKKKKO.',
+          '.OKKHHKKKKO.',
+          '.OKKKKKKKKO.',
+          '.OKKKHKKKKO.',
+          '.OKKHHKKKKO.',
+          '.OKKKKKKKKO.',
+          '.OSKKKKKKSO.',
+          '.OKKKKKKKKO.',
+          '.OKKHHKKKKO.',
+          '.OKKKKKKKKO.',
+          '.OSKKKKKKSO.',
+          '.OSSSSSSSSO.',
+          '.ODDDDDDDDO.',
+          '..OOOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDDD',
+          'OSKKHHKKKKKD',
+          'ODKKHHKKKKKD',
+          'OKKKKKKKKKKD',
+          '.OKKHHKKKKO.',
+          '.OSKKKKKKSO.',
+          '.OSSSSSSSSO.',
+          '.ODDDDDDDDO.',
+          '..OOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 71,
+        mirrored: true,
+        palette: HOODIE_CATX_MALE_PALETTE,
+        rows: [
+          'ODDDDDDDDDDD',
+          'OKSDDDDDKKKD',
+          'OKKKKKKKKKKD',
+          'OKKKKKKKKKKD',
+          '.OKKHHKKKKO.',
+          '.OSKKKKKKSO.',
+          '.OSSSSSSSSO.',
+          '.ODDDDDDDDO.',
+          '..OOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // Dark plum-charcoal socks for sit pose (hidden under y=90 trousers when standing) + matching dark sneakers
+      { kind: 'rect', dx: 1, dy: -13, w: 5, h: 7, color: '#38313A', backColor: '#262028' },
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#38313A', backColor: '#262028' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#2E2830', backColor: '#201B22' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#49414B', backColor: '#38313A' },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#625766', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#625766', backColor: '#38313A' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+
+// ============================================================================
+// QUÝ CÔ TRUYỀN THỐNG V1..V4 (PREMIUM + EXTRACTED ROW 2 HAIR + SPARKLE VFX)
+// ============================================================================
+
+const QUY_CO_V1_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFF7F8', // Soft ivory-blossom kimono base
+  I: '#FFE4EA', // Warm sakura cream shade & light skirt pleat
+  P: '#F9B2C3', // Pastel cherry-blossom pink
+  M: '#EE7A99', // Rich sakura rose skirt & collar trim
+  D: '#C9446B', // Deep crimson-rose obi belt & deep skirt shadow
+  K: '#96284B', // Dark berry obi crease & inner fold
+  F: '#FFFFFF', // Pure white sakura petal petals & highlights
+  Y: '#FACC15', // Golden blossom brooch & bead highlight
+  G: '#D97706', // Warm amber-gold bead shadow
+};
+
+const QUY_CO_V1_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_co_truyen_thong',
+  setId: 'quy_co_truyen_thong',
+  topId: 'quy_co_truyen_thong_top',
+  bottomId: 'quy_co_truyen_thong_bottom',
+  hairStyle: 'quy_co_truyen_thong_hair',
+  hair: {"front": [{"ox": 22, "oy": 0, "palette": {"O": "#1B120E", "A": "#60494E", "B": "#C25864", "C": "#963D48", "D": "#986864", "E": "#4C3940", "F": "#682B36", "G": "#844D52", "H": "#B05F6F", "I": "#A44D59", "J": "#863E36", "K": "#564147", "L": "#785A5D", "M": "#813441", "N": "#695055", "P": "#BA666E", "Q": "#A2434E", "R": "#934652", "S": "#B44F5B", "T": "#935261", "U": "#A55A65"}, "rows": ["........OOOOO........OOOOOOOOOOOOO........OOOOO........", "....OOOOOOOOOO....OOOOOOEOOOKEOOOOOO.....OOOEOOO.......", "...OOOOOKAEEOOO..OOOOEEKKOOKEEEEEOOOOOOOOOEEKKEOOOO....", "..OOEEOEKAEOOIOOOOEEEEEEKKKEKAAKKEEOOOPOOOEEKEEOOOOOO..", ".OOEAEKEEOOOOOIOOEEKKKKKEEOKKAKKEKEEOOBIQOOOEEEEOEEOOO.", ".OOKNAKEOOOOOOHOEEEEEKKKKEEKKEEEEEEEOOROHHOOOOEEEEKEOO.", ".OOKAKKOO..OOOIOOEKKKKKEKEEOEKKKEEEEOOOOI.OOTOOEKEKEOO.", ".OOEKOOOO..OOOOOOKAAAAKKEEOEKKAAAAKKOO.UH.HU.TOEEEAEOO.", "OOOKOO..U....OOOKKAKKEEKKEEEEEEKKAKKO........OOEEEKEOO.", "OOOKOO.......OOEKKKKKKEEEEEOKKAAKEEEOM.....HHOOEKKKOOO.", "OOEOOOT....PROOKKAAAAKKEEEEEKAAANAEEOORP....PTOOEKEOOOO", "OEKEOOT.....MOEAAAAKKKEEEEEEKKKANNNKEOR.......OOEOOOEOO", "OOKOOG...P...KANNAKKAAKKEEEKKAAAAANAKOT...II.TOOOOOEEOO", "OOOEOOR..RTDOEANNAAAAAAKKKKKAAAAANAAKOOG..IOFGOOOOEEEOO", "OOOOOOMRPOOOEKNLNANAAAAKKKKKAAAAAANAKEOOOUCMOOHOOOEEOOO", "OOEOOROOOOOEKANLNNNNNKOKKKAKOAAAAANLAKEOOOOQJJOOOOOOOO.", "OOOOOOOOOOEEKNNNNLNNNOOOKKKOOOANNAANAAKEEOOIOCOOOOOOOO.", ".OOOOOOSOOEEAAAANLLLOOOOOEOOOOONLNAAAKKEEOOUOROOOOOOO..", "...OOOOOOOEEAAAANLLNOOOOOOOOOOOALNAAAKKEEOOO.OOOOOO....", "...OOOOOOOEKAAKANNNOOOOOOOOOOOOONNAAAKKEEOOOOOMOOO.....", "..OOCMOOOEEKAKKANNAOOODOOOOOOOOOANAKAKKKEEOOOOOCOO.....", "..OOIMOOOEEAKKKAAAOO..........DOKAAKAKEKEEOOOOOQOO.....", "..OOROMOOOEKEKAAAAO.............ANAKKKEEOOOOOMOOOO.....", "...OOOMOOOEEOKKKANO.............ANNKKKEOEOOOOOOOO......", "...OOOMOOOOOEKKKNNO.............EANKKKOOEOOOOOOOO......", "...OOOCOOOOOKKKKNA..............OANKKKEOOOOOOSMOO......", "..OOCOQOOOOEKKEOAA...............KAEKKEOOOOOOSCQOO.....", "..OOIOQOOOOEKKOOAO...............OAOEKEEOOOOOBOSOO.....", "..OOOBSOOOEKKEOOKG...............OKOEKEEOOOOOBSOOO.....", "...OOQOOOOOKEOOOO................OO.OOEEEOOGOOIOO......", "...OOCOOGOOO............................OOODOOOO.......", "...OOCOO.OOE............................OOO.OOSOO......", "...OQQOOO.KK............................EODOOOSOO......", "..OOBBOOO.KK............................K.OOOOSOO......", "..OOBBOOO.KK............................K.OOOOBBOO.....", "..OOBSOOOOOK............................EOO.OOBBOO.....", "..OOBQQO.OO..............................OO.OOSQOO.....", "..OOOQOO.OO..............................OO.OOQOOO.....", "...OOOOO..O..............................O...OOOO......", "..........O..............................O.............", "..........O..............................O.............", "..........O..............................O.............", ".........OO..............................OO............", ".........OO..............................OO............", ".........OO..............................OO............", ".........OO..............................O.............", "..........O..............................O............."]}], "back": [{"ox": 22, "oy": 1, "palette": {"O": "#1B120E", "A": "#513E47", "B": "#FDF6F4", "C": "#CD626E", "D": "#CCB6B4", "E": "#8C684C", "F": "#913D4A", "G": "#B48F80", "H": "#B0505C", "I": "#DCCED0", "J": "#9C555F", "K": "#BAB69B", "L": "#5B464E", "M": "#AD6E74", "N": "#86454F", "P": "#9F4553", "Q": "#7D363D", "R": "#C15A6A", "S": "#493740", "T": "#B28391", "U": "#C26875", "V": "#B65A64"}, "rows": [".......OOOOOO.......O..OOOOOOO......OOOOOO........", ".......OOASOOO...OOOOOOOOOOOOOOOO..OOOASOOOO......", "....OOOOOOSSSOOOOOOOSSAOOOSSASOOOOOOOSSSOOOOOO....", "..OOOOOSAOOAAOOOOAAALAASOSSALLLAAOOOSSSOAAAOOOO...", "..OOSSAAALASSSOSALLLLLASOSAALLLLASOOSOOALLLSAAOO..", ".OOSSALLLLASOOOSSAAALAAASSSAALAASSOOOOALLLLASASOO.", ".OOSALLLLLASOOOOOSAALAAASOSALLLASOOOOOALLLLLALAOO.", "OOAAALLLAASSOOSAALLLLLASOSALLLLLLASOOOOALLLLALLAOO", "OOAAAALLAASOOOALLLLLLLAAOOALLLLLLLLSOOOAAALASALAOO", "OSASSAAAAASOOSSAAAALLLLASSALLLLLAASSOOOAALLAAALAOO", "OSSSSAAASSOOOALLLAAALLLLSSALLLLAAAASOOOSAASSALAOOO", "OOOSOSSSOOOOOOOALLLLLLLAASLLLLAAAAASOOOSSSSAAASOOO", "OOOSSSASOOOOOSOOSAALLAAASOAAALLLLLASSOOOSSAAASSOOO", "OOOSSSOOOOOOSSAASSSAAAAASOAALLLLLAAAASOOOOOOOOOOOO", ".OOOOOOOOOJOOSALLLLLAAASSSSAALAAAAAAAONOOOOOOOOOO.", ".OOOOOOOOOV.OOALLLLLLLASSSAAALLLLLLAOJ.OOOOOOOOOO.", "..OOOOOOOORJOOAALLLLLLLASOALLLLLLLASOJVJPPOOOOOO..", "...OOHOOENFOOOSAALLLLASSOOSSAALLLAASOOOOMGENOOO...", "..OOHPOIJPH.OOSAAAAAASSAAOASSSAAAAASOOJOOKENRUO...", "..OORFOOJPHUNOAASAASSAAASSLLAAAAAASOOQRJNEOORUO...", "..OOOHPODNFVOOSAAALALLLASOALLLLLAAASONNUNJOOROO...", "...OOOOOITOOOOSAALLLLAASOOSAALLLLAAOOOOOOQOOOOO...", "...OOOOOOOOOOSASSSAAASSSOOSSSAALASSOOOOOOQOOOO....", "....OOFOPOOOOSAASSSSSSSSSOSSSSSSSSSSOOOOOFOFOO....", "...OOPPOHPOOOSAAAASSSSSSOOSSSSSSSAASOOOOHHOPPO....", "...OOHPORHONOOSAAAAAAASOOOOSAAAAAASSOOPOCVOHVOO...", "..OOHHFO.PONOOOSOSSSSSOOOOOOOSSSSSSOOOPOCCOHCVO...", "..OOVHOO.QOFOOOSSOSSOOOOOOOOOOOSSOOOOHHOCCHOCVO...", "..OOOPOHVVOOOOOOSSSSSOOOOOOOSSSSOOOOOOOORVFOVOO...", "...OOOORRCOOSOOOOOOOOOOOOOOOSSOOOOOOOOOORRVOOO....", ".....OOCC.OOSOSOOOOOOOOOOOOOOOOOOOOOOOOOCCUOOL....", ".....OO...OOOSSOOOOOOOOOOOOOOOOOOOOSOOO....OO.....", ".....OO....OOSSOOSSOOOOOOOOOOOOSSSOSOOO....OO.....", "....OO......OOSOSSASOOSSOSSOOOSSSSOSSO.....OO.....", "....OOBD....OOSSSAAAOOAAOAASOOSASSOOS.....VOOO....", "....OOOO....SSSSSAAASOLASAAAOSSAASOOS.....OOOO....", "....OOJO...SSOSSSLLAOSLAALAASOSAASSOOSSO.OOOOO....", ".....OOOOOOSOOASALLAOALAALALAOSAASASOOSSOOOOO.....", "......OOOOOOOAAOALLAOALAALLLAOSAASAAOOSSOOOO......", "........OOOOOLASAAASOLLALLLLLOSALSAAOOSOOO........", ".........OOOOLSOAASOOLLLLLLLLOOAASOAAOOOO.........", ".........OOOAAOOSAOOOLAALLLLLOOSASOAAOOO..........", "..........OOALOOSASOSAAALLLALOOSSSOALAOO..........", "..........OOAAOOSAOOOASALLLAAOOSSOOAASOO..........", "..........OSAAOOOSOOOASAALASSOOSSOOOSSOO..........", "..........OOOSOOOOOOOSSSAAASSOOSOOOOOSOO..........", "..........OOOOOOOOOOOSSSSAOOOOOOO.OOOOOO..........", "...........OOOOO..OOOOOSSSOOOOOO.OOOOOO...........", "............OOOO.....OOOOOOOOO...OOOOO............", ".............OOO......OOOOOO......OOO............."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Wide draped sakura pastel kimono sleeves
+        { ratio: 0.78, radius: 3.3, color: '#F9B2C3', endCapRadius: 3.15, endCapColor: '#EE7A99', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#FFE4EA' } },
+        { ratio: 0.64, radius: 3.35, color: '#FFE4EA' },
+        { ratio: 0.56, radius: 2.8, color: '#FFF7F8' },
+        { ratio: 0.54, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Sakura ivory top w/ pink cross-collar wrap, blossom prints & rose-ivory obi sash (ox=36, oy=49, w=24)
+        ox: 36,
+        oy: 49,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '....OOOO........OOOO....',
+          '...OWWMFO......OFMWWO...',
+          '..OWWWMMFO....OFMMWWWO..',
+          '..OIIIWWMFO..OFMWWIIIO..',
+          '.OIIFFIWWMMFFMMWWIFFIIO.',
+          '.OIIPFIIWWMMMMWWIIWWIIO.',
+          '.OWWWWWIIWMMMDWIIWWWWWO.',
+          '.OWWWIIWWMMMDWWWIFFWWWO.',
+          '.OWWWWWWMDDMWWWWIFFWWWO.',
+          '.OIIWWWMDDMWWWIIIWWIIIO.',
+          '.OIIPPWMDMWWWWWIIPPIIIO.',
+          '..OIIIWMMWWWWWWWWIIICO..'.replace('C','O'),
+          '..OIIIIIIIIIIIIIIIIIIO..',
+          '..ODDDDDDDDDDDDDDDDDDO..',
+          '..ODMRRWWPPWWPPWWRRMDO..'.replace(/R/g,'M'),
+          '..ODDDDYYYYYYYYYYDDDDO..'.replace('YYYYYYYYYY','PPPPPPPPPP'),
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..OPPPPPPPPPPPPPPPPPPO..',
+          '..OMMMMMMMMMMMMMMMMMMO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Clean pastel sakura back blouse w/ pink collar & blossom shoulder accents + rose obi belt (ox=36, oy=49, w=24 mirrored)
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...OPPPPPPPP',
+          '..OWMMMMMMMM',
+          '..OWWWWWWWWW',
+          '.OWWWWFFWWWW',
+          '.OIIIFFPFFII',
+          '.OIIIWWPWWII',
+          '.OWWWWWWWWWW',
+          '.OWWWWWWWWWW',
+          '.OIIIIIIFFII',
+          '.OIIIIIPFFPI',
+          '..OIIIIIIIII',
+          '..OIIIIIIIII',
+          '..ODDDDDDDDD',
+          '..ODMMMMMMMM',
+          '..ODDDDDDDDD',
+          '..OKKKKKKKKK',
+          '..OPPPPPPPPP',
+          '..OMMMMMMMMM',
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Left-hip rose sash bow + gold floral jade medallion & long red ribbon tassel (ox=37, oy=62, w=22)
+        ox: 37,
+        oy: 62,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '..OOOO................',
+          '.ODYYDO...............',
+          '.ODGYYDO..............',
+          '.OKDDDDDO.............',
+          '..OOODOO..............',
+          '...ODMO...............',
+          '...OYYO...............',
+          '..OPYFPO..............',
+          '..OFYYFO..............',
+          '...OYYO...............',
+          '...ODMO...............',
+          '...ODMO...............',
+          '...ODMO...............',
+          '...ODKO...............',
+          '...ODKO...............',
+          '...ODKO...............',
+          '...OKKO...............',
+          '....OO................',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 62,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '..OOOO................',
+          '.ODYYDO...............',
+          '.ODGYYDO..............',
+          '.OKDDDDDO.............',
+          '..OOODOO..............',
+          '...ODMO...............',
+          '...OYYO...............',
+          '..OPYFPO..............',
+          '..OFYYFO..............',
+          '...OYYO...............',
+          '...ODMO...............',
+          '...ODKO...............',
+          '....OO................',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Lush centered rose-pink sakura obi bow + ribbon tails over back waist (ox=41, oy=62, w=14 mirrored)
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.OOOO..',
+          'ODMMDO.',
+          'OMPPDDO',
+          'OMMMMDO',
+          'ODDDDDO',
+          '.OOKDO.',
+          '.ODMMO.',
+          'ODMMDO.',
+          'ODMMDO.',
+          'ODKDO..',
+          '.OOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.OOOO..',
+          'ODMMDO.',
+          'OMPPDDO',
+          'OMMMMDO',
+          'ODDDDDO',
+          '.OOKDO.',
+          '.ODMMO.',
+          'ODMMDO.',
+          'ODKDO..',
+          '.OOO...',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#EE7A99',
+    shadeColor: '#C9446B',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Long flowing sakura pleated A-line skirt w/ crisp ivory-pink folds & falling blossom hem (ox=32, oy=67, w=32 mirrored => y=67..88)
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODMMMPPPPMMM',
+          '....OMPPPIPPIMMM',
+          '....OMPPPIPPIMPM',
+          '...OOMMPPIPPIMPM',
+          '...OMMPPPIPPIMMM',
+          '...OMMPPPIIIIMPM',
+          '..OOMMMPPIPPIMPM',
+          '..OMMMMPPIPPIMMM',
+          '..OMMMDDPIPPIMDM',
+          '..OMDDMDPIPPIDDM',
+          '.OOMDDFDPIFPIDDM',
+          '.OMMDFWFDPFFPIDM',
+          '.OMMDPFFDFFFPIDM',
+          '.OMDDPFFPFPFPIDD',
+          'OOMDDFFFPFFPFIDD',
+          'OMMDDPFPFFFPPIDD',
+          'OMDDDFPPDPFFPIDD',
+          'ODDDDDPPDDPPDDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODMMMPPPPMMM',
+          '....OMPPPIPPIMMM',
+          '....OMPPPIPPIMPM',
+          '...OOMMPPIPPIMPM',
+          '...OMMPPPIPPIMMM',
+          '...OMMPPPIIIIMPM',
+          '..OOMMMPPIPPIMPM',
+          '..OMMMMPPIPPIMMM',
+          '..OMMMDDPIPPIMDM',
+          '..OMDDMDPIPPIDDM',
+          '.OOMDDFDPIFPIDDM',
+          '.OMMDFWFDPFFPIDM',
+          '.OMMDPFFDFFFPIDM',
+          '.OMDDPFFPFPFPIDD',
+          'OOMDDFFFPFFPFIDD',
+          'OMMDDPFPFFFPPIDD',
+          'OMDDDFPPDPFFPIDD',
+          'ODDDDDPPDDPPDDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODMMMPPPPMMM',
+          '....OMPPPIPPIMPM',
+          '...OOMMPPIPPIMPM',
+          '...OMMPPPIPPIMMM',
+          '..OOMMMPPIPPIMPM',
+          '..OMDDMDPIPPIDDM',
+          '.OOMDDFDPIFPIDDM',
+          '.OMMDFWFDPFFPIDM',
+          '.OMDDPFFPFPFPIDD',
+          '.OMDDDFPPDPFFPID',
+          '.ODDDDDPPDDPPDDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V1_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODMMMPPPPMMM',
+          '....OMPPPIPPIMPM',
+          '...OOMMPPIPPIMPM',
+          '...OMMPPPIPPIMMM',
+          '..OOMMMPPIPPIMPM',
+          '..OMDDMDPIPPIDDM',
+          '.OOMDDFDPIFPIDDM',
+          '.OMMDFWFDPFFPIDM',
+          '.OMDDPFFPFPFPIDD',
+          '.OMDDDFPPDPFFPID',
+          '.ODDDDDPPDDPPDDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White tabi ankle socks + sweet rose-pink traditional slippers
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#FFF7F8', backColor: '#FFE4EA' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#F9B2C3', backColor: '#EE7A99' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#EE7A99', backColor: '#C9446B' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#F9B2C3', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#FFE4EA', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 24, y: 18, period: 1850, phase: 0.08, kind: 'bling', size: 'medium', tone: 'pink' },
+      { x: 71, y: 18, period: 2050, phase: 0.42, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 35, y: 13, period: 2200, phase: 0.71, kind: 'jewel', tone: 'pink' },
+      { x: 60, y: 14, period: 2300, phase: 0.25, kind: 'bling', size: 'small', tone: 'pearl' },
+    ],
+    hairBackSparkles: [
+      { x: 27, y: 24, period: 1950, phase: 0.14, kind: 'bling', size: 'medium', tone: 'pink' },
+      { x: 68, y: 24, period: 2100, phase: 0.53, kind: 'bling', size: 'medium', tone: 'gold' },
+    ],
+    chestFrontSparkles: [
+      { x: 34, y: 69, period: 1900, phase: 0.15, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 60, y: 78, period: 2100, phase: 0.58, kind: 'bling', size: 'medium', tone: 'pink' },
+      { x: 38, y: 84, period: 2250, phase: 0.84, kind: 'jewel', tone: 'pink' },
+    ],
+    chestBackSparkles: [
+      { x: 48, y: 67, period: 1950, phase: 0.22, kind: 'bling', size: 'small', tone: 'pink' },
+      { x: 37, y: 82, period: 2150, phase: 0.67, kind: 'bling', size: 'small', tone: 'pearl' },
+    ],
+    motes: [
+      { x: 29, y: 74, period: 2500, phase: 0.10, rise: 14, color: '#F9A8D4', maxAlpha: 0.85 },
+      { x: 66, y: 72, period: 2700, phase: 0.48, rise: 15, color: '#FDE68A', maxAlpha: 0.80 },
+      { x: 33, y: 46, period: 2900, phase: 0.78, rise: 12, color: '#FFE4E6', maxAlpha: 0.75 },
+    ],
+  },
+};
+
+const QUY_CO_V2_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#F8FBFF', // Crisp frosted white collar & daisy petals
+  I: '#C8D9F6', // Ice sky-blue upper sleeves, sash & center pleat
+  L: '#9FB6E5', // Cool periwinkle-blue sleeve shading & back shoulder
+  M: '#5A6B9F', // Midnight slate-blue bodice & sakura petal base
+  N: '#3E4B7A', // Deep indigo-navy main skirt & waist drape
+  D: '#283157', // Dark shadow navy pleats & back obi bow
+  K: '#1B2240', // Deepest pleat & belt fold
+  Y: '#FACC15', // Warm golden bead & hanging tassel
+  G: '#D97706', // Amber tassel shade
+};
+
+const QUY_CO_V2_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_co_truyen_thong_v2',
+  setId: 'quy_co_truyen_thong_v2',
+  topId: 'quy_co_truyen_thong_v2_top',
+  bottomId: 'quy_co_truyen_thong_v2_bottom',
+  hairStyle: 'quy_co_truyen_thong_v2_hair',
+  hair: {"front": [{"ox": 21, "oy": 0, "palette": {"O": "#1B120E", "A": "#9CA9D9", "B": "#4A3A44", "C": "#E2E7F6", "D": "#586396", "E": "#7E5D5B", "F": "#847C8B", "G": "#BDC7ED", "H": "#595676", "I": "#7E8BC4", "J": "#E2E0E4", "K": "#919DCF", "L": "#424062", "M": "#57434C", "N": "#6E79AD", "P": "#AFBAE3", "Q": "#624D55", "R": "#CDD5F1", "S": "#8994C3", "T": "#616BA1", "U": "#7A84B4", "V": "#4C496C"}, "rows": ["...........OOOOO...................OOOOO............", ".........OOOOVOOO.....OOOOOOOOOO...OOHVOOOO.........", ".......OOOOOVVVOOOOOOOOOOOOOOOOOOOOOVVVOOOOOO.......", "......OOOMOOVLLOOOOOOBBBMBBBBBOOOOOOVLLLOOBOO.......", ".....OOOOBOOOOLLOOOBBMMBBBBBBBMBBBOOVOOOOBBBOO......", ".....OOMOOOOAKOOOBBBBMMBBBOBBBMMMBBOOOPAOBOBBOO.....", "....OOBMOOOKPAOOOBBBOBBBBBBBBBBBBBOOOORCKOOOBOO.....", "....OOBOOOOIAPNOOBBBMBBOOOOBBBBMBOOOONAGKTAGHOO.....", "....OOOOCRNDNSSOOBMMMMMBBOOOBBMMMBBOOIIISPCCPOO.....", "...OOOOSRRSADDOOOMMMBBBBBMBBBOBBBBMBOOUSJKAPUOOOO...", "...OOGSDKKRCGOOOBMBBBMMBBOBBBBBMMBBMBOOPJKINOAGGO...", "..OOPRATIACCCOBBBBMMMMBBBBBBBBBMMQMBBBOPCGKNIPRGOO..", "..OOAAINUIAGAOBBBMQQMMBBBBBBBBBBMMQMBBOSPAUNFKPAOO..", "..OOUNISSKINOOBBMQQQMMMMMBBBBMMMMMMQMBOOOTSSSAUNOO..", "...OOPRPARPOOOOMQQQQQMMMMBBBBMMMQMMQQMBBOPRPSRGOO...", "...OORRKIGPOOBOQQQQQQMMMMBMBMMMQQMMQQQBBOAGAOGRPO...", "...OOOIOOISOBBMQQQQQQQQMMMBBMMMQQQQQQQBBOOOOOOPOO...", "...OOOOOOUOOBBMQQQQEQQQOOBBBOOOQQQQMMMMOBOOOHOOOO...", "..OONTUJEAGOOBMMMMQEEQOOOOMOOOOQEEQQMMMOOOF..ODNOO..", ".OOSITUOEPOOOMMMMMQQEMOOOOBOOOOOEQQQMMMBOOOEOODTSOO.", ".OOAKTOOHOOBBMBMMMQQQOOOOOOBBOOOQQQQMMMBOOOOOONIKOO.", ".OOONDOOTOOOBMBMMQQQMOOOOOOOBOOOMQMQMMMBOBONNOONOOO.", "..OOOOOONOOOBBBMMQQQMOO.OO.O...EMMMMMMBBOOOUUOOOOO..", "...OOOONIUOOBBBMMMQQQ..........EOMMMMMBBBOOUNOOOO...", "...OOOOOKIOOBBBMMMMMOE..........OMMMMMBBBOOUIOOOOO..", "...OOOOOPAOBBBBMMMMMO...........OOQMMBBOOOOKAOTOOO..", "..OOOOOPPPOBBOOMMMMMO...........OOQMMBBOOOOAPOTOOOO.", ".OOOOONPGGOBBOBMBBMME............OMBMBBBOOOAPOOTOOO.", ".OOBOUNGGGOOOOBBBBMO.............OMOBBBBBOOAPKONOOOO", ".OOBOSOPGPOOOOMBBMBO.............OOOOBBBBOOAPAOUOMOO", ".OOOOKOPGGOOO............................BOAGAOIOMOO", ".OOOSAOGRGOOO............................OOPGPOSOOO.", ".OOOAAOGRGOOO............................OOPRGKKSOO.", "..OOAKOGRGSOO............................OOPRGAAKOO.", ".OOOAKOPGPS.O.............................TAGGOKAOO.", ".OOOAKOPGGP...............................APPPOKPOOO", "OOBOKSOGGGPO..............................OPPPOKOOOO", "OOMOOOOPPGOO..............................OGPPOOOOBO", "OMMBOOSPPPOO..............................GGPPOOOBBO", "OBMBOOSAAAAO..............................AAAAOOOBOO", "OOBOOOOKKKAO..............................KKIOOOOBOO", "OOBOOOOOOKAO..............................SSOOOOOOO.", "OOOOOOOOOOAO..............................OOOO.OOO..", ".OOOOO.OOOOO..............................OOOO.OO...", "..OOOO.OOBOO..............................OBOO......", ".......OOBOO..............................OBOO......", ".......OOOOO..............................OBOO......", "........OOOO..............................OOO.......", "........OOOO..............................OOO.......", "..........OO..............................O........."]}], "back": [{"ox": 23, "oy": 1, "palette": {"O": "#1B120E", "A": "#A9B4E1", "B": "#473742", "C": "#6A73AB", "D": "#947648", "E": "#D5DCF4", "F": "#808BC1", "G": "#4A4A6F", "H": "#C7BEBB", "I": "#775A36", "J": "#8384A2", "K": "#584650", "L": "#C5CCEA", "M": "#99A3CE", "N": "#42405E", "P": "#5A6297", "Q": "#747DB7", "R": "#9BA7DB", "S": "#7C674B", "T": "#4F3E49", "U": "#8C97CA", "V": "#B7C1EB"}, "rows": ["........OOOOOO.....................OOOO..........", "........OOGGOO...OOOOOOOOOOOOOO...OOGGOO.........", "......OOONGGOO.OOOOOOOOOOOOOOOOOOOOOGGOOOOO......", "....OOOOONNOOOOOOOBBTKTBBBBTBOOOOOOGNGGOOOOO.....", "..OOOOTOONOONOOOBTTKKKBBBTTKKKTOOOOGNOGOOOOOO....", "..OOOOOOOORAOOOBBBTTTTBBBBTTTTTTBBOOOOOOOOOOOO...", ".OOOOEEAOQFMOOBBBBTTBBBOOBTTTTTBBBOOOVLMAELOOOO..", ".OOPUEERAEQPOBBBTKKKKTBBBBTKKKKKTBOOOVEMMELOOOO..", "OOFUFAAULLMOOBTTKKKKTTTBBBKKKKKKKTBOOMLLURMFVOOO.", "OOVEVFJQUUOOOBTTKKKKTTTBBTKKKKKTBOOOOOFFCCULLUOO.", "OOOVRQCCFPOOOOBBTKKKKKTBBBTKTTBBBTTBOOPUQPQRAFOO.", "OOOOFUQRVMOOOBTTKKKKKKTTBBTTTTKKKKKTBOALRCFQQOOO.", ".OOORVQRVMOOBBTKKKKTTBTTBBBTKKKKKKKTOOVEVCRROOO..", ".OOOFQOOQOOOBBBBTKKKKTTBBBKKKKKKKKTBOOOUFOUAMOO..", "..OOMJOUMOOOBBTTKKTKKKTTBTKKKKKTTBBTBOOCCGOCOO...", "..OOLADLAOBBOBTKKKKKTTBBBBBTKKKTBTTTTOOMAIJFO....", "...OOOOCOOOTBOBTKKKKKKTTOBKKKTTKKKKTOOOOJSHOO....", "..OOCPOPOOOOTTBBTTTTTTBOOOBKKKKKKTBBOOOOOOOPOO...", ".OOQCPPCOOOOBTKKKKKKTTOTOOBTTTTTTBBTBOOOPOPCCOO..", ".OOFQOPCOOBBBTTTKKKKTBBTOOTTTKKKKKTTBBOOPOCQFOOO.", "OOMAQOCQOOBTTTTTTTBBBBTTBBTKBBTKKKTBBOOOQOOFAROO.", "OOFAFOQFOOOBTTTTTOOTTBKTBBTKKBOBTTTTBOOOQPOUVVOOO", "OFQCCOQFOOOOBBOOOOTTBTKTTTTKKTBOOOOBOOOOUCOORUCOO", "OOCCOOFROOOOOOTTBBKTTKKTTTBKKKTBTBOOOOOOMQOOFQOOO", "OOOCOOUAOOOBBTKTBTKKKKTBBTOTKKKBTTOBBOOOAFOOCCOO.", ".OOOOORVOOOOOTKTTKTKKKTOBTBTKKKBTTBOBOOOAROOOOO..", "..NOOOAVOOOOOTTBTKTKKTTOBTBBKKKTBTTOBOOOAROOOO...", "..OOOOAVMOOOOTTTTTTKKTTOTTTBKKKTBBTBBOOORRFOOO...", "..OOOQAVUOOOOBTTTBTKKTBBTKTBKKKKTOBBOOOORRUOOO...", "..OTOUVVUOBOOTTTBBTKKTBTTKKBTKKKTOOBBOOOAAAOTOO..", ".OOKOMVVMOOOOTTBOBKKKTBTKKKBBTKKTOOBBOOOVVVOBOO..", "OOOTOMVVAOOOBTBOOTKKKTOTKKKTOTKTTBOOBOOOVVMOBOOO.", "OOTTOOVVVOOOBBOOTKKKTBBKKKKTOBKTTTBOBBOOVVMOBTOO.", "OOTBORVVVOOOBBOBTKTTTOTKKKKKOOTKTTBOOBOOVVMOBTOO.", "OTTOORVVVOOBBOOTKKTTBOBKKTKKBOTTTKBBOOOOVVROOTTO.", "OTBOOAVVVOOBBOBKKTTBOOTKTTKKTOBBTKTBOOOOVVVOOBOO.", "OBBOOVVVVOOBOOTKKTBBOBTKTTKKTOOBBKTTOOOOVVLOOBOO.", "OOBBOAVVVOOOOOTKTBOBOBTKKKKKTOOOOTTBOOOVVVVOOBOO.", "OOOBOVVVVOOOOOTTBOOBOBTKKKTKTOOBOBBBBOOAVVVAOOOO.", ".OOBOVVVVOOOOTTTOOBBOBTTKKTTTOOBOOBBOOOAVAAAOOO..", "..OOOAARAOOOOTTBOOBOOBBTTTTTTOOBOOBBOOOOVAAROOO..", "...OOARRROOOOTBBOOBBOOBTTTBBBOBBOOOBOOOOAAAROOOO.", "..OOOARRROOOOBBOOOBBOOBBTTBBOOBOOOOBOOOAARRROBOO.", ".OOTOMUUAOOOOBBOOOOOOOOBTTBOOOOOOOBBOOOURRRUOTTOO", ".OOTOUFFRROOOOOOOOOOOOOBTTOOOOOOOOOOOBOURUUFOTTOO", ".OBBOOOFUUO..OOOOOOOOOOOOOOOOOOOOOOOBOOFUUOOOBBOO", ".OBBOOOOOOO...OOOO..OOOOOOOOOO.OOOO..OOFUOOOOOOOO", ".OOBOOBOOOO..........................OOOOOOOOOOOO", ".OOOOOOOOO............................OOOOOOOOOO.", "..OOOOO...................................OOOOO..", "....OO.....................................OO...."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Wide frosted ice-blue sleeves with delicate white blossom cuff accents
+        { ratio: 0.78, radius: 3.3, color: '#9FB6E5', endCapRadius: 3.15, endCapColor: '#5A6B9F', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#F8FBFF', glintDy: -1, glintColor: '#C8D9F6' } },
+        { ratio: 0.64, radius: 3.35, color: '#C8D9F6' },
+        { ratio: 0.56, radius: 2.8, color: '#E2ECFC' },
+        { ratio: 0.54, radius: 1.4, color: '#F8FBFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Indigo bodice w/ white-navy cross collar, ice-blue sleeves & waist obi (ox=36, oy=49, w=24)
+        ox: 36,
+        oy: 49,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '....OOOO........OOOO....',
+          '...OLNWWO......OWWNLO...',
+          '..OIINWWWO....OWWWNIIO..',
+          '..OIINNIWWO..OWWINNIIO..',
+          '.OIIINNWWMMWWMMWWNNIIIO.',
+          '.OIIINNNWMMMMMMWNNNIIIO.',
+          '.OIIINNNMMMDNMMMNNNIIIO.',
+          '.OMMMNNNMMMDWMMNNNNMMMO.',
+          '.OMMMNNNMDDMNMMNNNNMMMO.',
+          '.OMMMNNNNDMNNNNNNNNMMMO.',
+          '.ONNNMMNNNNNNNNNNMMNNNO.',
+          '..ONNNNNNNNNNNNNNNNNNO..',
+          '..ODDDDDDDDDDDDDDDDDDO..',
+          '..OIIIIIIIIIIIIIIIIIIO..',
+          '..OIWWIIIIIIIIIIIIWWIO..',
+          '..ODDDDDDDDDDDDDDDDDDO..',
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..ONNNNNNNNNNNNNNNNNNO..',
+          '..ODDDDDDDDDDDDDDDDDDO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Ice-periwinkle upper back w/ crisp indigo collar & dark navy obi belt (ox=36, oy=49, w=24 mirrored)
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...OIIIIIIII',
+          '..OLLLLLLLLL',
+          '..OIIIIIIIII',
+          '.OLIIIIIIIII',
+          '.OLLLLIIIIII',
+          '.OLLLLLLIIII',
+          '.OLLLLLLLLLL',
+          '.OLMMLLLLLLL',
+          '.OMMMMLLLLLL',
+          '.OMMMMMLLLLL',
+          '..ONNNNNNNNN',
+          '..ODDDDDDDDD',
+          '..ODDDDDDDDD',
+          '..OKKKKKKKKK',
+          '..ODDDDDDDDD',
+          '..OKKKKKKKKK',
+          '..ONNNNNNNNN',
+          '..ODDDDDDDDD',
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Left-hip ice-blue sash knot + white daisy brooch, gold beads & gold tassel (ox=37, oy=62, w=22)
+        ox: 37,
+        oy: 62,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '..OOOO................',
+          '.OIIIIO...............',
+          '.OLWWILO..............',
+          '.OKDDDDDO.............',
+          '..OOIIOO..............',
+          '...OYYO...............',
+          '..OOWWOO..............',
+          '.OWWWWWIO.............',
+          '.OWWYYWIO.............',
+          '..OWWWWO..............',
+          '...OYYO...............',
+          '...OGYO...............',
+          '...OYYO...............',
+          '..OGYYGO..............',
+          '..OYYYYO..............',
+          '..OGYYGO..............',
+          '...OOOO...............',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 62,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '..OOOO................',
+          '.OIIIIO...............',
+          '.OLWWILO..............',
+          '.OKDDDDDO.............',
+          '..OOIIOO..............',
+          '...OYYO...............',
+          '..OOWWOO..............',
+          '.OWWWWWIO.............',
+          '.OWWYYWIO.............',
+          '..OWWWWO..............',
+          '...OYYO...............',
+          '..OYYYYO..............',
+          '...OOOO...............',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Deep midnight-indigo back obi bow w/ folded ribbon tails (ox=41, oy=62, w=14 mirrored)
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.OOOO..',
+          'ODNNDO.',
+          'ONMMNDO',
+          'ONNNNDO',
+          'OKKKKDO',
+          '.OOKDO.',
+          '.ODNNO.',
+          'ODNNDO.',
+          'ODNKDO.',
+          'ODKKO..',
+          '.OOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.OOOO..',
+          'ODNNDO.',
+          'ONMMNDO',
+          'ONNNNDO',
+          'OKKKKDO',
+          '.OOKDO.',
+          '.ODNNO.',
+          'ODNNDO.',
+          'ODKKO..',
+          '.OOO...',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#3E4B7A',
+    shadeColor: '#283157',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Pleated indigo A-line skirt w/ crisp pale ice-blue central slit & lavender-white floral hem (ox=32, oy=67, w=32 mirrored => y=67..88)
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODNNNNNNNDII',
+          '....ONNMNNNNNDII',
+          '....ONNMNNNNKDII',
+          '...OONNMNNNNKDII',
+          '...ONNNMNNNNKDII',
+          '...ONNNNNNNNKDII',
+          '..OONNNNNNNNKDII',
+          '..ONNDNNNNNNKDII',
+          '..ONNDMNNNNNKDII',
+          '..ONDDNNNNNWKDIL',
+          '.OONDDIWNWNWKDIL',
+          '.ONNDWIWWLNWKDIL',
+          '.ONNDIWWINWWKDIL',
+          '.ONDDIINWNWNKDLL',
+          'OONDWWNNWIWNKDLL',
+          'ONNDWIINWWNNKDLL',
+          'ONDDDIWWNDIWKDLL',
+          'ODDDDDWWDDIWDDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODNNNNNNNNND',
+          '....ONNMNNNNNMND',
+          '....ONNMNNNNNMND',
+          '...OONNMNNNNNMND',
+          '...ONNNMNNNNNNND',
+          '...ONNNNNNNNNNND',
+          '..OONNNNNNNNNNND',
+          '..ONNDNNNNNDNNND',
+          '..ONNDMNNNMDNNND',
+          '..ONDDNNNNNNWNND',
+          '.OONDDIWNWNWWNND',
+          '.ONNDWIWWLNWWNDD',
+          '.ONNDIWWINWWNIDD',
+          '.ONDDIINWNWNIIDD',
+          'OONDWWNNWIWNIWDD',
+          'ONNDWIINWWNWWIDD',
+          'ONDDDIWWNDIWWIDD',
+          'ODDDDDWWDDIIWDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODNNNNNNNDII',
+          '....ONNMNNNNKDII',
+          '...OONNMNNNNKDII',
+          '...ONNNMNNNNKDII',
+          '..OONNNNNNNNKDII',
+          '..ONDDNNNNNWKDIL',
+          '.OONDDIWNWNWKDIL',
+          '.ONNDWIWWLNWKDIL',
+          '.ONDDIINWNWNKDLL',
+          '.ONDDDIWWNDIWKDL',
+          '.ODDDDDWWDDIWDDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V2_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ODNNNNNNNNND',
+          '....ONNMNNNNNMND',
+          '...OONNMNNNNNMND',
+          '...ONNNMNNNNNNND',
+          '..OONNNNNNNNNNND',
+          '..ONDDNNNNNNWNND',
+          '.OONDDIWNWNWWNND',
+          '.ONNDWIWWLNWWNDD',
+          '.ONDDIINWNWNIIDD',
+          '.ONDDDIWWNDIWWID',
+          '.ODDDDDWWDDIIWDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White socks + indigo-blue & ivory embroidered traditional slippers
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#F8FBFF', backColor: '#C8D9F6' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#9FB6E5', backColor: '#5A6B9F' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#3E4B7A', backColor: '#283157' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#9FB6E5', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#F8FBFF', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 25, y: 17, period: 1900, phase: 0.05, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 70, y: 17, period: 2050, phase: 0.45, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 23, y: 31, period: 2250, phase: 0.72, kind: 'jewel', tone: 'cyan' },
+      { x: 72, y: 31, period: 2250, phase: 0.28, kind: 'jewel', tone: 'cyan' },
+    ],
+    hairBackSparkles: [
+      { x: 28, y: 20, period: 1950, phase: 0.16, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 67, y: 20, period: 2100, phase: 0.56, kind: 'bling', size: 'medium', tone: 'pearl' },
+    ],
+    chestFrontSparkles: [
+      { x: 40, y: 74, period: 1950, phase: 0.12, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 58, y: 81, period: 2100, phase: 0.52, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 37, y: 83, period: 2250, phase: 0.85, kind: 'jewel', tone: 'pearl' },
+    ],
+    chestBackSparkles: [
+      { x: 48, y: 68, period: 2000, phase: 0.24, kind: 'bling', size: 'small', tone: 'pearl' },
+      { x: 59, y: 82, period: 2150, phase: 0.68, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+    motes: [
+      { x: 29, y: 75, period: 2550, phase: 0.14, rise: 14, color: '#93C5FD', maxAlpha: 0.85 },
+      { x: 66, y: 72, period: 2750, phase: 0.52, rise: 15, color: '#E0F2FE', maxAlpha: 0.80 },
+      { x: 33, y: 46, period: 2950, phase: 0.81, rise: 12, color: '#BFDBFE', maxAlpha: 0.75 },
+    ],
+  },
+};
+
+const QUY_CO_V3_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  R: '#C4383F', // Vibrant crimson lacquer red robes
+  H: '#DF5F64', // Warm vermilion-red cloth highlight
+  S: '#8C2229', // Deep burgundy shadow fold
+  W: '#FFF5F6', // Crisp white cross-collar & sakura petals
+  P: '#F9B4C0', // Blush pink sakura blossom inner edge
+  C: '#342F3A', // Obsidian slate-charcoal inner panel & obi
+  B: '#4B4554', // Charcoal fabric sheen
+  K: '#211D25', // Deep charcoal pleat fold & back bow shadow
+  Y: '#FACC15', // Rich gold-corded knot & twin tassels
+  G: '#D97706', // Warm amber-gold cord shadow
+};
+
+const QUY_CO_V3_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_co_truyen_thong_v3',
+  setId: 'quy_co_truyen_thong_v3',
+  topId: 'quy_co_truyen_thong_v3_top',
+  bottomId: 'quy_co_truyen_thong_v3_bottom',
+  hairStyle: 'quy_co_truyen_thong_v3_hair',
+  hair: {"front": [{"ox": 21, "oy": -5, "palette": {"O": "#1B120E", "A": "#BB644E", "B": "#F8ECEF", "C": "#4B3A43", "D": "#684F54", "E": "#883B3E", "F": "#987871", "G": "#984649", "H": "#C46271", "I": "#956958", "J": "#5A454C", "K": "#A45864", "L": "#815C48", "M": "#D56860", "N": "#F1DCE5", "P": "#824A4C", "Q": "#B04B50", "R": "#865A5D", "S": "#6D473C", "T": "#C45F60", "U": "#B85C62", "V": "#A35250"}, "rows": ["...................OOOOOOOOO.......................", "..................OOOOCCCOOOOO.....................", ".................OOOJCCJCCOOOOO....................", "................OOCJJCCJCOOOCOOOO..................", "...........OOO.OOCCJCOOOOOCCCCCCOOOO..OO...........", ".....OOOOOOOOOOOOCCCOOOOOOOOOCCCCOOOOOOOOOOO.......", "....OOOOOOOUHOOOOOOOOOOOOOOOOOOOOOOOOOOUOOOOO......", "....OOCCCOOTHOOOOOOOOOCCCCCJJCCOOOOOOOUTOOOCOO.....", "...OOJJOOOOQQE.VOOCCJCCCCCCCJJJCCOOVOEGVOOOOCOO....", "...OOJJOKMVEQQT.OOCJDJJCCCCJJJJJCCOVHGEEGVOOCOO....", "...OOJJOUMVIVGQOOCCCCJCCCCCOOCCJCCOOVVPVQTOOJOO....", ".OOOOOCOOOVVGVOOOCCCCCCCCCOOCCCCCCCOOVAVQVOOCOO....", "OOOOOOOOQOPHU.OOCJJJCCOOCCOOCCJJJJCCOMAGRROOOOOOO..", "OOCCCOOQTOOOOOOJJJJCJJCCCCCOCJJJDDJCOOTORNBNOOOOOO.", "OCJCOKOQQGOOOOCJJJJJJCCCCCCOCJJJJJJJOOOORKUUKOKUOO.", "OCCOOUGEEQHOOCJJJJJJJCJJCCJJJCJDJJJJJCOO.KAAARVUOO.", "OOCOTTGOOQUOOCJCJDJJJJJJJJJJJJCJDJJJJCO...AAAOOGOO.", "OOOOOUVOVGOOCCCJDDJJJJJJJJJJJJJJJJJJCCCOOHTUT.OOOOO", "COOOOEEOHUOOCCJDDDJJJJJJJCJJJJJJJDDJCCCOO..OO.RODOO", ".OOOOOOOOOOOCOJDRJJJJJJJJCJJJJDDJDDDCCCOOK.OOOOOOO.", ".OO.POOOOOOCCCDDDJRDDJDDJOJDJJDDJJDDJCCCOOOOOOOOOOO", ".OORELIOOOCCCJJDJDRRDDDDJOJDDDDRDJDDJCOCCOOGOOOOOOO", "OOOGPLL.OOCCCJJJJDRRRDRDOOJRDDDDDJCJJCCCCOUVOGKOOCO", "OOHKRLR.OOCOCJJJJJDDDJDJODODDDJJJJCCJJCCCOGOOOKOOOO", "OOROOOOOOCCCJJJJJJJJJDDCO.JJDJJJJJJCJJCOCOOODOOOOOO", "OOOOOOOOOCCCJJCJJJJJJJJJO.OJDJJJJJJCCJCCCCOOOOOOOO.", ".OOOOOOOOCOCJCCJJJJJJJJOI.RJJJJJJJJCCCCOCCOOBDOOO..", "..OOOROOOCOCCCJJJJJJJDJO...OJJJJJJJJCCCOOOOOOOOCO..", "...OOOOOOOOCCCJJJJJJJJJ.....JJJJCJJJJCCOOOOOOOOCOO.", "...OOOOOOOOCOCJJJJJJDJO.....OJDJJJJJCCCOOOOOOOOOOO.", "...OOOOOOOOOCCJCJJCJDJ......SJJDJCJJCCCOOOOOOOOOPO.", "..OOSROOOOOCCCCCJJOJJO.......IJJJCCCCCCCOOOOLLOOKOO", "..OOOLOOOOOCCCOCCJJCR.........OJJJCCCOCCOOOOOOOOPOO", "...OOOOOOOCCCOCCOJOO...........OOJJCCOOCOOOOIOOOLOO", "..OOOSOOOOCCOCCCOOO.............OOJCCCOOOOOOOOOOROO", "..OOOLOOOOOOC............................O.OOOOL.OO", "..OOLLOOOOOOO............................PIOPPOOIOO", "..OO.IOOOROOO..............................LIFOORVO", "..OO..OOOO.OO..............................I..OOIOO", "..OOIIOOOOOCC...............................LIOOOOO", ".OO.ILOO.OOOC...............................SIOOO..", ".OOOILOO..OO...............................LSLOO...", "..OOOOOO...O...............................OOOOO...", "...OOOO.....................................OO.....", "...........O.......................................", "..........OO.......................................", ".........OOO.......................................", "........OOOO.......................................", "........OOCC..............................O........", "........OCCO..............................O........", "........OOCO..............................O........", "........OOCO..............................O........", "........OOOO.......................................", ".........OOO......................................."]}], "back": [{"ox": 24, "oy": -3, "palette": {"O": "#1B120E", "A": "#A9484F", "B": "#EDE9E6", "C": "#493943", "D": "#CCB3B1", "E": "#97807B", "F": "#D06671", "G": "#5E4B54", "H": "#863F33", "I": "#926B59", "J": "#B95B66", "K": "#54414B", "L": "#CA5E6A", "M": "#E5DCDA", "N": "#865846", "P": "#954145", "Q": "#9B4929", "R": "#816560", "S": "#A8535B", "T": "#D3C1C0", "U": "#714C33", "V": "#BC555B"}, "rows": [".................OOOOOOOOOOOOO..................", "................OOOOOCCOOCOOOOO.................", "...............OOOCCCCOOKKCOOOOO................", "..............OOOCCKKKCKKKCCCCCOO...............", "..............OOOCKKKCKGGKKCOCCOOOO...OOOO......", "......OO.....OOOCKGGKCGGGKKKCOKOOOOOOOOOOOO.....", ".....OOOO....OOCKGGGCCGGGGGKCCKCOOOOOOVFVOO.....", "....OOOSOOOOOOCCCKGKOCGGGGGKKCKCCOOOOOAVVAOO....", "....OOFFOOOOOOOCCKKKOCKKKKKKCCKCCOOOVSOAVAOOO...", "....OSJVPSJOOOOCCCKKOCKKKKCCCCCCCOOOAAPPOOOOO...", "...OOPPPPVSOCCOCCCCKOCCCCCCCCOCOOOOOOAAAOOVSOO..", ".OOOOOOOPSOCCCOOOOCCCOCCCOCCOOCOOOOOOOOAFVAOOOOO", "OOOOOOFOOOOCCCOOOOOCCOCCOOOOOOOOOOOOOOOPFAOOAVOO", "OJFJOPLOOOOCCKKCOOOOOOOOOOOOOOOOCCCOOFVPPHOOALJO", "OJLVPPAOLJOKGGKCOOOOOOOOOOOOOCKGKKCOSLVPUQAOPSOO", "OOOOPPHPLVOOKKCCCCCCCOOCCOOCCCCKKKCOASAPHHPPOOOO", "OOOJAPAPAVOOOCKGGKCCCOCKKKOCOCKCCOOOOOALAAFJAOO.", "OOJLVVLAPOOCCKGGGKOOOOCKKCOOOOCKKCCOOOVLSOJJSOO.", "OOOOOOLVAOCKGGGGCCCCOOOKOOOOCCKGGGGKCOOOOOOOOOO.", ".OOOOOOOOCCKGGGCOCCCCCOOOOOOKKGGGGGKOCOOOOOOOO..", "OOOHNOSOOKOKKGKKKKOOCCOCKKCOOKGGKGKKKCOOPPONSOO.", "OOPOOOJSOCOIINOKGCOCKKKCKKKCOOKKOOOKCCOOJOOOJOOO", "OOSOOOJOOKKOINOCKOCGGGKKKGKKCOCCONIOKKOOAPOOSSOO", "OOOOGOOOCKGGOOOCOOKGGKKGGGKKKOOKONOKKCOOOOOOOOO.", "OOOOGOOOCKGGCOOCOCGGGGKGGGKKGKOKKOOKKCOOOOOOOO..", "..OOMOOCCKGGKKKCOKGGGGGGGGGGGKOCCCKKKOOOON.OO...", "..OODOOCCCKGKKKCOKKGKKKKGGGGKCOCCKGKCOOOOOGOO...", "..OOOOOCKOCKKKCCOKKGKKKKGGKKKCOOKKGKCOCOOOBOO...", "..OOBOOOCOOKKKCOOCKKKCKKGKKKKOOOKKKCOOCOOOBOO...", "..OOMOOOCCOCKKKCOCCKKCKKKKCCKCOOCKKCOCCOOOROO...", "..OONOOOCCOOCKKKOOCCKCCKKCCCCCOCCKCOCCCOOOIOO...", ".OORTOOOCKCOOCKCCOOOCOOCCCOOOOOCCCCOCKCOOOROO...", ".OOOMOOOKKCOOOOCCOOOOOOOOOOOOOCCCOOCKKCOOOROO...", "..OOGOOOCKKKOOOOOOOOOOOOOOOOOOOOOOOKKCCOOGEOO...", "..OO.IOOCKKKKOOOOOOOOOOOOOOOOOOOOOKCCCOOOO.OO...", "..OOUOOCCCKKKCOOOOKKKKKCCCOOOCOCCKKCOCOONN.OO...", ".OOO.OOOOOKGGKCOCCKGGKKCCCKCOCOOKKKOOCOONNIOO...", ".OO..OOOOOOCKCOCCKKGKCCCKKKOCKCOCCCOCCOONNU.O...", ".OO....OOCOOOOOCKKKKCCKKKKCCKKCOOOOCCOOO..OIO...", ".OOIN..OOCCCOOCKKKKCKKKGKKCKKKCOOOOCOOOOOOOOO...", ".OOONOOOOOCCOOCCCCCCKGKGKCKKKKOOOOOCOOOOOOOOO...", "..OOOO.OOOOOOOCCCOOKKKKGKKKKKCOOOOCOOOOO........", ".......OOOOOOOCCOCCKKKKKKKKKCOOOCOOOOOO.........", "........OOOOOOOOCCCCCCCCKKCOOOOOOOOOOO..........", ".........OOOOOOOOOCOOOCCCOOOOOOOOOOOO...........", "...........OOOOOOOOOOOOOOOOOOOOOOOO.............", ".............OOOOOOOOOOOOOOOOO..................", "...............OOOOOOOOOOOO.....................", "..................OOOOO........................."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Wide flowing crimson kimono sleeves w/ sakura petals
+        { ratio: 0.78, radius: 3.3, color: '#8C2229', endCapRadius: 3.15, endCapColor: '#C4383F', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFF5F6', glintDy: -1, glintColor: '#F9B4C0' } },
+        { ratio: 0.64, radius: 3.35, color: '#C4383F' },
+        { ratio: 0.56, radius: 2.8, color: '#DF5F64' },
+        { ratio: 0.54, radius: 1.4, color: '#F9B4C0', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Crimson sakura overcoat over obsidian inner vest, white cross-collar & charcoal obi (ox=36, oy=49, w=24)
+        ox: 36,
+        oy: 49,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '....OOOO........OOOO....',
+          '...ORRWO........OWRRO...',
+          '..ORRRWWO......OWWRRRO..',
+          '..OHRRRWWO....OWWRRRHO..',
+          '.OHHRRRWWRROORRWWRRRHHO.',
+          '.ORRRRRWWRRRRRRWWWRRRRO.',
+          '.ORRWWRRRRWSSWRRRWRRWRO.',
+          '.ORWWPRRRRRWWWRRRRPRWRO.',
+          '.ORRRRRRRCCSSCCRRRRRRRO.',
+          '.ORRRRRRCCCCCCCCRRRRRRO.',
+          '.OSSRRRRCCCCCCCCRRRRSSO.',
+          '..OSRRRRCCCCCCCCRRRRSCO.'.replace('CO','SO'),
+          '..OCCCCCCCCCCCCCCCCCCO..',
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..OCBCCCCCCCCCCCCCCBCO..',
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..OCCCCCCCCCCCCCCCCCCO..',
+          '..ORRRRRCCCCCCCCRRRRRO..',
+          '..OSSSSSKKKKKKKKSSSSSO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Center obsidian panel flanked by crimson sakura sleeves/side panels & charcoal obi (ox=36, oy=49, w=24 mirrored)
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...ORRRRRRRR',
+          '..ORRRCCCCCC',
+          '..ORRRCCCCCC',
+          '.OHRRRCCCCCC',
+          '.ORRWWCCCCCC',
+          '.ORRWPCCCCCC',
+          '.ORRRRCCCCCC',
+          '.ORRRRCCCCCC',
+          '.OSSRRCCCCCC',
+          '.OSSSRCCCCCC',
+          '..OSSSCCCCCC',
+          '..OCCCCCCCCC',
+          '..OKKKKKKKKK',
+          '..OCBCCCCCCC',
+          '..OKKKKKKKKK',
+          '..OCCCCCCCCC',
+          '..ORRRCCCCCC',
+          '..OSSSCCCCCC',
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Centered gold rope knot & twin hanging golden tassels over black obi & skirt (ox=43, oy=62, w=10 mirrored)
+        ox: 43,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.OOOO',
+          'OYYGO',
+          'OYOYO',
+          '.OOYO',
+          '.OYO.',
+          '.OGO.',
+          '.OYO.',
+          '.OYO.',
+          '.OGO.',
+          'OYYYO',
+          'OYGYO',
+          'OGGGO',
+          '.OOO.',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 43,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.OOOO',
+          'OYYGO',
+          'OYOYO',
+          '.OOYO',
+          '.OYO.',
+          '.OGO.',
+          '.OYO.',
+          'OYYYO',
+          'OGGGO',
+          '.OOO.',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Plush obsidian-charcoal center obi bow w/ gold dot pattern (ox=41, oy=62, w=14 mirrored)
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.OOOO..',
+          'OKCCKO.',
+          'OCBCCKO',
+          'OCGYCKO',
+          'OKKKCKO',
+          '.OOKKO.',
+          '.OKCCO.',
+          'OKCCKO.',
+          'OKCCKO.',
+          'OKKKO..',
+          '.OOO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 41,
+        oy: 62,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.OOOO..',
+          'OKCCKO.',
+          'OCBCCKO',
+          'OCGYCKO',
+          'OKKKCKO',
+          '.OOKKO.',
+          '.OKCCO.',
+          'OKCCKO.',
+          'OKKKO..',
+          '.OOO...',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#342F3A',
+    shadeColor: '#211D25',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Crimson sakura overcoat panels flanking deep charcoal central pleats (ox=32, oy=67, w=32 mirrored => y=67..88)
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ORRRRROCCBCC',
+          '....ORRRRROCCKCC',
+          '....ORRWPROCCKCC',
+          '...OORWPWWOCCKCC',
+          '...ORRRPWROCCBCC',
+          '...ORRRRRROCCKCC',
+          '..OORRRRRROCCKCC',
+          '..ORRHWRRROCCKCC',
+          '..ORRWWPRROCCKCC',
+          '..ORRSPPRROCCKCC',
+          '.OORRRRSSROCCBCC',
+          '.ORWWPRSSROCCKCC',
+          '.ORPWPRRSROCCKCC',
+          '.ORRWPRRSROCCKCC',
+          'OORSSSSWPROCCKCC',
+          'ORSSSWWPWROCCKCC',
+          'OSSSWWWPRSOCCBCC',
+          'OSSSSSSSSSOCCKCC',
+          'OKKKKKKKKKOKKKKK',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ORRRRROCCBCC',
+          '....ORRRRROCCKCC',
+          '....ORRWPROCCKCC',
+          '...OORWPWWOCCKCC',
+          '...ORRRPWROCCBCC',
+          '...ORRRRRROCCKCC',
+          '..OORRRRRROCCKCC',
+          '..ORRWRRRROCCKCC',
+          '..ORRWWPRROCCKCC',
+          '..ORRSPPRROCCKCC',
+          '.OORRRRSSROCCBCC',
+          '.ORWWPRSSROCCKCC',
+          '.ORPWPRRSROCCKCC',
+          '.ORRWPRRSROCCKCC',
+          'OORSSSSWPROCCKCC',
+          'ORSSSWWPWROCCKCC',
+          'OSSSWWWPRSOCCBCC',
+          'OSSSSSSSSSOCCKCC',
+          'OKKKKKKKKKOKKKKK',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ORRRRROCCBCC',
+          '....ORRWPROCCKCC',
+          '...OORWPWWOCCKCC',
+          '...ORRRPWROCCBCC',
+          '..OORRRRRROCCKCC',
+          '..ORRSPPRROCCKCC',
+          '.OORRRRSSROCCBCC',
+          '.ORWWPRSSROCCKCC',
+          '.ORRWPRRSROCCKCC',
+          '.OSSSWWWPRSOCCBC',
+          '.OSSSSSSSSSOCCKC',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V3_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....ORRRRROCCBCC',
+          '....ORRWPROCCKCC',
+          '...OORWPWWOCCKCC',
+          '...ORRRPWROCCBCC',
+          '..OORRRRRROCCKCC',
+          '..ORRSPPRROCCKCC',
+          '.OORRRRSSROCCBCC',
+          '.ORWWPRSSROCCKCC',
+          '.ORRWPRRSROCCKCC',
+          '.OSSSWWWPRSOCCBC',
+          '.OSSSSSSSSSOCCKC',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White socks + black & crimson traditional slippers
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#FFF5F6', backColor: '#CBD5E1' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#C4383F', backColor: '#8C2229' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#211D25', backColor: '#151218' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#C4383F', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#FACC15', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 25, y: 17, period: 1850, phase: 0.04, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 70, y: 17, period: 2050, phase: 0.39, kind: 'bling', size: 'medium', tone: 'pink' },
+      { x: 22, y: 31, period: 2200, phase: 0.72, kind: 'jewel', tone: 'gold' },
+      { x: 73, y: 31, period: 2200, phase: 0.25, kind: 'jewel', tone: 'pink' },
+    ],
+    hairBackSparkles: [
+      { x: 27, y: 20, period: 1950, phase: 0.14, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 68, y: 20, period: 2100, phase: 0.56, kind: 'bling', size: 'medium', tone: 'pink' },
+    ],
+    chestFrontSparkles: [
+      { x: 48, y: 69, period: 1900, phase: 0.15, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 36, y: 79, period: 2100, phase: 0.54, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 60, y: 81, period: 2250, phase: 0.85, kind: 'jewel', tone: 'pink' },
+    ],
+    chestBackSparkles: [
+      { x: 48, y: 68, period: 1950, phase: 0.22, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 37, y: 81, period: 2150, phase: 0.67, kind: 'bling', size: 'small', tone: 'pink' },
+    ],
+    motes: [
+      { x: 29, y: 74, period: 2500, phase: 0.12, rise: 14, color: '#FACC15', maxAlpha: 0.85 },
+      { x: 66, y: 72, period: 2700, phase: 0.48, rise: 15, color: '#FCA5A5', maxAlpha: 0.82 },
+      { x: 33, y: 46, period: 2900, phase: 0.78, rise: 12, color: '#FEF08A', maxAlpha: 0.75 },
+    ],
+  },
+};
+
+const QUY_CO_V4_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF', // Pure white silk robe & ocean sea-foam crests
+  I: '#E3ECFC', // Ice-silver silk pleat shading
+  S: '#A3B8EC', // Soft sky-blue wave wash
+  B: '#5373C7', // Vibrant cobalt ocean wave pattern
+  D: '#354E9B', // Deep ocean blue wave trough
+  N: '#252E56', // Royal midnight-navy obi belt & huge back bow
+  K: '#161B38', // Deepest navy bow crease & belt fold
+  Y: '#FACC15', // Golden braided sash rope, knot & hanging tassels
+  G: '#D97706', // Amber gold rope shadow
+};
+
+const QUY_CO_V4_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_co_truyen_thong_v4',
+  setId: 'quy_co_truyen_thong_v4',
+  topId: 'quy_co_truyen_thong_v4_top',
+  bottomId: 'quy_co_truyen_thong_v4_bottom',
+  hairStyle: 'quy_co_truyen_thong_v4_hair',
+  hair: {"front": [{"ox": 21, "oy": 0, "palette": {"O": "#1B120E", "A": "#9395C2", "B": "#493842", "C": "#E4E5EF", "D": "#936360", "E": "#B9B6C6", "F": "#62606F", "G": "#78728B", "H": "#A08E84", "I": "#5D4851", "J": "#B1A6B6", "K": "#D0D0E5", "L": "#ADAED1", "M": "#7B7EB3", "N": "#908BAA", "P": "#54414A", "Q": "#D0CBD8", "R": "#695259", "S": "#6B677B", "T": "#C0C0D9", "U": "#A2A0C6", "V": "#D9D9E7"}, "rows": ["....................OOOOOOOOOOOOO....................", "..........OOOO....OOOOOOOOOOOBOOOOOO....OOO..........", ".........OOTOO...OOOOBBBPBOBBBOOOOOOO..OOOOO.........", "........OOTTLOOOOOBBBPPBBBBOOBBPPBBOOOOOTKKOO........", "........OOCVUKOOOBBPPIIPPBBBBBBPPPBBOOOVAKCCO........", ".......OOOLLLCVOOBPPPPBOOBOBOBPPPPPBOOOCTULOOO.......", ".......OVKAMATEOBBBBBBBBOOOOBBBPPPIPBOOKLAAVVO.......", "......FOCKLUMMOBBBOBPIPPBOOOOOOBBBPPPBOUALLVKOI......", ".....OOOKTKTLLBPPBPIIPBOOOOOBBPIIPBBPPPOOKLATOOOF....", "....OOVCKAUAOIPIIIIIPBBPPBBBOOBBPIIPBBBOOQLMTCCOOO...", "...OOVVKTTOOOPPPRIIIPPIIPBBBBPPBBPIIIBPBOOOLUVKTQO...", "...OVCLLKCKOBPPIRIIPPIIIPPBBBPPPPPIIRPOBOOOKTUUVCOO..", "...OKTLJKCOOBPPRRIIPIIIIPPBBBPPPIPPIRRBBBOOKKNJTKOO..", "...OOTLATOOOBBRRRRPIIRIIIPPPPPPIIIPIRRIBBBOOLNTLLOO..", "...OKCLUKOOBBPRRRIPRRRIIIPPPPPIIIIIIRRRPBPBOTTAKKOO..", "...OOKNUTOBBBIRRRIRRRRRIPPPPIPPIIRRPRRIIBBBOOTMLTO...", "...IOOOOOOBBBIIRRIRRRRROOOPPOOORRRRIIIIIPBBOOOOOOO...", "..OONGQGOBBOPIIIIIRRRRROOOPPOOORRRRIIIIIPOBBOOSETOOO.", "..OQTCCQOBBOPIIIPPRIIRIOOOBOOOORRRIIIPPPPOOBOETCSTOO.", ".OOVEOOEOBOOPIIIPIIIIROOOOBBOOOORIIIIPIPPOOOOEEVEQOO.", "..OOOOOOOBOOPIIPPIIIIIOOOOBOOOOOIIIIIPPPPPOBOOOTOOOO.", "...OOKVOOOOBPIIPPIIIIIOOOOOOOOOOPIIIIPPPPPOBOOOLOOO..", "....OQTOOOOBBPPBPIIIRPO........OPRIIIIPPPPOOBOOKOO...", "...OOKVOOOOBPPPBPIPIIP.........OIRRIIIPBBBOOOOOKQOO..", "...OOUGOOOBBPPBBPIPIIII.........PIRIIIPBBBOOOOOLSOO..", "....OOOOOOOBPBBPIPPIPO..........OIRIIIPOOBOOOOOOOO...", "...OOVQOOOOBBBBPPBPIPO..........OPRPPIIBOBOOOOOVVOO..", "...OOTTOOOOOBOPPPBPPO...........DIIPOPIIOOBOOOOTQOO..", "...OOUGOOOOOOOPPBBPII............OPPOBIIPOBOOOONLOO..", "...OOTKOOOOOOOBBBPIDD............RPPOBPIPBOOOOOLOO...", "...OOTTOIIOOO............................POOOOOUUOO..", "...OOCQOOOOOB............................OBBOOOQQOO..", "...OOVEOOOOOO............................OOBOOOQQOO..", "..OOOJJOOOOOO............................OOOOOO.HOO..", "..OOJUEOOOOOO............................OOOOOOJNOO..", "...OOOOOOOOOO............................OOOOOOOOOO..", "..OOOOOOOBOO..............................OOOOOOOOO..", ".OOOOOOBOBOO..............................OOOBOOOOOO.", ".OOOOOBBBOOO..............................OBOBOOOOOOO", "OOOOOOBBBBOO..............................OOOOBOOOOOO", "OOOOOOBPBOOO..............................OOBBOOOOOOO", "OOO.OOBPBOPO..............................BOBPOOO.OOO", "OOOOOOPPBBIB..............................BOBPOOO.OOO", "OOOOOOBPBBIB..............................BOBPOOOOOOO", "OOOOOOBPBBBO..............................BOBBOOOOOOO", ".OOOOOOPBOOO..............................OOBOOOOOOO.", "..OOOOOPBBOO..............................OBBBOOOO...", "....OOPBBBOP..............................OOBBPOO....", "....OBPBOOOI..............................OOOBPOO....", "...OOBBOOOOP..............................OOOOBOO....", "....OBBOOOOP..............................OOOOBOO....", "....OOOOOOOBBOO.......................OOBBOOOOBOO....", "....OOOOOOOBBOOO......................OOOOOOOOOO.....", ".....OOOO.OOOOOO....................OOOOOOO.OOO......", "...........OOOOO.....................OOOO............"]}], "back": [{"ox": 24, "oy": 1, "palette": {"O": "#1B120E", "A": "#B8BAD9", "B": "#483842", "C": "#5265AE", "D": "#EDEDF8", "E": "#9496BA", "F": "#5C4953", "G": "#434D87", "H": "#636CA3", "I": "#D5D7E9", "J": "#7C89C4", "K": "#464765", "L": "#9EA6D4", "M": "#4F5B98", "N": "#ACA0A4", "P": "#52404A", "Q": "#787EB1", "R": "#A5A6CB", "S": "#E1E2F0", "T": "#8D97CA", "U": "#C6C9E2", "V": "#6576B8"}, "rows": ["................OOOOOOOOOOOOO..................", "...............OOOOOOOOOOOOOOOO................", ".........OOO.OOOOBOBBOBBBBOOOOOO...............", "........OOOOOOOBOOBPBBPPBBBOBBOOO.OOOO.........", "........OJJHOOBBOOPPBBPPPBPPBBBOOOORAOO........", ".......OOJVJTOBBBPFPPPPPPPPPBBPOOOAJAOO........", ".......OTVMJJOBBBPFFPFPPPPPPBBFBBOATLUO........", ".....OOOVVGVVOBPPFFFPFFPPPFPBPFPBOTQQROO.......", "....OOOOOCVVOOBFPFFFFFFFFFFFPPFFPOQHERHOOO.....", "...OOMJJMOHQOBPFFPFFFFFFFFFFPPFPPBOMQGCJVOO....", "...OOCVJGOULOBPPFPPFPPFFFFFFBPPPBBOJLHCJVOO....", "...OOVCCGTLTOOPPPBBPPBFFFFFPBPPBOOOVJJKHVJO....", "...KOMMHHVVVASOOBBOPPBPFFFFPBFPBOOOOMVSQMOO....", "..OOOGGEHMMADDIOOPBBPBPPPPPBPPBOOISIOGHEMOOO...", "..OOVMMTMGORSDURUIOBBBBBBBOBBBPOUSDIOOMEHMHOO..", ".OOVVMOCCAIRRARADIOBBBBOOOOBOOUIAAIAROMGGVVOO..", ".OOOVMOVQSDSREEUDSUOBBOOOOOOOOSDURRASSEHHOCCO..", "..OOOOMOOUIUTQQRIUOOPPFFFFPPOOISURNASIEOOOMOO..", "...OOHTVOOORLTAAQEOBPOOFFOOBOOOTERJLTOOHJOOOO..", "....OQTJMOOSSASDUOOOOOOOOOBBOOOQUULIAOOVLHO....", "....OOVCOOOISRSDIOOOOBOBBPPPBOOUDSEUIOOHVOO....", "...OOOOOOOOAAOAUUOOOPPOBBPPOBBOUIUHLAOOOOOO....", "...OOOOOOBOORHHEOOOBPFOBPPPOBBOOOQQLOOOOOOOO...", "..OOPOOOOBOUAHOEAOOPFPOBPPPPOBOALJOTAOOOOOOO...", "..OOOMMOOBOOEMOQOOOPFPBPPPPPOOOOOOOQOOOOOKKO...", "..OOOOOOOOOOQQJJOOOBPBBBPPBBBOOOOHOHOOOOOKOO...", "...OOOOOOOOOLJLTOOBOBOOBBBBBBBBOOQOTOOOOOOOO...", "....OOOOOOOOUTLTOOOOOOOBBOBBOOOOLTOLOOOOOOO....", "....OOOOOOOOATAAOOOOOOOBBOBBOOBOATOAAOOOOO.....", "....OOOOOBOUUTUUOOOOOOOBBOOBOOBOULOUUOOOOOO....", "....OOBOOBOIILUUOOOOBOBBPBOBBOBOUAOUUOOOBOOO...", "...OOBBOBOOISAIIUOBPBOPPPPOBBOOOIUOUIOOOOOOO...", "..OOBBOBBOOSSOISUOBPBOPPPPOOBBOOIUOISOOBOOOOO..", ".OOOBOOPPOOSDOUIIOPPOOPPPPOOBPBOSIOSSOOBOOOOOO.", ".OOOOOOBBOUSDOUIIOPPOBPPPPBOBPOOIUOSSAOBOOOOOO.", "OOOOOOBBBOOUUOUUUOPBOPFPPPPOBPOUIUOIIOOBOOOOOOO", "OOBOOOBPBOOOOOOOOBBOBFFPPPFOBBBOOAOOOOBBPOOOOOO", "OOBOOOBPBOBPOOOOOBBOPFFPPFFBOBBOOOOOBOBPBOOOOOO", "OOOOOBPPBOPPBOOOBBOOFFFPPFFBOBBBOOOBPBOPBOOOOOO", ".OOOOBPPBBPPBOOBBBOBFFFPPFFPOBBBOOOBPBOBPOOOOO.", ".OOOOBPBOPPBPBOBPBOPFFFPPFFPOOBPBOBBPPOOPBOOOO.", "..OOOPPOOPPPPBOBBOOFFFFPPFFPOOPOOOBBPPBOBBOOO..", ".OOOPPPOBPPPPBBOOOOPFFFPPFFPBOPOOOOBFPPOBBBOO..", ".OOBPPBOPFFPBBBOOBOPPPFFFFFPBOPOOOOBFPPBOBBBOO.", "OOOPPBOBFFFPOOOOBBOPPPFFFFPPOOBOOOOPFFPPOOBBBOO", "OOBPPOOPFFFPOOOBPBOPPPFFFPPBOOBBOOOOPFPPOOBBBOO", "OPBPBOOPPFFFPOOPPBOBBBPFPPBBOBBPBOOOBPPPOOOPBBO", "OPBBOOOBBPFFPOOPFPOOBBPPPBBOOBBPPOOOBPPBOOOBBBO", "OOOBOOOOBPPBBOOBPPBOOBBPOBBOOBBBBOOBBBBOOOOOOOO", "OOOOOOOOBBBBOOOOBPBOOOBPOOOOOOBBBOOBBBOOOOOOOOO", ".OOOOOOOOOOBOOOOOBBBOOOBOOOOOOBOOOBBBOOOOOOOOO.", "..OOOOOOOOOBBOOOOBBBOOBBOOOOOOBOOOOBOOOOOOOOO..", "...OOOOOOOOBBOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO..", "..OOOOO.OOOOOOOOOOOOOOOO..OOOOOOOOOOOOOOOOOOO..", "...OOO..OOOOOO.OOOOOO.....OOOOOO.OOOOOO...OO...", ".........OOOOO.OOOOO.......OOOO...OOOO........."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Pure white silk sleeves transitioning into cobalt ocean wave cuffs w/ white foam
+        { ratio: 0.78, radius: 3.3, color: '#5373C7', endCapRadius: 3.15, endCapColor: '#A3B8EC', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#354E9B' } },
+        { ratio: 0.64, radius: 3.35, color: '#E3ECFC' },
+        { ratio: 0.56, radius: 2.8, color: '#FFFFFF' },
+        { ratio: 0.54, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [
+      {
+        // Pure white silk wrap dress w/ cobalt cross-collar, royal navy obi & golden braided rope sash (ox=36, oy=49, w=24)
+        ox: 36,
+        oy: 49,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '....OOOO........OOOO....',
+          '...OWWWO........OWWWO...',
+          '..OWWWBSO......OWSWWWO..',
+          '..OWWWWBWO....OWBWWWWO..',
+          '.OWWWWWWWSSOOSSWWWWWWWO.',
+          '.OWWWWWWWWSSSSWWWWWWWWO.',
+          '.OWWWWWWWWWNNBWWWWWWWWO.',
+          '.OIWWWWWWWWWNBWWWWWWWIO.',
+          '.OIWWWWWWWWNNIWWWWWWWIO.',
+          '.OIIWWWWWWBBIWWWWWWWWIO.',
+          '.OIIWWWWWWWWWWWWWWWWIIO.',
+          '..OIIIIIIIIIIIIIIIIIIO..',
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..ONNNNNNNNNNNNNNNNNNO..',
+          '..ONNYYGYNNNNYYYGYNNNO..',
+          '..OKKKKKKKKKKKKKKKKKKO..',
+          '..OWWWWWWWWWWWWWWWWWWO..',
+          '..OIIIIIIIIIIIIIIIIIIO..',
+        ].concat(['..OIIIIIIIIIIIIIIIIIIO..']),
+      },
+    ],
+    back: [
+      {
+        // Clean pure-white silk upper back w/ subtle shoulder waves & wide royal navy obi (ox=36, oy=49, w=24 mirrored)
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...OWWWWWWWW',
+          '..OWWWWWWWWW',
+          '..OIIIIWWWWW',
+          '.OWWWWWWWWWW',
+          '.OWWWSWWWWWW',
+          '.OWWBSWWWWWW',
+          '.OWWWWWWWWWW',
+          '.OIWWWWWWWWW',
+          '.OIIWWWWWWWW',
+          '.OIIIWWWWWWW',
+          '..OIIIIIIIII',
+          '..OKKKKKKKKK',
+          '..ONNNNNNNNN',
+          '..ONNNNNNNNN',
+          '..OKKKKKKKKK',
+          '..OWWWWWWWWW',
+          '..OIIIIIIIII',
+          '..OIIIIIIIII',
+        ],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        // Asymmetric right-shifted gold braided bow & single long golden tassel (ox=44, oy=62, w=12)
+        ox: 44,
+        oy: 62,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '....OOOOO...',
+          '...OYYGYYO..',
+          '..OYYOYYGO..',
+          '...OOYYYO...',
+          '....OYYO....',
+          '....OGYO....',
+          '....OYYO....',
+          '....OYYO....',
+          '....OGYO....',
+          '...OYYYYO...',
+          '...OGYYGO...',
+          '...OYYYYO...',
+          '....OOOO....',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 44,
+        oy: 62,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '....OOOOO...',
+          '...OYYGYYO..',
+          '..OYYOYYGO..',
+          '...OOYYYO...',
+          '....OYYO....',
+          '....OGYO....',
+          '....OYYO....',
+          '...OYYYYO...',
+          '...OGYYGO...',
+          '....OOOO....',
+        ],
+      },
+    ],
+    back: [
+      {
+        // Lush thick royal-navy back obi bow + golden medallion & center gold tassel (ox=40, oy=61, w=16 mirrored)
+        ox: 40,
+        oy: 61,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.OOOOOOO',
+          'OKNNNNNN',
+          'ONNKKNNN',
+          'ONNNNNNN',
+          'OKKKOOYY',
+          'ONKOYGYW',
+          'ONKOYGYY',
+          'OKKKOOYY',
+          '.OOO.OYG',
+          '....OYYG',
+          '....OYYY',
+          '....OGYY',
+          '....OGGG',
+          '.....OOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 40,
+        oy: 61,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.OOOOOOO',
+          'OKNNNNNN',
+          'ONNKKNNN',
+          'OKKKOOYY',
+          'ONKOYGYW',
+          'ONKOYGYY',
+          'OKKKOOYY',
+          '....OYYG',
+          '....OYYY',
+          '....OGGG',
+          '.....OOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#FFFFFF',
+    shadeColor: '#5373C7',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // White pleated A-line silk skirt w/ intricate cobalt Seigaiha wave crest & white sea-foam hem (ox=32, oy=67, w=32 mirrored => y=67..88)
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '...OOWWWIIWWWIWW',
+          '...OWWWWIIWWWIWW',
+          '...OWWWSIIWWWIWW',
+          '..OOWWWSIIWWWIWW',
+          '..OWWWBSIIWWWIWW',
+          '..OWWBBBSIWWWSWW',
+          '..OWWBWBSWWWSBSW',
+          '.OOWBBWWBSWWBBBS',
+          '.OWBBBWBSSWBBWBS',
+          '.OWDBBWWBBBDBWBS',
+          '.OWDBBWDBBBBDBSS',
+          'OOBDBWBDBBDBDBBB',
+          'OBDDBWBBDDWBBDBB',
+          'ODDBDBBDDDWBBDBB',
+          'ODDDDDDDDDDDDDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '...OOWWWIIWWWIWW',
+          '...OWWWWIIWWWIWW',
+          '...OWWWSIIWWWIWW',
+          '..OOWWWSIIWWWIWW',
+          '..OWWWBSIIWWWIWW',
+          '..OWWBBBSIWWWSWW',
+          '..OWWBWBSWWWSBSW',
+          '.OOWBBWWBSWWBBBS',
+          '.OWBBBWBSSWBBWBS',
+          '.OWDBBWWBBBDBWBS',
+          '.OWDBBWDBBBBDBSS',
+          'OOBDBWBDBBDBDBBB',
+          'OBDDBWBBDDWBBDBB',
+          'ODDBDBBDDDWBBDBB',
+          'ODDDDDDDDDDDDDDD',
+          'ODDDDDDDDDDDDDDD',
+          '.OOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '...OOWWWIIWWWIWW',
+          '...OWWWWIIWWWIWW',
+          '..OOWWWSIIWWWIWW',
+          '..OWWBWBSWWWSBSW',
+          '.OOWBBWWBSWWBBBS',
+          '.OWBBBWBSSWBBWBS',
+          '.OWDBBWDBBBBDBSS',
+          '.OBDDBWBBDDWBBDB',
+          '.ODDDDDDDDDDDDDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 67,
+        mirrored: true,
+        palette: QUY_CO_V4_PALETTE,
+        rows: [
+          '.....OKKKKKKKKKK',
+          '....OWWWIIWWWIWW',
+          '....OWWWIIWWWIWW',
+          '...OOWWWIIWWWIWW',
+          '...OWWWWIIWWWIWW',
+          '..OOWWWSIIWWWIWW',
+          '..OWWBWBSWWWSBSW',
+          '.OOWBBWWBSWWBBBS',
+          '.OWBBBWBSSWBBWBS',
+          '.OWDBBWDBBBBDBSS',
+          '.OBDDBWBBDDWBBDB',
+          '.ODDDDDDDDDDDDDD',
+          '..OOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      // White socks + crisp white & cobalt ocean traditional slippers
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#FFFFFF', backColor: '#E3ECFC' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#A3B8EC', backColor: '#5373C7' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#E3ECFC', backColor: '#A3B8EC' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#5373C7', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#FFFFFF', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 25, y: 17, period: 1900, phase: 0.05, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 70, y: 17, period: 2050, phase: 0.42, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 22, y: 31, period: 2200, phase: 0.72, kind: 'jewel', tone: 'cyan' },
+      { x: 73, y: 31, period: 2200, phase: 0.25, kind: 'jewel', tone: 'pearl' },
+    ],
+    hairBackSparkles: [
+      { x: 27, y: 20, period: 1950, phase: 0.14, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 68, y: 20, period: 2100, phase: 0.54, kind: 'bling', size: 'medium', tone: 'cyan' },
+    ],
+    chestFrontSparkles: [
+      { x: 52, y: 69, period: 1900, phase: 0.15, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 35, y: 80, period: 2100, phase: 0.56, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 61, y: 82, period: 2250, phase: 0.85, kind: 'jewel', tone: 'pearl' },
+    ],
+    chestBackSparkles: [
+      { x: 48, y: 67, period: 1950, phase: 0.22, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 36, y: 82, period: 2150, phase: 0.67, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+    motes: [
+      { x: 29, y: 74, period: 2500, phase: 0.10, rise: 14, color: '#BAE6FD', maxAlpha: 0.85 },
+      { x: 66, y: 72, period: 2700, phase: 0.48, rise: 15, color: '#FFFFFF', maxAlpha: 0.82 },
+      { x: 33, y: 46, period: 2900, phase: 0.78, rise: 12, color: '#FEF08A', maxAlpha: 0.75 },
+    ],
+  },
+};
+
+
+// ============================================================================
+// QUÝ ÔNG TRUYỀN THỐNG V1..V4 (PREMIUM + EXTRACTED ROW 4 HAIR + SPARKLE VFX)
+// ============================================================================
+
+const QUY_ONG_V1_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  C: '#35303A',
+  S: '#242128',
+  L: '#4B4552',
+  I: '#EFE5D1',
+  W: '#FFFBF2',
+  B: '#B8A280',
+  G: '#D6C098',
+  P: '#7C85B8',
+  H: '#C7CEEA',
+};
+
+const QUY_ONG_V1_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_ong_truyen_thong_v1',
+  setId: 'quy_ong_truyen_thong_v1',
+  topId: 'quy_ong_truyen_thong_v1_top',
+  bottomId: 'quy_ong_truyen_thong_v1_bottom',
+  hairStyle: 'quy_ong_truyen_thong_v1_hair',
+  hair: {"front": [{"ox": 21, "oy": -2, "palette": {"O": "#1B120E", "A": "#5D4952", "B": "#996A61", "C": "#4A3942", "D": "#83504F", "E": "#6D555D", "F": "#5C3A33", "G": "#54414A", "H": "#704F4C", "I": "#92605C"}, "rows": ["...........................OOOOOOOO..................", "................OOOOOOOO..OOOCCOOOOO.................", "..............OOOOOOCOOOOOOOCCOOOOOOOOO..............", "...........OOOOOCCGGGGCCOOOCCOOCGGGCOOOOO............", ".........OOOOOCCCCGGAAGCCOCGCOCGGGGGCCOOOO...........", "..........OOOOOOOCCCCCCGGCCGCCGAAAGGGGCCOOO..........", "..........OOOOOCCGGGGCCCCCCGCGGGGCGCCGGCCOOO.........", ".........OOOOCCCGGAAAGGGGCCCGCCCCGGGGCCCCCOOO........", "........OOOCCCCGAAAAGGGGGGCCCOOGAAAEAAGCCOOOOO.......", "........OOCCCGAAEAAGCCCOCGCOCOGGAAAAAAAGGCOOOO.......", "......OOOOCGAAAAAGGGGGOOOOCOOCCCCCGGAGGGAGCCOOO......", "...OOOOOOCCCGGGAGGAAAAAGCOOOOOCCGAAAAGGCGAGGCOOO.....", "..OOOOOCCCCCGGGGAAAAAAGGGOOOOCCGGGAAAAGGGCGGCOOO.....", "...OOOOOOCGGGGAAAAAAGCCCCCOOOCCCCCGAAAAGGGCCCCOOO....", "....OOOOCGGGCAEAAAGGGGGCCCOOCCCCGGAAAAAAGGGCCOCOOOO..", "...OOOCGGGGCGEEAAGGAGGGGCCCCCCCCGGGAEEEAGGGGGCOOOOO..", "..OOOCGCGGCGEEEEAGAGGAAGGGCOCGGGGAAAEEEAACCGGCCOOOOO.", ".OOOCCCCGCGAEEEAAEAGAAAGGGCCCGGGAAAAAEEAAGCCGGCOOOO..", ".OOCCCOCCCGAAAAAEEAAAAGOOCCOCCOOAAAEAEEAAAGCGGCCOOO..", "OOOCCOCGCGAAAAAEEEAAAAOOOOCCCOOOGEAEAAEAAAACCGCCCOO..", "OOCOOOCCCGAGGGGEEEEEEGOOOOOCOOOOOEEEAGAAAAAGCCCOOOOO.", "OOOOOCCCCGGGGGGAEAEEEOOOOOOCOOOOOHEAAGGAGGAGOCCOOOOOO", "OOOOOCCOGGGGGGAAAAEEOOOOOOOOOOOOOOAAAGGGGGGACOCCOOOOO", "OOOOCCOCCCGGGGAAAAAAOOOOOOOOOOOOOOGAAGCGGGGGGOOCOOOOO", "OOOOCOOCOCGGCGAAAAAGB............OAAAGCGGGCGGCOCCOO..", "OOOOOOOOOCGCCAAGGAAAI............OGAAGGGGGCCGGCOOCOO.", "..OOOOOOCCCCCAGGGAAOI.............AAACGGGGGOCCCOOOOO.", "..OOOOOCGCOCGAGCGAA..............HAAGCCGCCGOOOOOOOOO.", "..OOOOOCCOOCGGGOAAAD.............BHAGOCCCCGCOOOOOOOO.", ".OOOOOOOOOOGGGCOAAO...............OAGOCCOOCGCOOOOOO..", ".OOOOOOOOOOGAGCOGAO................ACOCCOOOGGOOOOOO..", ".OOOOOOOOOCGACCOGGO................GO.CCOCOOCCOOOOO..", "..OOOOOOCOGGC............................CCOOOOOOO...", "...OCOOOOCGCO............................GCOOOOOO....", "...OOOOOOOOOO............................GOOOOOOO....", "...OOOOOOOOGG............................GOI.OOOO....", "...OOOOO.DOGG............................OO..OOOO....", "...OOOOO..OOC............................O..OOOO.....", "......OO..IO...............................FOOOO.....", "......OOOD.................................OOO.......", ".......OOO.................................OO........", "........OO..........................................."]}], "back": [{"ox": 22, "oy": -3, "palette": {"O": "#1B120E", "A": "#493942", "B": "#9A605E", "C": "#614C56", "D": "#55434D", "E": "#8E545C"}, "rows": ["........................OOOOOOOOO..................", "................OOOO...OOOODAOOOOOO................", "...............OOOOOOOOOOAAAOOOOOOOOO..............", ".............OOOAAAAAOOOOOOOOAAAAAAOOOO............", "............OOOAAADAAAOOOOAAAOOADDAAAOOO...........", "...........OOOAADDAOOOOOOAAAAAOOADDAAAAOO..........", ".........OOOOOAADAOOOOOOOOAADDDAADDDAAAOOO.........", ".......OOOOOOAADDAOOAAAOOOOOADDDAADDDDAAOOO........", "......OOOOAOOADDDOOADDDAOAAOODDDDADDDCDAOOO........", "......OOOOAAADDDDOADDCDDAAAAOOCCDDADDCDAAAOO.......", "......OOOAAADDDDDOADCCCDAADDAODCCDADDCCDAAAOOO.....", ".....OOOAAAOCCDDDOADCCCCDADCDAOCCCADDDCDAAAAOOO....", "....OOOAAAAOCDCCDADCCCCCDADCDAODCCADCCCCDAAAOOOOO..", "....OOAAADAOCCCCDADCCCCCCADCCDAACCADCCCCDAAOOAOOO..", "...OOOAAADAOCCCCCADCCCCCCADCCDAACCAOCCCCCDDDOOOO...", "...OOOAADCDACCCCCADCCCCCCDDCCCDACDAACCCCCDDDOOO....", "..OOOOOACCDODCCCCDDCCCCCCDDCCCDADAAADCCCCDDDAOOO...", "..OOOOOACCCOADCCCDDCCCCCCDACCCCDAADDDCCDDDADDAOO...", ".OOOOAADCCCDODDCCDDCCCCCCDACCCCDAADDDDDDDDADDAOO...", ".OOOOAADCCCDOADCCDDCCCCCCCDDCCCCADCDDDDDDDDDADAOO..", "..OOOAADDCCDAODCCCODCCCCCDDDCCCCDDCDADCDADDDAAAOO..", "..OOAAAADDCDAAADCCAADDCCDDDDDCDDDDDDADDDAADDAOAOOO.", "..OOAAAOADDDADAADDDOADDCCDDDDDDDDDDAADDDAOADAOOOOOO", "..OOAAOOADDDADAOODDAODDDCDDDDCCDDDDAADDDAODDAOOOOOO", "..OOAOOOAADDADDAOODDOADDDDAADCDDDCDAADDAOADDAAOOOOO", ".OOOOOAOOADDADDDAOOOOOAADDAADCDDDCDOADDOOADAAAOOOOO", ".OOOOOAOOODDAADDDAAAAOOAADAOACDADDAODDAOOAAAOOOOO..", "OOOOOOAAOOAAAADDDADDDAOAADAODCDADDOODDOOOOAAOOOOO..", "OOOOOAAAAOOAAAADDDDDDDAOODAOADDDDAOODOOAAAAOOOAOO..", "...OOAAOAOOOOAOADDADDDDAOOAODDDAOOOOOOOAAOAOOOAOO..", "...OOAOOAAOOOOOODDAADDDDAOOODDDAOAOOOAODDOAOOOOOO..", "...OAOOOAAOAAOOODDAADDDDAAAODDAOOAOOAAODAAAOOOOOO..", "...OAOOOAAAAAAAADDAADDADDAOADAOOAAAOAAOAAAAOOOOOO..", "...OOOOOOAAOAAAOAAOOADADDAOAAOAAADAOAAOAAAAOOOOOO..", "...OOOOOOOAAAAAOAAOOADAAAOOOOOAADDDAAOOAAOOOOOOO...", "...OOOOCOOAOOAAAAAOOOAAAAOOOAAAADDAAAAAAOOOOOOO....", "...OOOOOOOOOOOAAOOOOOAAAAOAAAAAADAAAAAAOOOOOOO.....", "....OOOOBOOOOOAAOOOOOAAAAOAAAAAAAAAAOOOOOOBOOO.....", ".....OOO.EO.OOAAOOOOOAAAAOAAAAOOAOOAOOOOOB.OO......", "......OOO...OOOAOOOOOAAAAOOAAOOOAOOAOOOOB.OOO......", ".......OO....OAAOAAAOOAOOOOAAOOAAAAOOOO...OO.......", ".......OO....OAAOOAAOOAAAOOAAOOOAOOOOOO............", ".............OAOOOOOAOOAAAOOOOOOAOOOOOO............", "...........OOOOOOOOOOOOOOAOOOOOOOOOOOOOO...........", "............OOOOOOOOOOOOOOOOOOOOOOOOOOO............", ".............OOOOOOOOOOOOOOOOOOOOOOOOOO............", "..............OOOOOOOOOOOOOOOOOOOOOOOO.............", "...............OO..OOOO.OOOOOO.OOO.O..............."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 3.3, color: '#35303A', endCapRadius: 3.1, endCapColor: '#B8A280', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#EFE5D1', glintDy: -1, glintColor: '#D6C098' } },
+        { ratio: 0.64, radius: 3.35, color: '#4B4552' },
+        { ratio: 0.56, radius: 2.8, color: '#35303A' },
+        { ratio: 0.54, radius: 1.4, color: '#B8A280', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [{ ox: 36, oy: 49, palette: QUY_ONG_V1_PALETTE, rows: ["....OOOO........OOOO....", "...OWWWO........OWWWO...", "..OCCCWIO......OIWCCCO..", "..OCCCIWWO....OWWICCCO..", ".OCCGCCCWIO..OIWCCCGCCO.", ".OCCBBCCIWWOOIWWICCBCCO.", ".OCCCCCIIWWWWWWIICCCCCO.", ".OCCCCCIWCCCCCCWICCCCCO.", ".OSSCCCIWCCCCCCWICCCSSO.", ".OSSCCCICCCSSCCCICCCSSO.", "..OCCCCICCCCCCCWICCCCO..", "..OIIIIWIIIIIIIIWIIIIO..", "..OIIIIIIIIIIIIIIIIIIO..", "..OSSSSSSSSSSSSSSSSSSO..", "..OIIIIIIIIIIIIIIIIIIO..", "..OIWWIIIIIIIIIIIIWWIO..", "..OSSIIIIIIIIIIIIIISSO..", "..OCCCCIIIIIIIIIIICCCO..", "..OCCCCBIIIIIIIIBCCCCO.."] }],
+    back: [{ ox: 36, oy: 49, palette: QUY_ONG_V1_PALETTE, rows: ["....OOOOOOOOOOOOOOOO....", "...OCCCCCIWCCCCCCCCCO...", "..OCCCCCCCIWCCCCCCCCCO..", "..OCBCCCCCIWCCCCCCCCCO..", ".OCCBBCCCCIWCCCCCCCCCCO.", ".OCCCCCCCCIWCCCCCCCCCCO.", ".OCCCCCCCCIWCCCCBBCCCCO.", ".OCCCCCCCCIWCCCCGCCCCCO.", ".OSSCCCCCCIWCCCCCCCCSSO.", ".OSSCCCCCCIWCCCCCCCCSSO.", "..OCCCCCCCIWCCCCCCCCCO..", "..OCCCCCCCIWCCCCCCCCCO..", "..OSSSSSSSIWSSSSSSSSSO..", "..OCCCCCCCIWCCCCCCCCCO..", "..OCCCCCCCIWCCCCCCCCCO..", "..OSSSSSSSIWSSSSSSSSSO..", "..OCCCCCCCIWCCCCCCCCCO..", "..OCCGCCCCIWCCCCCCCCCO..", "..OCCBBCCCIWCCCCCCCCCO.."] }],
+  },
+  topSkirtOverlay: {
+    front: [{ ox: 39, oy: 62, palette: QUY_ONG_V1_PALETTE, rows: ["....OOOOOOOOOO....", "...OIIIIIIIIIIO...", "..OIIWWOOIIWWIIO..", "..OIIOOHOOOIIIIO..", "..OIOOHPPOIIIIIO..", "..OIIOHPPOOIIIIO..", "..OIIO.OO..OIIIO..", "..OIIO.....OIIIO..", "..OIIO.....OIIIO..", "..OIBO.....OBIIO..", "..OIBO.....OBIIO..", "..OIBO.....OBIIO..", "..OOIO.....OIOO...", "...OO.......OO...."] }],
+    frontSit: [{ ox: 39, oy: 62, palette: QUY_ONG_V1_PALETTE, rows: ["....OOOOOOOOOO....", "...OIIIIIIIIIIO...", "..OIIWWOOIIWWIIO..", "..OIIOOHOOOIIIIO..", "..OIOOHPPOIIIIIO..", "..OIIOHPPOOIIIIO..", "..OIBO.....OBIIO..", "..OIBO.....OBIIO..", "..OIBO.....OBIIO..", "...OO.......OO...."] }],
+  },
+  bottomUnder: {
+    color: '#EFE5D1',
+    shadeColor: '#242128',
+  },
+  bottomSkirt: {
+    front: [{ ox: 32, oy: 67, mirrored: true, palette: QUY_ONG_V1_PALETTE, rows: [".....OSSSSSSSSSS", "....OCCCIIIOICCC", "....OCCCIIIOICSS", "....OCCCIIIOCCCS", "...OOCCCIICCCCCS", "...OCLLCIICCSCCS", "...OCCCCIICCSCCS", "..OOCCCCIICCSCCS", "..OCCBCCIOCCSCCS", "..OCCGBCIOCCSCSS", "..OCBBCCIOCCSCSS", ".OOCCCCCIOCCSCSS", ".OCCGCCCIOCCSCSS", ".OCBBCCCIOCCSCSS", ".OCCCCCCIOCCSCSS", ".OCCCCCCIOCCSCSS", "OOSCCCCCOOCCSCSS", "OOCBBCCCOOOCSCSS", "OOBBBBBCO..OSSSS", ".OIIIIIIO..OIIII", ".OIIIIIIO..OIIII", "..OOOOOOO..OOOOO"] }],
+    frontSit: [{ ox: 32, oy: 66, mirrored: true, palette: QUY_ONG_V1_PALETTE, rows: [".....OSSSSSSSSSS", "....OCCCIIIOICCC", "....OCCCIIIOICSS", "....OCCCIIIOCCCS", "...OOCCCIICCCCCS", "...OCLLCIICCSCCS", "...OCCCCIICCSCCS", "..OOCCCCIICCSCCS", "..OCCBCCIOCCSCCS", "..OCCGBCIOCCSCSS", "..OCBBCCIOCCSCSS", ".OOCCCCCIOCCSCSS", "OOCBBCCCOOOCSCSS", "OOBBBBBCO..OSSSS", ".OIIIIIIO..OIIII", ".OIIIIIIO..OIIII", "..OOOOOOO..OOOOO"] }],
+    back: [{ ox: 32, oy: 67, palette: QUY_ONG_V1_PALETTE, rows: [".....OSSSSSSSSSSSSSSSSSSSSO.....", "....OCCCIWCCCCCCCCCCCCCCCCCO....", "....OCCCIWCCCCCGCCCCCCCCCCCO....", "....OCCCIWCCCCCBBCCCCCCCCCCO....", "...OOCCCIWCCCCCGCCCCCCCCCCCOO...", "...OCCCCIWCCCCGBGGCCCCCCCCCCO...", "...OCCBBIWCCCCBGBBCCCCCCCCCCO...", "..OOCCGBIWCCCCBGBCCCCGCCCCCCO...", "..OCCCCCIOCCCCGBBCCCBBCCCCCCOO..", "..OCCCCCIOCCCBGGGCCCBCCCCCCBCO..", "..OCCCCCIOCCCBGBGCCCCCCCCCGBCO..", ".OOCCCCCIOCCGBBGBCCCCCCCCCCCCO..", ".OCCSSCCIOCCCBGBBCCCCCCCCCCCSOO.", ".OCCSSCCIOCCCBBBBCCCCCCCCCCSSCO.", ".OCCCCCCOCCCCBGGBCCCCCCCCCCCCCO.", ".OCCCCCCOCCCCCBBCCCCCCCCCCCCBCO.", "OOSCCCCCCSSSSSSCCSSCCSSSSSSBBCOO", "OOCBBBBCCCCCCCCCCCCCCCCCCBBBBBCO", "OOIIIIIIIIIIIIIIIIIIIIIIIIIIIIOO", ".OIIIIIIIIIIIIIIIIIIIIIIIIIIIIO.", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+    backSit: [{ ox: 32, oy: 66, palette: QUY_ONG_V1_PALETTE, rows: [".....OSSSSSSSSSSSSSSSSSSSSO.....", "....OCCCIWCCCCCCCCCCCCCCCCCO....", "....OCCCIWCCCCCGCCCCCCCCCCCO....", "....OCCCIWCCCCCBBCCCCCCCCCCO....", "...OOCCCIWCCCCCGCCCCCCCCCCCOO...", "...OCCCCIWCCCCGBGGCCCCCCCCCCO...", "...OCCBBIWCCCCBGBBCCCCCCCCCCO...", "..OOCCGBIWCCCCBGBCCCCGCCCCCCO...", "..OCCCCCIOCCCCGBBCCCBBCCCCCCOO..", "..OCCCCCIOCCCBGGGCCCBCCCCCCBCO..", "..OCCCCCIOCCCBGBGCCCCCCCCCGBCO..", ".OOCCCCCIOCCGBBGBCCCCCCCCCCCCO..", "OOCBBBBCCCCCCCCCCCCCCCCCCBBBBBCO", "OOIIIIIIIIIIIIIIIIIIIIIIIIIIIIOO", ".OIIIIIIIIIIIIIIIIIIIIIIIIIIIIO.", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#EFE5D1', backColor: '#C5BBA8' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#B8A280', backColor: '#8B7960' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#242128', backColor: '#1B1820' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#4B4552', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#EFE5D1', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 24, y: 17, period: 2050, phase: 0.12, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 71, y: 21, period: 2200, phase: 0.55, kind: 'jewel', tone: 'pearl' },
+    ],
+    hairBackSparkles: [
+      { x: 26, y: 20, period: 2100, phase: 0.25, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 69, y: 24, period: 2250, phase: 0.68, kind: 'jewel', tone: 'pearl' },
+    ],
+    chestFrontSparkles: [
+      { x: 48, y: 69, period: 1850, phase: 0.08, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 32, y: 76, period: 2150, phase: 0.45, kind: 'bling', size: 'small', tone: 'gold' },
+      { x: 63, y: 78, period: 2250, phase: 0.80, kind: 'jewel', tone: 'gold' },
+    ],
+    chestBackSparkles: [
+      { x: 50, y: 74, period: 1950, phase: 0.22, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 36, y: 80, period: 2200, phase: 0.64, kind: 'jewel', tone: 'pearl' },
+    ],
+    motes: [
+      { x: 28, y: 74, period: 2600, phase: 0.10, rise: 14, color: '#D6C098', maxAlpha: 0.82 },
+      { x: 67, y: 72, period: 2800, phase: 0.48, rise: 15, color: '#EFE5D1', maxAlpha: 0.85 },
+      { x: 33, y: 46, period: 3000, phase: 0.78, rise: 12, color: '#C7CEEA', maxAlpha: 0.75 },
+    ],
+  },
+};
+
+const QUY_ONG_V2_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  B: '#4C62A6',
+  D: '#35457A',
+  N: '#242F58',
+  S: '#7C93D6',
+  C: '#B8C8F2',
+  W: '#FFFFFF',
+  I: '#E1E9FA',
+  Y: '#EAB308',
+  G: '#A16207',
+};
+
+const QUY_ONG_V2_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_ong_truyen_thong_v2',
+  setId: 'quy_ong_truyen_thong_v2',
+  topId: 'quy_ong_truyen_thong_v2_top',
+  bottomId: 'quy_ong_truyen_thong_v2_bottom',
+  hairStyle: 'quy_ong_truyen_thong_v2_hair',
+  hair: {"front": [{"ox": 22, "oy": -8, "palette": {"O": "#1B120E", "A": "#52404A", "B": "#A4837F", "C": "#675159", "D": "#9E6864", "E": "#483943", "F": "#5B4852"}, "rows": ["........................OOOOOOOOO..................", ".......................OOOOAAOOOOO.................", ".....................OOOOEAAEOOOOOO................", ".....................OOEEAFFEEAEEOOO...............", "....................OOEEAAFAFFFAEOOO...............", "....................OOAEEAAEFFFAAEOOO..............", "....................OOAOOAAEAAEAAOOOO..............", "....................OOEOOEEEEOOOOOOOOOOO...........", "....................OOOOOOOOOOOOOEOOOOOO...........", ".................OOOOOOOOOEOOOOOOOOOEOOO...........", "..............OOOOOOOOOEEEEEOOOOOOOOOOOO...........", "............OOOOOEEEOOEAAEEEAEEEEEOOOOO............", "...........OOOOEEAAEOOEAFAEAAAFEEAEOOOOO...........", "..........OOOEOEAAAAEEAFFAAAEAFAAAEOOOOOO..........", "........OOOOAEEAFFFAEAFFCFAEAFCFFAEOOEOOOO.........", "........OOOAFAOAFCCFAOAFCCAEFCCCFAEOEAEEOOO........", ".......OOOEFFAEEAFFAAEEFFAEFCCFFAEEEAAAEEOOO.......", "......OOOOAFCFAAEAAAAEOAAEAFFAEOEEAFFFAEEEOOO......", ".....OOOOOAFCCFFAEOOOEOOAEAAAOOOAFFCCFAAAEEOO......", ".....OOEEOAFFFEEAAAEEEEEEAAEOAAAEEAFFFAAEOOOOO.....", "....OOOAEEFFFEAFFFAAAAEOOAEEAAAAAAAEEAAAEOEEOO.....", "...OOOEFAEAAAFCFFAAEEEEOOEEEEEAAAFFAOEAAAEAEOOO....", "...OOOEAFEOAFCFFAAEEEEEEOOAAAAEEAAAFAEEAEAFAEOO....", "...OOEEAAEOFCFFFFAAAAAEOEEEAFFFAAFFFCAOEAFAEEOO....", "...OOEEAEOACCCFFFAFFAAAEEEAAFFFFAFFFCFAEAAEEOOOO...", "..OOOEEEOAFCCCCFFFFFFAAEEEAAFFFFFFCCCCFAEEEEEEOOO..", "OOOOOOOOOFFCCFCCAFCCAOOOEEEOOFFFFACCFFFFOOOOEOOOOOO", "OOOOOOOEAFFFFCCFFCCCOOOOEEOOOOCCCFCCFFFFAOOOOOOOOOO", ".OOOOEEEAAFFFCCAFCCFOOOOOOOOOOFCCCFCCFFAEEEOOOOOOO.", "..OOEEEEAAAFFFFAFCFOOOOOOOOOOOOCCFAFCAFFAOOOOOOOO..", ".OOOOEOAAAAFFFFACCFOO...OO..OOOACFAFFFAFFEOOOOOOO..", ".OOOOOOAAAFFFFAACCF...........OEFFAFFFAAFAOOOOOOO..", "OOOOOOOAAAFFFFAACFE...........OOFFAAFFEAAAEOOOOOOO.", "OOOOOOEEEAFAFFEAFFO............OFFAAFFEEAEEOEOOOOOO", ".OOOOOEEOAAAFFOFCFO............OFFAEFFAEAAEOOOOOOOO", ".OOOOOEOOAAAFAAFCFO.............AFAOAFAEAAAOOOOOOOO", "...OOEEOOAEEAAOCFF..............OFOOAAEEEAAEOOOO...", "...OOEEOEFAOAEOOAA..............FFOAAAOOOOEEOOOO...", "...OOEEOEFAO............................EOOOOOOO...", "...OOEOOEAAO............................EOOOOOOOO..", "...OOEOOOOEO............................EOOOOOOO...", "...OOODOOOEO............................OOODOOO....", "...OOOOOOOEE............................OOODOO.....", "...OOOODDOOA............................OO..OO.....", "...OOOOB.EO................................OOO.....", "....OOOO.AA................................OOO.....", ".....OOOOEA...............................OOO......", ".......OOOE...............................OO.......", "........OOA..............................O.........", ".........OO........................................", ".........OO........................................", "..........O........................................"]}], "back": [{"ox": 24, "oy": -7, "palette": {"O": "#1B120E", "A": "#4D3E49", "B": "#CACDED", "C": "#848CBE", "D": "#A2625C", "E": "#A9AED7", "F": "#62689A", "G": "#574652", "H": "#BFC4E5", "I": "#929ACD", "J": "#453742", "K": "#767DAF"}, "rows": ["..................OOOOOOO.......................", "................OOOOOOJOOOO.....................", "...............OOOOOOOJAAOOO....................", "..............OOOJAAOJJAAAOOO...................", "..............OOOOGAAAAJAAOJOO..................", ".............OOOOAGAGGGAAAJJOO..................", ".........OO..OOOAGAGGGGAAAJJOOO.................", ".........OOOOOOOJAOAGGGAAGAJJOO.................", ".........OOOJJOOJJJAAAAAAAAJJOO.................", "..........OOOJOOJAOJAAAAAOJJJOOOOO..............", "...........OOOOOAAJJJJAAAOJJOOOOOOOO............", "............OOOOJJJJJJOJJOJOOJJJJJOOOO..........", "..........OOOOOOOJJOOOOOOOOOOOOOAAJJOOO.........", ".........OOOOOOOOOOOOOOOOOOCOOOJAAAAOOOO........", "........OOOJAAJOOOOOOOOOOCCCOOOJAAAAAJOOO.......", ".......OOOJAGAOOOOCCFIICFCIOOOJAGGGGAJOOOO......", ".......OOOAAAOOOOOOKKIIIKCOOOOOOJAGGGAJJOOO.....", "......OOOJAAAGAJOOOKKOOOCCOJJJAAAJJGGGGJOOO.....", ".....OOJJAGGGGAAJOCCKOOOKCOOJAAAGGAJAGGAOOOO....", ".....OOJAGGGGAAAJOICKOOOKCOOAAAAGGGAJAAAJOOO....", "....OOOJAGAJGGGAJOEICOOOCCIOAGGAGGGGAAJAAOOOO...", "...OOOJJAJJGGGGGOOEEOOOOCCEOJGGGGGGGAAAJJJOOO...", "...OOOOJAJGGGGGGOHHEOOJOCIEOJAAGGGGGGAJAOJOOO...", ".OOOOOOAAAGGGGGGOHEEOOJOEEHOOGAAGGGGGAJAJOOOOO..", "OOOOOOJAJGGGGGGAOHEEOOJOOHHOOGGAGGAGGGAAAOOOOO..", ".OOOOJAJAGGGGGAOOHHEOJAJOHHEOAGGAGAAGGAJJJOOOO..", "..OOOJJOAGAAAAAOHHHOOAGAOHHEOJGGAGGAGGGJJJOOOO..", "..OOOOOOGGAAAAAOHBBOOGGAOHHHOJAGAAGAAGAJOJOOOOO.", ".OOOOOOAGAAAGGAOBBHOOAGAOHHHOJAAGAGAJAAAOJJOOOO.", "OOOOOOOAAAJAGGAOBBHOOAAJOHHHOJJAGAAAJJAAOOJOOOO.", "OOOOOOJAJAAAGAOHBHHOOAAJOHBBOJJAAAJAAAAAOOOOOOO.", "OOOOOJJJJAJAAJOHHHHOJAAOOBBBOOOJAAJJJJAAJOOOOOO.", "..OOJJOOAJJJAJOHHHBOAGGAOBBBOOJOAAJJJJJAJOOOOOO.", ".OOOJOOOJJOAAAOHHHHOAGGGABHBOOJJOAAJJJJJJOOOJOO.", ".OOOOOOOJOOAAAOOOHHOAAGGOHEOOJAAOOAJJJJJJOOOOJO.", ".OOOOOOOOOOAAJOOOOOOJJAGOOOOJJJAJOOOOOJJOOOOOOOO", ".OOOOOOOJJOJJOOJOOOOJOAAAJJAAAJAAOOJOOJOOOOOOOOO", ".OOOOOOOOJOJJOOJAJOJAOAAAAAAAAAAAOJOOOJJOOOOOOOO", ".OOOOOOOOOOJJOOAAAAAAOAAAAJAAJJAAOJJOOJJOOOOOOOO", ".OOOOOOOOOOJJOOOAAJAAOOAAJJAAJAAAOOJJOOOOOOOOOOO", ".OOOOO.OOOOOOOOOJJJJAOOAAJJAJOAAJOJJJJJOOOO.OOOO", "..OOOO.OOOOOOOOOOJJJJJOAAOJAOOAAJOJAOJJO.OO.OOO.", "...OOO..OOOOOOOOOJOOJJOAJOJJOOAJJOJAOOOO.OO.OOO.", "....OOO.DOOOOJOOOOOOJJOJJOJOOJJJJOAJOOODOOO..O..", ".....OO....OOJOOJOOOOJOOOOOOOJJOOOJO....OOO.....", ".....OO.....JJOOJJOOOJOOOOOOJJJOOJOO....OO......", "......O.....OOOOOOOOOOOOOJJJJJOOOJOO....O.......", "............OOOOOOOOOOOOOJJOOOOOOOOO............", "..........OOOOOOOOOOOOOOOOOOOOJOOOOOO...........", "..........OOOOOOOOOOJOOOOOOOOOOOOOOOO...........", "...........OOOOOOOOOJOOOOOOOOOOOOOOO............", "............OOOOOOOOJOOOOOOOOOOOOOOO............", "..............OOOOOOOOOOOOOOOOOOOOO.............", "..............OOOO.OOOOOOOOOOOOO................"]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 3.3, color: '#B8C8F2', endCapRadius: 3.15, endCapColor: '#35457A', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#7C93D6' } },
+        { ratio: 0.64, radius: 3.35, color: '#7C93D6' },
+        { ratio: 0.56, radius: 2.8, color: '#4C62A6' },
+        { ratio: 0.54, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [{ ox: 36, oy: 49, palette: QUY_ONG_V2_PALETTE, rows: ["....OOOO........OOOO....", "...OWWWO........OWWWO...", "..OBBWWIO......OIWWBBO..", "..OBBBIWWO....OWWIBBBO..", ".OBBBBBWWIO..OIWWBBBBBO.", ".OBBSSBBWWOOOOOWWBBSSBO.", ".OBBCCBBWWWWWWWWBBCCBBO.", ".ODDBBBBBWBBBBBWBBBBDBO.", ".ODDWWBBBWBBBBBWBBBWWDO.", ".ODDIWBBBBBBBBBBBBBWWDO.", "..OBWWBBWWWWWWWWWWBWWBO.", "..OBWWBBBBBBBBBBBBWWWBO.", "..ODWWBBBBBBBBBBBBWWDDO.", "..ONNNNNNNNNNNNNNNNNNNO.", "..OYYGYYYYYYYYYYYYYGYYO.", "..ONNNNNNNNNNNNNNNNNNNO.", "..OBWWBBWWWWWWWWWWBWWBO.", "..OBWWBBIIIIIIIIIIBWWBO.", "..ODWWBBWWWWWWWWWWBWWDO."] }],
+    back: [{ ox: 36, oy: 49, mirrored: true, palette: QUY_ONG_V2_PALETTE, rows: ["....OOOOOOOO", "...OBBBBBBBB", "..OBBBBBBBBB", "..OBBBSSBBBB", ".OBBBBBBBBBB", ".OBBCCSSBBBB", ".OBBWWCCBBBB", ".ODDBBBBBBBB", ".ODDBBBSBBBB", ".ODDBBCCBBBB", "..OBBBBBBBBB", "..ODDDDDDDDD", "..ONNNNNNNNN", "..ONNNNNNNNN", "..ODDDDDDDDD", "..OBBBBBBBBB", "..OBBBSSBBBB", "..OBBCCCBBBB", "..ODDDDDDDDD"] }],
+  },
+  topSkirtOverlay: {
+    front: [{ ox: 42, oy: 62, mirrored: true, palette: QUY_ONG_V2_PALETTE, rows: [".OOOO.", "OYYGYO", "OYWYGO", "OGGGYO", ".OBYO.", ".OGYO.", ".OYYO.", ".OBWO.", ".OYYO.", "OYYYYO", "OGYYGO", "OYYYYO", ".OOOO."] }],
+    frontSit: [{ ox: 42, oy: 62, mirrored: true, palette: QUY_ONG_V2_PALETTE, rows: [".OOOO.", "OYYGYO", "OYWYGO", "OGGGYO", ".OBYO.", ".OGYO.", ".OYYO.", "OYYYYO", "OGYYGO", "OYYYYO", ".OOOO."] }],
+  },
+  bottomUnder: {
+    color: '#FFFFFF',
+    shadeColor: '#35457A',
+  },
+  bottomSkirt: {
+    front: [{ ox: 32, oy: 67, mirrored: true, palette: QUY_ONG_V2_PALETTE, rows: [".....ONNNNNNNNNN", "....OBWWBBWWWWII", "....OBWWBBWWWWII", "....OBWWBBWWWWII", "...OOBWWBBWWWWII", "...OBBWWBBWWWWII", "...OBSBBBBWWWWII", "..OOBSCCBBWWWWII", "..OBBSWWBBWWWWII", "..OBCCWWBBWWWWII", "..OBWWCCBBWWWWII", ".OOBBSBBBBWWWWII", ".OBBBCCBBBWWWWII", ".OBBCWWCCBWWWWII", ".OBWWWWCCBWWWWII", ".OBSSWWCCBWWWWII", "OODBBSSBBBWWWWII", "OODCCWWCCBWWWWII", "OODWWWWWSBWWWWII", ".OOBBBBBBOOOOOOO", "..OOOOOOO......."] }],
+    frontSit: [{ ox: 32, oy: 66, mirrored: true, palette: QUY_ONG_V2_PALETTE, rows: [".....ONNNNNNNNNN", "....OBWWBBWWWWII", "....OBWWBBWWWWII", "....OBWWBBWWWWII", "...OOBWWBBWWWWII", "...OBBWWBBWWWWII", "...OBSBBBBWWWWII", "..OOBSCCBBWWWWII", "..OBBSWWBBWWWWII", "..OBCCWWBBWWWWII", "..OBWWCCBBWWWWII", ".OOBBSBBBBWWWWII", "OODCCWWCCBWWWWII", "OODWWWWWSBWWWWII", ".OOBBBBBBOOOOOOO", "..OOOOOOO......."] }],
+    back: [{ ox: 32, oy: 67, palette: QUY_ONG_V2_PALETTE, rows: [".....ONNNNNNNNNNNNNNNNNNNNO.....", "....OBBBBBBBBBBBBBSSCCBBBBBO....", "....OBBBBBBBBBBBBBCCWWCCBBBO....", "....OBBBBBBBBBBBBSSSSWWCSBBO....", "...OOBBBBBBBBBBBBBBCCWWCSBBOO...", "...OBBBBBBBBBBBBBSSWWWWCCBCCO...", "...OBBBBBBBSSBBBCCWWWWWWCSCCO...", "..OOBBBBBBCCSSBCWWWWWWWWWCCCOO..", "..OBBBBSSWWWWWWSSCCWWWWWWWCCBO..", "..OBBBCCWWWWWWWWWWWSSWWWWWWWCO..", "..OBBSSWWWWWWWWWWWWWCCWWWWWWWO..", ".OOBCCWWWWWWWWWWWWWWSSWWWWWCCOO.", ".OBCCWWWWWWSSWWWWWWWWWCWWWWCCBO.", ".OBBWWWWWWCCWWWWWWWWWWWCWWWCCBO.", ".OBSCCWWWWWWWWWCWWWWWWWCWWWWCCO.", ".OBBWCCWWWWWWWWCCWWWWWWSCWWWCCO.", "OODBBSSCCWWWWWWSSWWWWWWSSCCWWCOO", "OODBBBBCCWWSSWWWWWWWWWWWCCWWCCOO", "OODDDDDDDDDDDDDSSCCSSCCDDDDDDDOO", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+    backSit: [{ ox: 32, oy: 66, palette: QUY_ONG_V2_PALETTE, rows: [".....ONNNNNNNNNNNNNNNNNNNNO.....", "....OBBBBBBBBBBBBBSSCCBBBBBO....", "....OBBBBBBBBBBBBBCCWWCCBBBO....", "....OBBBBBBBBBBBBSSSSWWCSBBO....", "...OOBBBBBBBBBBBBBBCCWWCSBBOO...", "...OBBBBBBBBBBBBBSSWWWWCCBCCO...", "...OBBBBBBBSSBBBCCWWWWWWCSCCO...", "..OOBBBBBBCCSSBCWWWWWWWWWCCCOO..", "..OBBBBSSWWWWWWSSCCWWWWWWWCCBO..", "..OBBBCCWWWWWWWWWWWSSWWWWWWWCO..", "..OBBSSWWWWWWWWWWWWWCCWWWWWWWO..", ".OOBCCWWWWWWWWWWWWWWSSWWWWWCCOO.", "OODBBBBCCWWSSWWWWWWWWWWWCCWWCCOO", "OODDDDDDDDDDDDDSSCCSSCCDDDDDDDOO", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#F8FAFC', backColor: '#B8C8F2' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#4C62A6', backColor: '#35457A' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#242F58', backColor: '#18203D' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#4C62A6', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#E1E9FA', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 48, y: 6, period: 1850, phase: 0.05, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 25, y: 20, period: 2100, phase: 0.42, kind: 'jewel', tone: 'pearl' },
+      { x: 70, y: 20, period: 2250, phase: 0.75, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+    hairBackSparkles: [
+      { x: 48, y: 12, period: 1900, phase: 0.14, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 48, y: 23, period: 2150, phase: 0.56, kind: 'jewel', tone: 'pearl' },
+    ],
+    chestFrontSparkles: [
+      { x: 48, y: 67, period: 1900, phase: 0.15, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 34, y: 78, period: 2100, phase: 0.52, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 62, y: 78, period: 2250, phase: 0.85, kind: 'jewel', tone: 'pearl' },
+    ],
+    chestBackSparkles: [
+      { x: 49, y: 76, period: 1950, phase: 0.22, kind: 'bling', size: 'medium', tone: 'cyan' },
+      { x: 37, y: 81, period: 2150, phase: 0.67, kind: 'jewel', tone: 'pearl' },
+    ],
+    motes: [
+      { x: 28, y: 74, period: 2500, phase: 0.10, rise: 15, color: '#B8C8F2', maxAlpha: 0.88 },
+      { x: 67, y: 72, period: 2700, phase: 0.48, rise: 15, color: '#FFFFFF', maxAlpha: 0.85 },
+      { x: 33, y: 46, period: 2900, phase: 0.78, rise: 13, color: '#FDE68A', maxAlpha: 0.78 },
+    ],
+  },
+};
+
+const QUY_ONG_V3_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  K: '#2B2832',
+  D: '#1D1B22',
+  M: '#413D4B',
+  W: '#FFFFFF',
+  P: '#F3C4CE',
+  R: '#9A6B74',
+  Y: '#EAB308',
+  G: '#B45309',
+  S: '#C8C4D4',
+};
+
+const QUY_ONG_V3_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_ong_truyen_thong_v3',
+  setId: 'quy_ong_truyen_thong_v3',
+  topId: 'quy_ong_truyen_thong_v3_top',
+  bottomId: 'quy_ong_truyen_thong_v3_bottom',
+  hairStyle: 'quy_ong_truyen_thong_v3_hair',
+  hair: {"front": [{"ox": 21, "oy": -2, "palette": {"O": "#1B120E", "A": "#493944", "B": "#F1EDF4", "C": "#9E8B9B", "D": "#C8C0CF", "E": "#725B64", "F": "#78514E", "G": "#D8D2DE", "H": "#AEA1B6", "I": "#837888", "J": "#5D4A55", "K": "#976263", "L": "#865854", "M": "#67525D", "N": "#D0C9D6", "P": "#53414C", "Q": "#BDB4C3", "R": "#E4DFE8", "S": "#776671"}, "rows": [".....................OOOOOOOO.........................", "....................OOOOOAOOOO........................", ".................OOOOOOOOOAAOOOOOOOO..................", "..........OOO.OOOOOOAAAAAOOAAOOOOOOOOO................", "..........OOOOOOOOAPPPPAAAOOAOOOPPAOOOOO..............", "..........OOOOAAAPPJJJPPAAOOAOOPPPPAAAOOOOOOOOO.......", "...........OOOOOAAPJPPAOOAAAAAPPPPAAAAAAOOOOOOO.......", ".....O....OOOOAPPJJPPAAAOOOAAAAAAAPPPAAAAAOOOOO.......", "....OOOOOOOOOAPJMJPPPPPPPPOOAOOAPPPJPPAAOOOOO.........", ".....OOOOOOOAPPJJPPJJPPPAAAOOOAPPPPJJMJPPAOOOO........", ".....OOOOAAAAAAOAJJMJPAOOOOAOOOOOOOAPJJPPAOOOOO.......", "......OOOOOOAAAAJJJJAAAPPPOOOOOAAPPPAPPPPOODOOOOOO....", ".......OOOAPPPPMJJPAAJJJPAAAAOPAAPJJJPPJJSRRQOOOOOO...", "......OOAAAPPPMEMJAAJJJPAAAAAAAAAAPJMJPOSQGBNRBNOO....", ".....OOOAPPPOJEEMPPJJJPAPPAAPPAPPPAPJJJOGRDGDGBNOO....", ".....OOAPPPAOMEMJPMJJJPPJPPAAAAPJPPPJMJDRBGHHHNOOO....", "....OOOAAPAAJMMJAJEJJJJJJPPPAAPPPJJPPMJMNGDHCQGOOO....", "...OOOAAOOAPPJJAAJMMJJJJJPPPPAPPPPJJAJEJJINGQGRDOOO...", "..OOOAAAAOAAAJPAPEEEMMMJJOOPPPAOPJJJJJMMJNRBGGRDOAOOO.", ".OOOOAAOOAAAAPPAJMMEMEMMPOOOPAOOOJMMMMJJJNRRGSQOOAOOOO", "OOOOAAOOOAAAOPAPJJJMMSSEOOOOAOOOOJEEEJPPPJOOOOOOOOOOOO", "OOOOOOOAPPAOOAOPJJJJMESMOOOOOOOOOOEMMJPAPAOODDOAAOOOO.", ".OOOOOOAPPAOOAOPJJJJJMEOOOOOOOOOOOMMJJPAPPJINNOOAOOO..", "..OOOOOAPPOOPPAPJJJPJJMOOOOOOOOOOOJJJPPAOJJOOOOOAOOO..", "..OOAOAAAAOAPPPPJJPPJJJO.........OPJJPPPAPPPOJOOOOOOO.", "..OOOOAOOOOPAAAPJJPPJJAO.........LPMJPPJPAPPOSOOOOOOOO", "..OOOOAOOOAAOOAPPJPPJMOO.........LOJJPPJJPAAOAPAOOOOOO", "...OOOAOOAAAOAPPPPAPJMO...........OJJPPJJPAAAOPPOOOOO.", "..OOOOOOOAAAOAPAPPAAJMO............JJPAJJPOOOOOAOOOO..", ".OOOOOOOOAAOOPPAPPAOJJ.............MMPOJPPAOOOOOOOO...", "OOOOOOOOOAAOPPAAPPAOJJ.............JJPOAPPPOOOOOOOOO..", "..OOOOOOAAOOPPAAPPOOPJ.............JJOAOOPPAOOOOOAOO..", ".....OOOAAOOP............................OAAOOOOOAOO..", ".....OOOAOOAP............................OOOOOOOOOOO..", "....OOOOOOOAA............................AOOOOOOOOO...", "....OOOOOKJAO............................AAOFOOOOOO...", "....OOOOOOOOO............................POO.OO.......", ".....OOOOOOOA............................AOL.OO.......", "......OOOO.O..............................L.OOO.......", ".......OOO..................................OOO.......", "........OOO................................OOO........", "........OOOF...............................OO.........", "...........................................O..........", "..........................................O...........", "..........................................O..........."]}], "back": [{"ox": 21, "oy": -3, "palette": {"O": "#1B120E", "A": "#5F4B57", "B": "#473843", "C": "#95605A", "D": "#844E4B", "E": "#51414C"}, "rows": [".....................OOOOOOOO........................", "....................OOOOOOOOO........................", "..............OOOO.OOOBOOOOOOOOOO.......O............", "............OOOOOOOOOBBOOOOOBOOOOOOOOOOOOO...........", "..........OOOOOBBBOOOBBOOOBBBBBBOOOOOOOOOO...........", "..........OOBBOBEEBOOBBOBBOOBBEEBBBBBBOOO............", ".........OOBOOOOOOOOOBOOOOOOOOOOOBBBOOOOO............", ".........OOOOOOBEBOOOOOBBBOOOBEEEOBBEEOOOOOOOOOOO....", ".........OOOOBEEEBOBBOOEEEBOOOEAAEEEBEEBOOOOOOOOO....", "........OOOBBEEBOOBEEOEEEEEBBOOEAAEEBOBEEEBOOOOOO....", "......OOOOBEEAEBOBEEBOEAEEEEBBOOEAEEEEOBBBOOOOOO.....", "....OOOOBBBEEEEBOEEEBOAAAAEEBEEBOAAEEEEEEEBOOOO......", "....OOOOOOBEEAEOEEEEBEAAAAAEBEEEOAAAEEAEEEEBOOOO.....", ".....OOOOEEEAABEAAAEBOAAAAAAEEAEBOAAAEAAEBEEBOOOO....", "......OOBEBEAEOAAAAEBOAAAAAAEAAAEOAAAEAAABBBEBOOO....", ".....OOEEEBAAEBAAAAEBBEAAAAAEAAAABEAAEEAABBBBBBOOO...", ".....OOEEBEAAEEAAAAEBBOAAAAAEAAAABOAABBEEEBEBBOOOO...", "....OOOEBBAAAOEAAAAEBBOAAAAAEEAAAEOEABOEEEBBEOOOOOOO.", "....OOBEBEEAABEAAAAEAEBEAAAAEBEAAEBEABOEEAEBEBOOOOOOO", "....OOEEBEEAAOEAAAAEAAEOEAAAEBEEAEBOABOOBEEOEBOOOOOOO", "...OOBEBOEEEEOEAAAAEAAABOEEEAEBEEEBOEOBOOBEOBBBOOOOO.", "...OOBBOBEEEBOBEAAEBAAABOOBEEEBBEBBBBOEEOOBBOEBOOO...", "..OOOOOOBEEEBBBEEAEBEAAEOOOBEEEOBBOBOOEEBOBBOBBOOO...", "OOOOOOOBBEEEBBOEEAABBAAEBBOOOEEBOOOOOBEEBOBOOBBBOO...", "OOOOOOOBBBEBBEOEEAAEBEAEBEEOOOOOOOOOOBEEEOBBOOBBOO...", ".OOOOOBEBOEBBEEOEEEEBEEBEAAEBBBBOOOBEEEEEBBBBBOBOO...", "...OOOBEBOOBBEEOOEEEOBEBEAABBEEBBOBBEEEEEBBBEBBOOO...", "....OOBBOOOOOEEBOBEEOBBOEAEOBEEEEBBEEEEEEBOOEBBOOO...", "...OOBEOOBOOBEEBBOOEBOBOAEOOBEEEEEBEEEEEBBOBBBBOOO...", "...OOBBOOBBOEEEBEBOOOBOEEOOBBBEAAEBBEEEEBOOBOBBOOO...", "...OOBOOBBOOEEBOBOEEBOBOOOEEEBEAAEBOBEEBBOEBOOBBOO...", "...OOOOOBBOOEBOOBOEBOOOOOBEEEBEAAEBOBEEBBOBBOOOBOOO..", "...OOOOOOOOOEBOBBBEEBBBOBEEEBBEAEEBOOEEBOOBBOOOOOOO..", "...OOOOOOOOBEOOBBBEEEBBOBEEEBBEEEBBOBBBOOOBBOOOOOOOOO", "...OOOOOOOOBBOOOEBOEEEBOBEEEBBEEEBOOBBOOOOBOOOOOOOOO.", "....OO.OOOOOOOOOEBOBEEBOOBEEBBEEEBOOBOOOOOBOOOOOOO...", ".......OOOOOOOOOBBOOBBBOOBBBBBEEBOOOOOOOOBOCOOO......", ".......OOOO..OOOOBOOOBBBOBBBOBEBOOOOOBBOOOCCOOO......", ".......OOOD..OOBOOBOOOBBOOOOOBEBOOBBBBOOOOCCOO.......", "........OOO...BBOOOOBOOOOOOOOBBOOOBBBOOO.DDOOO.......", "........OOO....BOOOOBBOOOOOOBBOOOOBOBBO....OOO.......", ".........OO....OOOOBBBBOOOOOOOOOOOBOOOB....OO........", "...............OOBOOBBOOOBOOOOOOOOOOOOO..............", ".............OOOOBOOOBBOOBBBBBOOOOOOOOOO.............", ".............OOOOOOOOOBOOOBBOOOOBOOOOOOO.............", "...............OOOOOOOOOOOOOOOOOOOOOOOO..............", "................OOOOOOOOOOOOOOOOOOOOOOO..............", "................OOOOOOOOOOOOOOOOOOOOOOO..............", "................OOO.OOOOOOOOO..OOOO.OO..............."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 3.3, color: '#2B2832', endCapRadius: 3.15, endCapColor: '#1D1B22', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#F3C4CE' } },
+        { ratio: 0.64, radius: 3.35, color: '#413D4B' },
+        { ratio: 0.56, radius: 2.8, color: '#2B2832' },
+        { ratio: 0.54, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [{ ox: 36, oy: 49, palette: QUY_ONG_V3_PALETTE, rows: ["....OOOO........OOOO....", "...OWWWO........OWWWO...", "..OKKWMMO......OMMWKKO..", "..OKKKWMMO....OMMWKKKO..", ".OKKKKKWMMO..OMMWKKKKKO.", ".OKKKWWKMMOOOOMMKWWKKKO.", ".OKKWPWKKWWWWWWKKPWKKKO.", ".OKKKWKKKKMKKMKKKKWKKKO.", ".ODKKKKKKKMKKMKKKKKKKDO.", ".ODKKWWKKKMKKMKKWWKKKDO.", "..OKWPWKKKKKKKKKWPWKKO..", "..OKKWKKKKKKKKKKKWKKKO..", "..ODDDDDDDDDDDDDDDDDDO..", "..OMMMMMMMMMMMMMMMMMMO..", "..OKKKKSSSSSSSSSSKKKKO..", "..ODDDDDDDDDDDDDDDDDDO..", "..OKKKKKKKMKKMKKKKKKKO..", "..OKKWWKKKMKKMKKWWKKKO..", "..ODKWPWKKMKKMKKWPWKDO.."] }],
+    back: [{ ox: 36, oy: 49, palette: QUY_ONG_V3_PALETTE, rows: ["....OOOOOOOOOOOOOOOO....", "...OKKKKKKKKKKKKKKKKO...", "..OKKKKKKKKKKKKKKKKKKO..", "..OKKKKKKKKKKKKKKKKKKO..", ".OKKKKKKKKKKKKKKKKKKKKO.", ".OKKKKKKKKKKKKKKKWKKKKO.", ".OKKKKKKKKKKKKKKWPWKKKO.", ".OKKKKKKKKKKKKKKKWKKKKO.", ".ODKKKKKKKKKKKWKKKKKKDO.", ".ODKKKKKKKKKKWPWKKKKKDO.", "..OKKKKKKKKKKKWKKKKKKO..", "..OKKKKKKKKKKKKKKKKKKO..", "..ODDDDDDDDDDDDDDDDDDO..", "..OKKKKKKKKKKKKKKKKKKO..", "..OKKKKKKKKKKKKKKKKKKO..", "..OKKKWWKKKKKKKKKKKKKO..", "..OKKWPWKKKKKKKWWKKKKO..", "..ODKKWKKKKKKKWPWKKKDO..", "..ODDDDDDDDDDDDWDDDDDO.."] }],
+  },
+  topSkirtOverlay: {
+    front: [{ ox: 42, oy: 62, mirrored: true, palette: QUY_ONG_V3_PALETTE, rows: [".OOOO.", "OSSWSO", "OYYGYO", "OYYOYO", ".OY.O.", ".OG.O.", ".OY.O.", ".OY.O.", ".OG.O.", "OYYYO.", "OYGYO.", "OGGGO.", ".OOO.."] }],
+    frontSit: [{ ox: 42, oy: 62, mirrored: true, palette: QUY_ONG_V3_PALETTE, rows: [".OOOO.", "OSSWSO", "OYYGYO", "OYYOYO", ".OY.O.", ".OG.O.", ".OY.O.", "OYYYO.", "OYGYO.", "OGGGO.", ".OOO.."] }],
+  },
+  bottomUnder: {
+    color: '#2B2832',
+    shadeColor: '#1D1B22',
+  },
+  bottomSkirt: {
+    front: [{ ox: 32, oy: 67, palette: QUY_ONG_V3_PALETTE, rows: [".....ODDDDDDDDDDDDDDDDDDDDO.....", "....OKKKKKKKKMDDKMKKKKKKKKKO....", "....OKKKWWKKKMDDKMKKKKKKWKKO....", "....OKKWPWKKKMDDKMKKKKKWPWKO....", "...OOKKKWKKKKMDDKMKKKKKKWKKOO...", "...OKKKKKKKKMKDDKMKKKKKKKKKKO...", "...OKKKKKKKKMKDDKMKKKKWWKKKKO...", "..OOKKKKKKKKMKDDKMKKKWPWKKKKOO..", "..OKKWWKKKKKMKDDKMKKKKWKKKKKKO..", "..OKWPWKKKKKMKDDKMKKKKKKKKKKKO..", "..OKKWKKKKKKMKDDKMKKKKKWKKKKKO..", ".OOKKKKKKKKKMKDDKMKKKKWPWKKKKOO.", ".OKKKKKWWKKKMKDDKMKKKKKWKKKKKKO.", ".OKKKKWPWKKKMKDDKMKKKKKKKKKKKKO.", ".OKKKKKWKKKKMKDDKMKKKWWKKKKKKKO.", ".OKKKKKKKKKKMKDDKMKKWPWKKKKKKKO.", "OODKKKKKKKKKMKDDKMKKKWKKKKKKKDOO", "OODDDDDDDDDDMDDDDMDDDDDDDDDDDDOO", ".OOMMMMMMMMMMOOOOOMMMMMMMMMMMOO.", "..OMMKDMKDMKD....OKDMKDMKDMKKO..", "..ODDDDDDDDDD....ODDDDDDDDDDDO..", "..OOOOOOOOOOO....OOOOOOOOOOOOO.."] }],
+    frontSit: [{ ox: 32, oy: 66, palette: QUY_ONG_V3_PALETTE, rows: [".....ODDDDDDDDDDDDDDDDDDDDO.....", "....OKKKKKKKKMDDKMKKKKKKKKKO....", "....OKKKWWKKKMDDKMKKKKKKWKKO....", "....OKKWPWKKKMDDKMKKKKKWPWKO....", "...OOKKKWKKKKMDDKMKKKKKKWKKOO...", "...OKKKKKKKKMKDDKMKKKKKKKKKKO...", "...OKKKKKKKKMKDDKMKKKKWWKKKKO...", "..OOKKKKKKKKMKDDKMKKKWPWKKKKOO..", "..OKKWWKKKKKMKDDKMKKKKWKKKKKKO..", "..OKWPWKKKKKMKDDKMKKKKKKKKKKKO..", "..OKKWKKKKKKMKDDKMKKKKKWKKKKKO..", ".OOKKKKKKKKKMKDDKMKKKKWPWKKKKOO.", "OODDDDDDDDDDMDDDDMDDDDDDDDDDDDOO", ".OOMMMMMMMMMMOOOOOMMMMMMMMMMMOO.", "..OMMKDMKDMKD....OKDMKDMKDMKKO..", "..ODDDDDDDDDD....ODDDDDDDDDDDO..", "..OOOOOOOOOOO....OOOOOOOOOOOOO.."] }],
+    back: [{ ox: 32, oy: 67, palette: QUY_ONG_V3_PALETTE, rows: [".....ODDDDDDDDDDDDDDDDDDDDO.....", "....OKKKKKKKKKKKKKKKKKKKKKKO....", "....OKKKKKKWKKKKKKKKKKKKKKKO....", "....OKKKKKWPWKKKKWWKKKKKKKKO....", "...OOKKKKKKWKKKKWPWKKKKKKKKOO...", "...OKKKKKKKKKKKKKWKKKKKKKKKKO...", "...OKKKWWKKKKKKKKKKKKKKKKKKKO...", "..OOKKWPWKKKKKKKKKKKKWWKKKKKOO..", "..OKKKKWKKKKKKKKKKKKWPWKKKKKKO..", "..OKKKKKKKKKKKKKKKKKKWKKKKKKKO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDDDO..", ".OOMMKDDKMKKDDKMKKDDKMKKDDKMMOO.", ".OOMMKDDKMKKDDKMKKDDKMKKDDKMMOO.", ".OOMMKDDKMKKDDKMKKDDKMKKDDKMMOO.", ".OOMMKDDKMKKDDKMKKDDKMKKDDKMMOO.", ".OOMMKDDKMKKWPKMKKDDKMKKDDKMMOO.", "OOMMKDDKMKKKWWKMKKDDKMKKDDKMMOO.", "OODDDDDDDDDDDDDDDDDDDDDDDDDDDOO.", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+    backSit: [{ ox: 32, oy: 66, palette: QUY_ONG_V3_PALETTE, rows: [".....ODDDDDDDDDDDDDDDDDDDDO.....", "....OKKKKKKKKKKKKKKKKKKKKKKO....", "....OKKKKKKWKKKKKKKKKKKKKKKO....", "....OKKKKKWPWKKKKWWKKKKKKKKO....", "...OOKKKKKKWKKKKWPWKKKKKKKKOO...", "...OKKKKKKKKKKKKKWKKKKKKKKKKO...", "...OKKKWWKKKKKKKKKKKKKKKKKKKO...", "..OOKKWPWKKKKKKKKKKKKWWKKKKKOO..", "..OKKKKWKKKKKKKKKKKKWPWKKKKKKO..", "..OKKKKKKKKKKKKKKKKKKWKKKKKKKO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDDDO..", ".OOMMKDDKMKKDDKMKKDDKMKKDDKMMOO.", ".OOMMKDDKMKKWPKMKKDDKMKKDDKMMOO.", "OOMMKDDKMKKKWWKMKKDDKMKKDDKMMOO.", "OODDDDDDDDDDDDDDDDDDDDDDDDDDDOO.", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#FFFFFF', backColor: '#D6D3DE' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#413D4B', backColor: '#2B2832' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#1D1B22', backColor: '#141218' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#FFFFFF', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#C8C4D4', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 64, y: 18, period: 1850, phase: 0.08, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 24, y: 21, period: 2150, phase: 0.50, kind: 'jewel', tone: 'pink' },
+    ],
+    hairBackSparkles: [
+      { x: 26, y: 19, period: 2000, phase: 0.22, kind: 'bling', size: 'small', tone: 'pearl' },
+      { x: 69, y: 21, period: 2200, phase: 0.64, kind: 'jewel', tone: 'pink' },
+    ],
+    chestFrontSparkles: [
+      { x: 48, y: 66, period: 1900, phase: 0.14, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 34, y: 74, period: 2100, phase: 0.52, kind: 'bling', size: 'small', tone: 'pearl' },
+      { x: 62, y: 78, period: 2250, phase: 0.85, kind: 'jewel', tone: 'pink' },
+    ],
+    chestBackSparkles: [
+      { x: 51, y: 72, period: 1950, phase: 0.18, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 35, y: 78, period: 2150, phase: 0.66, kind: 'jewel', tone: 'pink' },
+    ],
+    motes: [
+      { x: 28, y: 74, period: 2550, phase: 0.12, rise: 14, color: '#FFFFFF', maxAlpha: 0.88 },
+      { x: 67, y: 70, period: 2750, phase: 0.48, rise: 15, color: '#F3C4CE', maxAlpha: 0.84 },
+      { x: 33, y: 45, period: 2950, phase: 0.78, rise: 12, color: '#FDE68A', maxAlpha: 0.76 },
+    ],
+  },
+};
+
+const QUY_ONG_V4_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#F5F4FD',
+  I: '#E3E1F7',
+  L: '#C2C0EE',
+  P: '#9895D8',
+  B: '#6C6AA8',
+  N: '#3B396E',
+  K: '#242348',
+  Y: '#FACC15',
+  G: '#CA8A04',
+};
+
+const QUY_ONG_V4_DEF: UnifiedOutfitDefinition = {
+  id: 'quy_ong_truyen_thong_v4',
+  setId: 'quy_ong_truyen_thong_v4',
+  topId: 'quy_ong_truyen_thong_v4_top',
+  bottomId: 'quy_ong_truyen_thong_v4_bottom',
+  hairStyle: 'quy_ong_truyen_thong_v4_hair',
+  hair: {"front": [{"ox": 21, "oy": -4, "palette": {"O": "#1B120E", "A": "#CEBECA", "B": "#72576A", "C": "#99879E", "D": "#E3D7DD", "E": "#A76A68", "F": "#837188", "G": "#B2A1B4", "H": "#D9CAD3", "I": "#905D6A", "J": "#725F75", "K": "#C0B0C0", "L": "#8D7C92", "M": "#79677E"}, "rows": [".......................OOO...........................", "........................OOO..........................", "........................OOOO.........................", ".................OOOOOOOOKKO.OOOOOO..................", "...............OOOOOOOOOOKKOOOOOOOOOOO...............", "..............OOOKKKAKGGJKKOOKAAAKGKOOO..............", "............OOOKKAHDDHKGGKGKKAHHHHHAAKOO.............", "...........OOOKAAHHHHAAAGGKAAAAAAHHAAKGOOO...........", "..........OOKAKKKKAKKKKKKGKKKKKKAAAAKKGGOOO..........", ".........OOCGKKAAHDDHAAGGGKKGKAHHHHHHAKGGLOO.........", "........OOLGGAHDDDHAKKAKGGGGKAAAAADDDHHAAKKOOOOO.....", "......OOOOKKHDDDDHAGGKKCKGLKKCCCKGAHDDDAKKKKKOOOO....", ".OOOOOOOKKAHHHDDHKKAHHKGAGGGGKAHAAKKAHHAAKGGCGOO.....", ".OOOOOGKKKKKAHDHKKHHAKKAAKGGKKAAHHHAAAHHHAKGOOOO.....", "..OOOGGGGKAAHDHKAHHHKKHHAKKKKKKKAHHHHAHHHHAKGOO......", "....OOOKKHHDDDAHHHHAAHHHHKKKAAAAAHDHHHAAHHHAGGO......", "....OOGKAHHDHAADDHHAHHHHHKGKAHHHAAHHHDHAAHAHAGOO.....", "...OOGGKDDDDAKHDDDHHDHHHAKGAKAHHHAAHDDDHKHHAAKGOO....", "...OGGGKHHHKKADDDDHDDHHHAAAAAHHHHAADDDDDAKAAAKGOO....", "..OOGGGKAHKKKDDDDHDDDDHAKKHAAHHHHHAHHHDDHKKAKKKOO....", ".OOGGGKAKKKKADDDDHDDDDAFKKAAKKAHHDHHDHHDHAGKKKKGOO...", ".OOGGKKKKKKKHDDHHHDDDDAFLKAALFLDDDDHDHAHHHKGGKKKOO...", ".OOGOKKGAAKAHDDAAHDDDHJLCLKCFFMDDDDHDHKAHHHAGGGKGOO..", "OOMOMGAAAAGADHHKAHDDDDMLLLCLFFMADDHHHHAKAAHHAGCGGGOO.", "OOOOGGAAAKKHHAKKAHDDDHFFFLCFMJMFDDHAHHHAKKKAHAKLCGCOO", ".OOOGGGGGKHHAKGAAHHHHMMFFFFFMMFMAHHAAHHHAKCCKCLCOOOOO", "..OOGKKGKHHAKGKHAHHHHM.........FAHHAAHDHHAKGGKGGGOOO.", "..OOGGKKHHAAKGAHAAHHAM..........AHHAKDDHHHKCGKGGGOO..", "..OGGGGKAKKGGGAHAKHHA...........HHHAKHHAHAKGCGGGCOO..", "..OLCGGGGGGKAKHHKKHHH...........KAHAGHHAHAAGGGGGCLO..", "..OOGGGGGGKAAAHHKKHHH...........KHHKGHHAHAAKGGGGCLO..", "..OOKKGGCKAHAADHAKAHH...........GAHKGAHAAAAALKGGGGO..", "..OOKGLCGAHAGADHKKAHA...........LAHLGAHKAHHKFGGCGOO..", "..OOGLGCKAAKGAHKGLAHKG..........LHAFFKHKKAHAFFLLLOO..", "..OLFJGCKHKKA............................AAAGMLOFOO..", ".OOOOLCFAAKGK............................KKAKJLOOOOO.", ".OOOOCLOAAKCA............................KLKKKMOOOO..", "...OOGOAAKLKH............................KLJGGFOO....", "....OCOKABGKK............................GCJJJFOOO...", "....OOOMFBGGF............................GFB.OOOO....", "...OOOOO.EBG..............................B.OOOOO....", "...OOOOO..BG................................OOO......", "....O.OOO.II...............................OOOO......", ".......OOO.E...............................OOO.......", "........OO.................................O........."]}], "back": [{"ox": 23, "oy": -5, "palette": {"O": "#1B120E", "A": "#C8B8C6", "B": "#514E7F", "C": "#907F97", "D": "#8C5858", "E": "#DFD3DA", "F": "#78667A", "G": "#AF9EB2", "H": "#D5C6D1", "I": "#755565", "J": "#817085", "K": "#8884B1", "L": "#93606C", "M": "#BBABBC", "N": "#9B89A2", "P": "#87768F"}, "rows": ["........................OOOO.....................", "........................OOOOO....................", ".................OOOOOO.COAMOO...................", "..............OOOOOOOOOOOOAMOOOOOOO..............", "............OOOAMAAAAAMMMOAAMOOOOOOOO............", "...........OOOMAAHHHHAAAMGMAMOAAHAAMOO...........", ".........OOOGMHHEHAMMMGMMGGMMMMAAHHAGOO..........", "........OOOMAAHHHAAAHMGPGGGGMMAHAAAAAMOO.........", ".......OOGMMAAMAHHEEAMPAAMMMMMAHEHHMMAMOO........", "......OOGGGMAMAEEEEHMGAHAAAAAMMAHHHHAMMGOO.......", ".....OOGPMAHMAEHHHHMMMEHAHAAHHAMAHHEHAMGCOO......", "....OOOOMAAMAEEHHHAMMHEHHHHAHHHMGHEEEEHMCJOO.....", ".....OOGAHMAEEEEEHMMMHEEEHHHHEHHGAEEEEHAMNOO.....", "....OOGMHAMHEEEEEAMAAHEEEEHHHEEEAMHEEEEAAMCOO....", "...OOMMAHMHEEEEEEAHAAEEEEEAHEEEEHMHEEEEAHHMJOO...", "...OOMMAMAEEEEEEEAHAHEEEEHMHEEEEEAAEEEEHAHAMO....", "..OOGGGAMHEEEEEEHAEAHEEEEEMHEEEEEHMEEHEHAAHMOO...", ".OOGGGAAHEEHEEEEAHEAHEEEEHMEEEEEEHMHEEHEAMAMMO...", ".OGGFAAAHEHHEEEEMHEHHEEEEHAHEEEEEHMHEHHHHMMMMOO..", "OOGOMAAAHHAAEEEHAEEHAEEEEHAEEEEEEHAHHHHHHMMGGMOO.", "OOOOAHAAHHAAEEEAAEEHAEEEEAAEEEEEEHAHAAHHAMMMPGGOO", "OOOOAAMAEHAHEEEAHEEHAHEEEAAHEEEHHHAAAAHHAMAMOOOOO", "OFOOAAMHEAAEEEHHHHEEAAEEHAAHEEEHHHAMAMHHMGHAGOOOO", "..OGMMMHHAAEEHHHHHEEAAHEEAMHEEHHAHAAHMAHAGAAGOO..", ".OOGGGAHHMHEEHHHAAEEHMAEEHNAHEHAAHMAEMAHMGAAGOO..", ".OOGGNAHAMHEHHHHAAEEHMAEEAMMHEHAAHMHEAMAMGMAGOO..", ".OOGGNAHMMHEHAHHMAEEEAMHEHNMAHEMMAMHEAGGMAMMGOO..", ".OOGCMHAMMHHAAHAMAEEEANAHHNCAHEAMANHEHGGAHMMMOO..", ".OOPNMAMCCHHAAAAGAEEEAJMAAMGAHHAMMMHEHGNAHMGMMO..", "..OPNGCGGMAAAAAAMAEEHMMMMAMGGAHAGGMHEAGGAAGCGGOO.", "..OGGGMGGMAAAAMMMHEHAMMMCAAGGMAAMMAHHMGGMAGPONCOO", ".OOGGGGCMMGMAHMGMEHAMCAAMCMGMCAAMMAHAMMAGMGCOOOOO", ".OOGPPNGMMGMAHMGHHAMGMAHAMPMAMCMMMAHMMAAGNGGOOOOO", "OOPJONCMMGGGMAAMHAMMNGAHHAGMAMGJPPMMGMAGCCGGOO...", "OOOOONFMMMCPMMMAAMGGMMMHHAGMAMGMMMMGGAAMCJCGO....", "OOOOOGOMMMMMGMMAMGGMAAGMHAMAMNMMAAMGAAANNFOJOO...", "...OOOOJMMMMGPMMMMMNAAMOOOMMNMAAAMPPMMMGGLOJOO...", "...OOOO.PGGGMMCAAAAGNMOOKKOOMAMMAJPGGPPNP.OOO....", "...OOOO.IGGGMMMNMMAMGOOOOOBBGMCCPGGMMJNNL.OO.....", ".....OO..JGGMAMNNGMNNOGNMANOOCPCGMMNCCPLLOOO.....", ".....OOO.LFPCMAMGGGGCMMGAHMMAPNGGMMGGP...OO......", ".....OOO..IJCGMMMGGGMMMMAHAMMFJCNGNGGF...OO......", "......OO..DFCNGNGGGPMMAAHEHAMMFNGGGGJI...O.......", "...........DJNGGGGGCAMAAHEEAMAOGGNNCO............", "..........OOOOGGGGGAMPAAHEEHMAOGNCNJPO...........", "..........OOOOCNPPPMOJMAHEHAMMHJFCGOOO...........", "...........OOOOCPOPGOPNMHHHAJPMOOJOOOO...........", "..............OOOOOOOOGMHHAAGOOOOOO..............", "................OOOOOOGMHHAGGOO.OO...............", "...................OOOOMHMGCOO...................", "......................OGMMOGOO...................", ".....................OOGGOOOO....................", ".....................OOOOO......................."]}]},
+  top: {
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.78, radius: 3.3, color: '#C2C0EE', endCapRadius: 3.15, endCapColor: '#9895D8', cuffRect: { dx: -1, dy: 0, w: 3, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#E3E1F7' } },
+        { ratio: 0.64, radius: 3.35, color: '#E3E1F7' },
+        { ratio: 0.56, radius: 2.8, color: '#F5F4FD' },
+        { ratio: 0.54, radius: 1.4, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.45 },
+      ],
+    },
+    front: [{ ox: 36, oy: 49, palette: QUY_ONG_V4_PALETTE, rows: ["....OOOO........OOOO....", "...OWWWO........OWWWO...", "..OWWWPPO......OPPWWWO..", "..OWWWWPPO....OPWWWWWO..", ".OWWWWWWPPO..OPWWWWWWWO.", ".OWWWWWWWPPOOPWWWWWWWWO.", ".OWWWIIWWWPPLPWWWWWWIIO.", ".OIWWLLWWWPPPPWWWWWWIIO.", ".OIWWWWWWWWPPWWWWWWLLIO.", ".OIIWWWWWWLPWWWWWLLWWIO.", ".OIIWWWWWWWWWWWWWWWWWIO.", "..OIIIIIIIIIIIIIIIIIIO..", "..OKKKKKKKKKKKKKKKKKKO..", "..ONNNNNNNNNNNNNNNNNNO..", "..ONNYYGYNNNNYYYGYNNNO..", "..OKKKKKKKKKKKKKKKKKKO..", "..OWWWWWWWWWWWWWWWWWWO..", "..OIIIIIIIIIIIIIIIIIIO..", "..OWWWWWWWWWWWWWWWWWWO.."] }],
+    back: [{ ox: 36, oy: 49, mirrored: true, palette: QUY_ONG_V4_PALETTE, rows: ["....OOOOOOOO", "...OWWWWWWWW", "..OWWWWWWIII", "..OIIIIIIIII", ".OWWWWWWWWWW", ".OWWWWWWWWWW", ".OWWLLWWWWWW", ".OWWWWWWWWWW", ".OIWWWWWWWWW", ".OIIWWWWWWWW", ".OIIIWWWWWWW", "..OIIIIIIIII", "..OKKKKKKKKK", "..ONNNNNNNNN", "..ONNNNNNNNN", "..OKKKKKKKKK", "..OWWWWWWWWW", "..OIIIIIIIII", "..OWWWWWWWWW"] }],
+  },
+  topSkirtOverlay: {
+    front: [{ ox: 42, oy: 62, palette: QUY_ONG_V4_PALETTE, rows: ["...OOOOOO...", "..OYYGYYYO..", "..OYYOYYGO..", "...OOYYYO...", "...OYYOYYO..", "...OGYO.YO..", "...OYYO.YO..", "...OYYO.GO..", "..OYYYO.YO..", "..OGYYO.YO..", "...OOO.OYYO.", ".......OGYO.", ".......OYYO.", ".......OGGO.", "........OO.."] }],
+    frontSit: [{ ox: 42, oy: 62, palette: QUY_ONG_V4_PALETTE, rows: ["...OOOOOO...", "..OYYGYYYO..", "..OYYOYYGO..", "...OOYYYO...", "...OYYOYYO..", "...OGYO.YO..", "...OYYO.YO..", "...OOO.OYYO.", ".......OGYO.", ".......OYYO.", ".......OGGO.", "........OO.."] }],
+    back: [{ ox: 39, oy: 60, mirrored: true, palette: QUY_ONG_V4_PALETTE, rows: [".OOOOOO..", "OLLLLLLBO", "OLPPBPLPO", "OLLLLLLPO", "OBBBBBBO.", ".OOLPBO..", "OLLLLLPO.", "OLPPPLPO.", "OPPPPBPO.", "OBBBBBO..", ".OOOOO..."] }],
+    backSit: [{ ox: 39, oy: 60, mirrored: true, palette: QUY_ONG_V4_PALETTE, rows: [".OOOOOO..", "OLLLLLLBO", "OLPPBPLPO", "OLLLLLLPO", "OBBBBBBO.", ".OOLPBO..", "OLLLLLPO.", "OLPPPLPO.", "OBBBBBO..", ".OOOOO..."] }],
+  },
+  bottomUnder: {
+    color: '#F5F4FD',
+    shadeColor: '#3B396E',
+  },
+  bottomSkirt: {
+    front: [{ ox: 32, oy: 67, mirrored: true, palette: QUY_ONG_V4_PALETTE, rows: [".....OKKKKKKKKKK", "....OWWWIIWWONNN", "....OWWWIIWWONNN", "....OWWWIIWWONKN", "...OOWWWIIWWONKN", "...OWWLLIIWWONKN", "...OWLLWIIWWONKN", "..OOWWWWIWWWONKN", "..OWWWWWIWWWONKN", "..OWWLLLIWWWONKN", "..OWWLPLWWIIPNKN", ".OOWWWLLWWIIPNKN", ".OWWWWWWWIIPPNKN", ".OWWWLLWWIIPPNKN", ".OWWLLPWWIILPNKN", ".OWWWLLWWIILLNKN", "OOWWWWWWWIILPNKN", "OOWLLWWWWILLPNKN", "OOLLPLLLWLLPPNNN", ".OIIIIIIIIIIINNN", ".OIIIIIIIIIIINNN", "..OOOOOOOOOOOOOO"] }],
+    frontSit: [{ ox: 32, oy: 66, mirrored: true, palette: QUY_ONG_V4_PALETTE, rows: [".....OKKKKKKKKKK", "....OWWWIIWWONNN", "....OWWWIIWWONNN", "....OWWWIIWWONKN", "...OOWWWIIWWONKN", "...OWWLLIIWWONKN", "...OWLLWIIWWONKN", "..OOWWWWIWWWONKN", "..OWWWWWIWWWONKN", "..OWWLLLIWWWONKN", "..OWWLPLWWIIPNKN", ".OOWWWLLWWIIPNKN", "OOWLLWWWWILLPNKN", "OOLLPLLLWLLPPNNN", ".OIIIIIIIIIIINNN", ".OIIIIIIIIIIINNN", "..OOOOOOOOOOOOOO"] }],
+    back: [{ ox: 32, oy: 67, palette: QUY_ONG_V4_PALETTE, rows: [".....OBBBBBBBBBBBBBBBBBBBBO.....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "...OOWWWWWWWWWWWWWWWWWWWWWWOO...", "...OWWWWWWWWWWLLWWWWWWWWWWWWO...", "...OWWWWWWWWWLLPLWWWWWWWWWWWO...", "..OOWWWWWWWWWWLLWWWWWWWWWWWWOO..", "..OWWWLLWWWWWWWWWWWWWWLLWWWWWO..", "..OWWLLPLWWWWLLWWWWWWLLPLWWWWO..", "..OWWWLLWWWWLLPLWWWWWWLLWWWWWO..", ".OOWWWWWWWWWWLLWWWWWWWWWWWWWWOO.", ".OWWWWWLLWWWWWWWWWWLLWWWWWWWWWO.", ".OWWWWLLPLWWWWLLWWLLPLWWLLWWWWO.", ".OWWWWWLLWWWWLLPLWWLLWWLLPLWWWO.", ".OWWLLWWPPWWWWLLWWWWWWWWLLWWWWO.", "OOWLLPPWWLLPWWPPWWLLPWWPPWWLLPOO", "OOWPPWWLLPWWLLPPWWPPWWLLPWWPPWOO", "OOIIIIIIIIIIIIIIIIIIIIIIIIIIIIOO", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+    backSit: [{ ox: 32, oy: 66, palette: QUY_ONG_V4_PALETTE, rows: [".....OBBBBBBBBBBBBBBBBBBBBO.....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "....OWWWWWWWWWWWWWWWWWWWWWWO....", "...OOWWWWWWWWWWWWWWWWWWWWWWOO...", "...OWWWWWWWWWWLLWWWWWWWWWWWWO...", "...OWWWWWWWWWLLPLWWWWWWWWWWWO...", "..OOWWWWWWWWWWLLWWWWWWWWWWWWOO..", "..OWWWLLWWWWWWWWWWWWWWLLWWWWWO..", "..OWWLLPLWWWWLLWWWWWWLLPLWWWWO..", "..OWWWLLWWWWLLPLWWWWWWLLWWWWWO..", ".OOWWWWWWWWWWLLWWWWWWWWWWWWWWOO.", "OOWPPWWLLPWWLLPPWWPPWWLLPWWPPWOO", "OOIIIIIIIIIIIIIIIIIIIIIIIIIIIIOO", ".OOOOOOOOOOOOOOOOOOOOOOOOOOOOOO."] }],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -8, w: 5, h: 4, color: '#F5F4FD', backColor: '#D4D2F0' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#9895D8', backColor: '#6C6AA8' },
+      { kind: 'rect', dx: 0, dy: -4, w: 7, h: 3, color: '#C2C0EE', backColor: '#9895D8' },
+      { kind: 'rect', dx: 1, dy: -3, w: 5, h: 1, color: '#E3E1F7', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -2, w: 3, h: 1, color: '#FFFFFF', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 25, y: 16, period: 1900, phase: 0.08, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 70, y: 18, period: 2100, phase: 0.45, kind: 'jewel', tone: 'cyan' },
+    ],
+    hairBackSparkles: [
+      { x: 26, y: 19, period: 1950, phase: 0.16, kind: 'bling', size: 'small', tone: 'pearl' },
+      { x: 48, y: 42, period: 2150, phase: 0.56, kind: 'jewel', tone: 'cyan' },
+    ],
+    chestFrontSparkles: [
+      { x: 48, y: 66, period: 1850, phase: 0.12, kind: 'bling', size: 'medium', tone: 'gold' },
+      { x: 35, y: 78, period: 2100, phase: 0.52, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 61, y: 80, period: 2250, phase: 0.85, kind: 'jewel', tone: 'cyan' },
+    ],
+    chestBackSparkles: [
+      { x: 48, y: 66, period: 1950, phase: 0.22, kind: 'bling', size: 'medium', tone: 'pearl' },
+      { x: 37, y: 80, period: 2150, phase: 0.67, kind: 'jewel', tone: 'cyan' },
+    ],
+    motes: [
+      { x: 29, y: 74, period: 2500, phase: 0.10, rise: 14, color: '#C2C0EE', maxAlpha: 0.86 },
+      { x: 66, y: 72, period: 2700, phase: 0.48, rise: 15, color: '#FFFFFF', maxAlpha: 0.84 },
+      { x: 33, y: 46, period: 2900, phase: 0.78, rise: 12, color: '#FDE68A', maxAlpha: 0.76 },
     ],
   },
 };
@@ -5355,6 +8138,18 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   LIEN_HOAN_LOP_FEMALE_DEF,
   BO_THE_DUC_MALE_DEF,
   HOODIE_RONG_DEN_MALE_DEF,
+  TONG_DAI_MALE_DEF,
+  HOC_VIEN_AO_MALE_DEF,
+  HOC_VIEN_AO_FEMALE_DEF,
+  HOODIE_CATX_MALE_DEF,
+  QUY_CO_V1_DEF,
+  QUY_CO_V2_DEF,
+  QUY_CO_V3_DEF,
+  QUY_CO_V4_DEF,
+  QUY_ONG_V1_DEF,
+  QUY_ONG_V2_DEF,
+  QUY_ONG_V3_DEF,
+  QUY_ONG_V4_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

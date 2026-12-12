@@ -55,6 +55,7 @@ import {
   drawUnifiedHairBehind,
   drawUnifiedHeadwear,
   drawUnifiedTop,
+  getUnifiedTopRenderOptions,
   hasUnifiedBoots,
   hasUnifiedBottomSkirt,
   hasUnifiedTop,
@@ -4871,42 +4872,47 @@ function drawBodyAndArms(
     config.topId === 'tho_dan_female_top' ||
     config.topId === 'tay_bac_male_top' ||
     config.topId === 'tay_bac_female_top';
+  const unifiedTopOpts = getUnifiedTopRenderOptions(config.topId);
   const torsoSideBottom =
-    (isCroptop
-      ? 67
-      : isWaistCroppedTop
-        ? 68
-        : hasSkirt
-          ? 71
-          : isTankOrShirt
-            ? 72
-            : isHoodieLong
-              ? 75
-              : isBaBaTop
-                ? 74
-                : 76) + by;
+    (unifiedTopOpts.torsoSideBottom !== undefined
+      ? unifiedTopOpts.torsoSideBottom
+      : isCroptop
+        ? 67
+        : isWaistCroppedTop
+          ? 68
+          : hasSkirt
+            ? 71
+            : isTankOrShirt
+              ? 72
+              : isHoodieLong
+                ? 75
+                : isBaBaTop
+                  ? 74
+                  : 76) + by;
   const isCoat = config.topId === 'winter_gala_coat';
   const isBlouse = config.topId === 'winter_gala_blouse';
   const hasTop = config.topId !== 'none';
 
-  if (action !== 'cheer') {
-    b.rect(37, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
-    if (!hasTop) {
-      b.px(38, armpitY - 1, skin.shade);
-      b.px(38, armpitY, skin.shade);
+  if (!unifiedTopOpts.skipSideOutline) {
+    if (action !== 'cheer') {
+      b.rect(37, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
+      if (!hasTop) {
+        b.px(38, armpitY - 1, skin.shade);
+        b.px(38, armpitY, skin.shade);
+      }
+    } else {
+      b.rect(37, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
     }
-  } else {
-    b.rect(37, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
-  }
 
-  if (action !== 'cheer' && action !== 'wave') {
-    b.rect(58, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
-    if (!hasTop) {
-      b.px(57, armpitY - 1, skin.shade);
-      b.px(57, armpitY, skin.shade);
+    if (action !== 'cheer' && action !== 'wave') {
+      b.rect(58, armpitY, 1, torsoSideBottom - armpitY, OUTLINE);
+      if (!hasTop) {
+        b.px(57, armpitY - 1, skin.shade);
+        b.px(57, armpitY, skin.shade);
+      }
+    } else {
+      b.rect(58, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
     }
-  } else {
-    b.rect(58, 58 + by, 1, torsoSideBottom - (58 + by), OUTLINE);
   }
 
   // Winter Gala coat flared tails

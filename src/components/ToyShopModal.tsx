@@ -133,7 +133,7 @@ export const ToyShopModal: React.FC<ToyShopModalProps> = ({
 
         <p
           title={item.label}
-          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+          className="mt-1.5 mb-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[26px] text-center"
         >
           {item.label}
         </p>
@@ -143,7 +143,7 @@ export const ToyShopModal: React.FC<ToyShopModalProps> = ({
             type="button"
             disabled={isEquipped}
             onClick={() => onEquipAccessory(item)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
               isEquipped
                 ? 'bg-emerald-600 text-white cursor-default'
                 : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -157,7 +157,7 @@ export const ToyShopModal: React.FC<ToyShopModalProps> = ({
             type="button"
             disabled={!canAfford}
             onClick={() => onBuyAccessory(item)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
               canAfford
                 ? 'bg-[#23425E] hover:bg-[#193047] text-white shadow-sm'
                 : 'bg-slate-200 text-slate-500 cursor-not-allowed'

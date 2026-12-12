@@ -257,7 +257,7 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
                             )}
                           </div>
 
-                          <h4 className="text-[9px] sm:text-[11px] font-extrabold text-slate-900 text-center leading-tight line-clamp-1 w-full">
+                          <h4 className="text-[9px] sm:text-[11px] font-extrabold text-slate-900 text-center leading-[1.2] line-clamp-2 min-h-[24px] w-full flex items-center justify-center">
                             {pet.name}
                           </h4>
 

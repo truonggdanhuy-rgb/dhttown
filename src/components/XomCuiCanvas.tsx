@@ -25,6 +25,7 @@ import {
   drawActiveFishingWorld,
   FishingHudState,
   FishingSession,
+  getFishingCameraShake,
   getFishingHudSnapshot,
   pullFishingLine,
   startFishingCast,
@@ -254,6 +255,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     phase: 'idle',
     canCast: false,
     biteProgress: 0,
+    reelProgress: 0,
     stamina: fishingStamina,
     maxStamina: FISH_STAMINA_MAX,
     regenSecLeft: 0,
@@ -545,7 +547,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
       } else if (k === ' ') {
         const sess = fishingSessionRef.current;
-        if (sess.phase === 'biting') {
+        if (
+          sess.phase === 'biting' ||
+          sess.phase === 'reeling' ||
+          sess.phase === 'waiting_shadow' ||
+          sess.phase === 'shadow_ready' ||
+          sess.phase === 'nibbling'
+        ) {
           e.preventDefault();
           handlePullFishing();
         } else if (
@@ -800,9 +808,18 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
       const hasRodEquipped = configRef.current.handId === 'bamboo_rod';
       const fishSess = fishingSessionRef.current;
-      updateFishingSession(fishSess, now, moving, hasRodEquipped, () => {
-        onSpendFishingStaminaRef.current();
-      });
+      updateFishingSession(
+        fishSess,
+        now,
+        moving,
+        hasRodEquipped,
+        () => {
+          onSpendFishingStaminaRef.current();
+        },
+        (fish) => {
+          onCatchFishRef.current?.(fish);
+        }
+      );
       const nearbySpot =
         !moving && hasRodEquipped
           ? detectFishingSpot('xom_cui', s.x, s.y, s.view, s.dirX, s.dirY)
@@ -818,10 +835,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         fishingStaminaUpdatedAtRef.current,
         Date.now()
       );
-      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.stamina}|${hudSnap.regenSecLeft}|${hudSnap.cooldownSecLeft}|${hudSnap.caughtFish?.id ?? ''}`;
+      const hudSig = `${hudSnap.visible}|${hudSnap.phase}|${hudSnap.canCast}|${hudSnap.stamina}|${hudSnap.regenSecLeft}|${hudSnap.cooldownSecLeft}|${hudSnap.caughtFish?.id ?? ''}|${hudSnap.message ?? ''}`;
       if (
         hudSig !== lastHudSyncRef.current.sig ||
-        (hudSnap.phase === 'biting' && now - lastHudSyncRef.current.at > 60)
+        ((hudSnap.phase === 'biting' || hudSnap.phase === 'reeling') &&
+          now - lastHudSyncRef.current.at > 55)
       ) {
         lastHudSyncRef.current = { sig: hudSig, at: now };
         setFishingHud(hudSnap);
@@ -832,7 +850,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         fishSess.phase === 'waiting_shadow' ||
         fishSess.phase === 'shadow_ready' ||
         fishSess.phase === 'nibbling';
-      const isFishingBitePose = fishSess.phase === 'biting';
+      const isFishingBitePose =
+        fishSess.phase === 'biting' || fishSess.phase === 'reeling';
 
       const hoaCast = hoaThanCastRef.current;
       if (hoaCast.active) {
@@ -1112,7 +1131,11 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
 
         vCtx.save();
-        vCtx.translate(-ixCamX, -ixCamY);
+        const fishShake = getFishingCameraShake(fishSess, now);
+        vCtx.translate(
+          -ixCamX + fishShake.x,
+          -ixCamY + fishShake.y
+        );
 
         // 2. Real-time river ripples & bobbing wooden sampans
         if (ixCamY + bufH >= RIVER_TOP_Y - 40) {
@@ -1138,6 +1161,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           fishSess.phase === 'shadow_ready' ||
           fishSess.phase === 'nibbling' ||
           fishSess.phase === 'biting' ||
+          fishSess.phase === 'reeling' ||
           fishSess.phase === 'caught';
 
         const castElapsedNow = hoaCast.active ? now - hoaCast.startedAt : undefined;
@@ -1298,9 +1322,12 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           if (phucElapsedNow !== undefined) {
             drawPhucThanBackEffects(vCtx, tCharX, tCharY, phucElapsedNow);
           }
-          if (fishSess.phase === 'biting' && fishSess.spot) {
+          if (
+            (fishSess.phase === 'biting' || fishSess.phase === 'reeling') &&
+            fishSess.spot
+          ) {
             // Lean character backward slightly away from pulling fish
-            const leanAngle = fishSess.spot.dirX >= 0 ? -0.075 : 0.075;
+            const leanAngle = fishSess.spot.dirX >= 0 ? -0.085 : 0.085;
             vCtx.save();
             vCtx.translate(
               Math.round(s.x + mt.offsetX),
@@ -1572,6 +1599,39 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     const s = stateRef.current;
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
     sittingTargetRef.current = { pending: false, active: false };
+
+    // Direct river interaction: tap near active bobber to pull/reel, or tap river near spot to cast
+    const activeFish = fishingSessionRef.current;
+    if (
+      configRef.current.handId === 'bamboo_rod' &&
+      activeFish.spot &&
+      (activeFish.phase === 'biting' ||
+        activeFish.phase === 'reeling' ||
+        activeFish.phase === 'nibbling' ||
+        activeFish.phase === 'shadow_ready' ||
+        activeFish.phase === 'waiting_shadow')
+    ) {
+      const dBob = Math.hypot(
+        wx - activeFish.spot.bobberX,
+        wy - activeFish.spot.bobberY
+      );
+      if (dBob <= 86 || activeFish.phase === 'biting' || activeFish.phase === 'reeling') {
+        handlePullFishing();
+        return;
+      }
+    } else if (
+      configRef.current.handId === 'bamboo_rod' &&
+      nearbySpotRef.current &&
+      (activeFish.phase === 'idle' ||
+        activeFish.phase === 'caught' ||
+        activeFish.phase === 'escaped')
+    ) {
+      const spot = nearbySpotRef.current;
+      if (Math.hypot(wx - spot.bobberX, wy - spot.bobberY) <= 92) {
+        handleCastFishing();
+        return;
+      }
+    }
 
     // Clicking/tapping "Lò Rèn" opens the Forge Modal
     const fg = FORGE_STALL.hitRect;

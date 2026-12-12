@@ -190,7 +190,7 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
                               {available}/{total}
                             </span>
                           </div>
-                          <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
+                          <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 leading-[1.2] line-clamp-2 min-h-[26px] text-center flex items-center justify-center">
                             {item.name}
                           </p>
                         </div>
@@ -236,7 +236,7 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
                                 }}
                               />
                             </div>
-                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
+                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 leading-[1.2] line-clamp-2 min-h-[26px] text-center flex items-center justify-center">
                               {theme.name}
                             </p>
                           </div>
@@ -289,7 +289,7 @@ export const RestaurantDecorModal: React.FC<RestaurantDecorModalProps> = ({
                                 />
                               ))}
                             </div>
-                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 truncate text-center">
+                            <p className="text-[10px] sm:text-[11px] font-bold text-slate-900 mt-1.5 leading-[1.2] line-clamp-2 min-h-[26px] text-center flex items-center justify-center">
                               {theme.name}
                             </p>
                           </div>

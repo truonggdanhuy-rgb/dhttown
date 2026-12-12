@@ -108,7 +108,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
 
         <p
           title={item.label}
-          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+          className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[26px] text-center"
         >
           {item.label}
         </p>
@@ -118,7 +118,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             type="button"
             disabled={isEquipped}
             onClick={() => onEquipCasualTop(item.id)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+            className={`mt-auto pt-0.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
               isEquipped
                 ? 'bg-emerald-600 text-white cursor-default'
                 : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -132,7 +132,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             type="button"
             disabled={!canAfford}
             onClick={() => onBuyCasualTop(item)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
               canAfford
                 ? 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
                 : 'bg-slate-200 text-slate-500 cursor-not-allowed'
@@ -180,7 +180,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
 
         <p
           title={item.label}
-          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+          className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[26px] text-center"
         >
           {item.label}
         </p>
@@ -190,7 +190,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             type="button"
             disabled={isEquipped}
             onClick={() => onEquipCasualBottom(item.id)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
               isEquipped
                 ? 'bg-emerald-600 text-white cursor-default'
                 : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -204,7 +204,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             type="button"
             disabled={!canAfford}
             onClick={() => onBuyCasualBottom(item)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
               canAfford
                 ? 'bg-[#2E6150] hover:bg-[#234C3E] text-white shadow-sm'
                 : 'bg-slate-200 text-slate-500 cursor-not-allowed'
@@ -298,27 +298,23 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
 
         <p
           title={bundle.label}
-          className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+          className="mt-1.5 mb-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[26px] text-center"
         >
           {bundle.label}
         </p>
 
-        {isSupreme ? (
-          <p className="mt-0.5 text-[9px] font-semibold text-violet-700 leading-tight text-center">
+        {isSupreme && (
+          <p className="mb-1.5 text-[9px] font-semibold text-violet-700 leading-tight text-center">
             {bundle.subtitle ?? 'Mặc full set để bật hành động'}
           </p>
-        ) : bundle.subtitle ? (
-          <p className="mt-0.5 text-[9px] font-semibold text-amber-700 leading-tight text-center">
-            {bundle.subtitle}
-          </p>
-        ) : null}
+        )}
 
         {isOwned ? (
           <button
             type="button"
             disabled={isEquipped}
             onClick={() => onEquipSetBundle(bundle)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
               isEquipped
                 ? 'bg-emerald-600 text-white cursor-default'
                 : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -332,7 +328,7 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
             type="button"
             disabled={!canAfford}
             onClick={() => onBuySetBundle(bundle)}
-            className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+            className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
               canAfford
                 ? isSupreme
                   ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white shadow-sm'

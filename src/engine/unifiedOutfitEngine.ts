@@ -162,6 +162,10 @@ export interface UnifiedOutfitDefinition {
   top?: {
     sleeves?: SleeveConfigSpec;
     wristRings?: WristRingSpec;
+    /** Optional bottom Y (relative to bodyY) where PASS 4 side-torso outline ends (e.g. crop tops). */
+    torsoSideBottom?: number;
+    /** When true, PASS 4 skips stamping narrow x=37/58 side outlines so oversized boxy tops render cleanly. */
+    skipSideOutline?: boolean;
     front: BitmapLayerSpec[];
     back: BitmapLayerSpec[];
   };
@@ -323,6 +327,18 @@ export function hasUnifiedBoots(bottomId: string): boolean {
 
 export function hasUnifiedBottomSkirt(bottomId: string): boolean {
   return Boolean(defsByBottomId.get(bottomId)?.bottomSkirt);
+}
+
+export function getUnifiedTopRenderOptions(topId: string): {
+  torsoSideBottom?: number;
+  skipSideOutline?: boolean;
+} {
+  const top = defsByTopId.get(topId)?.top;
+  if (!top) return {};
+  return {
+    torsoSideBottom: top.torsoSideBottom,
+    skipSideOutline: top.skipSideOutline,
+  };
 }
 
 // ============================================================================

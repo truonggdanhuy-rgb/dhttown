@@ -186,11 +186,11 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
 
                   <p
                     title={item.label}
-                    className="mt-1.5 text-[11px] font-extrabold text-slate-900 truncate text-center"
+                    className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[26px] text-center"
                   >
                     {item.label}
                   </p>
-                  <p className="text-[10px] font-medium text-slate-500 text-center truncate">
+                  <p className="mb-1.5 text-[10px] font-medium text-slate-500 text-center truncate">
                     {genderLabel}
                   </p>
 
@@ -199,7 +199,7 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                       type="button"
                       disabled={isEquipped}
                       onClick={() => onEquipHair(item.id)}
-                      className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
+                      className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 ${
                         isEquipped
                           ? 'bg-rose-600 text-white cursor-default'
                           : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
@@ -213,7 +213,7 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                       type="button"
                       disabled={!canAfford}
                       onClick={() => onBuyHair(item)}
-                      className={`mt-1.5 w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+                      className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
                         canAfford
                           ? 'bg-[#8A3B36] hover:bg-[#702D29] text-white shadow-sm'
                           : 'bg-slate-200 text-slate-500 cursor-not-allowed'

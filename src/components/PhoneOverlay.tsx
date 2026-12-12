@@ -696,7 +696,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -734,7 +734,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 min-h-[24px] w-full text-center flex items-center justify-center">
                   {item.label}
                 </span>
               </button>
@@ -775,7 +775,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -821,7 +821,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -892,7 +892,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -970,7 +970,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                   <div className="w-full aspect-[6/7] rounded-lg bg-[#F9F2E4] flex items-center justify-center overflow-hidden">
                     <MannequinThumb patch={{ topId: item.id }} alt={item.label} />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -1020,7 +1020,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -1099,7 +1099,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -1138,7 +1138,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -1179,7 +1179,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 min-h-[24px] w-full text-center flex items-center justify-center">
                   {item.label}
                 </span>
               </button>
@@ -1217,7 +1217,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       alt={item.label}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                  <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 w-full text-center">
                     {item.label}
                   </span>
                 </button>
@@ -1269,7 +1269,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     alt={item.label}
                   />
                 </div>
-                <span className="mt-1 text-[10px] font-bold text-[#4A3423] truncate w-full text-center">
+                <span className="mt-1 text-[10px] leading-[1.2] font-bold text-[#4A3423] line-clamp-2 min-h-[24px] w-full text-center flex items-center justify-center">
                   {item.label}
                 </span>
               </button>
@@ -2405,7 +2405,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               {pet.rank}
                             </span>
                           </div>
-                          <h3 className="text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-1 w-full">
+                          <h3 className="text-[10px] font-extrabold text-[#3D2818] text-center leading-[1.2] line-clamp-2 w-full">
                             {pet.name}
                           </h3>
                           <button
@@ -2491,7 +2491,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               </span>
                             </div>
 
-                            <h3 className="mt-1 text-[10px] font-extrabold text-[#3D2818] text-center leading-tight line-clamp-1">
+                            <h3 className="mt-1 text-[10px] font-extrabold text-[#3D2818] text-center leading-[1.2] line-clamp-2 min-h-[24px] flex items-center justify-center">
                               {slot.name}
                             </h3>
                             <div

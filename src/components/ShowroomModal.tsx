@@ -114,7 +114,7 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                     </div>
 
                     {/* Concise Name + Speed */}
-                    <h3 className="mt-2 text-[11px] sm:text-xs font-extrabold text-slate-900 text-center leading-tight line-clamp-1">
+                    <h3 className="mt-2 text-[11px] sm:text-xs font-extrabold text-slate-900 text-center leading-[1.2] line-clamp-2 min-h-[26px] flex items-center justify-center">
                       {slot.name}
                     </h3>
                     <div

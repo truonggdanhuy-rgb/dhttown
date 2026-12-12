@@ -215,7 +215,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                           </span>
                         </div>
 
-                        <p className="mt-1.5 text-[10px] sm:text-[11px] font-extrabold text-slate-800 truncate w-full text-center">
+                        <p className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-800 line-clamp-2 min-h-[26px] w-full text-center">
                           {item.name}
                         </p>
                       </div>
@@ -270,7 +270,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                             </span>
                           </div>
 
-                          <p className="mt-1.5 text-[10px] sm:text-[11px] font-extrabold text-slate-800 truncate w-full text-center">
+                          <p className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-800 line-clamp-2 min-h-[26px] w-full text-center">
                             {item.name}
                           </p>
                         </div>
@@ -318,7 +318,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                                 }}
                               />
                             </div>
-                            <p className="mt-1.5 text-[10px] sm:text-[11px] font-extrabold text-slate-800 truncate w-full text-center">
+                            <p className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-800 line-clamp-2 min-h-[26px] w-full text-center">
                               {theme.name}
                             </p>
                           </div>
@@ -381,7 +381,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                                 />
                               ))}
                             </div>
-                            <p className="mt-1.5 text-[10px] sm:text-[11px] font-extrabold text-slate-800 truncate w-full text-center">
+                            <p className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-800 line-clamp-2 min-h-[26px] w-full text-center">
                               {theme.name}
                             </p>
                           </div>

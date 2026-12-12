@@ -74,6 +74,14 @@ export type HairStyleId =
   | 'tay_bac_hair_female'
   | 'thailand_hair_male'
   | 'thailand_hair_female'
+  | 'quy_co_truyen_thong_hair'
+  | 'quy_co_truyen_thong_v2_hair'
+  | 'quy_co_truyen_thong_v3_hair'
+  | 'quy_co_truyen_thong_v4_hair'
+  | 'quy_ong_truyen_thong_v1_hair'
+  | 'quy_ong_truyen_thong_v2_hair'
+  | 'quy_ong_truyen_thong_v3_hair'
+  | 'quy_ong_truyen_thong_v4_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -186,6 +194,18 @@ export type TopId =
   | 'lien_hoan_lop_female_top'
   | 'bo_the_duc_male_top'
   | 'hoodie_rong_den_male_top'
+  | 'tong_dai_male_top'
+  | 'hoc_vien_ao_male_top'
+  | 'hoc_vien_ao_female_top'
+  | 'hoodie_catx_male_top'
+  | 'quy_co_truyen_thong_top'
+  | 'quy_co_truyen_thong_v2_top'
+  | 'quy_co_truyen_thong_v3_top'
+  | 'quy_co_truyen_thong_v4_top'
+  | 'quy_ong_truyen_thong_v1_top'
+  | 'quy_ong_truyen_thong_v2_top'
+  | 'quy_ong_truyen_thong_v3_top'
+  | 'quy_ong_truyen_thong_v4_top'
   | (string & {});
 
 export type BottomId =
@@ -254,6 +274,18 @@ export type BottomId =
   | 'lien_hoan_lop_female_bottom'
   | 'bo_the_duc_male_bottom'
   | 'hoodie_rong_den_male_bottom'
+  | 'tong_dai_male_bottom'
+  | 'hoc_vien_ao_male_bottom'
+  | 'hoc_vien_ao_female_bottom'
+  | 'hoodie_catx_male_bottom'
+  | 'quy_co_truyen_thong_bottom'
+  | 'quy_co_truyen_thong_v2_bottom'
+  | 'quy_co_truyen_thong_v3_bottom'
+  | 'quy_co_truyen_thong_v4_bottom'
+  | 'quy_ong_truyen_thong_v1_bottom'
+  | 'quy_ong_truyen_thong_v2_bottom'
+  | 'quy_ong_truyen_thong_v3_bottom'
+  | 'quy_ong_truyen_thong_v4_bottom'
   | (string & {});
 
 export type SetId =
@@ -307,6 +339,18 @@ export type SetId =
   | 'lien_hoan_lop_female'
   | 'bo_the_duc_male'
   | 'hoodie_rong_den_male'
+  | 'tong_dai_male'
+  | 'hoc_vien_ao_male'
+  | 'hoc_vien_ao_female'
+  | 'hoodie_catx_male'
+  | 'quy_co_truyen_thong'
+  | 'quy_co_truyen_thong_v2'
+  | 'quy_co_truyen_thong_v3'
+  | 'quy_co_truyen_thong_v4'
+  | 'quy_ong_truyen_thong_v1'
+  | 'quy_ong_truyen_thong_v2'
+  | 'quy_ong_truyen_thong_v3'
+  | 'quy_ong_truyen_thong_v4'
   | (string & {});
 
 export type MascotId = 'none';

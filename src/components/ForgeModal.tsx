@@ -388,7 +388,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
 
                       <h3
                         title={item.name}
-                        className="mt-1.5 text-[11px] font-extrabold text-stone-900 truncate text-center leading-tight"
+                        className="mt-1.5 text-[11px] font-extrabold text-stone-900 line-clamp-2 min-h-[26px] text-center leading-[1.2] flex items-center justify-center"
                       >
                         {item.name}
                       </h3>
