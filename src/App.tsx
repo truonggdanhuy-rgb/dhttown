@@ -4037,6 +4037,11 @@ export default function App() {
       {activeMap === 'xom_cui' && collectionShopOpen && (
         <CollectionShopModal
           coins={coins}
+          ownedPresets={ownedPresets}
+          currentSetId={config.setId}
+          currentHairStyle={config.hairStyle}
+          onBuySetBundle={handleBuySetBundle}
+          onEquipSetBundle={handleEquipSetBundle}
           onClose={() => setCollectionShopOpen(false)}
         />
       )}

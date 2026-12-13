@@ -97,6 +97,7 @@ import {
   BOTTOM_OPTIONS,
   EYE_COLORS,
   EYE_OPTIONS,
+  FIXED_COLOR_HAIR_IDS,
   getUnlockedFashionParts,
   HAIR_COLORS,
   HAIR_OPTIONS,
@@ -975,12 +976,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 key={hex}
                 type="button"
                 aria-label={`Màu tóc ${hex}`}
-                disabled={config.hairStyle === 'kakashi_hair'}
+                disabled={FIXED_COLOR_HAIR_IDS.has(config.hairStyle)}
                 onClick={() =>
                   onUpdateConfig((prev) => ({ ...prev, hairColor: hex }))
                 }
                 className={`w-6 h-6 rounded-lg border-2 transition-transform ${
-                  config.hairStyle === 'kakashi_hair'
+                  FIXED_COLOR_HAIR_IDS.has(config.hairStyle)
                     ? 'border-[#D7C2A3] opacity-45 cursor-not-allowed'
                     : config.hairColor === hex
                       ? 'border-[#C26A2D] scale-110'
@@ -991,9 +992,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             ))}
           </div>
 
-          {config.hairStyle === 'kakashi_hair' && (
+          {FIXED_COLOR_HAIR_IDS.has(config.hairStyle) && (
             <p className="text-[11px] font-bold text-[#9A3412]">
-              Tóc Kakashi giữ màu bạc &amp; mặt nạ cố định, không đổi màu được.
+              {config.hairStyle === 'kakashi_hair'
+                ? 'Tóc Kakashi giữ màu bạc & mặt nạ cố định, không đổi màu được.'
+                : 'Mẫu tóc nhân vật này giữ màu nguyên bản cố định, không đổi màu được.'}
             </p>
           )}
 

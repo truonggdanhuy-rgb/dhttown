@@ -103,6 +103,13 @@ export type HairStyleId =
   | 'hao_khi_v2_female_hair'
   | 'cun_cookies_hair_male'
   | 'cun_cookies_hair_female'
+  | 'op_luffy_hair'
+  | 'op_zoro_hair'
+  | 'op_nami_hair'
+  | 'op_usopp_hair'
+  | 'op_sanji_hair'
+  | 'op_hancock_hair'
+  | 'op_shanks_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -235,6 +242,13 @@ export type TopId =
   | 'bunnies_female_top'
   | 'cun_cookies_male_top'
   | 'cun_cookies_female_top'
+  | 'op_luffy_top'
+  | 'op_zoro_top'
+  | 'op_nami_top'
+  | 'op_usopp_top'
+  | 'op_sanji_top'
+  | 'op_hancock_top'
+  | 'op_shanks_top'
   | (string & {});
 
 export type BottomId =
@@ -323,6 +337,13 @@ export type BottomId =
   | 'bunnies_female_bottom'
   | 'cun_cookies_male_bottom'
   | 'cun_cookies_female_bottom'
+  | 'op_luffy_bottom'
+  | 'op_zoro_bottom'
+  | 'op_nami_bottom'
+  | 'op_usopp_bottom'
+  | 'op_sanji_bottom'
+  | 'op_hancock_bottom'
+  | 'op_shanks_bottom'
   | (string & {});
 
 export type SetId =
@@ -396,6 +417,13 @@ export type SetId =
   | 'bunnies_female'
   | 'cun_cookies_male'
   | 'cun_cookies_female'
+  | 'op_luffy'
+  | 'op_zoro'
+  | 'op_nami'
+  | 'op_usopp'
+  | 'op_sanji'
+  | 'op_hancock'
+  | 'op_shanks'
   | (string & {});
 
 export type MascotId = 'none';
