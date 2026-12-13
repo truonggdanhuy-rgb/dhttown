@@ -124,7 +124,7 @@ import {
 } from '../engine/phucThanVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
-  drawAllOverheadNameplates,
+  drawAllOverheadNameplatesOnScreen,
   getAvatarNameplateOffsetY,
   NameplateDrawItem,
 } from '../engine/playerNameplateRenderer';
@@ -1614,9 +1614,6 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           );
         }
 
-        // Top-most layer: Player overhead nameplate always above hats, hair, pets & VFX
-        drawAllOverheadNameplates(vCtx, nameplates);
-
         vCtx.restore();
 
         const subOffX = cam.camX - ixCamX;
@@ -1633,6 +1630,18 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           cam.viewH,
           upBufRef.current!,
           !shouldUseSmoothBlit()
+        );
+
+        // Top-most HD native-resolution layer: Player overhead name above hats, hair, pets & VFX
+        drawAllOverheadNameplatesOnScreen(
+          dispCtx,
+          nameplates,
+          cam.camX,
+          cam.camY,
+          cam.viewW,
+          cam.viewH,
+          canvas.width,
+          canvas.height
         );
       }
 

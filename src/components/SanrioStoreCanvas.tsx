@@ -108,7 +108,7 @@ import {
   RemotePlayerEntity,
 } from '../engine/multiplayerClient';
 import {
-  drawAllOverheadNameplates,
+  drawAllOverheadNameplatesOnScreen,
   drawRemoteMultiplayerPlayer,
   getAvatarNameplateOffsetY,
   NameplateDrawItem,
@@ -1151,9 +1151,6 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           drawBoutiqueAmbientSparkles(vCtx, tick);
         }
 
-        // Top-most layer: ALL player overhead nameplates always render above hats, hair, pets, props & VFX
-        drawAllOverheadNameplates(vCtx, nameplates);
-
         vCtx.restore();
 
         const subOffX = cam.camX - ixCamX;
@@ -1169,6 +1166,18 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           cam.viewH,
           upBufRef.current!,
           !shouldUseSmoothBlit()
+        );
+
+        // Top-most HD native-resolution layer: ALL player overhead names above hats, hair, pets & VFX
+        drawAllOverheadNameplatesOnScreen(
+          dispCtx,
+          nameplates,
+          cam.camX,
+          cam.camY,
+          cam.viewW,
+          cam.viewH,
+          canvas.width,
+          canvas.height
         );
       }
 

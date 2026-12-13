@@ -35,7 +35,7 @@ import {
   RemotePlayerEntity,
 } from '../engine/multiplayerClient';
 import {
-  drawAllOverheadNameplates,
+  drawAllOverheadNameplatesOnScreen,
   drawRemoteMultiplayerPlayer,
   getAvatarNameplateOffsetY,
   NameplateDrawItem,
@@ -1590,9 +1590,6 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         // Draw active fishing rod bend, line, bobber, fish shadows & leaping catch
         drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);
 
-        // Top-most layer: ALL player overhead nameplates always render above hats, hair, pets, props & VFX
-        drawAllOverheadNameplates(vCtx, nameplates);
-
         vCtx.restore();
 
         // 6. Bandlimited anti-shimmer blit onto fullscreen display canvas
@@ -1609,6 +1606,18 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           cam.viewH,
           upBufRef.current!,
           !shouldUseSmoothBlit()
+        );
+
+        // Top-most HD native-resolution layer: ALL player overhead names above hats, hair, pets & VFX
+        drawAllOverheadNameplatesOnScreen(
+          dispCtx,
+          nameplates,
+          cam.camX,
+          cam.camY,
+          cam.viewW,
+          cam.viewH,
+          canvas.width,
+          canvas.height
         );
       }
 

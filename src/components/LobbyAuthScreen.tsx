@@ -209,7 +209,14 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
 
             {/* Live Character Nameplate Preview */}
             <div className="rounded-2xl border border-[#E5D4B8] bg-gradient-to-b from-[#D7EFFD] via-[#E8F6FE] to-[#A6CE87] py-3 px-4 flex flex-col items-center justify-center relative">
-              <div className="px-2.5 py-0.5 rounded bg-slate-900/85 border border-amber-300/70 text-[#FEF08A] text-[11px] font-extrabold shadow-sm mb-1">
+              <div
+                style={{
+                  fontFamily: '"Nunito", "Plus Jakarta Sans", system-ui, sans-serif',
+                  textShadow:
+                    '-1.5px -1.5px 0 #0F172A, 1.5px -1.5px 0 #0F172A, -1.5px 1.5px 0 #0F172A, 1.5px 1.5px 0 #0F172A, 0 2px 3px rgba(15,23,42,0.55)',
+                }}
+                className="text-[#FEF08A] text-sm font-extrabold tracking-wide mb-0.5 select-none"
+              >
                 {livePreviewName}
               </div>
               <div className="w-20 h-24 flex items-center justify-center overflow-hidden">

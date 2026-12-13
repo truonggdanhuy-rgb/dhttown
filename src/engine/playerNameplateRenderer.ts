@@ -72,43 +72,39 @@ export function getAvatarNameplateOffsetY(
 
 export function drawOverheadPlayerNameplate(
   ctx: CanvasRenderingContext2D,
-  worldX: number,
-  headTopY: number,
+  screenX: number,
+  screenY: number,
   rawName: string,
-  isLocal: boolean
+  isLocal: boolean,
+  dpr = 1,
+  zoomBoost = 1
 ): void {
   const name = rawName.trim();
   if (!name) return;
 
   ctx.save();
-  ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
+  const fontPx = Math.max(11, Math.round(13.5 * dpr * zoomBoost));
+  ctx.font = `800 ${fontPx}px "Nunito", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'bottom';
+  ctx.lineJoin = 'round';
+  ctx.miterLimit = 2;
 
-  const metrics = ctx.measureText(name);
-  const padX = 6;
-  const boxW = Math.ceil(metrics.width) + padX * 2;
-  const boxH = 16;
-  const cx = Math.round(worldX);
-  const cy = Math.round(headTopY);
-  const rx = Math.round(cx - boxW / 2);
-  const ry = Math.round(cy - boxH / 2);
+  const cx = Math.round(screenX);
+  const cy = Math.round(screenY);
 
-  // Subtle drop shadow + dark readable backing (zero-pill crisp 4px rounded plate)
-  ctx.fillStyle = isLocal ? 'rgba(15, 23, 42, 0.84)' : 'rgba(15, 23, 42, 0.76)';
-  ctx.beginPath();
-  ctx.roundRect(rx, ry, boxW, boxH, 4);
-  ctx.fill();
+  // Crisp dark outline + subtle depth shadow, zero background box
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.52)';
+  ctx.shadowBlur = Math.max(1.5, 2 * dpr);
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = Math.max(1, 1.2 * dpr);
 
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = isLocal
-    ? 'rgba(253, 224, 71, 0.65)'
-    : 'rgba(255, 255, 255, 0.28)';
-  ctx.stroke();
+  ctx.lineWidth = Math.max(2.8, fontPx * 0.24);
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.94)';
+  ctx.strokeText(name, cx, cy);
 
-  // Crisp dark text outline + bright foreground fill
-  ctx.fillStyle = '#0F172A';
-  ctx.fillText(name, cx, cy + 1);
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
   ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
   ctx.fillText(name, cx, cy);
   ctx.restore();
@@ -119,7 +115,6 @@ export function drawAllOverheadNameplates(
   items: NameplateDrawItem[]
 ): void {
   if (items.length === 0) return;
-  // Draw remote nameplates first so local player's nameplate stays cleanest on overlap
   for (const item of items) {
     if (!item.isLocal) {
       drawOverheadPlayerNameplate(ctx, item.x, item.topY, item.name, false);
@@ -128,6 +123,51 @@ export function drawAllOverheadNameplates(
   for (const item of items) {
     if (item.isLocal) {
       drawOverheadPlayerNameplate(ctx, item.x, item.topY, item.name, true);
+    }
+  }
+}
+
+export function drawAllOverheadNameplatesOnScreen(
+  dispCtx: CanvasRenderingContext2D,
+  items: NameplateDrawItem[],
+  camX: number,
+  camY: number,
+  viewW: number,
+  viewH: number,
+  canvasWidth: number,
+  canvasHeight: number
+): void {
+  if (items.length === 0 || viewW <= 0 || viewH <= 0) return;
+
+  const cssW = dispCtx.canvas.clientWidth;
+  const dpr =
+    cssW > 0
+      ? Math.max(1, Math.min(3.5, canvasWidth / cssW))
+      : typeof window !== 'undefined'
+        ? Math.max(1, Math.min(3.5, window.devicePixelRatio || 1))
+        : 1;
+  const worldToScreenScale = canvasWidth / viewW;
+  const zoomBoost = Math.max(
+    0.94,
+    Math.min(1.16, worldToScreenScale / (3.1 * dpr))
+  );
+
+  // Remote players first, local player last so local name stays cleanest on overlap
+  for (let pass = 0; pass < 2; pass++) {
+    const wantLocal = pass === 1;
+    for (const item of items) {
+      if (item.isLocal !== wantLocal) continue;
+      const sx = ((item.x - camX) / viewW) * canvasWidth;
+      const sy = ((item.topY - camY) / viewH) * canvasHeight + 4 * dpr;
+      drawOverheadPlayerNameplate(
+        dispCtx,
+        sx,
+        sy,
+        item.name,
+        item.isLocal,
+        dpr,
+        zoomBoost
+      );
     }
   }
 }

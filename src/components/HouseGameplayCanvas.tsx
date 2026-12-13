@@ -109,7 +109,7 @@ import {
   PhucThanCastState,
 } from '../engine/phucThanVfx';
 import {
-  drawAllOverheadNameplates,
+  drawAllOverheadNameplatesOnScreen,
   getAvatarNameplateOffsetY,
   NameplateDrawItem,
 } from '../engine/playerNameplateRenderer';
@@ -1460,9 +1460,6 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
         }
 
-        // 7b. Top-most layer: Player overhead nameplate always above walls, hats, hair, pets & VFX
-        drawAllOverheadNameplates(wCtx, nameplates);
-
         // 8. Smooth bandlimited blit zoomed viewport onto full-screen display canvas
         blitViewportSmooth(
           dispCtx,
@@ -1475,6 +1472,18 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           cam.viewH * hdScale,
           upBufRef.current!,
           !shouldUseSmoothBlit()
+        );
+
+        // 9. Top-most HD native-resolution layer: Player overhead name above walls, hats, hair, pets & VFX
+        drawAllOverheadNameplatesOnScreen(
+          dispCtx,
+          nameplates,
+          cam.camX,
+          cam.camY,
+          cam.viewW,
+          cam.viewH,
+          canvas.width,
+          canvas.height
         );
       }
 
