@@ -1,4 +1,6 @@
 import { JewelryId, OreId } from '../data/miningCatalog';
+import type { UpgradeItemId } from '../data/upgradeCatalog';
+import { sampleRitaEscanorPixel } from './ritaEscanorSprite';
 
 const OUTLINE = '#1E1B18';
 
@@ -772,5 +774,100 @@ export function getScepterThumbUrl(level: 1 | 2 | 3): string {
   scepterThumbCache.set(key, url);
   return url;
 }
+
+export function getRitaEscanorThumbUrl(level: 1 | 2 | 3): string {
+  const key = `rita_escanor_lv${level}`;
+  const cached = scepterThumbCache.get(key);
+  if (cached) return cached;
+
+  const size = 64;
+  const c = createCanvas(size, size);
+  const g = new PixelBuilder(c);
+
+  // Diagonal heroic pose matching the reference illustration (41° clockwise, crescent up-left)
+  const angle = 0.72;
+  const shaftDx = Math.sin(angle);
+  const shaftDy = -Math.cos(angle);
+  const perpX = Math.cos(angle);
+  const perpY = Math.sin(angle);
+  const cx = 33;
+  const cy = 33;
+  const centerU = 3.5;
+  const centerV = 19.5;
+
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const dx = px - cx;
+      const dy = py - cy;
+      // Mirror u with -1 so crescent faces upper-left & rear spear points lower-right
+      const u = -(dx * perpX + dy * perpY) + centerU;
+      const v = dx * shaftDx + dy * shaftDy + centerV;
+      const col = sampleRitaEscanorPixel(u, v, false, level);
+      if (col) {
+        g.px(px, py, col);
+      }
+    }
+  }
+
+  // Tier-distinct pixel accents around Rhitta thumbnail
+  if (level === 1) {
+    for (const [sx, sy] of [
+      [11, 13],
+      [52, 52],
+    ] as const) {
+      g.px(sx, sy, '#FFFFFF');
+      g.px(sx - 1, sy, '#FEF08A');
+      g.px(sx + 1, sy, '#FEF08A');
+      g.px(sx, sy - 1, '#FEF08A');
+      g.px(sx, sy + 1, '#FEF08A');
+    }
+  } else if (level === 2) {
+    for (const [sx, sy] of [
+      [10, 12],
+      [52, 13],
+      [12, 48],
+      [52, 51],
+    ] as const) {
+      g.px(sx, sy, '#FFFFFF');
+      g.px(sx - 1, sy, '#FACC15');
+      g.px(sx + 1, sy, '#FACC15');
+      g.px(sx, sy - 1, '#FB923C');
+      g.px(sx, sy + 1, '#FB923C');
+    }
+  } else {
+    // Lv3 Divine Solar burst accents
+    for (const [sx, sy] of [
+      [10, 11],
+      [53, 12],
+      [11, 49],
+      [53, 52],
+    ] as const) {
+      g.px(sx - 2, sy, '#F97316');
+      g.px(sx + 2, sy, '#F97316');
+      g.px(sx, sy - 2, '#F97316');
+      g.px(sx, sy + 2, '#F97316');
+      g.px(sx - 1, sy, '#FEF08A');
+      g.px(sx + 1, sy, '#FEF08A');
+      g.px(sx, sy - 1, '#FEF08A');
+      g.px(sx, sy + 1, '#FEF08A');
+      g.px(sx, sy, '#FFFFFF');
+    }
+  }
+
+  const url = upscale3x(c);
+  scepterThumbCache.set(key, url);
+  return url;
+}
+
+export function getUpgradeItemThumbUrl(
+  itemId: UpgradeItemId,
+  level: 1 | 2 | 3
+): string {
+  if (itemId === 'rita_escanor_axe') {
+    return getRitaEscanorThumbUrl(level);
+  }
+  return getScepterThumbUrl(level);
+}
+
 
 

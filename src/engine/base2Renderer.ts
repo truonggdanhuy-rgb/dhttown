@@ -44,6 +44,14 @@ import {
 } from './phucThanVfx';
 import { getAkatsukiPoseMetrics } from './akatsukiVfx';
 import {
+  RITA_ESCANOR_BOUNDS,
+  sampleRitaEscanorPixel,
+} from './ritaEscanorSprite';
+import {
+  getRitaEscanorLevelFromHandId,
+  getRitaEscanorPoseMetrics,
+} from './ritaEscanorVfx';
+import {
   ensureOutfitPackForConfig,
   subscribePackLoaded,
 } from './packLoader';
@@ -361,11 +369,12 @@ function getBase2Anim(
   const { leftExtended, rightExtended } = resolveHandExtension(config, hideHandItem);
   const isParasol = !hideHandItem && config.handId === 'sakura_parasol';
   const isCamera = !hideHandItem && config.handId === 'retro_camera';
+  const isRitaAxe = !hideHandItem && config.handId.startsWith('rita_escanor_');
 
-  const restLeftX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : 28) : 33;
-  const restRightX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : 67) : 62;
-  const restLeftY = isCamera ? 71 : leftExtended ? (isParasol ? 66 : 71) : 73;
-  const restRightY = isCamera ? 71 : rightExtended ? (isParasol ? 66 : 71) : 73;
+  const restLeftX = isCamera ? 34 : leftExtended ? (isParasol ? 20 : isRitaAxe ? 25 : 28) : 33;
+  const restRightX = isCamera ? 61 : rightExtended ? (isParasol ? 75 : isRitaAxe ? 70 : 67) : 62;
+  const restLeftY = isCamera ? 71 : leftExtended ? (isParasol ? 66 : isRitaAxe ? 67 : 71) : 73;
+  const restRightY = isCamera ? 71 : rightExtended ? (isParasol ? 66 : isRitaAxe ? 67 : 71) : 73;
 
   let bodyY = 0;
   let headY = 0;
@@ -607,6 +616,17 @@ function getBase2Anim(
     rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
     if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
     if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+  } else if (action === 'rita_escanor_cast') {
+    const ritaLevel = getRitaEscanorLevelFromHandId(config.handId);
+    const m = getRitaEscanorPoseMetrics(tick, ritaLevel, config.view);
+    bodyY = m.bodyY + (mount.active ? mount.bodyYOffset : 0);
+    headY = m.headY + (mount.active ? mount.headYOffset : 0);
+    leftHandX = m.leftHandX;
+    leftHandY = m.leftHandY + (mount.active ? mount.bodyYOffset : 0);
+    rightHandX = m.rightHandX;
+    rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   }
 
   // Cool surf-hover balance arm pose when riding Ván Phản Lực
@@ -614,6 +634,7 @@ function getBase2Anim(
     action !== 'thuong_quan_cast' &&
     action !== 'phuc_than_cast' &&
     action !== 'akatsuki_cast' &&
+    action !== 'rita_escanor_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useHoverStanceArms &&
@@ -629,6 +650,7 @@ function getBase2Anim(
     action !== 'thuong_quan_cast' &&
     action !== 'phuc_than_cast' &&
     action !== 'akatsuki_cast' &&
+    action !== 'rita_escanor_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useSkatingStanceArms &&
@@ -2263,13 +2285,71 @@ function drawHandItem(
         }
       }
     }
+  } else if (config.handId.startsWith('rita_escanor_')) {
+    const isBack = config.view === 'back';
+    const level = getRitaEscanorLevelFromHandId(config.handId);
+    const bladeSide = isLeftSide ? -1 : 1;
+    let angle = isLeftSide ? -0.52 : 0.52;
+    if (action === 'rita_escanor_cast') {
+      angle = getRitaEscanorPoseMetrics(tick, level, config.view).axeAngle;
+    } else if (action === 'walk') {
+      angle += Math.sin(((tick % 640) / 640) * Math.PI * 2) * 0.045 * dir;
+    } else if (action === 'cheer') {
+      angle = isLeftSide ? -0.22 : 0.22;
+    } else if (action === 'sit') {
+      angle = isLeftSide ? -0.64 : 0.64;
+    } else if (action === 'idle') {
+      angle += Math.sin(tick * 0.002) * 0.014 * dir;
+    }
+
+    const shaftDx = Math.sin(angle);
+    const shaftDy = -Math.cos(angle);
+    const perpX = Math.cos(angle);
+    const perpY = Math.sin(angle);
+
+    const corners = [
+      [RITA_ESCANOR_BOUNDS.uMin * bladeSide, RITA_ESCANOR_BOUNDS.vMin],
+      [RITA_ESCANOR_BOUNDS.uMax * bladeSide, RITA_ESCANOR_BOUNDS.vMin],
+      [RITA_ESCANOR_BOUNDS.uMin * bladeSide, RITA_ESCANOR_BOUNDS.vMax],
+      [RITA_ESCANOR_BOUNDS.uMax * bladeSide, RITA_ESCANOR_BOUNDS.vMax],
+    ];
+    let minPx = Infinity;
+    let maxPx = -Infinity;
+    let minPy = Infinity;
+    let maxPy = -Infinity;
+    for (const [cu, cv] of corners) {
+      const wx = hx + cu * perpX + cv * shaftDx;
+      const wy = hy + cu * perpY + cv * shaftDy;
+      if (wx < minPx) minPx = wx;
+      if (wx > maxPx) maxPx = wx;
+      if (wy < minPy) minPy = wy;
+      if (wy > maxPy) maxPy = wy;
+    }
+
+    const x0 = Math.floor(minPx);
+    const x1 = Math.ceil(maxPx);
+    const y0 = Math.floor(minPy);
+    const y1 = Math.ceil(maxPy);
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const dx = px - hx;
+        const dy = py - hy;
+        const u = (dx * perpX + dy * perpY) * bladeSide;
+        const v = dx * shaftDx + dy * shaftDy;
+        const col = sampleRitaEscanorPixel(u, v, isBack, level);
+        if (col) {
+          b.px(px, py, col);
+        }
+      }
+    }
   }
 
   // In front view, cosmetic handheld items render cleanly without overlapping hand/finger sprites
   const isTool =
     config.handId === 'bamboo_rod' ||
     config.handId === 'wooden_pickaxe' ||
-    config.handId.startsWith('hoa_than_');
+    config.handId.startsWith('hoa_than_') ||
+    config.handId.startsWith('rita_escanor_');
   if (config.view !== 'front' || isTool) {
     const skin = SKIN_PALETTES[config.skinTone];
     b.fillCircle(hx, hy, 2.3, skin.base);
@@ -6971,7 +7051,8 @@ export function renderBase2ToCanvas(
       action === 'hoa_than_cast' ||
       action === 'thuong_quan_cast' ||
       action === 'phuc_than_cast' ||
-      action === 'akatsuki_cast'
+      action === 'akatsuki_cast' ||
+      action === 'rita_escanor_cast'
         ? tick
         : undefined
     );

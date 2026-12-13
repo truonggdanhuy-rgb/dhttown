@@ -21,7 +21,8 @@ export type CharacterAction =
   | 'serve_cloche'
   | 'thuong_quan_cast'
   | 'phuc_than_cast'
-  | 'akatsuki_cast';
+  | 'akatsuki_cast'
+  | 'rita_escanor_cast';
 
 export const BASE2_SIDE_PAD = 50;
 export const BASE2_TOP_PAD = 64;
@@ -94,6 +95,12 @@ export type HairStyleId =
   | 'ninja_female_hair'
   | 'ninja_bun_hair'
   | 'kakashi_hair'
+  | 'bunnies_hair_male'
+  | 'bunnies_hair_female'
+  | 'hao_khi_hair'
+  | 'hao_khi_v2_hair'
+  | 'hao_khi_female_hair'
+  | 'hao_khi_v2_female_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -222,6 +229,8 @@ export type TopId =
   | 'pompurin_female_top'
   | 'akatsuki_male_top'
   | 'akatsuki_female_top'
+  | 'bunnies_male_top'
+  | 'bunnies_female_top'
   | (string & {});
 
 export type BottomId =
@@ -306,6 +315,8 @@ export type BottomId =
   | 'pompurin_female_bottom'
   | 'akatsuki_male_bottom'
   | 'akatsuki_female_bottom'
+  | 'bunnies_male_bottom'
+  | 'bunnies_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -375,6 +386,8 @@ export type SetId =
   | 'pompurin_female'
   | 'akatsuki_male'
   | 'akatsuki_female'
+  | 'bunnies_male'
+  | 'bunnies_female'
   | (string & {});
 
 export type MascotId = 'none';
@@ -406,7 +419,10 @@ export type HandId =
   | 'wooden_pickaxe'
   | 'hoa_than_lv1'
   | 'hoa_than_lv2'
-  | 'hoa_than_lv3';
+  | 'hoa_than_lv3'
+  | 'rita_escanor_lv1'
+  | 'rita_escanor_lv2'
+  | 'rita_escanor_lv3';
 
 export type BackId =
   | 'none'

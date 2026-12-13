@@ -25,6 +25,13 @@ import {
   drawAkatsukiBackEffects,
   drawAkatsukiFrontEffects,
 } from './akatsukiVfx';
+import {
+  computeRitaEscanorCastFrame,
+  drawRitaEscanorBackEffects,
+  drawRitaEscanorFrontEffects,
+  getRitaEscanorCastDurationMs,
+  getRitaEscanorLevelFromHandId,
+} from './ritaEscanorVfx';
 
 import {
   getNameStickerSrc,
@@ -99,6 +106,8 @@ const TALL_HAIR = new Set<string>([
   'akatsuki_hair_female',
   'ninja_bun_hair',
   'kakashi_hair',
+  'bunnies_hair_male',
+  'hao_khi_v2_hair',
 ]);
 
 export function getAvatarNameplateOffsetY(
@@ -115,6 +124,7 @@ export function getAvatarNameplateOffsetY(
     action === 'phuc_than_cast' ||
     action === 'thuong_quan_cast' ||
     action === 'akatsuki_cast' ||
+    action === 'rita_escanor_cast' ||
     action === 'hoa_than_cast' ||
     action === 'jump'
   ) {
@@ -293,9 +303,27 @@ export function drawRemoteMultiplayerPlayer(
       ? computeAkatsukiCastFrame(akatsukiRemoteElapsed)
       : null;
 
+  const ritaRemoteTier = getRitaEscanorLevelFromHandId(liveCfg.handId);
+  const ritaRemoteElapsed =
+    act === 'rita_escanor_cast'
+      ? Math.max(
+          0,
+          Math.min(
+            getRitaEscanorCastDurationMs(ritaRemoteTier) - 1,
+            now - remote.actionStartedAt
+          )
+        )
+      : undefined;
+  const ritaRemoteFrame =
+    ritaRemoteElapsed !== undefined
+      ? computeRitaEscanorCastFrame(ritaRemoteElapsed, ritaRemoteTier)
+      : null;
+
   const pFrame =
     akatsukiRemoteFrame
       ? akatsukiRemoteFrame.pFrame
+      : ritaRemoteFrame
+        ? ritaRemoteFrame.pFrame
       : act === 'walk'
         ? isMountHover
           ? Math.floor(((tick % 560) / 560) * 8)
@@ -317,6 +345,8 @@ export function drawRemoteMultiplayerPlayer(
   const pSampleTick =
     akatsukiRemoteFrame
       ? akatsukiRemoteFrame.pSampleTick
+      : ritaRemoteFrame
+        ? ritaRemoteFrame.pSampleTick
       : act === 'walk'
         ? isMountHover
           ? pFrame * 70 + 20
@@ -408,13 +438,24 @@ export function drawRemoteMultiplayerPlayer(
   if (akatsukiRemoteElapsed !== undefined) {
     drawAkatsukiBackEffects(ctx, remote.x, remote.y, akatsukiRemoteElapsed);
   }
+  if (ritaRemoteElapsed !== undefined) {
+    drawRitaEscanorBackEffects(
+      ctx,
+      remote.x,
+      remote.y,
+      remote.view,
+      ritaRemoteElapsed,
+      ritaRemoteTier
+    );
+  }
   ctx.drawImage(frameCanvas, drawX, drawY);
 
   const castElapsed =
     act === 'hoa_than_cast' ||
     act === 'thuong_quan_cast' ||
     act === 'phuc_than_cast' ||
-    act === 'akatsuki_cast'
+    act === 'akatsuki_cast' ||
+    act === 'rita_escanor_cast'
       ? Math.max(0, now - remote.actionStartedAt)
       : undefined;
 
@@ -430,6 +471,16 @@ export function drawRemoteMultiplayerPlayer(
   );
   if (akatsukiRemoteElapsed !== undefined) {
     drawAkatsukiFrontEffects(ctx, remote.x, remote.y, akatsukiRemoteElapsed);
+  }
+  if (ritaRemoteElapsed !== undefined) {
+    drawRitaEscanorFrontEffects(
+      ctx,
+      remote.x,
+      remote.y,
+      remote.view,
+      ritaRemoteElapsed,
+      ritaRemoteTier
+    );
   }
 
   if (remote.liftY > 0.8) {

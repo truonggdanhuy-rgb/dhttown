@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, Coins, Flame, ScrollText, Sparkles } from 'lucide-react';
+import { Cloud, Coins, Flame, ScrollText, Sparkles, Sun } from 'lucide-react';
 import { ArrowUp, Hand, PartyPopper, TearDrop } from './ActionIcons';
 import { ACTION_OPTIONS } from '../data/catalog';
 import { CharacterAction } from '../types/avatar';
@@ -12,6 +12,9 @@ interface ActionMenuProps {
   onCastHoaThan?: () => void;
   spiritFlyActive?: boolean;
   onCastSpiritFly?: () => void;
+  hasRitaEscanorEquipped?: boolean;
+  ritaEscanorLevel?: 1 | 2 | 3;
+  onCastRitaEscanor?: () => void;
   hasThuongQuanFullSet?: boolean;
   onCastThuongQuan?: () => void;
   hasPhucThanFullSet?: boolean;
@@ -36,6 +39,9 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   onCastHoaThan,
   spiritFlyActive = false,
   onCastSpiritFly,
+  hasRitaEscanorEquipped = false,
+  ritaEscanorLevel = 1,
+  onCastRitaEscanor,
   hasThuongQuanFullSet = false,
   onCastThuongQuan,
   hasPhucThanFullSet = false,
@@ -48,6 +54,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
     hasHoaThanEquipped && hoaThanLevel === 3 && onCastSpiritFly
   );
   const showHoaThan = Boolean(hasHoaThanEquipped && onCastHoaThan);
+  const showRitaEscanor = Boolean(hasRitaEscanorEquipped && onCastRitaEscanor);
   const showThuongQuan = Boolean(hasThuongQuanFullSet && onCastThuongQuan);
   const showPhucThan = Boolean(hasPhucThanFullSet && onCastPhucThan);
   const showAkatsuki = Boolean(hasAkatsukiFullSet && onCastAkatsuki);
@@ -55,6 +62,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
     ACTION_OPTIONS.length +
     (showHoaThan ? 1 : 0) +
     (showSpiritFly ? 1 : 0) +
+    (showRitaEscanor ? 1 : 0) +
     (showThuongQuan ? 1 : 0) +
     (showPhucThan ? 1 : 0) +
     (showAkatsuki ? 1 : 0);
@@ -152,6 +160,29 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
               </span>
               <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
                 Tinh linh lửa
+              </span>
+            </button>
+          )}
+
+          {showRitaEscanor && (
+            <button
+              type="button"
+              onClick={() => {
+                onCastRitaEscanor!();
+                onClose();
+              }}
+              className="flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 rounded-xl border border-amber-500 bg-gradient-to-b from-yellow-50 via-amber-100 to-orange-100 text-amber-950 hover:from-yellow-100 hover:to-orange-200 text-center transition-transform active:scale-95 shadow-sm"
+            >
+              <span className="text-amber-600 relative inline-flex items-center justify-center">
+                <Sun className="w-5 h-5 fill-yellow-400 text-orange-600" />
+                {ritaEscanorLevel >= 2 && (
+                  <span className="-top-1.5 -right-2.5 absolute px-1 rounded bg-amber-600 text-[8px] font-black text-white leading-tight">
+                    {ritaEscanorLevel}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10.5px] font-extrabold leading-tight whitespace-nowrap">
+                Rìu Rita
               </span>
             </button>
           )}

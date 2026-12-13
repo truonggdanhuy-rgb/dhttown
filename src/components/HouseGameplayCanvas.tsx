@@ -117,6 +117,13 @@ import {
   drawAkatsukiFrontEffects,
 } from '../engine/akatsukiVfx';
 import {
+  computeRitaEscanorCastFrame,
+  drawRitaEscanorBackEffects,
+  drawRitaEscanorFrontEffects,
+  getRitaEscanorCastDurationMs,
+  RitaEscanorCastState,
+} from '../engine/ritaEscanorVfx';
+import {
   drawAllOverheadNameplatesOnScreen,
   getAvatarNameplateOffsetY,
   NameplateDrawItem,
@@ -155,6 +162,7 @@ interface HouseGameplayCanvasProps {
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
   akatsukiCastTrigger?: { seq: number } | null;
+  ritaEscanorCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   equippedPetId?: PetId | null;
   characterName?: string;
 }
@@ -219,6 +227,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
   akatsukiCastTrigger = null,
+  ritaEscanorCastTrigger = null,
   equippedPetId = null,
   characterName = 'Nhân vật',
 }) => {
@@ -286,12 +295,18 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     active: false,
     startedAt: 0,
   });
+  const ritaEscanorCastRef = useRef<RitaEscanorCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
   const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
   const lastAkatsukiSeqRef = useRef<number>(akatsukiCastTrigger?.seq ?? 0);
+  const lastRitaEscanorSeqRef = useRef<number>(ritaEscanorCastTrigger?.seq ?? 0);
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   equippedPetIdRef.current = equippedPetId;
   const petStateRef = useRef<PetFollowerState>(createPetFollowerState());
@@ -309,6 +324,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -323,6 +339,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -348,6 +365,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -377,6 +395,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -401,6 +420,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     phucThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -424,11 +444,37 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     akatsukiCastRef.current = {
       active: true,
       startedAt: performance.now(),
     };
   }, [akatsukiCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !ritaEscanorCastTrigger ||
+      ritaEscanorCastTrigger.seq === lastRitaEscanorSeqRef.current
+    ) {
+      return;
+    }
+    lastRitaEscanorSeqRef.current = ritaEscanorCastTrigger.seq;
+    if (sittingIdRef.current) {
+      onSitRef.current(null);
+    }
+    pendingSitChairRef.current = null;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: ritaEscanorCastTrigger.tier,
+    };
+  }, [ritaEscanorCastTrigger]);
 
   useEffect(() => {
     playerCacheRef.current.clear();
@@ -917,6 +963,19 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         }
       }
 
+      const ritaCast = ritaEscanorCastRef.current;
+      if (ritaCast.active) {
+        if (
+          isEditModeRef.current ||
+          moving ||
+          Boolean(sittingChairPos) ||
+          !configRef.current.handId.startsWith('rita_escanor_') ||
+          now - ritaCast.startedAt >= getRitaEscanorCastDurationMs(ritaCast.tier)
+        ) {
+          ritaCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -928,6 +987,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           thuongCast.active ||
           phucCast.active ||
           akatsukiCast.active ||
+          ritaCast.active ||
           Boolean(sittingChairPos) ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
@@ -940,13 +1000,15 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             ? 'phuc_than_cast'
             : akatsukiCast.active
               ? 'akatsuki_cast'
-              : flyRes.isRaising
-                ? 'hoa_than_spirit_fly'
-              : moving
-                ? 'walk'
-                : sittingChairPos
-                  ? 'sit'
-                  : manualActionRef.current ?? 'idle';
+              : ritaCast.active
+                ? 'rita_escanor_cast'
+                : flyRes.isRaising
+                  ? 'hoa_than_spirit_fly'
+                : moving
+                  ? 'walk'
+                  : sittingChairPos
+                    ? 'sit'
+                    : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -1092,6 +1154,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         const akatsukiFrameInfo = akatsukiCast.active
           ? computeAkatsukiCastFrame(akatsukiElapsedNow!)
           : null;
+        const ritaElapsedNow = ritaCast.active ? now - ritaCast.startedAt : undefined;
+        const ritaFrameInfo = ritaCast.active
+          ? computeRitaEscanorCastFrame(ritaElapsedNow!, ritaCast.tier)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
@@ -1101,7 +1167,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                 ? phucElapsedNow
                 : activeAction === 'akatsuki_cast'
                   ? akatsukiElapsedNow
-                  : undefined;
+                  : activeAction === 'rita_escanor_cast'
+                    ? ritaElapsedNow
+                    : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -1115,21 +1183,23 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                 ? phucFrameInfo.pFrame
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pFrame
-                  : activeAction === 'walk'
-                  ? isHoverMount
-                    ? Math.floor(((tick % 560) / 560) * 8)
-                    : isSkateMount
-                      ? Math.floor(((tick % 640) / 640) * 8)
-                      : Math.floor(((tick % 640) / 640) * 6)
-                  : isHoverMount && activeAction === 'idle'
-                    ? Math.floor(((tick % 880) / 880) * 8)
-                    : activeAction === 'wave'
-                      ? Math.floor(((tick % 942) / 942) * 4)
-                      : activeAction === 'jump'
-                        ? Math.floor(((tick % 680) / 680) * 5)
-                        : activeAction === 'cry'
-                          ? Math.floor(((tick % 840) / 840) * 4)
-                          : Math.floor(tick / 350) % 2;
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pFrame
+                    : activeAction === 'walk'
+                    ? isHoverMount
+                      ? Math.floor(((tick % 560) / 560) * 8)
+                      : isSkateMount
+                        ? Math.floor(((tick % 640) / 640) * 8)
+                        : Math.floor(((tick % 640) / 640) * 6)
+                    : isHoverMount && activeAction === 'idle'
+                      ? Math.floor(((tick % 880) / 880) * 8)
+                      : activeAction === 'wave'
+                        ? Math.floor(((tick % 942) / 942) * 4)
+                        : activeAction === 'jump'
+                          ? Math.floor(((tick % 680) / 680) * 5)
+                          : activeAction === 'cry'
+                            ? Math.floor(((tick % 840) / 840) * 4)
+                            : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
@@ -1139,7 +1209,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                 ? phucFrameInfo.pSampleTick
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pSampleTick
-                  : activeAction === 'walk'
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pSampleTick
+                    : activeAction === 'walk'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1246,6 +1318,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           if (akatsukiElapsedNow !== undefined) {
             drawAkatsukiBackEffects(wCtx, tCharX, tCharY, akatsukiElapsedNow);
           }
+          if (ritaElapsedNow !== undefined) {
+            drawRitaEscanorBackEffects(wCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
+          }
           const spriteX = Math.round(drawX + mt.offsetX - BASE2_CENTER_X);
           const spriteY = Math.round(drawY - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           wCtx.drawImage(playerFrameCanvas!, spriteX, spriteY);
@@ -1269,6 +1344,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
           if (akatsukiElapsedNow !== undefined) {
             drawAkatsukiFrontEffects(wCtx, tCharX, tCharY, akatsukiElapsedNow);
+          }
+          if (ritaElapsedNow !== undefined) {
+            drawRitaEscanorFrontEffects(wCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

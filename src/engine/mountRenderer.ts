@@ -46,7 +46,8 @@ export function isActionSuspendingMount(action: CharacterAction): boolean {
     action === 'hoa_than_spirit_fly' ||
     action === 'thuong_quan_cast' ||
     action === 'phuc_than_cast' ||
-    action === 'akatsuki_cast'
+    action === 'akatsuki_cast' ||
+    action === 'rita_escanor_cast'
   );
 }
 

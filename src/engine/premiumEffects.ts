@@ -24,6 +24,11 @@ import {
   drawAkatsukiCompanionCrow,
   getAkatsukiPoseMetrics,
 } from './akatsukiVfx';
+import {
+  drawRitaEscanorPassiveGlintAndSparks,
+  getRitaEscanorLevelFromHandId,
+  getRitaEscanorPoseMetrics,
+} from './ritaEscanorVfx';
 import { getUnifiedActiveVfxSpecs } from './unifiedOutfitEngine';
 
 const SNOWFLAKE_AURA_SPECS = [
@@ -180,7 +185,8 @@ function getBodyAndHeadOffset(
   tick: number,
   scepterTier: 1 | 2 | 3 = 1,
   castElapsedMs?: number,
-  mountId?: MountId
+  mountId?: MountId,
+  ritaTier: 1 | 2 | 3 = 1
 ): { bodyY: number; headY: number } {
   const breath = Math.floor(tick / 650) % 2;
   const mount = getMountMotionMetrics(mountId, action, tick);
@@ -259,6 +265,17 @@ function getBodyAndHeadOffset(
   }
   if (action === 'akatsuki_cast') {
     const m = getAkatsukiPoseMetrics(castElapsedMs ?? tick);
+    return {
+      bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
+      headY: m.headY + (mount.active ? mount.headYOffset : 0),
+    };
+  }
+  if (action === 'rita_escanor_cast') {
+    const m = getRitaEscanorPoseMetrics(
+      castElapsedMs ?? tick,
+      ritaTier,
+      'front'
+    );
     return {
       bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
       headY: m.headY + (mount.active ? mount.headYOffset : 0),
@@ -636,6 +653,7 @@ export function drawPremiumAvatarEffects(
   const hideHandFx = isActionSuspendingHandItem(action);
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
+  const ritaTier = getRitaEscanorLevelFromHandId(config.handId);
   const effectiveMountId =
     action === 'jump' ||
     action === 'cheer' ||
@@ -647,7 +665,8 @@ export function drawPremiumAvatarEffects(
     action === 'hoa_than_spirit_fly' ||
     action === 'thuong_quan_cast' ||
     action === 'phuc_than_cast' ||
-    action === 'akatsuki_cast'
+    action === 'akatsuki_cast' ||
+    action === 'rita_escanor_cast'
       ? 'none'
       : config.mountId;
   const { bodyY, headY } = getBodyAndHeadOffset(
@@ -655,7 +674,8 @@ export function drawPremiumAvatarEffects(
     tick,
     scepterTier,
     castElapsedMs,
-    effectiveMountId
+    effectiveMountId,
+    ritaTier
   );
 
   ctx.save();
@@ -1404,6 +1424,55 @@ export function drawPremiumAvatarEffects(
         ctx.fillRect(lx, ly, 1, 1);
       }
     }
+  }
+
+  // 7. Rìu Rita Escanor Cấp 1/2/3 blade glints, golden fire wisps & occasional tip lightning sparks
+  if (
+    !hideHandFx &&
+    config.handId.startsWith('rita_escanor_') &&
+    action !== 'cry' &&
+    action !== 'feed' &&
+    action !== 'serve_cloche' &&
+    action !== 'fish_wait' &&
+    action !== 'fish_bite'
+  ) {
+    const isBack = config.view === 'back';
+    const bladeSide = isBack ? 1 : -1;
+    const dir = isBack ? -1 : 1;
+    let hx = isBack ? 70 : 25;
+    let hy = 67 + bodyY;
+    let angle = isBack ? 0.52 : -0.52;
+
+    if (action === 'rita_escanor_cast') {
+      const m = getRitaEscanorPoseMetrics(castElapsedMs ?? tick, ritaTier, config.view);
+      hx = isBack ? m.rightHandX : m.leftHandX;
+      hy = isBack ? m.rightHandY : m.leftHandY;
+      angle = m.axeAngle;
+    } else if (action === 'walk') {
+      const walkPhase = (tick % 640) / 640;
+      const s = Math.sin(walkPhase * Math.PI * 2);
+      hx = (isBack ? 70 : 25) - Math.round(s * (effectiveMountId !== 'none' ? 0.6 : 1));
+      hy = 67 + bodyY + (isBack ? -1 : 1) * Math.round(s * 1.2);
+      angle += Math.sin(walkPhase * Math.PI * 2) * 0.045 * dir;
+    } else if (action === 'sit') {
+      const breath = Math.floor(tick / 650) % 2;
+      hx = isBack ? 70 : 25;
+      hy = 67 - 4 + (breath === 1 ? 1 : 0);
+      angle = isBack ? 0.64 : -0.64;
+    } else if (action === 'idle') {
+      angle += Math.sin(tick * 0.002) * 0.014 * dir;
+    }
+
+    drawRitaEscanorPassiveGlintAndSparks(
+      ctx,
+      ritaTier,
+      hx,
+      hy,
+      bladeSide,
+      angle,
+      tick,
+      action === 'rita_escanor_cast'
+    );
   }
 
   ctx.restore();

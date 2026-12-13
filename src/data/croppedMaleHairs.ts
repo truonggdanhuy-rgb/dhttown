@@ -2,13 +2,18 @@ import {
   NEW_SALON_HAIR_SPRITES,
   type NewSalonHairStyleId,
 } from './newSalonHairs20';
+import {
+  BUNNY_SALON_HAIR_SPRITES,
+  type BunnySalonHairStyleId,
+} from './bunnySalonHairs';
 
 export type CroppedHairStyleId =
   | 'm_cap_messy'
   | 'm_texture_fade'
   | 'm_buzz_fade'
   | 'be_hoa_female_hair'
-  | NewSalonHairStyleId;
+  | NewSalonHairStyleId
+  | BunnySalonHairStyleId;
 
 export interface CroppedHairBitmapSprite {
   ox: number;
@@ -759,4 +764,5 @@ export const CROPPED_HAIR_SPRITES: Record<
     }
   },
   ...NEW_SALON_HAIR_SPRITES,
+  ...BUNNY_SALON_HAIR_SPRITES,
 };

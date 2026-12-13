@@ -199,6 +199,12 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'ninja_female_hair', label: 'Tóc Ninja nữ' },
   { id: 'ninja_bun_hair', label: 'Tóc ninja búi' },
   { id: 'kakashi_hair', label: 'Tóc Kakashi' },
+  { id: 'bunnies_hair_male', label: 'Tóc Bunnies (Nam)' },
+  { id: 'bunnies_hair_female', label: 'Tóc Bunnies (Nữ)' },
+  { id: 'hao_khi_hair', label: 'Tóc Hào khí' },
+  { id: 'hao_khi_v2_hair', label: 'Tóc Hào khí v2' },
+  { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)' },
+  { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -339,6 +345,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'pompurin_female_top', label: 'Áo Pompurin (Nữ)' },
   { id: 'akatsuki_male_top', label: 'Áo choàng Akatsuki (Nam)' },
   { id: 'akatsuki_female_top', label: 'Áo choàng Akatsuki (Nữ)' },
+  { id: 'bunnies_male_top', label: 'Áo Bunnies (Nam)' },
+  { id: 'bunnies_female_top', label: 'Áo Bunnies (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -416,6 +424,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'pompurin_female_bottom', label: 'Váy Pompurin (Nữ)' },
   { id: 'akatsuki_male_bottom', label: 'Vạt & Sandals Akatsuki (Nam)' },
   { id: 'akatsuki_female_bottom', label: 'Vạt & Sandals Akatsuki (Nữ)' },
+  { id: 'bunnies_male_bottom', label: 'Quần jean Bunnies (Nam)' },
+  { id: 'bunnies_female_bottom', label: 'Quần jean Bunnies (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1079,6 +1089,26 @@ export const SET_OPTIONS: {
       setId: 'pompurin_female',
       topId: 'pompurin_female_top',
       bottomId: 'pompurin_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'bunnies_male',
+    label: 'Bunnies (Nam)',
+    apply: {
+      setId: 'bunnies_male',
+      topId: 'bunnies_male_top',
+      bottomId: 'bunnies_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'bunnies_female',
+    label: 'Bunnies (Nữ)',
+    apply: {
+      setId: 'bunnies_female',
+      topId: 'bunnies_female_top',
+      bottomId: 'bunnies_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2081,6 +2111,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'pompurin_hair_female',
       hairColor: '#6C3C30',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_bunnies_male',
+    label: 'Bunnies (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'bunnies_male',
+      topId: 'bunnies_male_top',
+      bottomId: 'bunnies_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'bunnies_hair_male',
+      hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_bunnies_female',
+    label: 'Bunnies (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'bunnies_female',
+      topId: 'bunnies_female_top',
+      bottomId: 'bunnies_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'bunnies_hair_female',
+      hairColor: '#1E293B',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -3122,6 +3184,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'quy_ong_truyen_thong_v4',
   'pompurin_male',
   'pompurin_female',
+  'bunnies_male',
+  'bunnies_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -3554,6 +3618,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Kèm tóc Pompurin (Nữ)',
     apply: PRESET_BY_ID['preset_pompurin_female'].apply,
   },
+  {
+    presetId: 'preset_bunnies_male',
+    label: 'Bunnies (Nam)',
+    tier: 'premium',
+    price: 4200,
+    subtitle: 'Kèm tóc Bunnies (Nam)',
+    apply: PRESET_BY_ID['preset_bunnies_male'].apply,
+  },
+  {
+    presetId: 'preset_bunnies_female',
+    label: 'Bunnies (Nữ)',
+    tier: 'premium',
+    price: 4500,
+    subtitle: 'Kèm tóc Bunnies (Nữ)',
+    apply: PRESET_BY_ID['preset_bunnies_female'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -3671,6 +3751,10 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'ninja_female_hair', label: 'Tóc Ninja nữ', gender: 'female', price: 1580 },
   { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620 },
   { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980 },
+  { id: 'hao_khi_hair', label: 'Tóc Hào khí', gender: 'male', price: 1280 },
+  { id: 'hao_khi_v2_hair', label: 'Tóc Hào khí v2', gender: 'male', price: 1450 },
+  { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)', gender: 'female', price: 1420 },
+  { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)', gender: 'female', price: 1580 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];

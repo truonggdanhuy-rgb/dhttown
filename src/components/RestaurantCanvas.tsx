@@ -130,6 +130,13 @@ import {
   drawAkatsukiBackEffects,
   drawAkatsukiFrontEffects,
 } from '../engine/akatsukiVfx';
+import {
+  computeRitaEscanorCastFrame,
+  drawRitaEscanorBackEffects,
+  drawRitaEscanorFrontEffects,
+  getRitaEscanorCastDurationMs,
+  RitaEscanorCastState,
+} from '../engine/ritaEscanorVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
   drawAllOverheadNameplatesOnScreen,
@@ -177,6 +184,7 @@ interface RestaurantCanvasProps {
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
   akatsukiCastTrigger?: { seq: number } | null;
+  ritaEscanorCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   characterName?: string;
 }
 
@@ -327,6 +335,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
   akatsukiCastTrigger = null,
+  ritaEscanorCastTrigger = null,
   characterName = 'Nhân vật',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -421,12 +430,18 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     active: false,
     startedAt: 0,
   });
+  const ritaEscanorCastRef = useRef<RitaEscanorCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
   const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
   const lastAkatsukiSeqRef = useRef<number>(akatsukiCastTrigger?.seq ?? 0);
+  const lastRitaEscanorSeqRef = useRef<number>(ritaEscanorCastTrigger?.seq ?? 0);
 
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -512,6 +527,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -522,6 +538,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -543,6 +560,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -568,6 +586,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -588,6 +607,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     phucThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -607,11 +627,33 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     akatsukiCastRef.current = {
       active: true,
       startedAt: performance.now(),
     };
   }, [akatsukiCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !ritaEscanorCastTrigger ||
+      ritaEscanorCastTrigger.seq === lastRitaEscanorSeqRef.current
+    ) {
+      return;
+    }
+    lastRitaEscanorSeqRef.current = ritaEscanorCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: ritaEscanorCastTrigger.tier,
+    };
+  }, [ritaEscanorCastTrigger]);
 
   useEffect(() => {
     playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
@@ -1119,6 +1161,18 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         }
       }
 
+      const ritaCast = ritaEscanorCastRef.current;
+      if (ritaCast.active) {
+        if (
+          moving ||
+          Boolean(curDeliver) ||
+          !configRef.current.handId.startsWith('rita_escanor_') ||
+          now - ritaCast.startedAt >= getRitaEscanorCastDurationMs(ritaCast.tier)
+        ) {
+          ritaCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -1129,6 +1183,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           thuongCast.active ||
           phucCast.active ||
           akatsukiCast.active ||
+          ritaCast.active ||
           Boolean(curDeliver) ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
@@ -1143,11 +1198,13 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               ? 'phuc_than_cast'
               : akatsukiCast.active
                 ? 'akatsuki_cast'
-                : flyRes.isRaising
-                  ? 'hoa_than_spirit_fly'
-                  : moving
-                    ? 'walk'
-                    : manualActionRef.current ?? 'idle';
+                : ritaCast.active
+                  ? 'rita_escanor_cast'
+                  : flyRes.isRaising
+                    ? 'hoa_than_spirit_fly'
+                    : moving
+                      ? 'walk'
+                      : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -1348,6 +1405,10 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         const akatsukiFrameInfo = akatsukiCast.active
           ? computeAkatsukiCastFrame(akatsukiElapsedNow!)
           : null;
+        const ritaElapsedNow = ritaCast.active ? now - ritaCast.startedAt : undefined;
+        const ritaFrameInfo = ritaCast.active
+          ? computeRitaEscanorCastFrame(ritaElapsedNow!, ritaCast.tier)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
@@ -1357,7 +1418,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 ? phucElapsedNow
                 : activeAction === 'akatsuki_cast'
                   ? akatsukiElapsedNow
-                  : undefined;
+                  : activeAction === 'rita_escanor_cast'
+                    ? ritaElapsedNow
+                    : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -1371,21 +1434,23 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 ? phucFrameInfo.pFrame
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pFrame
-                  : activeAction === 'walk' || activeAction === 'serve_cloche'
-                  ? isHoverMount
-                    ? Math.floor(((tick % 560) / 560) * 8)
-                    : isSkateMount
-                      ? Math.floor(((tick % 640) / 640) * 8)
-                      : Math.floor(((tick % 640) / 640) * 6)
-                  : isHoverMount && activeAction === 'idle'
-                    ? Math.floor(((tick % 880) / 880) * 8)
-                    : activeAction === 'wave'
-                      ? Math.floor(((tick % 942) / 942) * 4)
-                      : activeAction === 'jump'
-                        ? Math.floor(((tick % 680) / 680) * 5)
-                        : activeAction === 'cry'
-                          ? Math.floor(((tick % 840) / 840) * 4)
-                          : Math.floor(tick / 350) % 2;
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pFrame
+                    : activeAction === 'walk' || activeAction === 'serve_cloche'
+                    ? isHoverMount
+                      ? Math.floor(((tick % 560) / 560) * 8)
+                      : isSkateMount
+                        ? Math.floor(((tick % 640) / 640) * 8)
+                        : Math.floor(((tick % 640) / 640) * 6)
+                    : isHoverMount && activeAction === 'idle'
+                      ? Math.floor(((tick % 880) / 880) * 8)
+                      : activeAction === 'wave'
+                        ? Math.floor(((tick % 942) / 942) * 4)
+                        : activeAction === 'jump'
+                          ? Math.floor(((tick % 680) / 680) * 5)
+                          : activeAction === 'cry'
+                            ? Math.floor(((tick % 840) / 840) * 4)
+                            : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
@@ -1395,7 +1460,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 ? phucFrameInfo.pSampleTick
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pSampleTick
-                  : activeAction === 'walk' || activeAction === 'serve_cloche'
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pSampleTick
+                    : activeAction === 'walk' || activeAction === 'serve_cloche'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1587,6 +1654,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             if (!curDeliver && akatsukiElapsedNow !== undefined) {
               drawAkatsukiBackEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
             }
+            if (!curDeliver && ritaElapsedNow !== undefined) {
+              drawRitaEscanorBackEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
+            }
             vCtx.drawImage(sprite, drawX, drawY);
 
             if (!curDeliver) {
@@ -1610,6 +1680,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               }
               if (akatsukiElapsedNow !== undefined) {
                 drawAkatsukiFrontEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
+              }
+              if (ritaElapsedNow !== undefined) {
+                drawRitaEscanorFrontEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
               }
 
               if (flyRes.liftY > 0.8) {

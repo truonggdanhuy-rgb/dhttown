@@ -27,6 +27,11 @@ import {
   getHoaThanCastDurationMs,
 } from '../engine/upgradeVfx';
 import {
+  computeRitaEscanorCastFrame,
+  getRitaEscanorCastDurationMs,
+  getRitaEscanorLevelFromHandId,
+} from '../engine/ritaEscanorVfx';
+import {
   getTargetFrameIntervalMs,
   isConstrainedPerfMode,
   isLowQualityMode,
@@ -74,6 +79,13 @@ function getPreviewQuantizedFrame(
   if (action === 'akatsuki_cast') {
     const elapsed = tick % AKATSUKI_CAST_DURATION_MS;
     const info = computeAkatsukiCastFrame(elapsed);
+    return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
+  }
+  if (action === 'rita_escanor_cast') {
+    const ritaTier = getRitaEscanorLevelFromHandId(config.handId);
+    const dur = getRitaEscanorCastDurationMs(ritaTier);
+    const elapsed = tick % dur;
+    const info = computeRitaEscanorCastFrame(elapsed, ritaTier);
     return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
   }
   const isHoverMount = config.mountId === 'jet_hoverboard';

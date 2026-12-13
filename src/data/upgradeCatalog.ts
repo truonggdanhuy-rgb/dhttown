@@ -1,7 +1,8 @@
 import { OreId } from './miningCatalog';
 
-export type UpgradeItemId = 'hoa_than_scepter';
-export type ScepterLevel = 0 | 1 | 2 | 3;
+export type UpgradeItemId = 'hoa_than_scepter' | 'rita_escanor_axe';
+export type UpgradeLevel = 0 | 1 | 2 | 3;
+export type ScepterLevel = UpgradeLevel;
 
 export interface UpgradeIngredient {
   oreId: OreId;
@@ -30,12 +31,14 @@ export interface SeasonalUpgradeItemMeta {
 }
 
 export interface PlayerUpgradesState {
-  hoaThanLevel: ScepterLevel;
+  hoaThanLevel: UpgradeLevel;
+  ritaEscanorLevel: UpgradeLevel;
   equippedUpgradeId: UpgradeItemId | null;
 }
 
 export const DEFAULT_UPGRADES_STATE: PlayerUpgradesState = {
   hoaThanLevel: 0,
+  ritaEscanorLevel: 0,
   equippedUpgradeId: null,
 };
 
@@ -50,10 +53,11 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
     {
       level: 1,
       label: 'Cấp 1 (Bản Base)',
-      coins: 1000,
+      coins: 4500,
       ingredients: [
-        { oreId: 'manh_dong', qty: 10 },
-        { oreId: 'manh_vang', qty: 5 },
+        { oreId: 'manh_dong', qty: 30 },
+        { oreId: 'manh_vang', qty: 18 },
+        { oreId: 'manh_thach_anh', qty: 3 },
       ],
       fireDurationMs: 3000,
       summary:
@@ -67,11 +71,12 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
     {
       level: 2,
       label: 'Cấp 2 (Hỏa Thần Thức Tỉnh)',
-      coins: 1200,
+      coins: 9500,
       ingredients: [
-        { oreId: 'manh_dong', qty: 50 },
+        { oreId: 'manh_dong', qty: 65 },
         { oreId: 'manh_vang', qty: 50 },
-        { oreId: 'manh_thach_anh', qty: 10 },
+        { oreId: 'manh_thach_anh', qty: 15 },
+        { oreId: 'manh_kim_cuong', qty: 3 },
       ],
       fireDurationMs: 5000,
       summary:
@@ -85,12 +90,12 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
     {
       level: 3,
       label: 'Cấp 3 (Tối Thượng)',
-      coins: 3000,
+      coins: 20000,
       ingredients: [
-        { oreId: 'manh_dong', qty: 70 },
-        { oreId: 'manh_vang', qty: 70 },
-        { oreId: 'manh_thach_anh', qty: 10 },
-        { oreId: 'manh_kim_cuong', qty: 5 },
+        { oreId: 'manh_dong', qty: 100 },
+        { oreId: 'manh_vang', qty: 85 },
+        { oreId: 'manh_thach_anh', qty: 30 },
+        { oreId: 'manh_kim_cuong', qty: 12 },
       ],
       fireDurationMs: 6000,
       summary:
@@ -104,7 +109,72 @@ export const HOA_THAN_SCEPTER_META: SeasonalUpgradeItemMeta = {
   ],
 };
 
+export const RITA_ESCANOR_AXE_META: SeasonalUpgradeItemMeta = {
+  id: 'rita_escanor_axe',
+  seasonNumber: 2,
+  seasonTitle: 'Season 2 · Kiêu Ngạo Thái Dương',
+  name: 'Rìu Rita Escanor',
+  subtitle: 'Thần phủ Thái Dương huyền thoại mùa 2 tại Thị Trấn',
+  actionName: 'Rìu Rita',
+  tiers: [
+    {
+      level: 1,
+      label: 'Cấp 1 (Bản Base)',
+      coins: 6000,
+      ingredients: [
+        { oreId: 'manh_dong', qty: 40 },
+        { oreId: 'manh_vang', qty: 25 },
+        { oreId: 'manh_thach_anh', qty: 5 },
+      ],
+      summary:
+        'Trang bị Rìu Rita Escanor với hiệu ứng chớp sáng bóng loáng ở lưỡi rìu và mở khóa hành động tụ quả cầu lửa mặt trời vàng cam trên tay.',
+      highlights: [
+        'Lưỡi rìu chớp sáng lung linh bóng loáng chuẩn Pixel Full HD',
+        'Mở khóa hành động "Rìu Rita": tay còn lại tụ cầu lửa mặt trời vàng cam giữ yên 7 giây',
+        'Tư thế vác cầm oai phong hiển thị ở cả góc nhìn trước và sau',
+      ],
+    },
+    {
+      level: 2,
+      label: 'Cấp 2 (Thái Dương Bùng Cháy)',
+      coins: 12000,
+      ingredients: [
+        { oreId: 'manh_dong', qty: 80 },
+        { oreId: 'manh_vang', qty: 60 },
+        { oreId: 'manh_thach_anh', qty: 20 },
+        { oreId: 'manh_kim_cuong', qty: 5 },
+      ],
+      summary:
+        'Rìu tỏa lửa vàng nhẹ cùng tia sét lửa thoáng qua trên đầu rìu; hành động nâng cấp giơ cả 2 tay phóng mặt trời khổng lồ bay lên cao giữ yên 10 giây.',
+      highlights: [
+        'Hiệu ứng lửa vàng nhẹ quanh lưỡi rìu & tia lửa sét lóe nhẹ ở đầu rìu',
+        'Hành động "Rìu Rita" Cấp 2: giơ cả 2 tay (kèm tay giơ rìu), cầu lửa bay cao phình to cực khổng lồ',
+        'Giữ yên Thái Dương khổng lồ rực cháy trên bầu trời suốt 10 giây',
+      ],
+    },
+    {
+      level: 3,
+      label: 'Cấp 3 (Tối Thượng · Ngạo Sư)',
+      coins: 25000,
+      ingredients: [
+        { oreId: 'manh_dong', qty: 120 },
+        { oreId: 'manh_vang', qty: 100 },
+        { oreId: 'manh_thach_anh', qty: 40 },
+        { oreId: 'manh_kim_cuong', qty: 15 },
+      ],
+      summary:
+        'Tụ lực cực nhanh rực cháy hai tay rồi bổ Rìu Rita cực mạnh xuống đất, làm mặt đất nứt toạc phát sáng và mặt trời nứt dần suốt 12 giây.',
+      highlights: [
+        'Giơ 2 tay tụ Mặt Trời cực nhanh & rực cháy chói lòa hơn bản Cấp 2',
+        'Hạ tay vung Rìu Rita chém 1 nhát cực mạnh về trước làm mặt đất nứt toạc rực dung nham',
+        'Mặt trời trên cao xuất hiện vết nứt lan dần rồi tan biến hoàn toàn sau 12 giây',
+      ],
+    },
+  ],
+};
+
 export const SEASONAL_UPGRADE_ITEMS: SeasonalUpgradeItemMeta[] = [
+  RITA_ESCANOR_AXE_META,
   HOA_THAN_SCEPTER_META,
 ];
 
@@ -121,11 +191,25 @@ export function canAffordUpgradeTier(
   return true;
 }
 
+export function getUpgradeItemMeta(
+  itemId: UpgradeItemId
+): SeasonalUpgradeItemMeta {
+  return (
+    SEASONAL_UPGRADE_ITEMS.find((it) => it.id === itemId) ??
+    HOA_THAN_SCEPTER_META
+  );
+}
+
+export function getUpgradeTierSpec(
+  itemId: UpgradeItemId,
+  level: 1 | 2 | 3
+): UpgradeTierSpec {
+  const meta = getUpgradeItemMeta(itemId);
+  return meta.tiers.find((t) => t.level === level) ?? meta.tiers[0];
+}
+
 export function getScepterTierSpec(
   level: 1 | 2 | 3
 ): UpgradeTierSpec {
-  return (
-    HOA_THAN_SCEPTER_META.tiers.find((t) => t.level === level) ??
-    HOA_THAN_SCEPTER_META.tiers[0]
-  );
+  return getUpgradeTierSpec('hoa_than_scepter', level);
 }

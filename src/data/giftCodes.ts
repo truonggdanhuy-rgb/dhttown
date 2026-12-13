@@ -4,6 +4,7 @@ export interface GiftCodeReward {
   coins?: number;
   exp?: number;
   allOresBonus?: number;
+  reusable?: boolean;
 }
 
 export const GIFT_CODES: GiftCodeReward[] = [
@@ -29,6 +30,7 @@ export const GIFT_CODES: GiftCodeReward[] = [
     label: 'Quà đặc biệt huyhuy03',
     coins: 50000,
     allOresBonus: 200,
+    reusable: true,
   },
 ];
 

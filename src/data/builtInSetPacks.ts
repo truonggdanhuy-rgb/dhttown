@@ -3,6 +3,7 @@ import {
   registerUnifiedOutfitPack,
   UnifiedHeadwearDefinition,
   UnifiedOutfitDefinition,
+  UnifiedOutfitVfxSpec,
 } from '../engine/unifiedOutfitEngine';
 
 const OUTLINE = '#1B120E';
@@ -8978,6 +8979,367 @@ const LEAF_HEADBAND_DEF: UnifiedHeadwearDefinition = {
   ],
 };
 
+// ============================================================================
+// BUNNIES PREMIUM SETS (NAM & NỮ)
+// ============================================================================
+
+const BUNNIES_OUTFIT_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF',
+  E: '#E8EDF5',
+  C: '#CBD5E1',
+  V: '#A488DF',
+  P: '#C4B0F6',
+  Q: '#EAE2FC',
+  S: '#28334A',
+  D: '#3B4B6B',
+  B: '#4E6288',
+  M: '#6278A2',
+  H: '#7991BC',
+  G: '#E2E8F0',
+  K: '#94A3B8',
+};
+
+const BUNNIES_VFX_SPEC: UnifiedOutfitVfxSpec = {
+  hairFrontSparkles: [
+    { x: 58, y: 18, period: 1650, phase: 0.12, kind: 'jewel', tone: 'pink' },
+    { x: 37, y: 24, period: 1950, phase: 0.56, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  hairBackSparkles: [
+    { x: 55, y: 20, period: 1750, phase: 0.28, kind: 'jewel', tone: 'pink' },
+  ],
+  chestFrontSparkles: [
+    { x: 42, y: 58, period: 1750, phase: 0.18, kind: 'bling', size: 'small', tone: 'pearl' },
+    { x: 55, y: 76, period: 1550, phase: 0.62, kind: 'jewel', tone: 'pink' },
+    { x: 41, y: 83, period: 1900, phase: 0.84, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  chestBackSparkles: [
+    { x: 41, y: 76, period: 1650, phase: 0.25, kind: 'jewel', tone: 'pink' },
+    { x: 54, y: 82, period: 1850, phase: 0.72, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  motes: [
+    { x: 32, y: 76, period: 2200, phase: 0.08, rise: 15, color: '#DDD6FE', maxAlpha: 0.8 },
+    { x: 63, y: 74, period: 2350, phase: 0.42, rise: 16, color: '#FFFFFF', maxAlpha: 0.78 },
+    { x: 35, y: 58, period: 2050, phase: 0.71, rise: 14, color: '#C4B5FD', maxAlpha: 0.75 },
+    { x: 60, y: 60, period: 2150, phase: 0.24, rise: 15, color: '#F5D0FE', maxAlpha: 0.74 },
+  ],
+};
+
+const BUNNIES_SLEEVES_SPEC = {
+  outlineRadius: 3.55,
+  outlineRatio: 0.44,
+  outlineColor: OUTLINE,
+  segments: [
+    {
+      ratio: 0.44,
+      radius: 2.65,
+      color: '#E8EDF5',
+      cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#CBD5E1' },
+    },
+    { ratio: 0.42, radius: 2.55, color: '#FFFFFF' },
+    { ratio: 0.40, radius: 1.25, color: '#FFFFFF', offsetX: -0.2, endOffsetX: -0.1, offsetY: -0.3 },
+  ],
+};
+
+const BUNNIES_BOOTS_SPEC = {
+  ops: [
+    { kind: 'rect' as const, dx: 0, dy: -7, w: 7, h: 1, color: '#6278A2', backColor: '#4E6288' },
+    { kind: 'rect' as const, dx: 0, dy: -6, w: 7, h: 1, color: '#3B4B6B', backColor: '#28334A' },
+    { kind: 'rect' as const, dx: 0, dy: -5, w: 7, h: 4, color: '#FFFFFF', backColor: '#E8EDF5' },
+    { kind: 'rect' as const, dx: 2, dy: -5, w: 3, h: 1, color: '#A488DF', backColor: '#A488DF' },
+    { kind: 'rect' as const, dx: 2, dy: -4, w: 3, h: 1, color: '#C4B0F6', onlyFront: true },
+    { kind: 'rect' as const, dx: 0, dy: -3, w: 7, h: 1, color: '#E2E8F0', backColor: '#CBD5E1' },
+    { kind: 'rect' as const, dx: 0, dy: -2, w: 7, h: 1, color: '#C4B0F6', backColor: '#A488DF' },
+    { kind: 'rect' as const, dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+  ],
+};
+
+const BUNNIES_JEANS_FRONT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OGVGVVVVGKWWKGVVVVGVGO.',
+  '.OPPPPPPPPKGGKPPPPPPPPO.',
+  '.ODGDDDDDDBBBBDDGGDDDDO.',
+  '.ODWGBBBBBBBBBBBKPKBBDO.',
+  '.OBSWGBBBBBBBBBBOPOPBDO.',
+  '.OBBWGOBBBBBBBBBOQLQOBO.',
+  '.OBBMOOOBBBSSBBBOQOQOBO.',
+  '.OBBHHHHBOOOOOOOBOQQOBO.',
+  '.OBBMMMMBBO..OBBOOOOBBO.',
+  '.OBBWBBWBBO..OBBBBBBWBO.',
+  '.OBBWBBWBBO..OBBBBWBBBO.',
+  '.OBWBWWBWBO..OBBBWBWBBO.',
+  '.OBWWBBWWBO..OBBBBBWBBO.',
+  '.OBWBBBBWBO..OBBBBWBWBO.',
+  '.OBBWWWWBBO..OBBHHHHBBO.',
+  '.OBBMMMMBBO..OBBMMMMBBO.',
+  '.ODBBBBBBDO..ODBBBBBBDO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OMMMMMMMMO..OMMMMMMMMO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_JEANS_FRONT_SIT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OGVGVVVVGKWWKGVVVVGVGO.',
+  '.OPPPPPPPPKGGKPPPPPPPPO.',
+  '.ODGDDDDDDBBBBDDGGDDDDO.',
+  '.ODWGBBBBBBBBBBBKPKBBDO.',
+  '.OBSWGBBBBBBBBBBOPOPBDO.',
+  '.OBBWGOBBBBBBBBBOQLQOBO.',
+  '.OBBMOOOBBBSSBBBOQOQOBO.',
+  '.OBBHHHHBOOOOOOOBOQQOBO.',
+  '.OBBMMMMBBO..OBBOOOOBBO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_MALE_JEANS_BACK_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OVGVVVVGVVVVVVVGVVVVGO.',
+  '.OPPPPPPPPPPPPPPPPPPPPO.',
+  '.ODGDDDDDDBBBBDDDDDDDDO.',
+  '.ODKPKDBBBDBBBDBDDDDDDO.',
+  '.OBOPOPDBBDBBBDBDDDDDDO.',
+  '.OBOQLQOBBBBBBBBBBBBBBO.',
+  '.OBOQOQOBBBSSBBBBBBBBBO.',
+  '.OBBOQQOBOOOOOOBBHHHHBO.',
+  '.OBBOOOOBBO..OBBMMMMBBO.',
+  '.OBBWBBBBBO..OBBWBBWBBO.',
+  '.OBWWWBBBBO..OBBWBBWBBO.',
+  '.OBBWBBWBBO..OBWBWWBWBO.',
+  '.OBBBBWWWBO..OBWWBBWWBO.',
+  '.OBBBBBWBBO..OBWBBBBWBO.',
+  '.OBBHHHHBBO..OBBWWWWBBO.',
+  '.OBBMMMMBBO..OBBMMMMBBO.',
+  '.ODBBBBBBDO..ODBBBBBBDO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OMMMMMMMMO..OMMMMMMMMO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_MALE_JEANS_BACK_SIT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OVGVVVVGVVVVVVVGVVVVGO.',
+  '.OPPPPPPPPPPPPPPPPPPPPO.',
+  '.ODGDDDDDDBBBBDDDDDDDDO.',
+  '.ODKPKDBBBDBBBDBDDDDDDO.',
+  '.OBOPOPDBBDBBBDBDDDDDDO.',
+  '.OBOQLQOBBBBBBBBBBBBBBO.',
+  '.OBOQOQOBBBSSBBBBBBBBBO.',
+  '.OBBOQQOBOOOOOOBBHHHHBO.',
+  '.OBBOOOOBBO..OBBMMMMBBO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_FEMALE_JEANS_BACK_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OVGVVVVGVVVVVVVGVVVVGO.',
+  '.OPPPPPPPPPPPPPPPPPPPPO.',
+  '.ODDDDDDDDBBBBDDDDDDGDO.',
+  '.ODDDDDDBBDBBBDBDDKPKDO.',
+  '.ODDDDDDBBDBBBDBDOPOPBO.',
+  '.OBBBBBBBBBBBBBBBOQLQOBO',
+  '.OBBBSSBBBBBBBBBBOQOQOBO',
+  '.OBBHHHHBOOOOOOOBOQQOBO.',
+  '.OBBMMMMBBO..OBBOOOOBBO.',
+  '.OBBWBBWBBO..OBBBBBBWBO.',
+  '.OBBWBBWBBO..OBBBBWBBBO.',
+  '.OBWBWWBWBO..OBBBWBWBBO.',
+  '.OBWWBBWWBO..OBBBBBWBBO.',
+  '.OBWBBBBWBO..OBBBBWBWBO.',
+  '.OBBWWWWBBO..OBBHHHHBBO.',
+  '.OBBMMMMBBO..OBBMMMMBBO.',
+  '.ODBBBBBBDO..ODBBBBBBDO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OMMMMMMMMO..OMMMMMMMMO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_FEMALE_JEANS_BACK_SIT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OVGVVVVGVVVVVVVGVVVVGO.',
+  '.OPPPPPPPPPPPPPPPPPPPPO.',
+  '.ODDDDDDDDBBBBDDDDDDGDO.',
+  '.ODDDDDDBBDBBBDBDDKPKDO.',
+  '.ODDDDDDBBDBBBDBDOPOPBO.',
+  '.OBBBBBBBBBBBBBBBOQLQOBO',
+  '.OBBBSSBBBBBBBBBBOQOQOBO',
+  '.OBBHHHHBOOOOOOOBOQQOBO.',
+  '.OBBMMMMBBO..OBBOOOOBBO.',
+  '.ODDDDDDDDO..ODDDDDDDDO.',
+  '.OSSSSSSSSO..OSSSSSSSSO.',
+];
+
+const BUNNIES_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'bunnies_male',
+  setId: 'bunnies_male',
+  topId: 'bunnies_male_top',
+  bottomId: 'bunnies_male_bottom',
+  vfx: BUNNIES_VFX_SPEC,
+  top: {
+    torsoSideBottom: 70,
+    sleeves: BUNNIES_SLEEVES_SPEC,
+    front: [
+      {
+        ox: 38,
+        oy: 49,
+        palette: BUNNIES_OUTFIT_PALETTE,
+        rows: [
+          '....OOO......OOO....',
+          '...OCWCOOOOOOCWCO...',
+          '..OCWWCCCCCCCCWWCO..',
+          '.OCWWWWWWWWWWWWWWCO.',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWVWWWWWWWWWWWWWWWWC',
+          'CWWWWVWWVVWWVVWWWVVC',
+          'CWVWVVVWWWVWVWVWVWWC',
+          'CWVWVWWWWVVWVWVWWWVC',
+          'CVVWWVVWVVVWVWVWVVWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWEVEVWC',
+          'CWWWWWWWWWWWWWEVEVWC',
+          'CWWWWWWWWWWWWWEVWVWC',
+          'CWWWWWWWWWWWWVPWPVWC',
+          'CWWWWWWWWWWWWVWPWVWC',
+          'CWWWWWWWWWWWWWEVVVWC',
+          'CCEEEEEEEEEEEEEEEECC',
+          'CEEEEEEEEEEEEEEEEEEC',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 38,
+        oy: 49,
+        palette: BUNNIES_OUTFIT_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOO....',
+          '...OCWWWWWWWWWWCO...',
+          '..OCWWCCCCCCCCWWCO..',
+          '.OCWWWWWWWWWWWWWWCO.',
+          'CWWEEWWWWWWWWWWEEWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWEEEEEEEEEEEEEEWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CCEEEEEEEEEEEEEEEECC',
+          'CEEEEEEEEEEEEEEEEEEC',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#4E6288',
+    shadeColor: '#3B4B6B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_JEANS_FRONT_ROWS }],
+    back: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_MALE_JEANS_BACK_ROWS }],
+    frontSit: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_JEANS_FRONT_SIT_ROWS }],
+    backSit: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_MALE_JEANS_BACK_SIT_ROWS }],
+  },
+  boots: BUNNIES_BOOTS_SPEC,
+};
+
+const BUNNIES_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'bunnies_female',
+  setId: 'bunnies_female',
+  topId: 'bunnies_female_top',
+  bottomId: 'bunnies_female_bottom',
+  vfx: BUNNIES_VFX_SPEC,
+  top: {
+    torsoSideBottom: 67,
+    sleeves: BUNNIES_SLEEVES_SPEC,
+    handGloves: {
+      color: '#FFFFFF',
+      shadeColor: '#CBD5E1',
+      cuffColor: '#1B120E',
+      outlineColor: OUTLINE,
+      radius: 3.1,
+    },
+    front: [
+      {
+        ox: 38,
+        oy: 49,
+        palette: BUNNIES_OUTFIT_PALETTE,
+        rows: [
+          '....OOO......OOO....',
+          '...OCWCOOOOOOCWCO...',
+          '..OCWWCCCCCCCCWWCO..',
+          '.OCWWWWWWWWWWWWWWCO.',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWVWWWWWWWWWWWWWWWWC',
+          'CWWWWVWWVVWWVVWWWVVC',
+          'CWVWVVVWWWVWVWVWVWWC',
+          'CWVWVWWWWVVWVWVWWWVC',
+          'CVVWWVVWVVVWVWVWVVWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CEEWWWWWWWWWWWWWWEEC',
+          'CCEEEEEEEEEEEEEEEECC',
+          'CCCCCCCCCCCCCCCCCCCC',
+          'OOOOOOOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 38,
+        oy: 49,
+        palette: BUNNIES_OUTFIT_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOO....',
+          '...OCWWWWWWWWWWCO...',
+          '..OCWWCCCCCCCCWWCO..',
+          '.OCWWWWWWWWWWWWWWCO.',
+          'CWWEEWWWWWWWWWWEEWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CWWEEEEEEEEEEEEEEWWC',
+          'CWWWWWWWWWWWWWWWWWWC',
+          'CCEEEEEEEEEEEEEEEECC',
+          'CCCCCCCCCCCCCCCCCCCC',
+          'OOOOOOOOOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#4E6288',
+    shadeColor: '#3B4B6B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_JEANS_FRONT_ROWS }],
+    back: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_FEMALE_JEANS_BACK_ROWS }],
+    frontSit: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_JEANS_FRONT_SIT_ROWS }],
+    backSit: [{ ox: 36, oy: 70, palette: BUNNIES_OUTFIT_PALETTE, rows: BUNNIES_FEMALE_JEANS_BACK_SIT_ROWS }],
+  },
+  boots: BUNNIES_BOOTS_SPEC,
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -9019,6 +9381,8 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   NINJA_FEMALE_HAIR_DEF,
   NINJA_BUN_HAIR_DEF,
   KAKASHI_HAIR_DEF,
+  BUNNIES_MALE_DEF,
+  BUNNIES_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

@@ -110,6 +110,13 @@ import {
   drawAkatsukiBackEffects,
   drawAkatsukiFrontEffects,
 } from '../engine/akatsukiVfx';
+import {
+  computeRitaEscanorCastFrame,
+  drawRitaEscanorBackEffects,
+  drawRitaEscanorFrontEffects,
+  getRitaEscanorCastDurationMs,
+  RitaEscanorCastState,
+} from '../engine/ritaEscanorVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
   MultiplayerRoomManager,
@@ -136,6 +143,7 @@ interface SanrioStoreCanvasProps {
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
   akatsukiCastTrigger?: { seq: number } | null;
+  ritaEscanorCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   characterName?: string;
   multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
 }
@@ -180,6 +188,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
   akatsukiCastTrigger = null,
+  ritaEscanorCastTrigger = null,
   characterName = 'Nhân vật',
   multiplayerRoomRef,
 }) => {
@@ -236,12 +245,18 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     active: false,
     startedAt: 0,
   });
+  const ritaEscanorCastRef = useRef<RitaEscanorCastState>({
+    active: false,
+    startedAt: 0,
+    tier: 1,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
   const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
   const lastAkatsukiSeqRef = useRef<number>(akatsukiCastTrigger?.seq ?? 0);
+  const lastRitaEscanorSeqRef = useRef<number>(ritaEscanorCastTrigger?.seq ?? 0);
 
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -302,6 +317,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -312,6 +328,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -333,6 +350,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -358,6 +376,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     phucThanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -378,6 +397,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     phucThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -397,11 +417,33 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    ritaEscanorCastRef.current.active = false;
     akatsukiCastRef.current = {
       active: true,
       startedAt: performance.now(),
     };
   }, [akatsukiCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !ritaEscanorCastTrigger ||
+      ritaEscanorCastTrigger.seq === lastRitaEscanorSeqRef.current
+    ) {
+      return;
+    }
+    lastRitaEscanorSeqRef.current = ritaEscanorCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
+    ritaEscanorCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+      tier: ritaEscanorCastTrigger.tier,
+    };
+  }, [ritaEscanorCastTrigger]);
 
   useEffect(() => {
     playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
@@ -692,6 +734,17 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         }
       }
 
+      const ritaCast = ritaEscanorCastRef.current;
+      if (ritaCast.active) {
+        if (
+          moving ||
+          !configRef.current.handId.startsWith('rita_escanor_') ||
+          now - ritaCast.startedAt >= getRitaEscanorCastDurationMs(ritaCast.tier)
+        ) {
+          ritaCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -702,6 +755,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           thuongCast.active ||
           phucCast.active ||
           akatsukiCast.active ||
+          ritaCast.active ||
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
 
@@ -713,11 +767,13 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             ? 'phuc_than_cast'
             : akatsukiCast.active
               ? 'akatsuki_cast'
-              : flyRes.isRaising
-                ? 'hoa_than_spirit_fly'
-              : moving
-                ? 'walk'
-                : manualActionRef.current ?? 'idle';
+              : ritaCast.active
+                ? 'rita_escanor_cast'
+                : flyRes.isRaising
+                  ? 'hoa_than_spirit_fly'
+                : moving
+                  ? 'walk'
+                  : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -889,6 +945,10 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         const akatsukiFrameInfo = akatsukiCast.active
           ? computeAkatsukiCastFrame(akatsukiElapsedNow!)
           : null;
+        const ritaElapsedNow = ritaCast.active ? now - ritaCast.startedAt : undefined;
+        const ritaFrameInfo = ritaCast.active
+          ? computeRitaEscanorCastFrame(ritaElapsedNow!, ritaCast.tier)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
@@ -898,7 +958,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
                 ? phucElapsedNow
                 : activeAction === 'akatsuki_cast'
                   ? akatsukiElapsedNow
-                  : undefined;
+                  : activeAction === 'rita_escanor_cast'
+                    ? ritaElapsedNow
+                    : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -912,21 +974,23 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
                 ? phucFrameInfo.pFrame
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pFrame
-                  : activeAction === 'walk'
-                  ? isHoverMount
-                    ? Math.floor(((tick % 560) / 560) * 8)
-                    : isSkateMount
-                      ? Math.floor(((tick % 640) / 640) * 8)
-                      : Math.floor(((tick % 640) / 640) * 6)
-                  : isHoverMount && activeAction === 'idle'
-                    ? Math.floor(((tick % 880) / 880) * 8)
-                    : activeAction === 'wave'
-                      ? Math.floor(((tick % 942) / 942) * 4)
-                      : activeAction === 'jump'
-                        ? Math.floor(((tick % 680) / 680) * 5)
-                        : activeAction === 'cry'
-                          ? Math.floor(((tick % 840) / 840) * 4)
-                          : Math.floor(tick / 350) % 2;
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pFrame
+                    : activeAction === 'walk'
+                    ? isHoverMount
+                      ? Math.floor(((tick % 560) / 560) * 8)
+                      : isSkateMount
+                        ? Math.floor(((tick % 640) / 640) * 8)
+                        : Math.floor(((tick % 640) / 640) * 6)
+                    : isHoverMount && activeAction === 'idle'
+                      ? Math.floor(((tick % 880) / 880) * 8)
+                      : activeAction === 'wave'
+                        ? Math.floor(((tick % 942) / 942) * 4)
+                        : activeAction === 'jump'
+                          ? Math.floor(((tick % 680) / 680) * 5)
+                          : activeAction === 'cry'
+                            ? Math.floor(((tick % 840) / 840) * 4)
+                            : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
@@ -936,7 +1000,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
                 ? phucFrameInfo.pSampleTick
                 : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
                   ? akatsukiFrameInfo.pSampleTick
-                  : activeAction === 'walk'
+                  : activeAction === 'rita_escanor_cast' && ritaFrameInfo
+                    ? ritaFrameInfo.pSampleTick
+                    : activeAction === 'walk'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1041,6 +1107,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           if (akatsukiElapsedNow !== undefined) {
             drawAkatsukiBackEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
           }
+          if (ritaElapsedNow !== undefined) {
+            drawRitaEscanorBackEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
+          }
           const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
@@ -1064,6 +1133,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
           if (akatsukiElapsedNow !== undefined) {
             drawAkatsukiFrontEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
+          }
+          if (ritaElapsedNow !== undefined) {
+            drawRitaEscanorFrontEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(

@@ -159,8 +159,10 @@ import {
   canAffordUpgradeTier,
   DEFAULT_UPGRADES_STATE,
   getScepterTierSpec,
+  getUpgradeTierSpec,
   PlayerUpgradesState,
-  ScepterLevel,
+  UpgradeItemId,
+  UpgradeLevel,
 } from './data/upgradeCatalog';
 import {
   DEFAULT_PETS_STATE,
@@ -190,6 +192,7 @@ import {
 import { playThuongQuanJudgeSound } from './engine/thuongQuanVfx';
 import { playPhucThanBlessingSound } from './engine/phucThanVfx';
 import { playAkatsukiCastSound } from './engine/akatsukiVfx';
+import { playRitaEscanorCastSound } from './engine/ritaEscanorVfx';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -491,13 +494,19 @@ function parseSavedUpgradesState(parsed: any): PlayerUpgradesState {
   }
   try {
     const lvRaw = parsed?.hoaThanLevel;
-    const hoaThanLevel: ScepterLevel =
+    const hoaThanLevel: UpgradeLevel =
       lvRaw === 3 ? 3 : lvRaw === 2 ? 2 : lvRaw === 1 ? 1 : 0;
-    const equippedUpgradeId =
-      hoaThanLevel > 0 && parsed?.equippedUpgradeId === 'hoa_than_scepter'
+    const ritaRaw = parsed?.ritaEscanorLevel;
+    const ritaEscanorLevel: UpgradeLevel =
+      ritaRaw === 3 ? 3 : ritaRaw === 2 ? 2 : ritaRaw === 1 ? 1 : 0;
+    const eqRaw = parsed?.equippedUpgradeId;
+    const equippedUpgradeId: UpgradeItemId | null =
+      hoaThanLevel > 0 && eqRaw === 'hoa_than_scepter'
         ? 'hoa_than_scepter'
-        : null;
-    return { hoaThanLevel, equippedUpgradeId };
+        : ritaEscanorLevel > 0 && eqRaw === 'rita_escanor_axe'
+          ? 'rita_escanor_axe'
+          : null;
+    return { hoaThanLevel, ritaEscanorLevel, equippedUpgradeId };
   } catch {
     return { ...DEFAULT_UPGRADES_STATE };
   }
@@ -1048,7 +1057,10 @@ export default function App() {
     if (!entry) {
       return { ok: false, message: 'Mã code không hợp lệ hoặc đã hết hạn.' };
     }
-    if (playerProgressRef.current.redeemedCodes.includes(entry.code)) {
+    if (
+      !entry.reusable &&
+      playerProgressRef.current.redeemedCodes.includes(entry.code)
+    ) {
       return { ok: false, message: 'Bạn đã sử dụng mã code này rồi.' };
     }
 
@@ -1068,9 +1080,15 @@ export default function App() {
       parts.push(`+${entry.allOresBonus} mỗi mảnh quặng`);
     }
 
+    const nextRedeemedCodes =
+      !entry.reusable &&
+      !playerProgressRef.current.redeemedCodes.includes(entry.code)
+        ? [...playerProgressRef.current.redeemedCodes, entry.code]
+        : playerProgressRef.current.redeemedCodes;
+
     const baseProgress: PlayerProgressState = {
       ...playerProgressRef.current,
-      redeemedCodes: [...playerProgressRef.current.redeemedCodes, entry.code],
+      redeemedCodes: nextRedeemedCodes,
     };
     const { nextState, levelsGained } = applyExpGain(
       baseProgress,
@@ -1166,6 +1184,11 @@ export default function App() {
     seq: number;
   } | null>(null);
   const akatsukiCastSeqRef = useRef<number>(0);
+  const [ritaEscanorCastTrigger, setRitaEscanorCastTrigger] = useState<{
+    seq: number;
+    tier: 1 | 2 | 3;
+  } | null>(null);
+  const ritaEscanorCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => parseSavedFishingState(null), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1833,26 +1856,48 @@ export default function App() {
   const isHoaThanEquipped =
     upgradeState.equippedUpgradeId === 'hoa_than_scepter' &&
     upgradeState.hoaThanLevel > 0;
+  const isRitaEscanorEquipped =
+    upgradeState.equippedUpgradeId === 'rita_escanor_axe' &&
+    upgradeState.ritaEscanorLevel > 0;
 
   const effectiveConfig = useMemo<AvatarConfig>(() => {
     const equippedMount = mountsState.equippedMountId ?? 'none';
-    if (!isHoaThanEquipped) {
+    if (isHoaThanEquipped) {
       return {
         ...config,
         mountId: equippedMount,
+        handId:
+          upgradeState.hoaThanLevel >= 3
+            ? 'hoa_than_lv3'
+            : upgradeState.hoaThanLevel === 2
+              ? 'hoa_than_lv2'
+              : 'hoa_than_lv1',
+      };
+    }
+    if (isRitaEscanorEquipped) {
+      return {
+        ...config,
+        mountId: equippedMount,
+        handId:
+          upgradeState.ritaEscanorLevel >= 3
+            ? 'rita_escanor_lv3'
+            : upgradeState.ritaEscanorLevel === 2
+              ? 'rita_escanor_lv2'
+              : 'rita_escanor_lv1',
       };
     }
     return {
       ...config,
       mountId: equippedMount,
-      handId:
-        upgradeState.hoaThanLevel >= 3
-          ? 'hoa_than_lv3'
-          : upgradeState.hoaThanLevel === 2
-            ? 'hoa_than_lv2'
-            : 'hoa_than_lv1',
     };
-  }, [config, isHoaThanEquipped, upgradeState.hoaThanLevel, mountsState.equippedMountId]);
+  }, [
+    config,
+    isHoaThanEquipped,
+    isRitaEscanorEquipped,
+    upgradeState.hoaThanLevel,
+    upgradeState.ritaEscanorLevel,
+    mountsState.equippedMountId,
+  ]);
 
   const isThuongQuanFullSet = useMemo(
     () => isThuongQuanFullSetEquipped(effectiveConfig),
@@ -1871,7 +1916,10 @@ export default function App() {
     updater: (prev: AvatarConfig) => AvatarConfig
   ) => {
     const probed = updater(effectiveConfig);
-    if (isHoaThanEquipped && probed.handId !== effectiveConfig.handId) {
+    if (
+      (isHoaThanEquipped || isRitaEscanorEquipped) &&
+      probed.handId !== effectiveConfig.handId
+    ) {
       setUpgradeState((u) =>
         u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
       );
@@ -1967,15 +2015,39 @@ export default function App() {
     });
   };
 
-  const handleToggleHoaThanEquip = () => {
-    if (upgradeState.hoaThanLevel <= 0) return;
-    setUpgradeState((prev) => ({
-      ...prev,
-      equippedUpgradeId:
-        prev.equippedUpgradeId === 'hoa_than_scepter'
-          ? null
-          : 'hoa_than_scepter',
-    }));
+  const handleCastRitaEscanor = () => {
+    if (!isRitaEscanorEquipped) return;
+    unlockMiningAudio();
+    const tier: 1 | 2 | 3 =
+      upgradeState.ritaEscanorLevel >= 3
+        ? 3
+        : upgradeState.ritaEscanorLevel === 2
+          ? 2
+          : 1;
+    playRitaEscanorCastSound(tier);
+    setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setManualAction(null);
+    ritaEscanorCastSeqRef.current += 1;
+    setRitaEscanorCastTrigger({
+      seq: ritaEscanorCastSeqRef.current,
+      tier,
+    });
+  };
+
+  const handleToggleUpgradeEquip = (itemId: UpgradeItemId) => {
+    setUpgradeState((prev) => {
+      const ownedLv =
+        itemId === 'rita_escanor_axe'
+          ? prev.ritaEscanorLevel
+          : prev.hoaThanLevel;
+      if (ownedLv <= 0) return prev;
+      return {
+        ...prev,
+        equippedUpgradeId: prev.equippedUpgradeId === itemId ? null : itemId,
+      };
+    });
   };
 
   const handleBuyPet = (petId: PetId) => {
@@ -2057,10 +2129,11 @@ export default function App() {
     oreInventoryRef.current = nextOres;
     setOreInventory(nextOres);
 
-    setUpgradeState({
+    setUpgradeState((prev) => ({
+      ...prev,
       hoaThanLevel: 1,
       equippedUpgradeId: 'hoa_than_scepter',
-    });
+    }));
     playUpgradeSuccessSound();
   };
 
@@ -2085,10 +2158,11 @@ export default function App() {
     oreInventoryRef.current = nextOres;
     setOreInventory(nextOres);
 
-    setUpgradeState({
+    setUpgradeState((prev) => ({
+      ...prev,
       hoaThanLevel: 2,
       equippedUpgradeId: 'hoa_than_scepter',
-    });
+    }));
     playUpgradeSuccessSound();
   };
 
@@ -2113,10 +2187,98 @@ export default function App() {
     oreInventoryRef.current = nextOres;
     setOreInventory(nextOres);
 
-    setUpgradeState({
+    setUpgradeState((prev) => ({
+      ...prev,
       hoaThanLevel: 3,
       equippedUpgradeId: 'hoa_than_scepter',
-    });
+    }));
+    playUpgradeSuccessSound();
+  };
+
+  const handleBuyRitaEscanorLevel1 = () => {
+    if (upgradeState.ritaEscanorLevel >= 1) return;
+    const tier1 = getUpgradeTierSpec('rita_escanor_axe', 1);
+    if (
+      !canAffordUpgradeTier(
+        tier1,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    if (!spendCoins(tier1.coins)) return;
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier1.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState((prev) => ({
+      ...prev,
+      ritaEscanorLevel: 1,
+      equippedUpgradeId: 'rita_escanor_axe',
+    }));
+    playUpgradeSuccessSound();
+  };
+
+  const handleUpgradeRitaEscanorLevel2 = () => {
+    if (upgradeState.ritaEscanorLevel !== 1) return;
+    const tier2 = getUpgradeTierSpec('rita_escanor_axe', 2);
+    if (
+      !canAffordUpgradeTier(
+        tier2,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    if (!spendCoins(tier2.coins)) return;
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier2.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState((prev) => ({
+      ...prev,
+      ritaEscanorLevel: 2,
+      equippedUpgradeId: 'rita_escanor_axe',
+    }));
+    playUpgradeSuccessSound();
+  };
+
+  const handleUpgradeRitaEscanorLevel3 = () => {
+    if (upgradeState.ritaEscanorLevel !== 2) return;
+    const tier3 = getUpgradeTierSpec('rita_escanor_axe', 3);
+    if (
+      !canAffordUpgradeTier(
+        tier3,
+        coinsRef.current,
+        oreInventoryRef.current
+      )
+    ) {
+      return;
+    }
+    if (!spendCoins(tier3.coins)) return;
+
+    const nextOres: OreInventoryMap = { ...oreInventoryRef.current };
+    for (const req of tier3.ingredients) {
+      nextOres[req.oreId] = Math.max(0, (nextOres[req.oreId] ?? 0) - req.qty);
+    }
+    oreInventoryRef.current = nextOres;
+    setOreInventory(nextOres);
+
+    setUpgradeState((prev) => ({
+      ...prev,
+      ritaEscanorLevel: 3,
+      equippedUpgradeId: 'rita_escanor_axe',
+    }));
     playUpgradeSuccessSound();
   };
 
@@ -2250,7 +2412,7 @@ export default function App() {
         return;
       }
       setOwnedHands((prev) => (prev.includes(hid) ? prev : [...prev, hid]));
-      if (isHoaThanEquipped) {
+      if (isHoaThanEquipped || isRitaEscanorEquipped) {
         setUpgradeState((u) =>
           u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
         );
@@ -2300,7 +2462,7 @@ export default function App() {
     if (item.category === 'hand') {
       const hid = item.itemId as HandId;
       if (!unlocked.ownedHandIds.has(hid)) return;
-      if (isHoaThanEquipped) {
+      if (isHoaThanEquipped || isRitaEscanorEquipped) {
         setUpgradeState((u) =>
           u.equippedUpgradeId ? { ...u, equippedUpgradeId: null } : u
         );
@@ -2321,7 +2483,7 @@ export default function App() {
 
   const handleToggleBambooRod = () => {
     if (!ownsBambooRod) return;
-    if (isHoaThanEquipped) {
+    if (isHoaThanEquipped || isRitaEscanorEquipped) {
       setUpgradeState((u) => ({ ...u, equippedUpgradeId: null }));
       setConfig((prev) => ({ ...prev, handId: 'bamboo_rod' }));
       return;
@@ -2365,7 +2527,7 @@ export default function App() {
 
   const handleTogglePickaxe = () => {
     if (!ownsPickaxe) return;
-    if (isHoaThanEquipped) {
+    if (isHoaThanEquipped || isRitaEscanorEquipped) {
       setUpgradeState((u) => ({ ...u, equippedUpgradeId: null }));
       setConfig((prev) => ({ ...prev, handId: 'wooden_pickaxe' }));
       return;
@@ -3117,6 +3279,7 @@ export default function App() {
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
           akatsukiCastTrigger={akatsukiCastTrigger}
+          ritaEscanorCastTrigger={ritaEscanorCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onOpenForge={() => {
             setPhoneOpen(false);
@@ -3352,6 +3515,7 @@ export default function App() {
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
           akatsukiCastTrigger={akatsukiCastTrigger}
+          ritaEscanorCastTrigger={ritaEscanorCastTrigger}
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
@@ -3365,6 +3529,7 @@ export default function App() {
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
           akatsukiCastTrigger={akatsukiCastTrigger}
+          ritaEscanorCastTrigger={ritaEscanorCastTrigger}
           equippedPetId={petsState.equippedPetId}
           zoom={zoom}
           onZoomChange={setZoom}
@@ -3390,6 +3555,7 @@ export default function App() {
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
           akatsukiCastTrigger={akatsukiCastTrigger}
+          ritaEscanorCastTrigger={ritaEscanorCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onExitToTown={() => {
             setXomCuiSpawn({ ...SANRIO_STORE_STALL.exitSpawn });
@@ -3407,6 +3573,7 @@ export default function App() {
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
           akatsukiCastTrigger={akatsukiCastTrigger}
+          ritaEscanorCastTrigger={ritaEscanorCastTrigger}
           equippedPetId={petsState.equippedPetId}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
@@ -3615,6 +3782,15 @@ export default function App() {
           onCastSpiritFly={
             upgradeState.hoaThanLevel >= 3 ? handleCastSpiritFly : undefined
           }
+          hasRitaEscanorEquipped={isRitaEscanorEquipped}
+          ritaEscanorLevel={
+            upgradeState.ritaEscanorLevel >= 3
+              ? 3
+              : upgradeState.ritaEscanorLevel === 2
+                ? 2
+                : 1
+          }
+          onCastRitaEscanor={handleCastRitaEscanor}
           hasThuongQuanFullSet={isThuongQuanFullSet}
           onCastThuongQuan={handleCastThuongQuan}
           hasPhucThanFullSet={isPhucThanFullSet}
@@ -3649,11 +3825,15 @@ export default function App() {
           coins={coins}
           oreInventory={oreInventory}
           hoaThanLevel={upgradeState.hoaThanLevel}
-          isHoaThanEquipped={isHoaThanEquipped}
-          onBuyLevel1={handleBuyHoaThanLevel1}
-          onUpgradeLevel2={handleUpgradeHoaThanLevel2}
-          onUpgradeLevel3={handleUpgradeHoaThanLevel3}
-          onToggleEquip={handleToggleHoaThanEquip}
+          ritaEscanorLevel={upgradeState.ritaEscanorLevel}
+          equippedUpgradeId={upgradeState.equippedUpgradeId}
+          onBuyHoaThanLevel1={handleBuyHoaThanLevel1}
+          onUpgradeHoaThanLevel2={handleUpgradeHoaThanLevel2}
+          onUpgradeHoaThanLevel3={handleUpgradeHoaThanLevel3}
+          onBuyRitaEscanorLevel1={handleBuyRitaEscanorLevel1}
+          onUpgradeRitaEscanorLevel2={handleUpgradeRitaEscanorLevel2}
+          onUpgradeRitaEscanorLevel3={handleUpgradeRitaEscanorLevel3}
+          onToggleEquipItem={handleToggleUpgradeEquip}
           onClose={() => setUpgradeStallOpen(false)}
         />
       )}
@@ -3874,8 +4054,9 @@ export default function App() {
           oreInventory={oreInventory}
           jewelryInventory={jewelryInventory}
           hoaThanLevel={upgradeState.hoaThanLevel}
-          isHoaThanEquipped={isHoaThanEquipped}
-          onToggleHoaThanEquip={handleToggleHoaThanEquip}
+          ritaEscanorLevel={upgradeState.ritaEscanorLevel}
+          equippedUpgradeId={upgradeState.equippedUpgradeId}
+          onToggleUpgradeEquip={handleToggleUpgradeEquip}
           ownedPresets={ownedPresets}
           ownedHairs={ownedHairs}
           ownedTops={ownedTops}

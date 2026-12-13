@@ -84,12 +84,13 @@ import {
   getJewelryThumbUrl,
   getOreThumbUrl,
   getPickaxeThumbUrl,
-  getScepterThumbUrl,
+  getUpgradeItemThumbUrl,
 } from '../engine/mineralSpriteRenderer';
 import {
-  getScepterTierSpec,
+  getUpgradeTierSpec,
   SEASONAL_UPGRADE_ITEMS,
-  ScepterLevel,
+  UpgradeItemId,
+  UpgradeLevel,
 } from '../data/upgradeCatalog';
 import {
   BACK_OPTIONS,
@@ -163,9 +164,10 @@ interface PhoneOverlayProps {
   onRepairPickaxe: () => boolean;
   oreInventory: OreInventoryMap;
   jewelryInventory: JewelryInventoryMap;
-  hoaThanLevel: ScepterLevel;
-  isHoaThanEquipped: boolean;
-  onToggleHoaThanEquip: () => void;
+  hoaThanLevel: UpgradeLevel;
+  ritaEscanorLevel: UpgradeLevel;
+  equippedUpgradeId: UpgradeItemId | null;
+  onToggleUpgradeEquip: (itemId: UpgradeItemId) => void;
   ownedPets: PetId[];
   equippedPetId: PetId | null;
   onToggleEquipPet: (petId: PetId) => void;
@@ -535,8 +537,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   oreInventory,
   jewelryInventory,
   hoaThanLevel,
-  isHoaThanEquipped,
-  onToggleHoaThanEquip,
+  ritaEscanorLevel,
+  equippedUpgradeId,
+  onToggleUpgradeEquip,
   ownedPets,
   equippedPetId,
   onToggleEquipPet,
@@ -2718,8 +2721,8 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             })()}
 
             {screen === 'upgrades' && (() => {
-              const getItemLevel = (itemId: string) =>
-                itemId === 'hoa_than_scepter' ? hoaThanLevel : 0;
+              const getItemLevel = (itemId: UpgradeItemId): UpgradeLevel =>
+                itemId === 'rita_escanor_axe' ? ritaEscanorLevel : hoaThanLevel;
               const ownedSeasonCount = SEASONAL_UPGRADE_ITEMS.filter(
                 (item) => getItemLevel(item.id) > 0
               ).length;
@@ -2742,11 +2745,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     {SEASONAL_UPGRADE_ITEMS.map((item) => {
                       const itemLevel = getItemLevel(item.id);
                       const isEquipped =
-                        item.id === 'hoa_than_scepter' && isHoaThanEquipped;
+                        equippedUpgradeId === item.id && itemLevel > 0;
                       const displayLv: 1 | 2 | 3 =
                         itemLevel >= 3 ? 3 : itemLevel === 2 ? 2 : 1;
-                      const tierSpec = getScepterTierSpec(displayLv);
-                      const itemThumb = getScepterThumbUrl(displayLv);
+                      const tierSpec = getUpgradeTierSpec(item.id, displayLv);
+                      const itemThumb = getUpgradeItemThumbUrl(item.id, displayLv);
+                      const isSeason2 = item.seasonNumber === 2;
 
                       if (itemLevel === 0) {
                         return (
@@ -2767,9 +2771,18 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
                             <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
                               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                                <span className="px-2 py-0.5 rounded-lg bg-stone-800 text-white text-[10px] font-black uppercase tracking-wide">
+                                <span
+                                  className={`px-2 py-0.5 rounded-lg text-white text-[10px] font-black uppercase tracking-wide ${
+                                    isSeason2 ? 'bg-amber-600' : 'bg-stone-800'
+                                  }`}
+                                >
                                   Season {item.seasonNumber}
                                 </span>
+                                {isSeason2 && (
+                                  <span className="px-2 py-0.5 rounded-lg bg-yellow-300 text-stone-950 text-[10px] font-black uppercase">
+                                    Mới
+                                  </span>
+                                )}
                                 <h3 className="text-sm sm:text-base font-extrabold text-[#3D2818]">
                                   {item.name}
                                 </h3>
@@ -2793,9 +2806,19 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       return (
                         <div
                           key={item.id}
-                          className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm"
+                          className={`rounded-2xl border-2 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm ${
+                            isSeason2
+                              ? 'border-amber-400 bg-gradient-to-br from-amber-50 via-[#FFFBF4] to-yellow-50'
+                              : 'border-red-300 bg-gradient-to-br from-rose-50 via-[#FFFBF4] to-amber-50'
+                          }`}
                         >
-                          <div className="w-24 h-24 rounded-2xl bg-gradient-to-b from-[#450A0A] to-[#7F1D1D] border-2 border-amber-400 flex items-center justify-center p-2 shrink-0 relative">
+                          <div
+                            className={`w-24 h-24 rounded-2xl border-2 border-amber-400 flex items-center justify-center p-2 shrink-0 relative ${
+                              isSeason2
+                                ? 'bg-gradient-to-b from-[#451A03] to-[#92400E]'
+                                : 'bg-gradient-to-b from-[#450A0A] to-[#7F1D1D]'
+                            }`}
+                          >
                             <img
                               src={itemThumb}
                               alt={item.name}
@@ -2808,7 +2831,11 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
                           <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
                             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                              <span className="px-2 py-0.5 rounded-lg bg-red-600 text-white text-[10px] font-black uppercase tracking-wide">
+                              <span
+                                className={`px-2 py-0.5 rounded-lg text-white text-[10px] font-black uppercase tracking-wide ${
+                                  isSeason2 ? 'bg-amber-600' : 'bg-red-600'
+                                }`}
+                              >
                                 Season {item.seasonNumber}
                               </span>
                               <h3 className="text-sm sm:text-base font-black text-[#3D2818]">
@@ -2844,7 +2871,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             <ul className="space-y-1 text-[11px] text-[#4A3423] text-left">
                               {tierSpec.highlights.map((eff) => (
                                 <li key={eff} className="flex items-start gap-1.5">
-                                  <span className="text-red-600 font-black">•</span>
+                                  <span className="text-amber-600 font-black">•</span>
                                   <span>{eff}</span>
                                 </li>
                               ))}
@@ -2853,16 +2880,22 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
                               <button
                                 type="button"
-                                onClick={onToggleHoaThanEquip}
+                                onClick={() => onToggleUpgradeEquip(item.id)}
                                 className={`min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform active:scale-95 ${
                                   isEquipped
                                     ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
-                                    : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
+                                    : isSeason2
+                                      ? 'bg-amber-700 hover:bg-amber-800 text-white shadow-sm'
+                                      : 'bg-red-700 hover:bg-red-800 text-white shadow-sm'
                                 }`}
                               >
                                 <Wand2 className="w-3.5 h-3.5" />
                                 <span>
-                                  {isEquipped ? 'Cất quyền trượng' : 'Trang bị'}
+                                  {isEquipped
+                                    ? isSeason2
+                                      ? 'Cất rìu'
+                                      : 'Cất quyền trượng'
+                                    : 'Trang bị'}
                                 </span>
                               </button>
 

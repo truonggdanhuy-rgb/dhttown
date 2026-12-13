@@ -168,6 +168,14 @@ export interface UnifiedOutfitDefinition {
     torsoSideBottom?: number;
     /** When true, PASS 4 skips stamping narrow x=37/58 side outlines so oversized boxy tops render cleanly. */
     skipSideOutline?: boolean;
+    /** Optional articulated gloves/mittens covering both hands in PASS 4. */
+    handGloves?: {
+      color: string;
+      shadeColor?: string;
+      cuffColor?: string;
+      outlineColor?: string;
+      radius?: number;
+    };
     front: BitmapLayerSpec[];
     back: BitmapLayerSpec[];
   };
@@ -781,6 +789,30 @@ export function drawUnifiedTop(
           b.px(isRight ? cx + 1 : cx, cy, rings.highlightColor);
         }
       }
+    }
+  }
+
+  const gloves = def.top.handGloves;
+  if (gloves) {
+    const outCol = gloves.outlineColor ?? UNIFIED_OUTLINE;
+    const rFill = gloves.radius ?? 3.1;
+    const rOut = rFill + 1.0;
+    const lxWrist = Math.round(lShoulderX + (leftHandX - lShoulderX) * 0.8);
+    const lyWrist = Math.round(shoulderY + (leftHandY - shoulderY) * 0.8);
+    const rxWrist = Math.round(rShoulderX + (rightHandX - rShoulderX) * 0.8);
+    const ryWrist = Math.round(shoulderY + (rightHandY - shoulderY) * 0.8);
+
+    b.fillCircle(leftHandX, leftHandY, rOut, outCol);
+    b.fillCircle(rightHandX, rightHandY, rOut, outCol);
+    b.fillCircle(leftHandX, leftHandY, rFill, gloves.color);
+    b.fillCircle(rightHandX, rightHandY, rFill, gloves.color);
+    if (gloves.shadeColor) {
+      b.px(leftHandX + 1, leftHandY + 1, gloves.shadeColor);
+      b.px(rightHandX - 1, rightHandY + 1, gloves.shadeColor);
+    }
+    if (gloves.cuffColor) {
+      b.rect(lxWrist - 2, lyWrist, 5, 1, gloves.cuffColor);
+      b.rect(rxWrist - 2, ryWrist, 5, 1, gloves.cuffColor);
     }
   }
 
