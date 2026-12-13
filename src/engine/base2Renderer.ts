@@ -5496,13 +5496,56 @@ function drawHeadAndFace(
   b.fillRoundedRect(30, 15 + hy, 36, 34, 12, OUTLINE);
   b.fillRoundedRect(31, 16 + hy, 34, 32, 11, skin.base);
 
-  if (isBack) {
-    b.fillRoundedRect(32, 17 + hy, 32, 8, 6, skin.shade);
-    b.fillRoundedRect(34, 41 + hy, 28, 6, 4, skin.shade);
-    return;
+  if (config.hairStyle === 'bald') {
+    const softHi = adjustColor(skin.base, 8);
+    const spec = adjustColor(skin.base, 17);
+    const softSh = adjustColor(skin.base, -11);
+    const deepSh = skin.shade;
+    const x0 = 31;
+    const y0 = 16;
+    const w = 34;
+    const h = 32;
+    const r = 11;
+
+    for (let ly = y0; ly < y0 + h; ly++) {
+      for (let lx = x0; lx < x0 + w; lx++) {
+        const nearL = lx < x0 + r;
+        const nearR = lx >= x0 + w - r;
+        const nearT = ly < y0 + r;
+        const nearB = ly >= y0 + h - r;
+        if ((nearL || nearR) && (nearT || nearB)) {
+          const cx = nearL ? x0 + r : x0 + w - r - 1;
+          const cy = nearT ? y0 + r : y0 + h - r - 1;
+          if ((lx - cx) * (lx - cx) + (ly - cy) * (ly - cy) > r * r) continue;
+        }
+        const dx = (lx - 47.5) / 17;
+        const dy = (ly - 31.5) / 16;
+        const z2 = Math.max(0, 1 - dx * dx - dy * dy);
+        const nz = Math.sqrt(z2);
+        const ndotl = -0.38 * dx - 0.52 * dy + 0.76 * nz;
+        if (isBack) {
+          if (ndotl > 0.96 && ly <= 23) b.px(lx, ly + hy, spec);
+          else if (ndotl > 0.87 && ly <= 25) b.px(lx, ly + hy, softHi);
+          else if (ndotl < 0.3) b.px(lx, ly + hy, deepSh);
+          else if (ndotl < 0.45) b.px(lx, ly + hy, softSh);
+        } else {
+          if (ly <= 24) {
+            if (ndotl > 0.965) b.px(lx, ly + hy, spec);
+            else if (ndotl > 0.885) b.px(lx, ly + hy, softHi);
+          }
+          if (ndotl < 0.23 && (dy > 0.45 || dx > 0.5)) {
+            b.px(lx, ly + hy, deepSh);
+          } else if (ndotl < 0.36 && (dy > 0.35 || dx > 0.4)) {
+            b.px(lx, ly + hy, softSh);
+          }
+        }
+      }
+    }
   }
 
-  b.fillRoundedRect(35, 17 + hy, 26, 6, 4, skin.light);
+  if (isBack) {
+    return;
+  }
 
   if (config.blush) {
     b.fillRoundedRect(34, 39 + hy, 5, 2, 1, '#F48FB1');

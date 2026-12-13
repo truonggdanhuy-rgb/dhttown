@@ -110,6 +110,8 @@ const TALL_HAIR = new Set<string>([
   'hao_khi_v2_hair',
   'cun_cookies_hair_male',
   'cun_cookies_hair_female',
+  'pinkboy_hair',
+  'icewinter_hair',
   'op_luffy_hair',
   'op_zoro_hair',
   'op_nami_hair',

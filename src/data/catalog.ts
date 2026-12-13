@@ -207,6 +207,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)' },
   { id: 'cun_cookies_hair_male', label: 'Tóc Cún Cookies (Nam)' },
   { id: 'cun_cookies_hair_female', label: 'Tóc Cún Cookies (Nữ)' },
+  { id: 'pinkboy_hair', label: 'Tóc Pinkboy' },
+  { id: 'icewinter_hair', label: 'Tóc IceWinter' },
   { id: 'op_luffy_hair', label: 'Tóc Luffy' },
   { id: 'op_zoro_hair', label: 'Tóc Zoro' },
   { id: 'op_nami_hair', label: 'Tóc Nami' },
@@ -217,7 +219,10 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
+  'bald',
   'kakashi_hair',
+  'pinkboy_hair',
+  'icewinter_hair',
   'op_luffy_hair',
   'op_zoro_hair',
   'op_nami_hair',
@@ -369,6 +374,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'bunnies_female_top', label: 'Áo Bunnies (Nữ)' },
   { id: 'cun_cookies_male_top', label: 'Áo Cún Cookies (Nam)' },
   { id: 'cun_cookies_female_top', label: 'Áo Cún Cookies (Nữ)' },
+  { id: 'pinkboy_top', label: 'Áo len sọc Pinkboy' },
+  { id: 'icewinter_top', label: 'Áo dạ hội IceWinter' },
   { id: 'op_luffy_top', label: 'Áo Luffy' },
   { id: 'op_zoro_top', label: 'Áo Zoro' },
   { id: 'op_nami_top', label: 'Áo Nami' },
@@ -457,6 +464,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'bunnies_female_bottom', label: 'Quần jean Bunnies (Nữ)' },
   { id: 'cun_cookies_male_bottom', label: 'Quần Cún Cookies (Nam)' },
   { id: 'cun_cookies_female_bottom', label: 'Váy & Tất Cún Cookies (Nữ)' },
+  { id: 'pinkboy_bottom', label: 'Quần cargo Pinkboy' },
+  { id: 'icewinter_bottom', label: 'Váy dạ hội IceWinter' },
   { id: 'op_luffy_bottom', label: 'Quần Luffy' },
   { id: 'op_zoro_bottom', label: 'Quần & Ủng Zoro' },
   { id: 'op_nami_bottom', label: 'Quần Jean Nami' },
@@ -1167,6 +1176,26 @@ export const SET_OPTIONS: {
       setId: 'cun_cookies_female',
       topId: 'cun_cookies_female_top',
       bottomId: 'cun_cookies_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'pinkboy',
+    label: 'Pinkboy',
+    apply: {
+      setId: 'pinkboy',
+      topId: 'pinkboy_top',
+      bottomId: 'pinkboy_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'icewinter',
+    label: 'IceWinter',
+    apply: {
+      setId: 'icewinter',
+      topId: 'icewinter_top',
+      bottomId: 'icewinter_bottom',
       shoesId: 'none',
     },
   },
@@ -2309,6 +2338,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
     },
   },
   {
+    id: 'preset_pinkboy',
+    label: 'Pinkboy',
+    tier: 'premium',
+    apply: {
+      setId: 'pinkboy',
+      topId: 'pinkboy_top',
+      bottomId: 'pinkboy_bottom',
+      shoesId: 'none',
+      hairStyle: 'pinkboy_hair',
+      hairColor: '#6A2347',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_icewinter',
+    label: 'IceWinter',
+    tier: 'premium',
+    apply: {
+      setId: 'icewinter',
+      topId: 'icewinter_top',
+      bottomId: 'icewinter_bottom',
+      shoesId: 'none',
+      hairStyle: 'icewinter_hair',
+      hairColor: '#E9D3B4',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
     id: 'preset_op_luffy',
     label: 'Luffy',
     tier: 'premium',
@@ -3360,6 +3421,7 @@ export const DEFAULT_OWNED_PRESETS: string[] = [
   'preset_tuoi_tre_female',
 ];
 export const DEFAULT_OWNED_HAIRS: HairStyleId[] = [
+  'bald',
   'm_side_swept',
   'f_long_straight_bangs',
 ];
@@ -3460,6 +3522,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'bunnies_female',
   'cun_cookies_male',
   'cun_cookies_female',
+  'pinkboy',
+  'icewinter',
   'op_luffy',
   'op_zoro',
   'op_nami',
@@ -3931,6 +3995,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Kèm tóc Cún Cookies (Nữ)',
     apply: PRESET_BY_ID['preset_cun_cookies_female'].apply,
   },
+  {
+    presetId: 'preset_pinkboy',
+    label: 'Pinkboy',
+    tier: 'premium',
+    price: 4500,
+    subtitle: 'Kèm tóc Pinkboy & Hiệu ứng tim hồng',
+    apply: PRESET_BY_ID['preset_pinkboy'].apply,
+  },
+  {
+    presetId: 'preset_icewinter',
+    label: 'IceWinter',
+    tier: 'premium',
+    price: 5200,
+    subtitle: 'Kèm tóc IceWinter & Dạ hội băng tuyết',
+    apply: PRESET_BY_ID['preset_icewinter'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -4048,6 +4128,8 @@ export interface HairSalonItem {
 }
 
 export const HAIR_SALON_CATALOG: HairSalonItem[] = [
+  // Kiểu cơ bản miễn phí
+  { id: 'bald', label: 'Đầu trọc', gender: 'unisex', price: 0 },
   // Tóc Nam lẻ
   { id: 'm_neat_part', label: 'Rẽ lệch gọn gàng', gender: 'male', price: 420 },
   { id: 'm_bowl_cut', label: 'Đầu nấm mái bằng', gender: 'male', price: 520 },
@@ -4178,7 +4260,10 @@ export function getUnlockedFashionParts(
 } {
   const ownedPresetSet = new Set<string>(ownedPresets);
   const ownedSetIds = new Set<SetId>(['none']);
-  const ownedHairSet = new Set<HairStyleId>(ownedHairs);
+  const ownedHairSet = new Set<HairStyleId>([
+    ...DEFAULT_OWNED_HAIRS,
+    ...ownedHairs,
+  ]);
   const ownedHeadwearIds = new Set<HeadwearId>([
     ...DEFAULT_OWNED_HEADWEAR,
     ...ownedHeadwear,
