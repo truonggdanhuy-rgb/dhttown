@@ -9820,7 +9820,7 @@ const OP_ZORO_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","E":"#1E5B
 const OP_NAMI_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","C":"#38BDF8","L":"#7DD3FC","D":"#0284C7","W":"#FFFFFF","S":"#E2E8F0","M":"#92400E","T":"#B45309","G":"#FACC15","Y":"#FEF08A","B":"#2563EB","H":"#60A5FA","N":"#1D4ED8","K":"#1E3A8A","R":"#F97316","P":"#C2410C"};
 const OP_USOPP_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","S":"#8D5B34","L":"#B45309","C":"#C2410C","D":"#7C2D12","Y":"#FBBF24","M":"#F59E0B","A":"#D97706","W":"#FEF3C7","E":"#E7D5B8","K":"#78350F","T":"#92400E","B":"#38BDF8","G":"#FACC15"};
 const OP_SANJI_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","B":"#18181B","D":"#27272A","H":"#3F3F46","Y":"#FACC15","L":"#FEF08A","G":"#EAB308","W":"#FFFFFF","S":"#09090B"};
-const OP_HANCOCK_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","P":"#7E22CE","H":"#9333EA","D":"#581C87","K":"#3B0764","L":"#E9D5FF","M":"#C084FC","W":"#FFFFFF","E":"#E2E8F0","S":"#CBD5E1","G":"#FACC15"};
+const OP_HANCOCK_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","P":"#86198F","H":"#A21CAF","V":"#C026D3","D":"#581C87","K":"#3B0764","L":"#E9D5FF","M":"#C084FC","W":"#F5D0FE","E":"#F3E8FF","G":"#FACC15"};
 const OP_SHANKS_OUTFIT_PALETTE: Record<string, string> = {"O":"#1B120E","C":"#1E1B2E","H":"#2E2945","D":"#12101C","V":"#4C1D95","P":"#3B0764","W":"#FFFFFF","E":"#E2E8F0","R":"#991B1B","M":"#DC2626","K":"#7F1D1D","G":"#D97706","Y":"#F59E0B"};
 
 const OP_LUFFY_DEF: UnifiedOutfitDefinition = {
@@ -9833,8 +9833,8 @@ const OP_LUFFY_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 19,
-          oy: -4,
-          palette: { O: "#1B120E", A: "#19161D", B: "#221E28", C: "#24202A", D: "#292430", E: "#332E3C", F: "#3B3544", G: "#473F4F" },
+          oy: -2,
+          palette: {"O":"#1B120E","A":"#19161D","B":"#221E28","C":"#24202A","D":"#292430","E":"#332E3C","F":"#3B3544","G":"#473F4F"},
           rows: [
           "...........................OOOOO.........................",
           "...........................OOOOOO........................",
@@ -9859,9 +9859,9 @@ const OP_LUFFY_DEF: UnifiedOutfitDefinition = {
           "....OOOBBBCBAABCCBBDDBAOBBECBAOBCDDBABBBBDCBABBBBBBOO....",
           "...OOBBCCBBAOBBCBABCBAAOOBDCBAOABCDBBABBBBBBBOABBBBBOOO..",
           "OOOOBBBCBAAOBBBBABBBBAOOOBCCBOOOACCBAAABBBBBBOAAABBBBAOOO",
-          "OOAAAAAAABAOBCCBABBBAAO.OBCCBO.OAABBBAABBBBBBBOAAAAAAAOO.",
-          ".OOOAAAAABABBBCAABBAAO..OOBBBO..OABCCOOABBBBBBOAAAAAOOO..",
-          "..OOOOOABBOBBBBAOCBAOO...OBCBO...OABCOOAABBBBBBOAAAOO....",
+          "OOAAAAAAABAOBCCBABBBAAOCOBCCBOCOAABBBAABBBBBBBOAAAAAAAOO.",
+          ".OOOAAAAABABBBCAABBAABCCOOBBBOBCOABCCOOABBBBBBOAAAAAOOO..",
+          "..OOOOOABBOBBBBAOCBAOOA..OBCBOOA.OABCOOAABBBBBBOAAAOO....",
           "....OOABBAOBBBBAOCAAO....OABBO...OOABOOOABABBBBOAAAAOO...",
           "....OAAAAAABBBAOOBAOO....OOABO....OAAAOOABAABBBAAAAAAOO..",
           "...OOAAAAABBBBAOOAAO......OAAO.....OAAO.OAAABBBAAAAAAAOO.",
@@ -9878,8 +9878,8 @@ const OP_LUFFY_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 20,
-          oy: -5,
-          palette: { O: "#1B120E", A: "#19161D", B: "#221E28", C: "#24202A", D: "#292430", E: "#332E3C", F: "#3B3544", G: "#473F4F" },
+          oy: -3,
+          palette: {"O":"#1B120E","A":"#19161D","B":"#221E28","C":"#24202A","D":"#292430","E":"#332E3C","F":"#3B3544","G":"#473F4F"},
           rows: [
           ".............................OOO........................",
           ".............................OOOO.......................",
@@ -10027,8 +10027,8 @@ const OP_ZORO_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 22,
-          oy: -1,
-          palette: { O: "#1B120E", A: "#2C563D", B: "#346D4E", C: "#3E7353", D: "#44815D", E: "#4A8962", F: "#62A471", G: "#79BE81" },
+          oy: 2,
+          palette: {"O":"#1B120E","A":"#2C563D","B":"#346D4E","C":"#3E7353","D":"#44815D","E":"#4A8962","F":"#62A471","G":"#79BE81"},
           rows: [
           "...................OO.........OO...................",
           "..................OOOO........OOO..................",
@@ -10049,11 +10049,11 @@ const OP_ZORO_DEF: UnifiedOutfitDefinition = {
           "..OOFGGGGGFEEFFGFFFFEFFBEDFGEEFEFFFFFEDDFGGGGGFOO..",
           "..OOFFGGGGGGFFFFEGFCDDEECDFEDCBDDEFFEFGGGGGGGGGFOO.",
           "...OOEFGGGGGFGEDEFDOABOBCDECAOBOOOOGEDEFGGGGGGGOO..",
-          "...OOGGGGGFEFFOOOEO..OOAOBBOO.OO..OEEOACDEEGGFDOA..",
-          "..OFGGGGGEBOECO.OO.......OO........AO.OOCEFGGGFOO..",
-          "OOOFGGGGGFCOOO.........................OOFGGGGGGEOO",
-          ".OOOEEGGFDAO............................ADFGGFFFDOO",
-          "..AOOFGGFEBO............................OCEFFFCOOO.",
+          "...OOGGGGGFEFFOOOEOEAOOAOBBOOEOOEEOEEOACDEEGGFDOA..",
+          "..OFGGGGGEBOECOOOCDOOOODOOODOOOOODOAOOOOCEFGGGFOO..",
+          "OOOFGGGGGFCOOO.DO..EDO..EFE...OED..OD..OOFGGGGGGEOO",
+          ".OOOEEGGFDAO........O....D.....O........ADFGGFFFDOO",
+          "..AOOFGGFEBO.............O..............OCEFFFCOOO.",
           "..OOFGFFFGFOO..........................OOFFGGGFOO..",
           ".OOEFFEFFEDO............................OCEFGGFFOO.",
           ".OOOBDFFFDO..............................ODEFFEDBOO",
@@ -10069,8 +10069,8 @@ const OP_ZORO_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 23,
-          oy: -2,
-          palette: { O: "#1B120E", A: "#2C563D", B: "#346D4E", C: "#3E7353", D: "#44815D", E: "#4A8962", F: "#62A471", G: "#79BE81" },
+          oy: 1,
+          palette: {"O":"#1B120E","A":"#2C563D","B":"#346D4E","C":"#3E7353","D":"#44815D","E":"#4A8962","F":"#62A471","G":"#79BE81"},
           rows: [
           "......................OOO..........................",
           "...............OO....OOOO......OO..................",
@@ -10240,8 +10240,8 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     frontBehind: [
         {
           ox: 17,
-          oy: 35,
-          palette: { O: "#1B120E", A: "#61260B", B: "#89340E", C: "#A43E0F", D: "#C04C14", E: "#DD5E1A", F: "#F97421", G: "#FC812D" },
+          oy: 36,
+          palette: {"O":"#1B120E","A":"#61260B","B":"#89340E","C":"#A43E0F","D":"#C04C14","E":"#DD5E1A","F":"#F97421","G":"#FC812D"},
           rows: [
           "......ODED..........................................DFFOO.....",
           ".....OOEFED........................................CDEFEO.....",
@@ -10274,8 +10274,8 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 20,
-          oy: -1,
-          palette: { O: "#1B120E", A: "#61260B", B: "#89340E", C: "#A43E0F", D: "#C04C14", E: "#DD5E1A", F: "#F97421", G: "#FC812D" },
+          oy: 0,
+          palette: {"O":"#1B120E","A":"#61260B","B":"#89340E","C":"#A43E0F","D":"#C04C14","E":"#DD5E1A","F":"#F97421","G":"#FC812D"},
           rows: [
           "........................OOOOOOOO.......................",
           "......................OOBOOOOOOOBOOO...................",
@@ -10294,13 +10294,13 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
           "....OOEFFFFGGGEDGGGEBOEGGGCCGGGFGGGDEGGGFECFFFFFFEO....",
           "....ODFFFEFGGFDDGGFDAAEGGGCBFGGFFGGEDFGFFFCDFFFEFFOO...",
           "...OOEFFEEFFFFCEFFECOACFFFCAEGFEFFFFDDFFFFDCEFFEFGDO...",
-          "...ODFFFDFFFFECFFFCO..AEFFDAEFFDDFFFECEFFFFBDFGEEFEO...",
-          "...OEFFDDFFFFDCFFEBO..AEFFEBCFFECFFFFCDFFFFCCFFEDFEOO..",
-          "..OOEFFCEFFFFCDFFDA...AEFFEBAEFFBDFFFDCEFFFDBEFECDGEO..",
-          "..OOEFECFFFFECEFECO...ACFFFBACFGDBEFFECDFFFEBDECBCFEO..",
-          "..OOFFDDFFFFEBEFEB.....CFFFB.AEFEBCFFFCDFFFFCABDGBEDOO.",
-          "..OEFFCDFFFFEBEFCO.....ODFFC..BEFCADFFDCFFFFCBGGDADEOO.",
-          "..OEFFCDFFFFDBEEB......OCFFC..ABEDABDFEBEFFFECGDBBDFOO.",
+          "...ODFFFDFFFFECFFFCOFAAEFFDAEFFDDFFFECEFFFFBDFGEEFEO...",
+          "...OEFFDDFFFFDCFFEBOFAAEFFEBCFFECFFFFCDFFFFCCFFEDFEOO..",
+          "..OOEFFCEFFFFCDFFDAAFAAEFFEBAEFFBDFFFDCEFFFDBEFECDGEO..",
+          "..OOEFECFFFFECEFECOAFAACFFFBACFGDBEFFECDFFFEBDECBCFEO..",
+          "..OOFFDDFFFFEBEFEBBAFAACFFFBAAEFEBCFFFCDFFFFCABDGBEDOO.",
+          "..OEFFCDFFFFEBEFCOBAFAAODFFCAABEFCADFFDCFFFFCBGGDADEOO.",
+          "..OEFFCDFFFFDBEEB...EEOOOCDC..ABOEFBDFEBEFFFECGDBBDFOO.",
           "..OEEFCDEFFFCAEDA.......ODGDA..ODEBAADECDFFFEBBCDBEFOO.",
           "..ODEECDEFFFCODCA........BEEA...OOCAAADCCFEFEBEFDCEFOO.",
           "..ODDEEDDFFEBOCCO........ACECO....AAO.ABBEEFFBDDBDFEOO.",
@@ -10335,8 +10335,8 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 20,
-          oy: 0,
-          palette: { O: "#1B120E", A: "#61260B", B: "#89340E", C: "#A43E0F", D: "#C04C14", E: "#DD5E1A", F: "#F97421", G: "#FC812D" },
+          oy: 1,
+          palette: {"O":"#1B120E","A":"#61260B","B":"#89340E","C":"#A43E0F","D":"#C04C14","E":"#DD5E1A","F":"#F97421","G":"#FC812D"},
           rows: [
           "........................OOOOOOO.........................",
           "....................OOOBCEEEEEOOOOO.....................",
@@ -10403,7 +10403,7 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     ],
   },
   top: {
-    torsoSideBottom: 62,
+    skipSideOutline: true,
     wristRings: {
       ratios: [0.76],
       radius: 2.2,
@@ -10413,10 +10413,26 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     },
     front: [
       {
+        // Slender halter straps on bare collarbone (y=51..55), fuller & lower striped bikini cups (y=56..64)
         ox: 37,
         oy: 51,
         palette: OP_NAMI_OUTFIT_PALETTE,
-        rows: [".....OO........OO.....",".....OCO......OCO.....",".....OCO......OCO.....","....OCCO......OCCO....","...OWWWO......OWWWO...","..OCCCCCO....OCCCCCO..","..OWWWWWOO..OOWWWWWO..","..OCCCCCDCOOCDCCCCCO..","..OWWWWWWCWWCWWWWWWO..","...ODDDDDCOOCDDDDDO...","....OOOOO....OOOOO...."],
+        rows: [
+          ".....OO........OO.....", // y=51: neck halter strap start
+          ".....OCO......OCO.....", // y=52: dainty 1px strap leaving collarbone 100% bare
+          ".....OCO......OCO.....", // y=53
+          "....OCCO......OCCO....", // y=54
+          "....OCWO......OWCO....", // y=55: cup top starts
+          "..OOCCCOO....OCCCOOO..", // y=56: rounded full bikini cups
+          ".OCWWWWCCO..OCCWWWWCO.", // y=57: crisp white & sky-blue stripe
+          ".OCCCCCCCCOOCCCCCCCCO.", // y=58: center knot bridge + wide cups (20px chest coverage)
+          "OCWWWWWWWCCCCWWWWWWWCO", // y=59: bold bikini middle stripe covering chest cleanly
+          "OCCCCCCCCWLLWCCCCCCCCO", // y=60: covers y=60 nipple zone completely
+          "OWWWWWWWWCCCCWWWWWWWWO", // y=61: lower white stripe + tie knot
+          ".ODDDDDCCOOOOCDDDDDDO.", // y=62: rounded under-bust shading
+          "..ODDDDDO....ODDDDDO..", // y=63: sculpted cup lower curve
+          "...OOOOO......OOOOO...", // y=64: crisp bottom cup outline, bare midriff y=65..69!
+        ],
       },
     ],
     back: [
@@ -10424,7 +10440,20 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 51,
         palette: OP_NAMI_OUTFIT_PALETTE,
-        rows: [".....OO........OO.....",".....OCO......OCO.....",".....OCO......OCO.....","....OCCO......OCCO....","......................","......................","..OOOOOOOOOOOOOOOOOO..","..OCWWCLLCOOCCLLCWCO..","..ODDDCCCCOOCCCDDDDO..","...OOOOOOCOOOCOOOOO...","........OO..OO........"],
+        rows: [
+          ".....OO........OO.....", // y=51
+          ".....OCO......OCO.....", // y=52
+          ".....OCO......OCO.....", // y=53
+          "....OCCO......OCCO....", // y=54
+          "......................", // y=55: bare upper back
+          "......................", // y=56
+          "......................", // y=57
+          "..OOOOOOOOOOOOOOOOOO..", // y=58: horizontal bikini clasp strap aligned with front cups
+          "..OCWWCLLCOOCCLLCWCO..", // y=59
+          "..ODDDCCCCOOCCCDDDDO..", // y=60
+          "...OOOOOOCOOOCOOOOO...", // y=61: back tie ends
+          "........OO..OO........", // y=62
+        ],
       },
     ],
   },
@@ -10434,10 +10463,98 @@ const OP_NAMI_DEF: UnifiedOutfitDefinition = {
     extendToCalf: true,
   },
   bottomSkirt: {
-    front: [{ ox: 36, oy: 70, palette: OP_NAMI_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMMMMMGYYGMMMMMMMMO.",".OTTTTTTTTGMMGTTTTTTTTO.",".OBBBBBBBBOOOOBBBBBBBGO.",".OBHHBBBBBBBBBBBBBHBBGO.",".OBBBBBBBBOOOOBBBBBGGGO.",".ONBBBBBBBO..OBBBBBBGBO.",".ONBHHBBBBO..OBBBBHHBBO.",".ONBBBBBBBO..OBBBBBBBBO.",".ONBBBBBBBO..OBBBBBBBBO.",".ONBBBBBBNO..ONBBBBBBNO.",".ONBBBBBBNO..ONBBBBBBNO.",".OKBBBBBBNO..ONBBBBBBKO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKKKKKKKKO..OKKKKKKKKO.",".OOOOOOOOOO..OOOOOOOOOO."] }],
-    back: [{ ox: 36, oy: 70, palette: OP_NAMI_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMMMMMMMMMMMMMMMMMO.",".OTTTTTTTTTTTTTTTTTTTTO.",".OBBBBBBBBBBBBBBBBBBBBO.",".OBBKKKKBBBBBBBBKKKKBBO.",".OBBKHKKBBOOOOBBKHKKBBO.",".ONBKKKKBBO..OBBKKKKBNO.",".ONBBBBBBBO..OBBBBBBBNO.",".ONBBBBBBNO..ONBBBBBBNO.",".ONBBBBBBNO..ONBBBBBBNO.",".ONBBBBBBNO..ONBBBBBBNO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKKKKKKKKO..OKKKKKKKKO.",".OKKKKKKKKO..OKKKKKKKKO.",".OOOOOOOOOO..OOOOOOOOOO."] }],
-    frontSit: [{ ox: 36, oy: 70, palette: OP_NAMI_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMMMMMGYYGMMMMMMMMO.",".OTTTTTTTTGMMGTTTTTTTTO.",".OBBBBBBBBOOOOBBBBBBBGO.",".OBHHBBBBBBBBBBBBBHBBGO.",".ONBBBBBBBO..OBBBBBGGGO.",".ONBBBBBBNO..ONBBBBBBNO.",".OKBBBBBBNO..ONBBBBBBKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKKKKKKKKO..OKKKKKKKKO.",".OOOOOOOOOO..OOOOOOOOOO."] }],
-    backSit: [{ ox: 36, oy: 70, palette: OP_NAMI_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMMMMMMMMMMMMMMMMMO.",".OTTTTTTTTTTTTTTTTTTTTO.",".OBBBBBBBBBBBBBBBBBBBBO.",".OBBKKKKBBBBBBBBKKKKBBO.",".ONBKKKKBBO..OBBKKKKBNO.",".ONBBBBBBNO..ONBBBBBBNO.",".OKBBBBBBKO..OKBBBBBBKO.",".OKNNNNNNKO..OKNNNNNNKO.",".OKKKKKKKKO..OKKKKKKKKO.",".OOOOOOOOOO..OOOOOOOOOO."] }],
+    front: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_NAMI_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.", // y=70: brown leather belt + gold buckle
+        ".OMMMMMMMMGYYGMMMMMMMMO.", // y=71
+        ".OTTTTTTTTGMMGTTTTTTTTO.", // y=72
+        ".OBBBBBBBBNNNNBBBBBBBGO.", // y=73: clean stitched denim fly + gold hip chain
+        ".OBHHBBBBBBBBBBBBBHBBGO.", // y=74: light denim thigh highlight + hip chain
+        ".OBBBBBBBBNNNNBBBBGGGBO.", // y=75: clean denim crotch (NO chunky black block)
+        ".ONBBBBBBBOOOOBBBBGBBBO.", // y=76
+        ".ONBHHBBBBO..OBBBBHHBBO.", // y=77
+        ".ONBBBBBBBO..OBBBBBBBBO.", // y=78
+        ".ONBBBBBBBO..OBBBBBBBBO.", // y=79
+        ".ONBBBBBBNO..ONBBBBBBNO.", // y=80
+        ".ONBBBBBBNO..ONBBBBBBNO.", // y=81
+        ".OKBBBBBBNO..ONBBBBBBKO.", // y=82
+        ".OKBBBBBBKO..OKBBBBBBKO.", // y=83
+        ".OKBBBBBBKO..OKBBBBBBKO.", // y=84
+        ".OKNNNNNNKO..OKNNNNNNKO.", // y=85
+        ".OKNNNNNNKO..OKNNNNNNKO.", // y=86
+        ".OKNNNNNNKO..OKNNNNNNKO.", // y=87
+        ".OKNNNNNNKO..OKNNNNNNKO.", // y=88
+        ".OKKKKKKKKO..OKKKKKKKKO.", // y=89
+        ".OOOOOOOOOO..OOOOOOOOOO.", // y=90
+      ],
+    }],
+    back: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_NAMI_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMMMMMMMMMMMMMMMMMMMMO.",
+        ".OTTTTTTTTTTTTTTTTTTTTO.",
+        ".OBBBBBBBBBBBBBBBBBBBBO.",
+        ".OBBKKKKBBBBBBBBKKKKBBO.",
+        ".OBBKHKKBBOOOOBBKHKKBBO.",
+        ".ONBKKKKBBO..OBBKKKKBNO.",
+        ".ONBBBBBBBO..OBBBBBBBNO.",
+        ".ONBBBBBBNO..ONBBBBBBNO.",
+        ".ONBBBBBBNO..ONBBBBBBNO.",
+        ".ONBBBBBBNO..ONBBBBBBNO.",
+        ".OKBBBBBBKO..OKBBBBBBKO.",
+        ".OKBBBBBBKO..OKBBBBBBKO.",
+        ".OKBBBBBBKO..OKBBBBBBKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKKKKKKKKO..OKKKKKKKKO.",
+        ".OKKKKKKKKO..OKKKKKKKKO.",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
+    frontSit: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_NAMI_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMMMMMMMMGYYGMMMMMMMMO.",
+        ".OTTTTTTTTGMMGTTTTTTTTO.",
+        ".OBBBBBBBBNNNNBBBBBBBGO.",
+        ".OBHHBBBBBBBBBBBBBHBBGO.",
+        ".ONBBBBBBBO..OBBBBGGGBO.",
+        ".ONBBBBBBNO..ONBBBBBBNO.",
+        ".OKBBBBBBNO..ONBBBBBBKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKKKKKKKKO..OKKKKKKKKO.",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
+    backSit: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_NAMI_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMMMMMMMMMMMMMMMMMMMMO.",
+        ".OTTTTTTTTTTTTTTTTTTTTO.",
+        ".OBBBBBBBBBBBBBBBBBBBBO.",
+        ".OBBKKKKBBBBBBBBKKKKBBO.",
+        ".ONBKKKKBBO..OBBKKKKBNO.",
+        ".ONBBBBBBNO..ONBBBBBBNO.",
+        ".OKBBBBBBKO..OKBBBBBBKO.",
+        ".OKNNNNNNKO..OKNNNNNNKO.",
+        ".OKKKKKKKKO..OKKKKKKKKO.",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
   },
   boots: {
     ops: [
@@ -10483,8 +10600,8 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 14,
-          oy: 4,
-          palette: { O: "#1B120E", A: "#18151A", B: "#2F2624", C: "#725133", D: "#8D602B", E: "#9F6C2F", F: "#B87F3A", G: "#CB7C33", H: "#E19041", I: "#CE9F50", J: "#F8C96E" },
+          oy: 5,
+          palette: {"O":"#1B120E","A":"#18151A","B":"#2F2624","C":"#725133","D":"#8D602B","E":"#9F6C2F","F":"#B87F3A","G":"#CB7C33","H":"#E19041","I":"#CE9F50","J":"#F8C96E"},
           rows: [
           "..............................OOOOOOOOO............................",
           "..........................OOOOOOOOOOOOOOOO.........................",
@@ -10503,8 +10620,8 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
           "...............OFHGGGIJJJGHJJJJHHJJHHJJJJJGHJJHGHGGFO..............",
           "..............OOGGGIHGHJHHJJJJJJGHHGJJJJJJJHHGGHJHGGO..............",
           "..........OO..OOGGIIIHGGHJJJIJJJHGGIJJJJJJJJGGIIIIEEOO.............",
-          ".........OOAOOOOEGFIJJHGHFFOOOOOOOOOOOOOEFIIGGJJIFDDOOOOOOO........",
-          "........OOAAAAAODFIJJIEOOO................OOOEGJJIEDOAAOAAOO.......",
+          ".........OOAOOOOEGFIJDEFGHFOOOOOOOOOOOOOEFHGFEDJIFDDOOOOOOO........",
+          "........OOAAAAAODFIJJOOOOO................OOOOOJJIEDOAAOAAOO.......",
           "........OAAAAAAOEIIIFOOO....................OOOFIJIDOAAAAAAO.......",
           ".......OAAAAAAAOFFFOOO........................OODFFFOOAABBBAO......",
           "......OAAAAAAAOEFEOAOO........................OOABDFEOAAAAAOO......",
@@ -10535,7 +10652,7 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
         {
           ox: 45,
           oy: 33,
-          palette: { O: "#1B120E", L: "#FFEAD9", M: "#FCD5B5", S: "#E5AA80", D: "#C8885C" },
+          palette: {"O":"#1B120E","L":"#FFEAD9","M":"#FCD5B5","S":"#E5AA80","D":"#C8885C"},
           rows: [
           "..OO..",
           ".OLMO.",
@@ -10552,8 +10669,8 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 17,
-          oy: 4,
-          palette: { O: "#1B120E", A: "#18151A", B: "#2F2624", C: "#725133", D: "#8D602B", E: "#9F6C2F", F: "#B87F3A", G: "#CB7C33", H: "#E19041", I: "#CE9F50", J: "#F8C96E" },
+          oy: 5,
+          palette: {"O":"#1B120E","A":"#18151A","B":"#2F2624","C":"#725133","D":"#8D602B","E":"#9F6C2F","F":"#B87F3A","G":"#CB7C33","H":"#E19041","I":"#CE9F50","J":"#F8C96E"},
           rows: [
           ".........................OOOOOOOOOOO..........................",
           "......................OOOOOOOOOOOOOOOOO.......................",
@@ -10608,7 +10725,7 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
     ],
   },
   top: {
-    torsoSideBottom: 65,
+    skipSideOutline: true,
     wristRings: {
       ratios: [0.73, 0.80],
       radius: 2.35,
@@ -10618,10 +10735,28 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
     },
     front: [
       {
+        // Two brown overalls suspenders + cream diagonal crossbody leather strap over bare chest
         ox: 37,
         oy: 50,
         palette: OP_USOPP_OUTFIT_PALETTE,
-        rows: ["..OO..............OO..",".OSSO............OMMO.",".OSSO............OMMO.","..OSSO...........OMMO.","..OSSO...........OMMO.","...OSSO..........OMMO.","...OSSO..........OMMO.","....OSSO........OOMMO.","....OSSO........OMMMO.",".....OSSO......OOMMMO.",".....OSSO......OMMMMO.","......OSSO....OOMMMMO.","......OSSOOOOOOMMMMMO.",".......OSSSSSSOMMMMMO.","........OOOOOOWWWWMGO."],
+        rows: [
+          "..OO..............OO..", // y=50: suspender & shoulder strap top
+          ".OSSO............OSSO.", // y=51: symmetrical brown suspenders (x=38..40, 55..57)
+          ".OWWO............OSSO.", // y=52: diagonal cream bag strap crosses from viewer left shoulder!
+          ".OEEWO...........OSSO.", // y=53
+          "..OWWWO..........OSSO.", // y=54
+          "..OSSWWO.........OSSO.", // y=55
+          "..OSSOOWO........OSSO.", // y=56
+          "..OSSO.OWWO......OSSO.", // y=57
+          "..OSSO..OWWO.....OSSO.", // y=58
+          "..OSSO...OWWO....OSSO.", // y=59
+          "..OSSO....OWWO...OSSO.", // y=60
+          "..OSSO.....OWWO..OSSO.", // y=61
+          "..OSSO......OWWO.OSSO.", // y=62
+          "..OSSO.......OWWOOSSO.", // y=63
+          "..OSSO........OWWWSSO.", // y=64: connects smoothly into waist sash + bag
+          ".OSSSSOOOOOOOOOOWWWSO.", // y=65: waist top anchor
+        ],
       },
     ],
     back: [
@@ -10629,15 +10764,103 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 50,
         palette: OP_USOPP_OUTFIT_PALETTE,
-        rows: ["..OO..............OO..",".OMMO............OSSO.",".OMMO............OSSO.",".OMMO...........OSSO..",".OMMO...........OSSO..",".OMMO..........OSSO...",".OMMO..........OSSO...",".OMMOO........OSSO....",".OMMMO........OSSO....",".OMMMOO......OSSO.....",".OMMMMO......OSSO.....",".OMMMMOO....OSSO......",".OMMMMMOOOOOSSO.......",".OMMMMMOSSSSSSO.......",".OMMMMMOOOOOOOO......."],
+        rows: [
+          "..OO..............OO..",
+          ".OSSO............OSSO.",
+          ".OSSO............OWWO.",
+          ".OSSO...........OWEEO.",
+          ".OSSO..........OWWWO..",
+          ".OSSO.........OWWSSO..",
+          ".OSSO........OWOOSSO..",
+          ".OSSO......OWWO.OSSO..",
+          ".OSSO.....OWWO..OSSO..",
+          ".OSSO....OWWO...OSSO..",
+          ".OSSO...OWWO....OSSO..",
+          ".OSSO..OWWO.....OSSO..",
+          ".OSSO.OWWO......OSSO..",
+          ".OSSOWWO........OSSO..",
+          ".OSSWWWO........OSSO..",
+          ".OSWWWOOOOOOOOOOSSSSO.",
+        ],
       },
     ],
   },
   topSkirtOverlay: {
-    front: [{ ox: 53, oy: 66, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOO.","OLCCCCLO","OCCCCLLO","OLCCCCDO","OLCDDDDO",".ODDDDO.","..OOOO.."] }],
-    back: [{ ox: 35, oy: 66, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOO.","OLCCCCLO","OOLLCCCO","ODCCCCLO","ODDDDLCO",".ODDDDO.","..OOOO.."] }],
-    frontSit: [{ ox: 53, oy: 66, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOO.","OLCCCCLO","OCCCCLLO","OLCCCCDO","OLCDDDDO",".ODDDDO.","..OOOO.."] }],
-    backSit: [{ ox: 35, oy: 66, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOO.","OLCCCCLO","OOLLCCCO","ODCCCCLO","ODDDDLCO",".ODDDDO.","..OOOO.."] }],
+    front: [
+      {
+        // Detailed white waist sash, overalls front bib/pocket flap w/ brass buttons + large round rust-brown satchel (ox=37, oy=65, w=25 => x=37..61)
+        ox: 37,
+        oy: 65,
+        palette: OP_USOPP_OUTFIT_PALETTE,
+        rows: [
+          ".OOOOOOOOOOOOOOOOOOOO....", // y=65: waist sash top
+          ".OWWWWWWWWWWWWWWWWWWWOOO.", // y=66: crisp wrapped white waist sash + bag strap top
+          ".OEEEEEEEEEEEEEEEEEEOCCCO", // y=67: sash shade + top of round rust satchel
+          ".OWWWWGWWWWWWWGWWWWOCLLCO", // y=68: brass suspender buttons (G) + bag highlight
+          "..OOOOWWWWWWWWWOOOOOCCCCC", // y=69: sash bottom + central overalls bib pocket start
+          "......OWWSSSWWO....OCCCCC", // y=70: yếm front pocket flap w/ brown trim
+          "......OWWMMMWWO....OCCCCD", // y=71: pocket body + gold button
+          "......OWWGWGWWO....OCCDDD", // y=72: stitched overalls pocket flap
+          "......OEEEEEEE0....OCDDDO".replace('0', 'O'), // y=73: pocket shade + satchel curve
+          ".......OOOOOOO......ODDO.", // y=74: crisp bib pocket outline
+          ".....................OO..", // y=75: satchel bottom outline
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 34,
+        oy: 65,
+        palette: OP_USOPP_OUTFIT_PALETTE,
+        rows: [
+          "....OOOOOOOOOOOOOOOOOOOO.", // y=65
+          ".OOOWWWWWWWWWWWWWWWWWWWWO", // y=66
+          "OCCCOEEEEEEEEEEEEEEEEEEEO", // y=67
+          "OCLLCOOWWWWWWWWWWWWWWWWWO", // y=68
+          "CCCCCOOOOOOOOOOOOOOOOOOO.", // y=69
+          "CCCCCO...................", // y=70
+          "DCCCCO...................", // y=71
+          "DDDCCO...................", // y=72
+          "ODDDCO...................", // y=73
+          ".ODDO....................", // y=74
+          "..OO.....................", // y=75
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 65,
+        palette: OP_USOPP_OUTFIT_PALETTE,
+        rows: [
+          ".OOOOOOOOOOOOOOOOOOOO....",
+          ".OWWWWWWWWWWWWWWWWWWWOOO.",
+          ".OEEEEEEEEEEEEEEEEEEOCCCO",
+          ".OWWWWGWWWWWWWGWWWWOCLLCO",
+          "..OOOOWWWWWWWWWOOOOOCCCCC",
+          "......OWWSSSWWO....OCCDDD",
+          "......OEEEEEEE0....OCDDDO".replace('0', 'O'),
+          ".......OOOOOOO......ODDO.",
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 34,
+        oy: 65,
+        palette: OP_USOPP_OUTFIT_PALETTE,
+        rows: [
+          "....OOOOOOOOOOOOOOOOOOOO.",
+          ".OOOWWWWWWWWWWWWWWWWWWWWO",
+          "OCCCOEEEEEEEEEEEEEEEEEEEO",
+          "OCLLCOOWWWWWWWWWWWWWWWWWO",
+          "CCCCCOOOOOOOOOOOOOOOOOOO.",
+          "DCCCCO...................",
+          "ODDDCO...................",
+          ".ODDO....................",
+        ],
+      },
+    ],
   },
   bottomUnder: {
     color: '#F59E0B',
@@ -10645,10 +10868,92 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
     extendToCalf: true,
   },
   bottomSkirt: {
-    front: [{ ox: 36, oy: 70, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMOOWWWWWWWWOOMMMMO.",".OYYYYOOWEEEEEEWOYYYYMO.",".OYYYYYOOOWWWWOYYYYYYMO.",".OYYYYYYYOOOOOYYYYYYYMO.",".OMYYYYYYYO..OYYYYYYYMO.",".OMYYYYYYMO..OMYYYYYYMO.",".OAMMMMMMAO..OAMMMMMMAO.",".OAMMMMMMAO..OAMMMMMMAO.",".OOOOOOOOOO..OOOOOOOOOO.","OOWWWWWWWWO..OWWWWWWWWOO","OWWWWWWWWWWOOWWWWWWWWWWO","OWWEEEEEEWWOOWWWEEEEEEWO",".OEEEEEEEEO..OEEEEEEEEO.","..OOOOOOOO....OOOOOOOO.."] }],
-    back: [{ ox: 36, oy: 70, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OSSSSSSSSSSSSSSSSSSSSO.",".OYYYYYYYYYYYYYYYYYYYYO.",".OYYYYYYYYYYYYYYYYYYYYO.",".OYYYYYYYYYYYYYYYYYYYYO.",".OMYYYYYYYO..OYYYYYYYMO.",".OMYYYYYYMO..OMYYYYYYMO.",".OAMMMMMMAO..OAMMMMMMAO.",".OAMMMMMMAO..OAMMMMMMAO.",".OOOOOOOOOO..OOOOOOOOOO.","OOWWWWWWWWO..OWWWWWWWWOO","OWWWWWWWWWWOOWWWWWWWWWWO","OWWEEEEEEWWOOWWWEEEEEEWO",".OEEEEEEEEO..OEEEEEEEEO.","..OOOOOOOO....OOOOOOOO.."] }],
-    frontSit: [{ ox: 36, oy: 70, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OMMMMOOWWWWWWWWOOMMMMO.",".OYYYYOOWEEEEEEWOYYYYMO.",".OYYYYYYYOOOOOYYYYYYYMO.",".OMYYYYYYYO..OYYYYYYYMO.","OOWWWWWWWWO..OWWWWWWWWOO","OWWWWWWWWWWOOWWWWWWWWWWO","OWWEEEEEEWWOOWWWEEEEEEWO",".OEEEEEEEEO..OEEEEEEEEO.","..OOOOOOOO....OOOOOOOO.."] }],
-    backSit: [{ ox: 36, oy: 70, palette: OP_USOPP_OUTFIT_PALETTE, rows: [".OOOOOOOOOOOOOOOOOOOOOO.",".OSSSSSSSSSSSSSSSSSSSSO.",".OYYYYYYYYYYYYYYYYYYYYO.",".OYYYYYYYYYYYYYYYYYYYYO.",".OMYYYYYYYO..OYYYYYYYMO.","OOWWWWWWWWO..OWWWWWWWWOO","OWWWWWWWWWWOOWWWWWWWWWWO","OWWEEEEEEWWOOWWWEEEEEEWO",".OEEEEEEEEO..OEEEEEEEEO.","..OOOOOOOO....OOOOOOOO.."] }],
+    front: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_USOPP_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.", // y=70: mustard-yellow baggy overalls trousers (bib draws cleanly over center!)
+        ".OMYYYYYYYYYYYYYYYYYYMO.", // y=71
+        ".OYYYYYYYYYYYYYYYYYYYYO.", // y=72
+        ".OYYYYYYYYOOOOOYYYYYYYMO", // y=73: center leg rise
+        ".OMYYYYYYYO..OYYYYYYYYMO", // y=74
+        ".OMYYYYYYMO..OMYYYYYYYMO", // y=75
+        ".OMYYYYYYMO..OMYYYYYYYMO", // y=76
+        ".OMYYYYYYMO..OMYYYYYYYMO", // y=77
+        ".OMYYYYYYMO..OMYYYYYYYMO", // y=78
+        ".OAMMMMMMAO..OAMMMMMMAO.", // y=79
+        ".OAMMMMMMAO..OAMMMMMMAO.", // y=80
+        ".OAMMMMMMAO..OAMMMMMMAO.", // y=81
+        ".OAAAAAAAOO..OOAAAAAAAO.", // y=82
+        "OOOWWWWWWWOOOWWWWWWWWOOO", // y=83: wide fluffy cream knee/calf cuffs start
+        "OWWWWWWWWWWOOWWWWWWWWWWO", // y=84
+        "OWWWWWWWWWWOOWWWWWWWWWWO", // y=85
+        "OWWEEEEEEWWOOWWWEEEEEEWO", // y=86: folded cream fluff shade
+        "OEEEEEEEEEEOOEEEEEEEEEEO", // y=87
+        ".OEEEEEEEEO..OEEEEEEEEO.", // y=88
+        ".OOOOOOOOOO..OOOOOOOOOO.", // y=89: sits cleanly right atop boots at y=90!
+      ],
+    }],
+    back: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_USOPP_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMYYYYYYYYYYYYYYYYYYMO.",
+        ".OYYYYYYYYYYYYYYYYYYYYO.",
+        ".OYYYYYYYYOOOOOYYYYYYYMO",
+        ".OMYYYYYYYO..OYYYYYYYYMO",
+        ".OMYYYYYYMO..OMYYYYYYYMO",
+        ".OMYYYYYYMO..OMYYYYYYYMO",
+        ".OMYYYYYYMO..OMYYYYYYYMO",
+        ".OMYYYYYYMO..OMYYYYYYYMO",
+        ".OAMMMMMMAO..OAMMMMMMAO.",
+        ".OAMMMMMMAO..OAMMMMMMAO.",
+        ".OAMMMMMMAO..OAMMMMMMAO.",
+        ".OAAAAAAAOO..OOAAAAAAAO.",
+        "OOOWWWWWWWOOOWWWWWWWWOOO",
+        "OWWWWWWWWWWOOWWWWWWWWWWO",
+        "OWWWWWWWWWWOOWWWWWWWWWWO",
+        "OWWEEEEEEWWOOWWWEEEEEEWO",
+        "OEEEEEEEEEEOOEEEEEEEEEEO",
+        ".OEEEEEEEEO..OEEEEEEEEO.",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
+    frontSit: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_USOPP_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMYYYYYYYYYYYYYYYYYYMO.",
+        ".OYYYYYYYYOOOOOYYYYYYYMO",
+        ".OMYYYYYYYO..OYYYYYYYYMO",
+        ".OAAAAAAAOO..OOAAAAAAAO.",
+        "OOOWWWWWWWOOOWWWWWWWWOOO",
+        "OWWWWWWWWWWOOWWWWWWWWWWO",
+        "OWWEEEEEEWWOOWWWEEEEEEWO",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
+    backSit: [{
+      ox: 36,
+      oy: 70,
+      palette: OP_USOPP_OUTFIT_PALETTE,
+      rows: [
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        ".OMYYYYYYYYYYYYYYYYYYMO.",
+        ".OYYYYYYYYOOOOOYYYYYYYMO",
+        ".OMYYYYYYYO..OYYYYYYYYMO",
+        ".OAAAAAAAOO..OOAAAAAAAO.",
+        "OOOWWWWWWWOOOWWWWWWWWOOO",
+        "OWWWWWWWWWWOOWWWWWWWWWWO",
+        "OWWEEEEEEWWOOWWWEEEEEEWO",
+        ".OOOOOOOOOO..OOOOOOOOOO.",
+      ],
+    }],
   },
   boots: {
     ops: [
@@ -10661,7 +10966,7 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
         rows: [
           'OOOOOOO',
           'OTTTTTO',
-          'OKKKKNO'.replace('N', 'K'),
+          'OKKKKKO',
           'OKTTTKO',
           'OKKKKKO',
           'OKKKKKO',
@@ -10676,7 +10981,7 @@ const OP_USOPP_DEF: UnifiedOutfitDefinition = {
         palette: OP_USOPP_OUTFIT_PALETTE,
         rows: [
           'OOOOOOO',
-          'OKKKKNO'.replace('N', 'K'),
+          'OKKKKKO',
           'OTTTTTO',
           'OKKKKKO',
           'OKKKKKO',
@@ -10698,8 +11003,8 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 19,
-          oy: 1,
-          palette: { O: "#1B120E", A: "#664B27", B: "#8D6728", C: "#9F7224", D: "#B48328", E: "#C89632", F: "#E1B245", G: "#FAD967" },
+          oy: 2,
+          palette: {"O":"#1B120E","A":"#664B27","B":"#8D6728","C":"#9F7224","D":"#B48328","E":"#C89632","F":"#E1B245","G":"#FAD967"},
           rows: [
           "........................OOOOOOOOOO.......................",
           "....................OOOOBEFOFFFEEOOAOOO..................",
@@ -10715,14 +11020,14 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
           ".......OOGGGGGGGGGGFEGGGGGGGGCBBBBGGGGGGGGGGGGGGGOO......",
           "......OOFGGGGGGGGGGFFGGGGGGGFAACBAEGGGGGGFGGGGGGGFOO.....",
           "......OEGGGGGGGGGGGGGGGGGGGGFOABAAEGGGGGGFGGGGGGGGOO.....",
-          ".....OOFGGGGFGGGGGGFGGGGGGGFDO....OGGGGGGFEGGGGGGGFO.....",
-          ".....OFGGGGGFGGGGGFFGGGFGGGFO.....OEGGGGGGFFGGGFGGGOO....",
-          "....OOFGGGGFFGGGGGEGGGGFGGGCO.....BCGGGGGGFEGGGGFGGOO....",
-          "....OFGGGGGFGGGGGFEGGGGGGGFBB......AFGGGGGGEFGGGFGGFO....",
-          "..OOFFFGGGFEFGGGGFEGGGFFGGEO.......AFGGGGGGEEGGGFFGFO....",
-          "OOOFFCFGGGFEGGGGGEFGGGFGGGFO.......OEGGGGGGFDGGGFFGGFO...",
-          ".OOOOOGGGGEEGGGGGDFGGGFFGGFO........BGGGGGGGDFGGGEGGFO...",
-          "....OFGGFGEEGGGGGDFGGGEFGGCA.OOO....BFGGGGGGEEGGGDFGGOO..",
+          ".....OOFGGGGFGGGGGGFGGGGGGGFDOABAAOGGGGGGFEGGGGGGGFO.....",
+          ".....OFGGGGGFGGGGGFFGGGFGGGFOFABAAOEGGGGGGFFGGGFGGGOO....",
+          "....OOFGGGGFFGGGGGEGGGGFGGGCOFABAABCGGGGGGFEGGGGFGGOO....",
+          "....OFGGGGGFGGGGGFEGGGGGGGFBBFABAABAFGGGGGGEFGGGFGGFO....",
+          "..OOFFFGGGFEFGGGGFEGGGFFGGEOBFABAABAFGGGGGGEEGGGFFGFO....",
+          "OOOFFCFGGGFEGGGGGEFGGGFGGGFOBFABAABOEGGGGGGFDGGGFFGGFO...",
+          ".OOOOOGGGGEEGGGGGDFGGGFFGGFOBFABAABBBGGGGGGGDFGGGEGGFO...",
+          "....OFGGFGEEGGGGGDFGGGEFEDOOCEEDO...BFGGGGGGEEGGGDFGGOO..",
           "....OFGFGGEEGGGGFDGGGGEFGFBBAO.OO...OEGGGGGGEDGGGDEFGFO..",
           "....OFGEGGEDGGGGFEGGGFEFGEACBAAOO...BBFGGFGGFDFGGEECDFEOO",
           "....OGFEGGEDFGGGFEGGGFEFGDABO.AA....OOFGGFGGFDFGGEEDOOOOO",
@@ -10742,8 +11047,8 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 24,
-          oy: 2,
-          palette: { O: "#1B120E", A: "#664B27", B: "#8D6728", C: "#9F7224", D: "#B48328", E: "#C89632", F: "#E1B245", G: "#FAD967" },
+          oy: 3,
+          palette: {"O":"#1B120E","A":"#664B27","B":"#8D6728","C":"#9F7224","D":"#B48328","E":"#C89632","F":"#E1B245","G":"#FAD967"},
           rows: [
           "......................OOOOOO....................",
           "...............OOOOOOOOFFFFBOOOO................",
@@ -10799,7 +11104,7 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
   },
   top: {
     skipSideOutline: true,
-    torsoSideBottom: 67,
+    torsoSideBottom: 72,
     sleeves: {
       outlineRadius: 3.65,
       outlineRatio: 0.78,
@@ -10819,10 +11124,35 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
     },
     front: [
       {
+        // Tailored double-breasted black suit coat reaching cleanly over trouser waistband (y=50..72 => ZERO belly gap!)
         ox: 37,
         oy: 50,
         palette: OP_SANJI_OUTFIT_PALETTE,
-        rows: ["....OO..........OO....","...OBBO..OOOO..OBBO...","..ODBBBOLYYYYLOBBBDO..",".ODBBBBOYYSSYYOBBBBDO.",".OBBBBBBOYSSYOBBBBBBO.","OOBBBBBDYYSSYDBBBBBBOO","OBBBBBBDHOSSOHDBBBBBBO","OBBBBBBDDSSSSODBBBBBBO","OBBBBBBGBBBBBGBBBBBBBO",".OBBBBBBBBBBBBBBBBBBO.",".OBBBBBGBBBBBGBBBBBBO.",".ODBBBBBBBBBBBBBBBBDO.",".ODBBBBBBBBBBBBBBBBDO.",".ODDDDDDDSSSSDDDDDDDO.",".OSSSSSSSSSSSSSSSSSSO.",".OOOOOOOOOOOOOOOOOOOO."],
+        rows: [
+          "....OO..........OO....", // y=50: shoulders
+          "...OBBO..OOOO..OBBO...", // y=51: yellow shirt collar
+          "..ODBBBOLYYYYLOBBBDO..", // y=52
+          ".ODBBBBOYYSSYYOBBBBDO.", // y=53: tie knot
+          ".OBBBBBBOYSSYOBBBBBBO.", // y=54
+          "OOBBBBBDYYSSYDBBBBBBOO", // y=55
+          "OBBBBBBDHOSSOHDBBBBBBO", // y=56: sharp dark lapels
+          "OBBBBBBDDSSSSODBBBBBBO", // y=57
+          "OBBBBBBBBBSSBBBBBBBBBO", // y=58: yellow V closes neatly into black jacket
+          ".OBBBBBBBBBBBBBBBBBBO.", // y=59
+          ".OBBBBBGBBBBBGBBBBBBO.", // y=60: upper gold double-breasted buttons
+          ".OBBBBBBBBBBBBBBBBBBO.", // y=61
+          ".OBBBBBBBBBBBBBBBBBBO.", // y=62
+          ".ODBBBBGBBBBBGBBBBBDO.", // y=63: lower gold double-breasted buttons
+          ".ODBBBBBBBBBBBBBBBBDO.", // y=64
+          ".ODBBBBBBBBBBBBBBBBDO.", // y=65
+          ".ODBBBBBBBBBBBBBBBBDO.", // y=66
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=67: center tailored lapel seam
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=68
+          ".ODDDDDDDDSSDSSSSDDDO.", // y=69: suit pocket/hem shade
+          ".OSSSSSSSSSSSSSSSSSSO.", // y=70: overlaps pants cleanly!
+          ".OSSSSSSSSSSSSSSSSSSO.", // y=71: crisp tailored jacket hem
+          ".OOOOOOOOOOOOOOOOOOOO.", // y=72
+        ],
       },
     ],
     back: [
@@ -10830,7 +11160,31 @@ const OP_SANJI_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 50,
         palette: OP_SANJI_OUTFIT_PALETTE,
-        rows: ["....OOOOOOOOOOOOOO....","...OBBBBBBBBBBBBBBO...","..OHDDDDDDDDDDDDDDHO..",".ODBBBBBBBBBBBBBBBBDO.",".OBBBBBBBBBBBBBBBBBBO.","OOBBBBBBBBBBBBBBBBBBOO","OBBBBBBBBBBBBBBBBBBBBO","OBBBBBBDDDDDDDDDBBBBBO","OBBBBBBBBBBBBBBBBBBBBO",".OBBBBBBBBBBBBBBBBBBO.",".OBBBBBBBBSSBBBBBBBBO.",".ODBBBBBBBSSBBBBBBBDO.",".ODBBBBBBBSSBBBBBBBDO.",".ODDDDDDDDSSDSSSSDDDO.",".OSSSSSSSSSSSSSSSSSSO.",".OOOOOOOOOOOOOOOOOOOO."],
+        rows: [
+          "....OOOOOOOOOOOOOO....", // y=50
+          "...OBBBBBBBBBBBBBBO...", // y=51
+          "..OHDDDDDDDDDDDDDDHO..", // y=52
+          ".ODBBBBBBBBBBBBBBBBDO.", // y=53
+          ".OBBBBBBBBBBBBBBBBBBO.", // y=54
+          "OOBBBBBBBBBBBBBBBBBBOO", // y=55
+          "OBBBBBBBBBBBBBBBBBBBBO", // y=56
+          "OBBBBBBDDDDDDDDDBBBBBO", // y=57
+          "OBBBBBBBBBBBBBBBBBBBBO", // y=58
+          ".OBBBBBBBBBBBBBBBBBBO.", // y=59
+          ".OBBBBBBBBSSBBBBBBBBO.", // y=60
+          ".OBBBBBBBBSSBBBBBBBBO.", // y=61
+          ".OBBBBBBBBSSBBBBBBBBO.", // y=62
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=63
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=64
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=65
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=66
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=67
+          ".ODBBBBBBBSSBBBBBBBDO.", // y=68
+          ".ODDDDDDDDSSDSSSSDDDO.", // y=69
+          ".OSSSSSSSSSSSSSSSSSSO.", // y=70
+          ".OSSSSSSSSSSSSSSSSSSO.", // y=71
+          ".OOOOOOOOOOOOOOOOOOOO.", // y=72
+        ],
       },
     ],
   },
@@ -10891,8 +11245,8 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
     frontBehind: [
         {
           ox: 14,
-          oy: 36,
-          palette: { O: "#1B120E", A: "#1A171F", B: "#26212E", C: "#2B2533", D: "#3D3548", E: "#5B5169", F: "#8F6924", G: "#76676B", H: "#716684", I: "#BD9136", J: "#CEAC5A" },
+          oy: 38,
+          palette: {"O":"#1B120E","A":"#1A171F","B":"#26212E","C":"#2B2533","D":"#3D3548","E":"#5B5169","F":"#8F6924","G":"#76676B","H":"#716684","I":"#BD9136","J":"#CEAC5A"},
           rows: [
           "........OB................................................BOO........",
           ".......OOB................................................BBO........",
@@ -10919,8 +11273,8 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 22,
-          oy: -2,
-          palette: { O: "#1B120E", A: "#1A171F", B: "#26212E", C: "#2B2533", D: "#3D3548", E: "#5B5169", F: "#8F6924", G: "#76676B", H: "#716684", I: "#BD9136", J: "#CEAC5A" },
+          oy: 0,
+          palette: {"O":"#1B120E","A":"#1A171F","B":"#26212E","C":"#2B2533","D":"#3D3548","E":"#5B5169","F":"#8F6924","G":"#76676B","H":"#716684","I":"#BD9136","J":"#CEAC5A"},
           rows: [
           "...................OOOOOOOOOOOOOOO..................",
           "................OOOOOOOOOOOOOOOOOOOO................",
@@ -10936,18 +11290,18 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
           "....OOCEDDDCDEDDCBAOAAAAOBBBAAAAAOACDDEHDCEHHDOO....",
           "....OCDEEECCEEDDCBOAAAAAAOBBAAAAAAOBDEEHECDHHECO....",
           "...OODEHHDCDHEEECBOAAAOAAOBOAOOAOAOACEHHECCEEEDOO...",
-          "...OCDHHHDCEHHEDBAAOOOOOOOOOOO.OOAOOBEEEECBDDDDBO...",
-          "..OOCEEEECCEHHEDBOOO......OO.....OOOBDEDECBCDDDCOO..",
-          "..OODEDDDBCEDEECBO.................OBCDDDDBBCCCCOO..",
-          "..OBCDCDCBDDCDDBBO.................OBBCCCDAACCBBBO..",
-          ".OOBCCCCBBDCCDCBOO..................OBBBBCBABBBBBO..",
-          ".OOBBBBBABCCCCCBO...................OBBBBCBABBBBBOO.",
-          ".OOBBBBBAABBCBBAO...................OBBBCCBAABAABOO.",
-          ".OBBBABBOBBBBBBAO...................OBABCCBAABAABBO.",
-          ".OBBAABAOBBBBABOO...................OBBABBBAABAABBO.",
-          ".OBBAABAOBBBBABOO...................OBBABBBBABAABBO.",
-          ".OBBAABAOBBBBABOO...................OBOABBBBOAAABBO.",
-          ".OBAAABOABBBAABOO...................OAOABBBBOAAAABO.",
+          "...OCDHHHDCEHHEDBAAOOOOOOOOOOOBOOAOOBEEEECBDDDDBO...",
+          "..OOCEEEECCEHHEDBOOOBBBBBBOOBBBBBOOOBDEDECBCDDDCOO..",
+          "..OODEDDDBCEDEECBOBBBBBBBOOBBBBBBBBOBCDDDDBBCCCCOO..",
+          "..OBCDCDCBDDCDDBBOBBBBBBBOOBBBBBBBBOBBCCCDAACCBBBO..",
+          ".OOBCCCCBBDCCDCBOOBBBCDBBOOBBDCBBBBBOBBBBCBABBBBBO..",
+          ".OOBBBBBABCCCCCBOBBBBBCBBOOBBCBBBBBBOBBBBCBABBBBBOO.",
+          ".OOBBBBBAABBCBBAOBBBBBBBBOOBBBBBBBBBOBBBCCBAABAABOO.",
+          ".OBBBABBOBBBBBBAOBBBBBBBBOOBBBBBBBBBOBABCCBAABAABBO.",
+          ".OBBAABAOBBBBABOOBBBBBBBBOOBBBBBBBBBOBBABBBAABAABBO.",
+          ".OBBAABAOBBBBABOO....BAO....OAB.....OBBABBBBABAABBO.",
+          ".OBBAABAOBBBBABOO....AO......OA.....OBOABBBBOAAABBO.",
+          ".OBAAABOABBBAABOO....O........O.....OAOABBBBOAAAABO.",
           ".OBAAAAAABBBAABOO...................OAOABBBBOABAABO.",
           ".OAAAAAAABBBAOBOO...................OAOABBBBOAAAABO.",
           ".OAAAAAOABBBAOBOO...................OOOAABBBOAAAAAO.",
@@ -10981,8 +11335,8 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 15,
-          oy: -2,
-          palette: { O: "#1B120E", A: "#1A171F", B: "#26212E", C: "#2B2533", D: "#3D3548", E: "#5B5169", F: "#8F6924", G: "#76676B", H: "#716684", I: "#BD9136", J: "#CEAC5A" },
+          oy: 0,
+          palette: {"O":"#1B120E","A":"#1A171F","B":"#26212E","C":"#2B2533","D":"#3D3548","E":"#5B5169","F":"#8F6924","G":"#76676B","H":"#716684","I":"#BD9136","J":"#CEAC5A"},
           rows: [
           "...........................OOOOOOOOOOOOOO.........................",
           "........................OOOOOOOOOOOOOOOOOOO.......................",
@@ -11053,21 +11407,61 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
   },
   top: {
     skipSideOutline: true,
-    torsoSideBottom: 67,
     front: [
       {
+        // Stand-up mandarin collar (y=48..51) + sleeveless fitted magenta-purple sườn xám w/ frog clasps & Kuja emblem (y=52..66)
         ox: 37,
-        oy: 50,
+        oy: 48,
         palette: OP_HANCOCK_OUTFIT_PALETTE,
-        rows: ["......................","....OO..........OO....","...OPHO........OHPO...","...OPPPO......OPPPO...","..OPPPPPO....OPPPPPO..","..OPPPWPO....OPWPPPO..","..ODPPPPPO..OPPPPPDO..","..ODPPPPPPOOPPPPPPDO..","...ODPPPPPPPPPPPPDO...","...ODPPPPPPPPPPPPDO...","...OKPPPPPLWLPPPPKO...","...OKPPPPLMMMLPPPKO...","...ODPPPPPLWLPPPPDO...","...ODPPPPPPPPPPPPDO...","...ODPPPPPPPPPPPPDO...","...OWPPPPPPPPPPPPWO...","...OOOOOOOOOOOOOOOO..."],
+        rows: [
+          "....OOO........OOO....", // y=48: high stand-up mandarin collar tips flanking bare neck!
+          "....OPHO......OHPO....", // y=49: crisp purple collar border
+          "....OPVO......OVPO....", // y=50: bare neck center (.) cleanly shown
+          "...OPPPO......OPPPO...", // y=51: collar meets shoulders (bare shoulders x=37..39, 56..58)
+          "...OPVVPO....OPVVPO...", // y=52: shallow V neckline
+          "..OPPPWWPO..OPPPPPPO..", // y=53: diagonal frog clasps (WW) on upper left chest!
+          "..OHPPVPPPOOPPWLLWPO..", // y=54: frog clasps + right-chest Kuja skull medallion start
+          "..OHPVWVVPPPPWLKKLWO..", // y=55: clasp + skull eyes (KK)
+          "..OPPPVVPPPPPWLWWLPO..", // y=56: medallion base
+          "...OHPPPPPPPPPMLLMPDO.", // y=57: sculpted bust/ribcage waist contour
+          "...OPPPPPPPPPPPPPPPDO.", // y=58: fitted waist (x=40..56)
+          "...ODPPPPPPVVPPPPPPDO.", // y=59: magenta silk sheen
+          "...ODPPPPPVWWVPPPPPDO.", // y=60: waist Kuja ornament motif
+          "...ODPPPPPVLMVPPPPPDO.", // y=61
+          "...ODDPPPPPVVPPPPPDDO.", // y=62
+          "...ODDPPPPPPPPPPPPDDO.", // y=63
+          "..ODPPPPPLWWLPPPPPPPDO", // y=64: hip curve + lower Kuja emblem start
+          "..OHPPPPLMKKMLPPPPPPDO", // y=65: skull eyes
+          "..OHPPPPLWWWWLPPPPPPDO", // y=66: connects seamlessly into fitted cheongsam skirt!
+        ],
       },
     ],
     back: [
       {
         ox: 37,
-        oy: 50,
+        oy: 48,
         palette: OP_HANCOCK_OUTFIT_PALETTE,
-        rows: ["......................","....OOOOOOOOOOOOOO....","...OPPPPPPPPPPPPPPO...","...OHPPPPPPPPPPPPHO...","..OPPPPPPLWWLPPPPPPO..","..OPPPPPLMWWMLPPPPPO..","..ODPPPPPLWWLPPPPPDO..","..ODPPPPPPPPPPPPPPDO..","...ODPPPPPPPPPPPPDO...","...ODPPPPPPPPPPPPDO...","...OKPPPLWWLPPPPPKO...","...OKPPPLMMLPPPPPKO...","...ODPPPPPPPPPPPPDO...","...ODPPPPPPPPPPPPDO...","...ODPPPPPPPPPPPPDO...","...OWPPPPPPPPPPPPWO...","...OOOOOOOOOOOOOOOO..."],
+        rows: [
+          "....OOOOOOOOOOOOOO....", // y=48: stand-up back collar
+          "....OPHHHHHHHHHHPO....", // y=49
+          "....OPVVVVVVVVVVPO....", // y=50
+          "...OPPPPPPPPPPPPPPO...", // y=51
+          "...OHPPPPPPPPPPPPHO...", // y=52
+          "..OPPPPPPLWWLPPPPPPO..", // y=53: upper back Kuja emblem
+          "..OHPPPPLMKKMLPPPPPO..", // y=54
+          "..OHPPPPPLWWLPPPPPDO..", // y=55
+          "..OPPPPPPPPPPPPPPPDO..", // y=56
+          "...OPPPPPPPPPPPPPDO...", // y=57
+          "...ODPPPPPPPPPPPPDO...", // y=58
+          "...ODPPPPVVVVPPPPDO...", // y=59
+          "...ODPPPLWWWWLPPPDO...", // y=60
+          "...ODPPPLMKKMLPPPDO...", // y=61
+          "...ODDPPPLWWLPPPDD0...".replace('0', 'O'), // y=62
+          "...ODDPPPPPPPPPPDDO...", // y=63
+          "..ODPPPPPPPPPPPPPPPDO.", // y=64
+          "..OHPPPPPPWWPPPPPPPDO.", // y=65
+          "..OHPPPPPLWWLPPPPPPDO.", // y=66
+        ],
       },
     ],
   },
@@ -11076,36 +11470,121 @@ const OP_HANCOCK_DEF: UnifiedOutfitDefinition = {
     shadeColor: '#3B0764',
   },
   bottomSkirt: {
-    front: [{ ox: 29, oy: 66, palette: OP_HANCOCK_OUTFIT_PALETTE, rows: ["..........OOOOOOOOOOOOOOOOOO..........",".........OWWPPPPPPPPPPPPPPWWO.........","........OWWWPPPPPLWWLPPPPPWWWO........",".......OWWEWPPPPLMWWMLPPPPWEWWO.......","......OWWEEWPPPPPPLWLPPPPPWEEWWO......",".....OWWEEEWPPPPPPPPPPPPPPWEEEWWO.....",".....OWEEEEWPPPPPPPPPPPPPPWEEEEWO.....","....OWWEEEEWPPPO..OPPPPPPPWEEEEWWO....","....OWEEEEEOPPO....OPPPPPPWEEEEEOO....","...OWWEEEEO..O......OPPLWWPWEEEEWWO...","...OWEEEEEO.........OPMLWWMPWEEEEWO...","..OWWEEEEEO.........OPPLWWLPWEEEEWWO..","..OWEEEEESO.........ODPPPPPPWEEEEEWO..","..OWEEEEESO.........ODPPPPPPWEEEEEWO..",".OWWEEEEESO.........ODPPPLWLWEEEEWWO..",".OWEEEEESSO.........ODPPPMMMWEEEEEWO..",".OWEEESSSSO.........ODPPPPLWWEEEEEWO..","OWWEEESSSSO.........OKDDDDDPWEEEEWWO..","OWEESSSSSO...........OKKKKKOWESSSSWO..","OSSSSSSSSO...........OOOOOO.OSSSSSSO..",".OOOOOOOO....................OOOOOO..."] }],
-    back: [{ ox: 29, oy: 66, palette: OP_HANCOCK_OUTFIT_PALETTE, rows: ["..........OOOOOOOOOOOOOOOOOO..........",".........OWWPPPPPPPPPPPPPPWWO.........","........OWWWPPPPPPPPPPPPPPWWWO........",".......OWWEWPPPPPLWWWLPPPPWEWWO.......","......OWWEEWPPPPLMWWWMLPPPWEEWWO......",".....OWWEEEWPPPPPLMWWLPPPPWEEEWWO.....",".....OWEEEEWPPPPPPPLWPPPPPWEEEEWO.....","....OWWEEEEWPPPPPPPPPPPPPPWEEEEWWO....","....OWEEEEEWPPPPPLWWLPPPPPWEEEEEOO....","...OWWEEEEEWPPPPLMWWMLPPPPWEEEEEWWO...","...OWEEEEEEWPPPPPLWWLPPPPPWEEEEEEWO...","..OWWEEEEEEWPPPPPPPPPPPPPPWEEEEEEWWO..","..OWEEEEEEEOODPPPPPPPPPPPDOOEEEEEEWO..","..OWEEEEESOOODPPPLWWWWLPPDOOOSSEEEWO..",".OWWEEEESSOOODPPPMWWWWMPPDOOOSSSEWWOO.",".OWEEEESSSOOODPPPPLWWLPPPDOOOSSSSSSWO.",".OWEEESSSSOOODDDDDDDDDDDDDOOOSSSSSSWO.","OWWEEESSSSOOOKKKKKKKKKKKKKOOOSSSSSWWO.","OWEESSSSSSO..OOOOOOOOOOOOO..OSSSSSSWO.","OSSSSSSSSO...................OSSSSSSO.",".OOOOOOOO.....................OOOOOO.."] }],
-    frontSit: [{ ox: 29, oy: 66, palette: OP_HANCOCK_OUTFIT_PALETTE, rows: ["..........OOOOOOOOOOOOOOOOOO..........",".........OWWPPPPPPPPPPPPPPWWO.........","........OWWWPPPPPLWWLPPPPPWWWO........",".......OWWEWPPPPLMWWMLPPPPWEWWO.......","......OWWEEWPPPO..OPPPPPPPWEEWWO......",".....OWEEEEO........OPPLWWPWEEEEWO....","....OWWEEEEO........OPPLWWLPWEEEEWO...","....OWESSSSO........ODDDDDDPWESSSWO...","....OSSSSSSO........OOOOOOOOSSSSSSO...",".....OOOOOO..................OOOOO...."] }],
-    backSit: [{ ox: 29, oy: 66, palette: OP_HANCOCK_OUTFIT_PALETTE, rows: ["..........OOOOOOOOOOOOOOOOOO..........",".........OWWPPPPPPPPPPPPPPWWO.........","........OWWWPPPPPPPPPPPPPPWWWO........",".......OWWEWPPPPPLWWWLPPPPWEWWO.......","......OWWEEWPPPPLMWWWMLPPPWEEWWO......",".....OWWEEEWPPPPPPPPPPPPPPWEEEWWO.....","....OWWEEEEWPPPPPLWWLPPPPPWEEEEWWO....","....OWEEEEEOODDDDDDDDDDDDDOOEEEEEO....","....OSSSSSSOOOKKKKKKKKKKKKOOSSSSSO....",".....OOOOOO...OOOOOOOOOOOO..OOOOO....."] }],
+    front: [{
+      // Sleek fitted column sườn xám (ox=34, oy=66, w=28 => x=34..61, NO wide white cape!), bare leg high slit on viewer left + pale lavender fur bottom hem!
+      ox: 34,
+      oy: 66,
+      palette: OP_HANCOCK_OUTFIT_PALETTE,
+      rows: [
+        ".....OHPPPPPPPPPPPPPPDO.....", // y=66: hip contour (x=39..56)
+        "....OHPPPPPPPPPPLWLPPPDO....", // y=67: Kuja emblem on right hip
+        "....OPPPPPPPPPPLMKKMLPDO....", // y=68
+        "....OPPPPPPPPPPPWWWWLPDO....", // y=69
+        "....OPPPVVPPPPPPPMMMPPDO....", // y=70: fitted hip silhouette
+        "...ODPPPVPPPPPPPPPPPPPPDO...", // y=71
+        "...ODPPPPPPPPPPPPPPPPPPDO...", // y=72
+        "...ODPPPKPPPPPPPLWWLPPPDO...", // y=73: covers bottomUnder cleanly!
+        "...ODPPPKKPPPPPLMKKMLPPDO...", // y=74: diagonal slit fold starts
+        "...ODPPKDKPPPPPPWWWWLPPDO...", // y=75: high slit seam curves across hip
+        "..ODPKO.OKPPPPPPPMMMPPPDO...", // y=76: slit opens cleanly right below hip bottomUnder!
+        "..ODKO...OKPPPPPPPPPPPPDO...", // y=77: exposed bare thigh/leg on viewer's left!
+        ".ODKO.....OKPPPPPPVVPPPDO...", // y=78
+        ".OKKO.....OKPPPPLWWLPPPDO...", // y=79: tall bare leg slit + large lower Kuja skull-sun emblem
+        ".OKKO......OKPPLMKKMLPPDO...", // y=80
+        ".OKKO......OKPPPLWWWWLPDO...", // y=81
+        ".OMO.......OKPPPPPMMMPPDO...", // y=82: pale lavender fur starts peeking behind calf & along bottom edge
+        "OEEO.......OEEPPPPPPPPPEEO..", // y=83: fluffy pale-lavender fur hem!
+        "OLMO.......OELLWWWWWWLLMEO..", // y=84: plush lavender fur trim
+        "OMMO.......OOMMLLLLLLMMMEO..", // y=85: fluffy fur bottom
+        ".OO.........OOOOOOOOOOOOO...", // y=86: crisp scalloped hem above dark purple pumps!
+      ],
+    }],
+    back: [{
+      ox: 34,
+      oy: 66,
+      palette: OP_HANCOCK_OUTFIT_PALETTE,
+      rows: [
+        ".....OHPPPPPPPPPPPPPPDO.....",
+        "....OHPPPPPLWWLPPPPPPPDO....",
+        "....OPPPPPLMKKMLPPPPPPDO....",
+        "....OPPPPPPLWWLPPPPPPPDO....",
+        "....OPPPPPPPPPPPPPPPPPDO....",
+        "...ODPPPPPPPPPPPPPPPPPPDO...",
+        "...ODPPPPPPPPPLWWLPPPPPDO...",
+        "...ODPPPPPPPPLMKKMLPPPPDO...",
+        "..ODPPPPPPPPPPWWWWLPPPPPDO..",
+        "..ODPPPPPVVPPPMMMMPPPPPPDO..",
+        "..ODPPPPPVVPPPPPPPPPPPPPDO..",
+        ".ODPPPPPPPPPPPPPPPPPPPPPPDO.",
+        ".OKPPPPPPPPPPPPPPPPPPPPPPDO.",
+        ".OKPPPPPPPLWWLPPPPPPPPPPPDO.",
+        ".OKPPPPPPLMKKMLPPPPPPPPPPDO.",
+        ".OKPPPPPPPLWWLPPPPPPPPPPPDO.",
+        ".OMPPPPPPPMMMMPPPPPPPPPPPDO.",
+        "OEEPPPPPPPPPPPPPPPPPPPPPPPEO",
+        "OELLWWWWWWLLLLWWWWWWLLLLLMEO",
+        "OOMMLLLLLLMMMMLLLLLLMMMMMEEO",
+        ".OOOOOOOOOOOOOOOOOOOOOOOOOO.",
+      ],
+    }],
+    frontSit: [{
+      ox: 34,
+      oy: 66,
+      palette: OP_HANCOCK_OUTFIT_PALETTE,
+      rows: [
+        ".....OHPPPPPPPPPPPPPPDO.....",
+        "....OHPPPPPPPPPPLWLPPPDO....",
+        "....OPPPPPPPPPPLMKKMLPDO....",
+        "....OPPPVVPPPPPPWWWWLPDO....",
+        "...ODPPPOPPPPPPPPPPPPPPDO...",
+        "..ODPKO...OKPPPLWWLPPPDO....",
+        "..OKKO.....OKPPLMKKMLPPDO...",
+        "OEEOO.......OEELLLLLLLEEO...",
+        "OMMO........OOMMMMMMMMMEO...",
+        ".OO..........OOOOOOOOOOO....",
+      ],
+    }],
+    backSit: [{
+      ox: 34,
+      oy: 66,
+      palette: OP_HANCOCK_OUTFIT_PALETTE,
+      rows: [
+        ".....OHPPPPPPPPPPPPPPDO.....",
+        "....OHPPPPPLWWLPPPPPPPDO....",
+        "....OPPPPPLMKKMLPPPPPPDO....",
+        "....OPPPPPPPPPPPPPPPPPDO....",
+        "...ODPPPPPPPPPPLWWLPPPPDO...",
+        "..ODPPPPPPPPPPLMKKMLPPPDO...",
+        "..ODPPPPPPPPPPPLWWLPPPPDO...",
+        "OEEPPPPPPPPPPPPPPPPPPPPPEO..",
+        "OELLLLLLMMMMLLLLLLMMMMMEEO..",
+        ".OOOOOOOOOOOOOOOOOOOOOOOO...",
+      ],
+    }],
   },
   boots: {
     ops: [
       {
         kind: 'bitmap',
         dx: 0,
-        dy: -5,
+        dy: -4,
         onlyFront: true,
         palette: OP_HANCOCK_OUTFIT_PALETTE,
         rows: [
-          '.OOOOO.',
-          'OPHHHPO',
-          'OPPPPP0'.replace('0', 'O'),
-          'ODDDDDO',
+          'O.....O',
+          'ODPPPDO',
+          'OKKKKDO',
           '.OOOOO.',
         ],
       },
       {
         kind: 'bitmap',
         dx: 0,
-        dy: -5,
+        dy: -4,
         onlyBack: true,
         palette: OP_HANCOCK_OUTFIT_PALETTE,
         rows: [
           '.OOOOO.',
-          '.ODPDO.',
           '.ODPDO.',
           '.OKKKO.',
           '..OOO..',
@@ -11125,8 +11604,8 @@ const OP_SHANKS_DEF: UnifiedOutfitDefinition = {
     front: [
         {
           ox: 21,
-          oy: -1,
-          palette: { O: "#1B120E", A: "#5D0C12", B: "#6A1218", C: "#7E141C", D: "#911921", E: "#9C1D24", F: "#A12127", G: "#B8282E" },
+          oy: 1,
+          palette: {"O":"#1B120E","A":"#5D0C12","B":"#6A1218","C":"#7E141C","D":"#911921","E":"#9C1D24","F":"#A12127","G":"#B8282E"},
           rows: [
           ".........................OOOOOOO......................",
           "...................OOOOOOOOOOOOOOOO...................",
@@ -11144,15 +11623,15 @@ const OP_SHANKS_DEF: UnifiedOutfitDefinition = {
           ".....ODGGGGGGGFGGGGBAABBADFEECAABABGGGGGEFGGGGFOO.....",
           ".....OFGGGGGGEGGGGCACBABBADDCABBABACGGGGFDGGGGGFO.....",
           ".....OFGFFGGEEGGGDAAAABABABDAABABBAAFGGGGEFGGGGFCO....",
-          "....OOGGEGGGEFGGGCA..........A.....ODGGGGFEGGFGGCO....",
-          "...OOFGEDGGGEGGGEA.................ACGGGGGCFGFFGCO....",
-          "...OFGFCDGGFEGGGDO..................AFGGGGCFGGEGCO....",
-          "..OEFDDCEGGEEGGGC...................AEGFFGCEGGCEDO....",
-          ".OCECBECFGGDFGGGC...................ADGEFGDEGGCCFO....",
-          ".OCCOEEDGGGDFGGFC...................ACGDFGDEFGEBDDO...",
-          "OBBOOFDDGGFDGFGDO...................ACGDFGDDEFEBBEDO..",
-          "OOOOOFCDGGFDGEGDO...................ACFDFFEDDFECOODBOO",
-          "OO.ODECDGGEDGDFDO...................ADEDFEFCDFFCCOOOOO",
+          "....OOGGEGGGEFGGGCAAAABABAADAABABBAODGGGGFEGGFGGCO....",
+          "...OOFGEDGGGEGGGEAAAAABFGAADAGFABBAACGGGGGCFGFFGCO....",
+          "...OFGFCDGGFEGGGDOAAAABABAADAABABBAAAFGGGGCFGGEGCO....",
+          "..OEFDDCEGGEEGGGCCAAAABABAADAABABBAAAEGFFGCEGGCEDO....",
+          ".OCECBECFGGDFGGGCCAAAABABAADAABABBAAADGEFGDEGGCCFO....",
+          ".OCCOEEDGGGDFGGFCCAAAABABAADAABABBAAACGDFGDEFGEBDDO...",
+          "OBBOOFDDGGFDGFGDO......DBO..OBD.....ACGDFGDDEFEBBEDO..",
+          "OOOOOFCDGGFDGEGDO......BO....OB.....ACFDFFEDDFECOODBOO",
+          "OO.ODECDGGEDGDFDO......O......O.....ADEDFEFCDFFCCOOOOO",
           "OO.ODDCCGGEEGCEDO...................AEDEEDGCCDFCBO....",
           "...OCDCBGGCDGDDFB...................AFBFDDGEBCFCBO....",
           "...OOFCCGFBDGDOFO...................ADBFCBFGBBDECO....",
@@ -11173,8 +11652,8 @@ const OP_SHANKS_DEF: UnifiedOutfitDefinition = {
     back: [
         {
           ox: 23,
-          oy: -1,
-          palette: { O: "#1B120E", A: "#5D0C12", B: "#6A1218", C: "#7E141C", D: "#911921", E: "#9C1D24", F: "#A12127", G: "#B8282E" },
+          oy: 1,
+          palette: {"O":"#1B120E","A":"#5D0C12","B":"#6A1218","C":"#7E141C","D":"#911921","E":"#9C1D24","F":"#A12127","G":"#B8282E"},
           rows: [
           "...................OOOOOOOOOOOO...................",
           "................OOOOOOOOOOOOOOOOOO................",
@@ -11263,7 +11742,7 @@ const OP_SHANKS_DEF: UnifiedOutfitDefinition = {
         ox: 37,
         oy: 50,
         palette: OP_SHANKS_OUTFIT_PALETTE,
-        rows: ["....OO..........OO....","...OCCO........OCCO...","..OCCHCO......OCHCCO..",".OCCHCCWO....OWCCHCCO.",".OCCCCCWWO..OWWCCCCCO.","OOCVCCCWWEOOEWWCCCVCOO","OCCVCCCCWWOOWWCCCCVCCO","OCCPCCCCWWWEWWCCCCPCCO",".OCVCCCCWWWWWWCCCCVCO.",".OCVCCCCWWEWWWCCCCVCO.",".OCPCCCCWWWWWWCCCCPCO.",".ODPCCCCEWEEWECCCCPDO.","..OOCCCCWWWWWWCCCCOO..","..OOWWWWWWWWWWWWWWOO..","...ORRRRRRRRRRRRRRO...","...OMRRRRRRRRRRRMMO...","...ORRRRRRRRRRRRRRO...","...OKKKKKKKKKKKKKKO...","...OOOOOOOOOOOOOOOO..."],
+        rows: ["....OO..........OO....","...OCCO........OCCO...","..OCCHCO......OCHCCO..",".OCCHCCWO....OWCCHCCO.",".OCCCCCWWO..OWWCCCCCO.","OOCVCCCWWEOOEWWCCCVCOO","OCCVCCCCWWOOWWCCCCVCCO","OCCPCCCCWWWEWWCCCCPCCO",".OCVCCCCWWWWWWCCCCVCO.",".OCVCCCCWWEWWWCCCCVCO.",".OCPCCCCWWWWWWCCCCPCO.",".ODPCCCCEWEEWECCCCPDO.","..OOCCCCWWWWWWCCCCOO..","..OOWWWWWWWWWWWWWWOO..","...ORRRRRRRRRRRRRRO...","...OMRRRRRRRRRRRMMO...","...ORRRRRRRRRRRRRRO...","...ORRRRRRRRRRRRRRO...","...OKKKKKKKKKKKKKKO...","...OKKKKKKKKKKKKKKO...","...OOOOOOOOOOOOOOOO..."],
       },
     ],
     back: [
