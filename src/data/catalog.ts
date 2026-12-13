@@ -207,16 +207,16 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)' },
   { id: 'cun_cookies_hair_male', label: 'Tóc Cún Cookies (Nam)' },
   { id: 'cun_cookies_hair_female', label: 'Tóc Cún Cookies (Nữ)' },
-  { id: 'op_luffy_hair', label: 'Tóc Luffy (One Piece)' },
-  { id: 'op_zoro_hair', label: 'Tóc Zoro (One Piece)' },
-  { id: 'op_nami_hair', label: 'Tóc Nami (One Piece)' },
-  { id: 'op_usopp_hair', label: 'Tóc & Mũi Usopp (One Piece)' },
-  { id: 'op_sanji_hair', label: 'Tóc Sanji (One Piece)' },
-  { id: 'op_hancock_hair', label: 'Tóc Boa Hancock (One Piece)' },
-  { id: 'op_shanks_hair', label: 'Tóc Shanks (One Piece)' },
+  { id: 'op_luffy_hair', label: 'Tóc Luffy' },
+  { id: 'op_zoro_hair', label: 'Tóc Zoro' },
+  { id: 'op_nami_hair', label: 'Tóc Nami' },
+  { id: 'op_usopp_hair', label: 'Tóc Usopp' },
+  { id: 'op_sanji_hair', label: 'Tóc Sanji' },
+  { id: 'op_hancock_hair', label: 'Tóc Boa Hancock' },
+  { id: 'op_shanks_hair', label: 'Tóc Shanks' },
 ];
 
-export const FIXED_COLOR_HAIR_IDS = new Set<string>([
+export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'kakashi_hair',
   'op_luffy_hair',
   'op_zoro_hair',
@@ -369,13 +369,13 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'bunnies_female_top', label: 'Áo Bunnies (Nữ)' },
   { id: 'cun_cookies_male_top', label: 'Áo Cún Cookies (Nam)' },
   { id: 'cun_cookies_female_top', label: 'Áo Cún Cookies (Nữ)' },
-  { id: 'op_luffy_top', label: 'Áo Luffy (One Piece)' },
-  { id: 'op_zoro_top', label: 'Áo Zoro (One Piece)' },
-  { id: 'op_nami_top', label: 'Áo Nami (One Piece)' },
-  { id: 'op_usopp_top', label: 'Áo Usopp (One Piece)' },
-  { id: 'op_sanji_top', label: 'Vest Sanji (One Piece)' },
-  { id: 'op_hancock_top', label: 'Áo Boa Hancock (One Piece)' },
-  { id: 'op_shanks_top', label: 'Áo choàng Shanks (One Piece)' },
+  { id: 'op_luffy_top', label: 'Áo Luffy' },
+  { id: 'op_zoro_top', label: 'Áo Zoro' },
+  { id: 'op_nami_top', label: 'Áo Nami' },
+  { id: 'op_usopp_top', label: 'Áo Usopp' },
+  { id: 'op_sanji_top', label: 'Áo Sanji' },
+  { id: 'op_hancock_top', label: 'Áo Boa Hancock' },
+  { id: 'op_shanks_top', label: 'Áo choàng Shanks' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -457,13 +457,13 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'bunnies_female_bottom', label: 'Quần jean Bunnies (Nữ)' },
   { id: 'cun_cookies_male_bottom', label: 'Quần Cún Cookies (Nam)' },
   { id: 'cun_cookies_female_bottom', label: 'Váy & Tất Cún Cookies (Nữ)' },
-  { id: 'op_luffy_bottom', label: 'Quần Luffy (One Piece)' },
-  { id: 'op_zoro_bottom', label: 'Quần & Ủng Zoro (One Piece)' },
-  { id: 'op_nami_bottom', label: 'Quần jean Nami (One Piece)' },
-  { id: 'op_usopp_bottom', label: 'Quần Usopp (One Piece)' },
-  { id: 'op_sanji_bottom', label: 'Quần tây Sanji (One Piece)' },
-  { id: 'op_hancock_bottom', label: 'Váy Boa Hancock (One Piece)' },
-  { id: 'op_shanks_bottom', label: 'Quần Shanks (One Piece)' },
+  { id: 'op_luffy_bottom', label: 'Quần Luffy' },
+  { id: 'op_zoro_bottom', label: 'Quần & Ủng Zoro' },
+  { id: 'op_nami_bottom', label: 'Quần Jean Nami' },
+  { id: 'op_usopp_bottom', label: 'Quần Usopp' },
+  { id: 'op_sanji_bottom', label: 'Quần Tây Sanji' },
+  { id: 'op_hancock_bottom', label: 'Váy Xẻ Boa Hancock' },
+  { id: 'op_shanks_bottom', label: 'Quần Shanks' },
 ];
 
 export const SET_OPTIONS: {
@@ -1172,7 +1172,7 @@ export const SET_OPTIONS: {
   },
   {
     id: 'op_luffy',
-    label: 'Monkey D. Luffy',
+    label: 'Luffy',
     apply: {
       setId: 'op_luffy',
       topId: 'op_luffy_top',
@@ -1182,7 +1182,7 @@ export const SET_OPTIONS: {
   },
   {
     id: 'op_zoro',
-    label: 'Roronoa Zoro',
+    label: 'Zoro',
     apply: {
       setId: 'op_zoro',
       topId: 'op_zoro_top',
@@ -2310,7 +2310,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   },
   {
     id: 'preset_op_luffy',
-    label: 'Monkey D. Luffy',
+    label: 'Luffy',
     tier: 'premium',
     apply: {
       setId: 'op_luffy',
@@ -2318,7 +2318,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_luffy_bottom',
       shoesId: 'none',
       hairStyle: 'op_luffy_hair',
-      hairColor: '#1E293B',
+      hairColor: '#221E28',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2326,7 +2326,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
   },
   {
     id: 'preset_op_zoro',
-    label: 'Roronoa Zoro',
+    label: 'Zoro',
     tier: 'premium',
     apply: {
       setId: 'op_zoro',
@@ -2334,7 +2334,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_zoro_bottom',
       shoesId: 'none',
       hairStyle: 'op_zoro_hair',
-      hairColor: '#4BA16E',
+      hairColor: '#4A8962',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2350,7 +2350,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_nami_bottom',
       shoesId: 'none',
       hairStyle: 'op_nami_hair',
-      hairColor: '#EA580C',
+      hairColor: '#F97421',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2366,7 +2366,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_usopp_bottom',
       shoesId: 'none',
       hairStyle: 'op_usopp_hair',
-      hairColor: '#1F1B1D',
+      hairColor: '#18151A',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2382,7 +2382,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_sanji_bottom',
       shoesId: 'none',
       hairStyle: 'op_sanji_hair',
-      hairColor: '#FDE047',
+      hairColor: '#E1B245',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2398,7 +2398,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_hancock_bottom',
       shoesId: 'none',
       hairStyle: 'op_hancock_hair',
-      hairColor: '#251C24',
+      hairColor: '#26212E',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2414,7 +2414,7 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'op_shanks_bottom',
       shoesId: 'none',
       hairStyle: 'op_shanks_hair',
-      hairColor: '#B91C1C',
+      hairColor: '#A12127',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -3966,18 +3966,17 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
   },
 ];
 
-// Sold exclusively inside CollectionShopModal (Quyển One Piece)
 export const ONE_PIECE_SET_BUNDLES: FashionSetBundle[] = [
   {
     presetId: 'preset_op_luffy',
-    label: 'Monkey D. Luffy',
+    label: 'Luffy',
     tier: 'premium',
     price: 5000,
     apply: PRESET_BY_ID['preset_op_luffy'].apply,
   },
   {
     presetId: 'preset_op_zoro',
-    label: 'Roronoa Zoro',
+    label: 'Zoro',
     tier: 'premium',
     price: 5000,
     apply: PRESET_BY_ID['preset_op_zoro'].apply,

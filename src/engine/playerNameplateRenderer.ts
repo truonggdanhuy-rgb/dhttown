@@ -112,7 +112,9 @@ const TALL_HAIR = new Set<string>([
   'cun_cookies_hair_female',
   'op_luffy_hair',
   'op_zoro_hair',
-  'op_usopp_hair',
+  'op_nami_hair',
+  'op_hancock_hair',
+  'op_shanks_hair',
 ]);
 
 export function getAvatarNameplateOffsetY(

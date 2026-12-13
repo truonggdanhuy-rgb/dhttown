@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Coins, Scissors, ShoppingBag, X } from 'lucide-react';
 import {
+  FIXED_COLOR_HAIR_IDS,
   getAllHairSalonItems,
   HAIR_COLORS,
   HairSalonItem,
@@ -177,7 +178,7 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                       alt={item.label}
                       className="w-full h-full object-contain"
                     />
-                    {item.id === 'kakashi_hair' && (
+                    {FIXED_COLOR_HAIR_IDS.has(item.id) && (
                       <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-slate-800/90 text-white text-[8px] font-extrabold leading-none shadow-sm">
                         Màu cố định
                       </span>
@@ -196,7 +197,7 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                     {item.label}
                   </p>
                   <p className="mb-1.5 text-[10px] font-medium text-slate-500 text-center truncate">
-                    {item.id === 'kakashi_hair' ? `${genderLabel} · Không đổi màu` : genderLabel}
+                    {FIXED_COLOR_HAIR_IDS.has(item.id) ? `${genderLabel} · Không đổi màu` : genderLabel}
                   </p>
 
                   {isOwned ? (
