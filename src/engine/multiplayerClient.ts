@@ -1,6 +1,10 @@
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { PetId } from '../data/petCatalog';
 import {
+  isValidNameStickerId,
+  NameStickerId,
+} from '../data/nameStickers';
+import {
   AvatarConfig,
   BackId,
   BottomId,
@@ -61,6 +65,7 @@ export interface CompactAvatarAppearance {
   shoesId: ShoesId;
   handId: HandId;
   backId: BackId;
+  sticker?: NameStickerId;
 }
 
 export interface LocalPlayerBroadcastInput {
@@ -142,6 +147,7 @@ export function extractCompactAppearance(
     shoesId: config.shoesId,
     handId: config.handId,
     backId: config.backId,
+    sticker: config.nameStickerId ?? 'none',
   };
 }
 
@@ -169,6 +175,9 @@ export function toRemoteAvatarConfig(
     shoesId: appearance.shoesId,
     handId: appearance.handId,
     backId: appearance.backId,
+    nameStickerId: isValidNameStickerId(appearance.sticker)
+      ? appearance.sticker
+      : 'none',
   };
 }
 
@@ -189,6 +198,7 @@ function buildAppearanceKey(cfg: CompactAvatarAppearance): string {
     cfg.shoesId,
     cfg.handId,
     cfg.backId,
+    cfg.sticker ?? 'none',
   ].join('|');
 }
 
@@ -331,8 +341,8 @@ export class MultiplayerRoomManager {
     const now = performance.now();
     const cleanName =
       typeof pkt.name === 'string' && pkt.name.trim()
-        ? pkt.name.trim().slice(0, 20)
-        : 'Người chơi';
+        ? pkt.name.trim().slice(0, 10)
+        : 'NguoiChoi';
     const appearance = pkt.cfg;
     if (!appearance || typeof appearance !== 'object') return;
     const appearanceKey = buildAppearanceKey(appearance);

@@ -1269,6 +1269,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
               getAvatarNameplateOffsetY(liveConfig, activeAction),
             name: characterNameRef.current,
             isLocal: true,
+            stickerId: liveConfig.nameStickerId,
           });
         };
 

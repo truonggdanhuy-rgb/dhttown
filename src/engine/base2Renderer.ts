@@ -47,6 +47,7 @@ import {
   subscribePackLoaded,
 } from './packLoader';
 import {
+  createHairMaskedPixelWriter,
   drawUnifiedBehindBody,
   drawUnifiedBoots,
   drawUnifiedBottomOverlay,
@@ -59,6 +60,7 @@ import {
   hasUnifiedBoots,
   hasUnifiedBottomSkirt,
   hasUnifiedTop,
+  PixelWriter,
 } from './unifiedOutfitEngine';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
@@ -6253,7 +6255,7 @@ function drawHeadwear(
 
 // Phần tóc nằm SAU đầu và thân (vẽ trước thân) để tóc không che mặt/ngực/áo.
 function drawHairBehind(
-  b: CrispPixelBuffer,
+  b: PixelWriter,
   config: AvatarConfig,
   anim: ReturnType<typeof getBase2Anim>
 ) {
@@ -6326,7 +6328,7 @@ function drawHairBehind(
 }
 
 function drawHair(
-  b: CrispPixelBuffer,
+  b: PixelWriter,
   config: AvatarConfig,
   anim: ReturnType<typeof getBase2Anim>
 ) {
@@ -6769,11 +6771,16 @@ export function renderBase2ToCanvas(
     options.bailiffPose
   );
 
+  const hairWriter = createHairMaskedPixelWriter(
+    buf,
+    effectiveConfig.headwearId,
+    anim.headY
+  );
   if (!options.hideShadow) {
     drawShadow(buf, action, anim.bodyY, anim.mount);
   }
   drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
-  drawHairBehind(buf, effectiveConfig, anim);
+  drawHairBehind(hairWriter, effectiveConfig, anim);
   if (anim.mount.active) {
     const isSitPose = action === 'sit';
     const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
@@ -6826,7 +6833,7 @@ export function renderBase2ToCanvas(
   drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
   drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
   drawHeadAndFace(buf, effectiveConfig, anim, action);
-  drawHair(buf, effectiveConfig, anim);
+  drawHair(hairWriter, effectiveConfig, anim);
   drawHeadwear(buf, effectiveConfig, anim, 'overHair', tick);
   drawMascot(buf, effectiveConfig, tick);
 

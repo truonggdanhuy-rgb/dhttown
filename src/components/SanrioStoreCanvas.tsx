@@ -1040,6 +1040,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
               getAvatarNameplateOffsetY(liveConfig, activeAction),
             name: characterNameRef.current,
             isLocal: true,
+            stickerId: liveConfig.nameStickerId,
           });
         };
 

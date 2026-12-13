@@ -203,11 +203,25 @@ export interface UnifiedOutfitDefinition {
   };
 }
 
+export interface HairMaskBand {
+  yFrom: number;
+  yTo: number;
+  minX: number;
+  maxX: number;
+}
+
+export interface HeadwearHairMaskSpec {
+  clipAboveY?: number;
+  boundsByY?: HairMaskBand[];
+}
+
 export interface UnifiedHeadwearDefinition {
   id: string;
   pass: 'behindHair' | 'overHair';
   front: BitmapLayerSpec[];
   back: BitmapLayerSpec[];
+  /** Optional mask that clips protruding hair tufts, buns, or horns underneath hats/beanies. */
+  hairMask?: HeadwearHairMaskSpec;
 }
 
 // ============================================================================
@@ -311,6 +325,143 @@ export function getUnifiedOutfitByBottomId(bottomId: string): UnifiedOutfitDefin
 
 export function getUnifiedOutfitByHairId(hairStyle: string): UnifiedOutfitDefinition | undefined {
   return defsByHairId.get(hairStyle);
+}
+
+export function getUnifiedHeadwearHairMask(
+  headwearId: string
+): HeadwearHairMaskSpec | undefined {
+  return headwearDefsById.get(headwearId)?.hairMask;
+}
+
+function isHairPixelAllowed(
+  x: number,
+  y: number,
+  headY: number,
+  mask: HeadwearHairMaskSpec
+): boolean {
+  const localY = Math.round(y - headY);
+  const localX = Math.round(x);
+  if (mask.clipAboveY !== undefined && localY < mask.clipAboveY) {
+    return false;
+  }
+  if (mask.boundsByY) {
+    for (let i = 0; i < mask.boundsByY.length; i++) {
+      const band = mask.boundsByY[i];
+      if (localY >= band.yFrom && localY <= band.yTo) {
+        return localX >= band.minX && localX <= band.maxX;
+      }
+    }
+  }
+  return true;
+}
+
+export function createHairMaskedPixelWriter(
+  b: PixelWriter,
+  headwearId: string,
+  headY: number
+): PixelWriter {
+  const mask = getUnifiedHeadwearHairMask(headwearId);
+  if (!mask) return b;
+  return {
+    px: (x, y, color) => {
+      if (isHairPixelAllowed(x, y, headY, mask)) {
+        b.px(x, y, color);
+      }
+    },
+    rect: (x, y, w, h, color) => {
+      const x0 = Math.round(x);
+      const y0 = Math.round(y);
+      const rw = Math.round(w);
+      const rh = Math.round(h);
+      for (let py = y0; py < y0 + rh; py++) {
+        for (let px = x0; px < x0 + rw; px++) {
+          if (isHairPixelAllowed(px, py, headY, mask)) {
+            b.px(px, py, color);
+          }
+        }
+      }
+    },
+    fillCircle: (cx, cy, r, color) => {
+      const r2 = r * r;
+      const minY = Math.floor(cy - r);
+      const maxY = Math.ceil(cy + r);
+      const minX = Math.floor(cx - r);
+      const maxX = Math.ceil(cx + r);
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const dx = px - cx;
+          const dy = py - cy;
+          if (dx * dx + dy * dy <= r2 && isHairPixelAllowed(px, py, headY, mask)) {
+            b.px(px, py, color);
+          }
+        }
+      }
+    },
+    fillRoundedRect: (x, y, w, h, r, color) => {
+      const x0 = Math.round(x);
+      const y0 = Math.round(y);
+      const rw = Math.round(w);
+      const rh = Math.round(h);
+      for (let py = y0; py < y0 + rh; py++) {
+        for (let px = x0; px < x0 + rw; px++) {
+          const nearL = px < x0 + r;
+          const nearR = px >= x0 + rw - r;
+          const nearT = py < y0 + r;
+          const nearB = py >= y0 + rh - r;
+          if ((nearL || nearR) && (nearT || nearB)) {
+            const cx = nearL ? x0 + r : x0 + rw - r - 1;
+            const cy = nearT ? y0 + r : y0 + rh - r - 1;
+            const dx = px - cx;
+            const dy = py - cy;
+            if (dx * dx + dy * dy > r * r) continue;
+          }
+          if (isHairPixelAllowed(px, py, headY, mask)) {
+            b.px(px, py, color);
+          }
+        }
+      }
+    },
+    fillCapsule: (x1, y1, x2, y2, radius, color) => {
+      const minX = Math.floor(Math.min(x1, x2) - radius - 1);
+      const maxX = Math.ceil(Math.max(x1, x2) + radius + 1);
+      const minY = Math.floor(Math.min(y1, y2) - radius - 1);
+      const maxY = Math.ceil(Math.max(y1, y2) + radius + 1);
+      const vx = x2 - x1;
+      const vy = y2 - y1;
+      const lenSq = vx * vx + vy * vy;
+      const rSq = radius * radius;
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const wx = px - x1;
+          const wy = py - y1;
+          let t = lenSq > 0 ? (wx * vx + wy * vy) / lenSq : 0;
+          if (t < 0) t = 0;
+          else if (t > 1) t = 1;
+          const dx = px - (x1 + vx * t);
+          const dy = py - (y1 + vy * t);
+          if (dx * dx + dy * dy <= rSq && isHairPixelAllowed(px, py, headY, mask)) {
+            b.px(px, py, color);
+          }
+        }
+      }
+    },
+    bitmap: (ox, oy, rows, palette) => {
+      for (let r = 0; r < rows.length; r++) {
+        const absY = oy + r;
+        const row = rows[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (ch === '.' || ch === ' ') continue;
+          const col = palette[ch];
+          if (!col) continue;
+          const absX = ox + c;
+          if (isHairPixelAllowed(absX, absY, headY, mask)) {
+            b.px(absX, absY, col);
+          }
+        }
+      }
+    },
+  };
 }
 
 export function hasUnifiedHair(hairStyle: string): boolean {

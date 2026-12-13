@@ -21,8 +21,8 @@ import {
   PawPrint,
   Pickaxe,
   Shield,
-  ShieldCheck,
   Signal,
+  Smile,
   Sparkles,
   Star,
   User,
@@ -32,6 +32,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  DEFAULT_OWNED_NAME_STICKERS,
+  getNameStickerSrc,
+  NAME_STICKER_BY_ID,
+  NameStickerId,
+  NameStickerItemId,
+} from '../data/nameStickers';
 import {
   ActionResult,
   validateCharacterNameInput,
@@ -172,6 +179,7 @@ interface PhoneOverlayProps {
   ownedHeadwear?: HeadwearId[];
   ownedBacks?: BackId[];
   ownedHands?: HandId[];
+  ownedStickers?: NameStickerItemId[];
   onClose: () => void;
 }
 
@@ -542,6 +550,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownedHeadwear,
   ownedBacks,
   ownedHands,
+  ownedStickers = DEFAULT_OWNED_NAME_STICKERS,
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
@@ -562,6 +571,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   const [charNameFeedback, setCharNameFeedback] = useState<CodeRedeemResult | null>(
     null
   );
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [pwFormOpen, setPwFormOpen] = useState(false);
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -1540,8 +1550,17 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm font-extrabold text-[#3D2818] truncate">
-                          {characterName || config.name || 'Nhân vật'}
+                        <div className="text-sm font-extrabold text-[#3D2818] min-w-0 inline-flex items-center gap-1">
+                          {getNameStickerSrc(config.nameStickerId) && (
+                            <img
+                              src={getNameStickerSrc(config.nameStickerId)!}
+                              alt=""
+                              className="w-4 h-4 object-contain shrink-0"
+                            />
+                          )}
+                          <span className="truncate">
+                            {characterName || config.name || 'Nhân vật'}
+                          </span>
                         </div>
                         <div className="flex items-center gap-1 text-xs font-extrabold text-[#B45309] tabular-nums shrink-0">
                           <Coins className="w-3.5 h-3.5 text-[#F59E0B]" />
@@ -1669,114 +1688,100 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
               </div>
             )}
 
-            {screen === 'profile' && (
-              <div className="flex items-start justify-center pt-1 pb-2">
-                <div className="w-full grid grid-cols-1 min-[500px]:grid-cols-2 gap-3 items-stretch">
-                  {/* Account & Character Name Card (Private username + Public characterName + Change Password) */}
-                  <div className="min-[500px]:col-span-2 rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-800 shrink-0">
-                          <ShieldCheck className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <h3 className="text-sm font-extrabold text-[#3D2818]">
-                              Tài khoản &amp; Nhân vật
-                            </h3>
-                            <span
-                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                                serverMode === 'supabase'
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                  : 'bg-slate-100 border-slate-200 text-slate-700'
-                              }`}
-                            >
-                              {serverMode === 'supabase' ? 'Online Server' : 'Lưu cục bộ'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] font-medium text-[#7D5D40]">
-                            Tài khoản chỉ mình bạn nhìn thấy; mọi người chỉ thấy Tên nhân vật.
-                          </p>
-                        </div>
-                      </div>
+            {screen === 'profile' && (() => {
+              const activeStickerId: NameStickerId =
+                config.nameStickerId && config.nameStickerId !== 'none'
+                  ? config.nameStickerId
+                  : 'none';
+              const activeStickerSrc = getNameStickerSrc(activeStickerId);
+              const liveDraftWarning =
+                charNameDraft !== characterName && charNameDraft.length > 0
+                  ? validateCharacterNameInput(charNameDraft)
+                  : null;
+              const nameAlert =
+                charNameFeedback ??
+                (liveDraftWarning
+                  ? { ok: false, message: liveDraftWarning }
+                  : null);
+              const equipSticker = (stickerId: NameStickerId) => {
+                onUpdateConfig((prev) => ({
+                  ...prev,
+                  nameStickerId:
+                    prev.nameStickerId === stickerId ? 'none' : stickerId,
+                }));
+              };
 
-                      <button
-                        type="button"
-                        disabled={loggingOut}
-                        onClick={() => {
-                          void handleTriggerLogout();
-                        }}
-                        className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition-colors active:scale-95 disabled:opacity-60"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>{loggingOut ? 'Đang thoát...' : 'Đăng xuất'}</span>
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Private Account ID + Change Password button */}
-                      <div className="rounded-xl bg-[#F7EEDC] border border-[#E6D4B7] p-3 flex flex-col justify-between gap-2.5">
-                        <div>
-                          <div className="text-[11px] font-bold text-[#6E5035] flex items-center gap-1">
-                            <User className="w-3.5 h-3.5 text-[#9A6B38]" />
-                            <span>Tài khoản (Riêng tư)</span>
-                          </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-white border border-[#DFCBB0] px-2.5 py-1.5">
-                            <span className="text-xs font-extrabold text-[#3D2818] font-mono-num truncate">
-                              {showUsername ? username : '••••••••••'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setShowUsername((v) => !v)}
-                              aria-label={showUsername ? 'Ẩn tài khoản' : 'Hiện tài khoản'}
-                              className="px-2 py-0.5 rounded-md bg-[#F3E4CC] hover:bg-[#E8D4B7] text-[#5A3D26] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
-                            >
-                              {showUsername ? (
-                                <>
-                                  <EyeOff className="w-3 h-3" />
-                                  <span>Ẩn</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="w-3 h-3" />
-                                  <span>Xem</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPwFeedback(null);
-                            setPwFormOpen((v) => !v);
-                          }}
-                          className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99] ${
-                            pwFormOpen
-                              ? 'bg-[#4A321F] border-[#3A2719] text-white'
-                              : 'bg-white hover:bg-[#FFFDF8] border-[#D9BE96] text-[#4A321F]'
-                          }`}
-                        >
-                          <KeyRound className="w-3.5 h-3.5" />
-                          <span>{pwFormOpen ? 'Đóng đổi mật khẩu' : 'Đổi mật khẩu'}</span>
-                        </button>
-                      </div>
-
-                      {/* Public Character Name */}
-                      <form
-                        onSubmit={handleSaveCharacterName}
-                        className="rounded-xl bg-[#F7EEDC] border border-[#E6D4B7] p-3 flex flex-col justify-between gap-2"
-                      >
-                        <div>
-                          <label
-                            htmlFor="profile-char-name"
-                            className="text-[11px] font-bold text-[#6E5035] flex items-center gap-1"
+              return (
+                <div className="space-y-3 pb-1">
+                  {/* Visual Compact Character Profile Hero */}
+                  <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-3.5 shadow-sm space-y-3">
+                    <div className="flex flex-col sm:flex-row gap-3.5 items-center sm:items-stretch">
+                      {/* Left Visual Preview (Sky Backdrop + Live Sticker + Name + Character) */}
+                      <div className="w-full sm:w-[156px] shrink-0 rounded-2xl border border-[#DCE8F2] bg-gradient-to-b from-[#6CC4EE] via-[#BCE6FA] to-[#87BA6B] p-2.5 flex flex-col items-center justify-between relative overflow-hidden">
+                        <div className="w-full flex items-center justify-between gap-1 text-[10px] font-extrabold">
+                          <span className="px-1.5 py-0.5 rounded-md bg-slate-900/45 text-white inline-flex items-center gap-0.5">
+                            <Star className="w-2.5 h-2.5 fill-[#FACC15] text-[#FACC15]" />
+                            Lv.{level}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md ${
+                              serverMode === 'supabase'
+                                ? 'bg-emerald-700/75 text-emerald-50'
+                                : 'bg-slate-800/60 text-slate-100'
+                            }`}
                           >
-                            <Edit3 className="w-3.5 h-3.5 text-[#9A6B38]" />
-                            <span>Tên nhân vật trong game</span>
-                          </label>
-                          <div className="mt-1.5 flex items-center gap-1.5">
+                            {serverMode === 'supabase' ? 'Online' : 'Offline'}
+                          </span>
+                        </div>
+
+                        <div className="mt-1.5 flex flex-col items-center">
+                          <div
+                            style={{
+                              fontFamily:
+                                '"Nunito", "Plus Jakarta Sans", system-ui, sans-serif',
+                              textShadow: '0 1px 2px rgba(15,23,42,0.4)',
+                            }}
+                            className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#FEF08A] leading-none mb-0.5 select-none"
+                          >
+                            {activeStickerSrc && (
+                              <img
+                                src={activeStickerSrc}
+                                alt=""
+                                className="w-4 h-4 object-contain shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.3)]"
+                              />
+                            )}
+                            <span>
+                              {characterName || config.name || 'NguoiChoi'}
+                            </span>
+                          </div>
+                          <div className="w-[74px] h-[84px] flex items-center justify-center overflow-hidden">
+                            <AvatarCanvas
+                              config={{ ...config, view: 'front' }}
+                              scale={0.68}
+                              action="idle"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Controls: Name, Icon Button, Account, Password, Logout */}
+                      <div className="flex-1 min-w-0 w-full flex flex-col justify-between gap-2.5">
+                        {/* Character Name Edit */}
+                        <form onSubmit={handleSaveCharacterName} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="profile-char-name"
+                              className="text-xs font-extrabold text-[#4A321F] inline-flex items-center gap-1"
+                            >
+                              <Edit3 className="w-3.5 h-3.5 text-[#C26A2D]" />
+                              <span>Tên nhân vật</span>
+                            </label>
+                            <span className="text-[10.5px] font-bold text-[#8B6B4D] font-mono-num">
+                              {charNameDraft.trim().length}/10
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
                             <input
                               id="profile-char-name"
                               type="text"
@@ -1785,38 +1790,205 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                                 setCharNameDraft(e.target.value);
                                 if (charNameFeedback) setCharNameFeedback(null);
                               }}
-                              maxLength={20}
-                              placeholder="2–20 ký tự"
-                              className="min-w-0 flex-1 min-h-[36px] px-2.5 py-1 text-xs sm:text-sm font-bold rounded-lg border border-[#DBC6A6] bg-white text-[#3D2818] focus:outline-none focus:border-[#C26A2D]"
+                              maxLength={10}
+                              placeholder="Tối đa 10 chữ/số"
+                              className={`min-w-0 flex-1 min-h-[38px] px-3 py-1.5 text-xs sm:text-sm font-extrabold rounded-xl border bg-white text-[#3D2818] focus:outline-none ${
+                                nameAlert && !nameAlert.ok
+                                  ? 'border-rose-400 focus:border-rose-500'
+                                  : 'border-[#DBC6A6] focus:border-[#C26A2D]'
+                              }`}
                             />
                             <button
                               type="submit"
                               disabled={savingCharName}
-                              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shrink-0 transition-colors disabled:opacity-60"
+                              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shrink-0 transition-colors disabled:opacity-60 active:scale-95"
                             >
-                              {savingCharName ? 'Lưu...' : 'Lưu tên'}
+                              {savingCharName ? '...' : 'Lưu'}
+                            </button>
+                          </div>
+
+                          {nameAlert && (
+                            <div
+                              role={nameAlert.ok ? 'status' : 'alert'}
+                              className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold border ${
+                                nameAlert.ok
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                  : 'bg-rose-50 border-rose-200 text-rose-700'
+                              }`}
+                            >
+                              {nameAlert.message}
+                            </div>
+                          )}
+                        </form>
+
+                        {/* Action Bar: Icon Button + Password + Logout */}
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIconPickerOpen((v) => !v)}
+                            className={`min-h-[40px] px-2.5 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
+                              iconPickerOpen
+                                ? 'bg-[#C26A2D] border-[#A95720] text-white shadow-sm'
+                                : 'bg-[#FFF3DC] hover:bg-[#FCE8C3] border-[#E4C28E] text-[#5A3D26]'
+                            }`}
+                          >
+                            {activeStickerSrc ? (
+                              <img
+                                src={activeStickerSrc}
+                                alt=""
+                                className="w-4 h-4 object-contain shrink-0"
+                              />
+                            ) : (
+                              <Smile className="w-4 h-4 shrink-0" />
+                            )}
+                            <span>Icon</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPwFeedback(null);
+                              setPwFormOpen((v) => !v);
+                            }}
+                            className={`min-h-[40px] px-2 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-colors active:scale-95 ${
+                              pwFormOpen
+                                ? 'bg-[#4A321F] border-[#3A2719] text-white'
+                                : 'bg-white hover:bg-[#F7EEDC] border-[#DBC6A6] text-[#4A321F]'
+                            }`}
+                          >
+                            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">Đổi MK</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={loggingOut}
+                            onClick={() => {
+                              void handleTriggerLogout();
+                            }}
+                            className="min-h-[40px] px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-colors active:scale-95 disabled:opacity-60"
+                          >
+                            <LogOut className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              {loggingOut ? '...' : 'Thoát'}
+                            </span>
+                          </button>
+                        </div>
+
+                        {/* Compact Private Username Row */}
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F7EEDC] border border-[#E6D4B7] px-2.5 py-1.5">
+                          <div className="flex items-center gap-1.5 min-w-0 text-[11px]">
+                            <User className="w-3.5 h-3.5 text-[#9A6B38] shrink-0" />
+                            <span className="font-bold text-[#7D5D40] shrink-0">TK:</span>
+                            <span className="font-extrabold text-[#3D2818] font-mono-num truncate">
+                              {showUsername ? username : '••••••••'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowUsername((v) => !v)}
+                            aria-label={showUsername ? 'Ẩn tài khoản' : 'Hiện tài khoản'}
+                            className="px-2 py-0.5 rounded-lg bg-white hover:bg-[#FAF1E2] border border-[#DFCBB0] text-[#5A3D26] text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0"
+                          >
+                            {showUsername ? (
+                              <>
+                                <EyeOff className="w-3 h-3" />
+                                <span>Ẩn</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3 h-3" />
+                                <span>Xem</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Icon / Sticker Picker Drawer */}
+                    {iconPickerOpen && (
+                      <div className="rounded-2xl bg-[#F7EEDC] border border-[#E2CCA8] p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-extrabold text-[#3D2818]">
+                              Icon ({ownedStickers.length})
+                            </span>
+                            {activeStickerId !== 'none' && (
+                              <span className="px-2 py-0.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-extrabold inline-flex items-center gap-1">
+                                #{activeStickerId}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {activeStickerId !== 'none' && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateConfig((prev) => ({
+                                    ...prev,
+                                    nameStickerId: 'none',
+                                  }))
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-800 text-[11px] font-extrabold transition-colors active:scale-95"
+                              >
+                                Gỡ
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Đóng Icon"
+                              onClick={() => setIconPickerOpen(false)}
+                              className="w-6 h-6 rounded-lg bg-white/80 hover:bg-white border border-[#DBC6A6] text-[#5A3D26] flex items-center justify-center"
+                            >
+                              <X className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
 
-                        {charNameFeedback ? (
-                          <div
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                              charNameFeedback.ok
-                                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                                : 'bg-rose-50 border border-rose-200 text-rose-700'
-                            }`}
-                          >
-                            {charNameFeedback.message}
-                          </div>
-                        ) : (
-                          <p className="text-[10.5px] font-medium text-[#7D5D40]">
-                            Hiển thị nổi trên đầu nhân vật khi đi dạo cùng mọi người.
-                          </p>
-                        )}
-                      </form>
-                    </div>
+                        <div className="grid grid-cols-5 min-[500px]:grid-cols-7 gap-2">
+                          {ownedStickers.map((sid) => {
+                            const meta = NAME_STICKER_BY_ID[sid];
+                            if (!meta) return null;
+                            const isEquipped = activeStickerId === sid;
+                            return (
+                              <button
+                                key={sid}
+                                type="button"
+                                onClick={() => equipSticker(sid)}
+                                title={isEquipped ? `Gỡ ${meta.label}` : `Trang bị ${meta.label}`}
+                                className={`relative rounded-xl p-1.5 flex flex-col items-center justify-center gap-0.5 border transition-all active:scale-95 ${
+                                  isEquipped
+                                    ? 'bg-[#FFF8E1] border-2 border-[#C26A2D] shadow-sm'
+                                    : 'bg-white hover:bg-[#FFFBF4] border-[#E3CFAF]'
+                                }`}
+                              >
+                                {isEquipped && (
+                                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#C26A2D] text-white flex items-center justify-center shadow-sm">
+                                    <Check className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                                <img
+                                  src={meta.src}
+                                  alt={meta.label}
+                                  className="w-8 h-8 object-contain"
+                                />
+                                <span
+                                  className={`text-[10px] font-extrabold font-mono-num leading-none ${
+                                    isEquipped ? 'text-[#A95720]' : 'text-[#6E5035]'
+                                  }`}
+                                >
+                                  {meta.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
+                    {/* Collapsible Change Password Panel */}
                     {pwFormOpen && (
                       <form
                         onSubmit={handleSubmitChangePassword}
@@ -1825,7 +1997,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-[#3D2818] inline-flex items-center gap-1.5">
                             <Lock className="w-3.5 h-3.5 text-[#C26A2D]" />
-                            <span>Đổi mật khẩu tài khoản</span>
+                            <span>Đổi mật khẩu</span>
                           </span>
                           <button
                             type="button"
@@ -1840,7 +2012,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             ) : (
                               <>
                                 <Eye className="w-3 h-3" />
-                                <span>Hiện mật khẩu</span>
+                                <span>Hiện</span>
                               </>
                             )}
                           </button>
@@ -1910,31 +2082,26 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             disabled={savingPw}
                             className="px-3.5 py-1.5 rounded-lg bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shadow-sm disabled:opacity-60"
                           >
-                            {savingPw ? 'Đang lưu...' : 'Xác nhận đổi'}
+                            {savingPw ? 'Đang lưu...' : 'Xác nhận'}
                           </button>
                         </div>
                       </form>
                     )}
                   </div>
 
-                  {/* Card 1: Nhập mã Code */}
-                  <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm flex flex-col justify-between space-y-3">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-[#FCE8CC] border border-[#EBC796] flex items-center justify-center text-[#B45309] shrink-0">
-                          <Gift className="w-5 h-5" />
+                  {/* Compact Bottom Row: Mã Code + Giảm chất lượng */}
+                  <div className="grid grid-cols-1 min-[500px]:grid-cols-2 gap-3">
+                    <div className="rounded-[20px] bg-[#FFFBF4] border border-[#E5D4B8] p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-[#FCE8CC] border border-[#EBC796] flex items-center justify-center text-[#B45309] shrink-0">
+                          <Gift className="w-4 h-4" />
                         </div>
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-extrabold text-[#3D2818]">
-                            Nhập mã Code
-                          </h3>
-                          <p className="text-xs font-medium text-[#7D5D40]">
-                            Nhập mã quà tặng để nhận Xu và EXP.
-                          </p>
-                        </div>
+                        <h3 className="text-xs sm:text-sm font-extrabold text-[#3D2818]">
+                          Mã Code
+                        </h3>
                       </div>
 
-                      <form onSubmit={handleSubmitCode} className="space-y-2.5">
+                      <form onSubmit={handleSubmitCode} className="flex items-center gap-1.5">
                         <input
                           type="text"
                           value={codeInput}
@@ -1942,95 +2109,82 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             setCodeInput(e.target.value.toUpperCase());
                             if (codeFeedback) setCodeFeedback(null);
                           }}
-                          placeholder="Nhập mã code..."
+                          placeholder="Nhập code..."
                           maxLength={24}
-                          className="w-full min-h-[44px] px-3.5 py-2 text-base font-extrabold tracking-wider uppercase rounded-xl border border-[#DBC6A6] bg-white text-[#3D2818] placeholder:text-[#A89074] placeholder:normal-case placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-[#C26A2D] focus:ring-2 focus:ring-[#F59E0B]/25"
+                          className="min-w-0 flex-1 min-h-[38px] px-3 py-1.5 text-xs sm:text-sm font-extrabold tracking-wider uppercase rounded-xl border border-[#DBC6A6] bg-white text-[#3D2818] placeholder:text-[#A89074] placeholder:normal-case placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-[#C26A2D]"
                         />
                         <button
                           type="submit"
-                          className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-sm font-extrabold shadow-sm transition-colors active:scale-[0.99]"
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#C26A2D] hover:bg-[#A95720] text-white text-xs font-extrabold shrink-0 transition-colors active:scale-95"
                         >
-                          Xác nhận
+                          Nhận
                         </button>
                       </form>
-                    </div>
 
-                    {codeFeedback && (
-                      <div
-                        role="status"
-                        className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
-                          codeFeedback.ok
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : 'bg-rose-50 border-rose-200 text-rose-800'
-                        }`}
-                      >
-                        {codeFeedback.message}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card 2: Giảm chất lượng (ngay cạnh chỗ nhập code cho máy yếu / RAM 2GB) */}
-                  <div className="rounded-[22px] bg-[#FFFBF4] border border-[#E5D4B8] p-4 shadow-sm flex flex-col justify-between space-y-3">
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-2.5">
+                      {codeFeedback && (
                         <div
-                          className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-                            lowQuality
-                              ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
-                              : 'bg-[#F3E4CC] border-[#E0C7A0] text-[#6B4B2F]'
+                          role="status"
+                          className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
+                            codeFeedback.ok
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              : 'bg-rose-50 border-rose-200 text-rose-800'
                           }`}
                         >
-                          <Gauge className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-extrabold text-[#3D2818]">
-                            Giảm chất lượng
-                          </h3>
-                          <p className="text-xs font-medium text-[#7D5D40]">
-                            Chế độ nhẹ cho máy cũ / RAM 2GB.
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="text-[11.5px] leading-relaxed font-medium text-[#6B4E35] bg-[#F7EEDC] border border-[#E8D7BC] rounded-xl px-3 py-2">
-                        Giảm độ phân giải vẽ, tắt hiệu ứng hạt thừa và giữ mức 30 FPS ổn định để di chuyển mượt, không bị đơ máy.
-                      </p>
-
-                      {autoLowPerf && !lowQuality && (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
-                          Trò chơi đã tự nhận diện máy cấu hình thấp và giảm tải một phần. Bật thêm chế độ này nếu vẫn hơi lag.
+                          {codeFeedback.message}
                         </div>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={lowQuality}
-                      onClick={() => setLowQualityMode(!lowQuality)}
-                      className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-extrabold flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
-                        lowQuality
-                          ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white shadow-sm'
-                          : 'bg-[#F3E4CC] hover:bg-[#E9D5B6] border-[#D9BE96] text-[#4A321F]'
-                      }`}
-                    >
-                      <span className="truncate">
-                        {lowQuality ? 'Đang bật · Tiết kiệm RAM' : 'Đang tắt · Chất lượng chuẩn'}
-                      </span>
-                      <span
-                        className={`w-9 h-5 rounded-full p-0.5 flex items-center shrink-0 transition-colors ${
+                    <div className="rounded-[20px] bg-[#FFFBF4] border border-[#E5D4B8] p-3.5 shadow-sm flex flex-col justify-between gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                              lowQuality
+                                ? 'bg-emerald-100 border-emerald-300 text-emerald-700'
+                                : 'bg-[#F3E4CC] border-[#E0C7A0] text-[#6B4B2F]'
+                            }`}
+                          >
+                            <Gauge className="w-4 h-4" />
+                          </div>
+                          <h3 className="text-xs sm:text-sm font-extrabold text-[#3D2818]">
+                            Giảm chất lượng
+                          </h3>
+                        </div>
+                        {autoLowPerf && !lowQuality && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
+                            Auto
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={lowQuality}
+                        onClick={() => setLowQualityMode(!lowQuality)}
+                        className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-extrabold flex items-center justify-between gap-2 transition-colors active:scale-[0.99] ${
                           lowQuality
-                            ? 'bg-emerald-900/40 justify-end'
-                            : 'bg-[#CBB18D] justify-start'
+                            ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700 text-white shadow-sm'
+                            : 'bg-[#F3E4CC] hover:bg-[#E9D5B6] border-[#D9BE96] text-[#4A321F]'
                         }`}
                       >
-                        <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
-                      </span>
-                    </button>
+                        <span>{lowQuality ? 'Đang bật (30 FPS)' : 'Chất lượng chuẩn'}</span>
+                        <span
+                          className={`w-8 h-4 rounded-full p-0.5 flex items-center shrink-0 transition-colors ${
+                            lowQuality
+                              ? 'bg-emerald-900/40 justify-end'
+                              : 'bg-[#CBB18D] justify-start'
+                          }`}
+                        >
+                          <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {screen === 'wardrobe' && (
               <div className="space-y-3">

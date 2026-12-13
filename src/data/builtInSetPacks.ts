@@ -8117,6 +8117,304 @@ const QUY_ONG_V4_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+// ============================================================================
+// POMPURIN COLLECTION (Mũ rời, Tóc nơ nữ, Set Pompurin Nam & Nữ - Premium)
+// ============================================================================
+
+const POMPURIN_HEADWEAR_DEF: UnifiedHeadwearDefinition = {
+  id: 'pompurin_hat',
+  pass: 'overHair',
+  hairMask: {
+    clipAboveY: 12,
+    boundsByY: [
+      { yFrom: 12, yTo: 14, minX: 30, maxX: 65 },
+      { yFrom: 15, yTo: 29, minX: 30, maxX: 65 },
+      { yFrom: 30, yTo: 35, minX: 28, maxX: 67 },
+    ],
+  },
+  front: [{"ox": 17, "oy": 1, "palette": {"O": "#1B120E", "A": "#FCF090", "B": "#FCF084", "C": "#FCFCFC", "D": "#FCE454", "E": "#FC90A8", "F": "#FC9C0C", "G": "#90483C", "H": "#FCF09C", "I": "#FCE460", "J": "#FCF078", "K": "#783C30", "L": "#FC909C", "M": "#FC9C18", "N": "#84483C", "P": "#FCE46C", "Q": "#FC9C00", "R": "#90543C", "S": "#F09000", "T": "#603024", "U": "#FCD854", "V": "#FCD848", "W": "#F0FCFC", "X": "#E4F0F0", "Y": "#543018", "Z": "#D87800", "a": "#F09C0C", "b": "#F0F0FC"}, "rows": ["............................XOOOO.............................", "............................OOGOON............................", "........................OOOOOGGGOOOOOO........................", "......................OOOOOOOTTTOOOOOOO.......................", "...................OOOOGGGGGGRGGGNNNNNOOOO....................", "..................OOGGGGGGGGGRGGGNNNNRRRROOO..................", ".................OORRGGGGGGGGGGGNNNNGRRRRNNOO.................", ".................OKKKKKKKKKKKKKKKKKKKKKKKKTOO.................", "...............OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO................", "............ROOJJBAAAAAAAAAAAAAAAAAAAAAABAAABBOOO.............", "...........OOAABBBAAAAAAAAAAAAAAAAAAAAABAAAAAAHHOO............", "..........OOABAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAAOO...........", ".........OOBBJMBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVBBBOO..........", "........OOBBBJHAAAABYYHAAAAAAAAAAAAAAAATTAAAAAAMABAAO.........", ".......OOJJJBZHAAAAATTOAAAAAAAYHHAAAAAAOYRAAAAHZBJUUOO........", "......OOJJJJZAAAAAAHHHHAAHHAAYYYHAAAAAAYYAAAAAABGJDIIOO.......", ".....OOPPJJJZAAEEAAAAAAAHOAAAHTHHHHOOBAAAAAHLHAAKIDDUDOO......", ".....OJPPJJZZLEEEELHAAAAAOAAHTTYHHHYOBBAAALEEEELTZDDDDIOO.....", "....OOIIPPPZEEEEEELLAAAAAAYTTYABYYYTAAAAAALEEEEEETDDDDDDO.....", "...OOIIIIPZLLLEEEEELAAAAAAAAAABAAAAAAAAAAAEEEEEEEESDDDDDOO....", "...OPIIIIPVALLEEEEEHAAAAAAAAABAAAAAAAAAAAAEEEEEELLZDDDDDDOO...", "..OPIIIIIMZAALLEEEAAAAAAAAAAAAAAAAAAAAAAAAAEEEEELBZVDDDDDIOO..", ".OOIIIIIIMZAAAABBBAAAAAAAAAAAAAAAAAAAAAAAAABBBBBAAKZVDDDDDOO..", ".OIDDIDIMRAAAABBBBBBBAAIAFFFMMMMMMMFFAIAABBBBBBBAAASMDDDDDDOO.", "OOIDDDDMaRBBBBBAAABBVaQFFFFMMMMMMMFFMMFMMABABBBAABAaMMDDDVUOO.", "OOIDDDMMOOBBBBBBBVZFFQQQOOOOOOOOOOOOOFFFFFZVBBAAABBBOOFMVVVOO.", "OOFMFFMOOOBBBBBBMSQQQaOOOOOOOOOOOOOOOOOMFFFFMUAABBBBOOOVVVVOO.", "ROOMFOOOOABBBBBZFFQSOOO...............OOOFFFFFUBBBBBOOOOOOOOO.", "..OOOO..OABBBBMSQFFOO...................OOOFFFZVBBAAOO..OOO...", "........OBBAAVZSSSO.......................OOFQFIAAAAOO........", ".......EOAABBVQQQO.........................OOFFZABBAOO........", ".......OOABBBZSSO...........................OFQFZAAAOO........", ".......OOBBABZSOO...........................OOFFZABBOO........", ".......OOBBBVFaO.............................OOaFBBBAO........", ".......OOBBBZSOO..............................OaFPBAAO........", ".......OOAAAZQO...............................OaaZBBBO........", ".......OOBJVZOO................................OFZJBBO........", ".......OBJJZZO.................................OFZAAAO........", ".......OBBBSSO.................................OOZAAAO........", ".......OBBPSOO.................................OOSBBAOO.......", "......OOBJBSOO..................................OZBBAOO.......", "......OOBJJSOO..................................OZJAAOX.......", "......OOABJSO...................................OSBAHBO.......", "......OAAABZO...................................OOAAAAOX......", "......OABAAOO....................................OHBBBOO......", ".....OOAAABOO....................................OVBBBOO......", ".....OOHAABO.....................................OYBBBOO......", ".....OOAAABO.....................................OUBBBOO......", ".....OOHABUO.....................................OYBBBOO......", ".....OOAABUO.....................................OMBBBOO......", ".....OOAAAUO.....................................OOBBBOO......", ".....OOHAAVO.....................................OOJBBOO......", ".....OOHHHVO.....................................OOABBOO......", ".....NOHHHIO.....................................OOAAAOO......", "......OHHHUO.....................................OOAAPOK......", "....OOOCCCCOOO..................................OOCCCCOOO.....", "....OCCCCCCCXO.................................OOCCCCCCCOO....", "...OCCCCCCCCCCO...............................OOCCCCCCCCCOT...", "...OCCCCCCCCCCO...............................OOCCCCCCCCCOO...", "...OCCCCCCCCCCO...............................OOCCCCCCCCCOO...", "...OCCCCCCCCCXO...............................OOWCCCCCCWXOO...", "...OOXbWWWWbbOO................................OObXXXbWXOO....", "....OOOXXWXOOO.................................OOOXXbXbOO.....", ".....OOOOOOOO...................................LOOOOOOO......", ".......OOOO.......................................OOOO........", ".............................................................."]}],
+  back: [{"ox": 17, "oy": 1, "palette": {"O": "#1B120E", "A": "#FCF084", "B": "#FCF090", "C": "#FCD83C", "D": "#FCFCFC", "E": "#90543C", "F": "#FCF078", "G": "#905448", "H": "#FCA80C", "I": "#FCD848", "J": "#90483C", "K": "#E4F0F0", "L": "#FCC018", "M": "#FC9C0C", "N": "#FCD830", "P": "#6C3C30", "Q": "#783C30", "R": "#784830", "S": "#FCCC30", "T": "#FCB40C", "U": "#FCC048", "V": "#FCE460", "W": "#FCA818", "X": "#F09C0C", "Y": "#F09000", "Z": "#FC9C00", "a": "#FCB424", "b": "#F0F0F0"}, "rows": [".............................OOOO.............................", "............................OOOOOO............................", "...........................OOOJJPOO.OO........................", ".......................OOOOOOOPPPOOOOOOOO.....................", "....................OOOJJGGEEEEEEGGEGGGOOOO...................", "..................OOOJJJJEEEEEEEEGGGGGGGGEOOO.................", ".................OOGEEJJJJEEEEEEEGGGEGGGGGGOOO................", ".................OOJJEEEJJJEEEEEEEEEGGGEEEPPOO................", ".................OOQQQEGJJJEEEGEEEEGGGEPPPPPOO................", "..............OOOVOOOQPPQQQQQRRRRRRRRPPPPOOOOOOO..............", "............OOOIIFAAOOOOOOOOOOOOOOOOOOOOOAAAFFVOOO............", "...........OOCSSFAAAAAAAAAAAAAAAAAAAAAAAAAAFFFSSSOOB..........", ".........OOONNCSAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFLSCCOOB.........", "........OOOCCNNHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHCCCCCOK........", "........OCCCCNYFAAAAAAAAAAAAAAAAAAAABBABAAAAAAAYCCCCOO........", ".......OOICCCCRAAAAAAAAAAAAAAAAAAAAAABBAAAAAAAABCCCCIOO.......", "......OOCCCCCXFAAAAAAAAAAABBBBBAAAABBBBAAAAAAAAAYNCIIIOOK.....", ".....OOCCCCCHEAAAAAAAAAAABBBBBBBBABABBAAAAAAABAAACCIIIIOO.....", "....OONCCCCCYAAAAAAAAABBBBBBBBBBBBAAAAAAAAAABBBBAXCCCIIIO.....", "....OOCCCCCYIAAAAAAAAABBBBBBBBBBBBBBBAAAAAABBBBAAUXCCICIOO....", "...OOICCCCCLAAAAAAABBBBBBBBBBBBBBBBBBBBBAAAAABBBAAYSCCCCCOO...", "..OOCCCCCCTYAAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAQNCCCCCIOO..", ".OOICCCCCCHLAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAABHCCCCCCIO..", ".OOIICCCCTPFAAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAABRTCCCCCIOO.", "OOCCCCCCLTQFAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAAXTNCCCCCCO.", "OONCCCCLLOYFAAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAAAWOLCCCCCNNO", "OOCCCCLLYOIAAAAAAABABBABBBBBBBBBBBBBBBBBBBBBABBAAAAIOLTTNNNNNO", "OOLLLLLOOOIAAAAAAAABBAABBBABBBBBBBBBBBBBBBBABBBBAAABOOOTLLLLOO", ".OOLLLOOOOBAAAAAAAAAAAAABBBBABABBBABBBBBBBBBBABBABAAOOOOLLLOO.", "..OOOOO.OOBAAAAAABAAAAAAABAAABBBBAAAABBBBBAAAAAAAAAAOO..OOOO..", "........OOAAAAAAAAAAAAAABABBABBBBAABABBBBBBABAABBAAAOO........", "........OSAAAAAAAAAAAAAAABBBABBBAAAAABBBBAAAAAAAAAAAOO........", "........OFAAAAAAAAAAABBBBBBBABBBBAAAAABBAAAAAAAAAAAAAO........", ".......OOFAAAAAAAAABABBBBBBAABBAAAAAAABBBBBAAAAAAAAAAO........", ".......OOFAAAAAAAABBBBBABBAABBBBAAAAAAABAAAAAAAAAAAABO........", ".......OOAAAAAAAABBBBBVVVUUUUUUUUUUUIVVVAAAAAAAAAAAAAOO.......", ".......OOAAAAAABBAAIWHHHWHHHHHHHHHHHWHHHHIVBAAAAAAAAAOO.......", ".......OOAAAAAAAAXMWWWHOOOOOOOOOOOOOOOOHHHMMVVAAAAAAAOO.......", ".......OOAAAAAAIMMMOOOO................OOOOZMXVAAAAAAOO.......", ".......OOAAAAAVMMMOO....................K.OOMMMIAAAABOO.......", ".......OOAAAAFXMOO..........................OOMXIAAABBO.......", ".......OBAAAAYYOO............................OOMYFAABBO.......", ".......OBAAAAYOO.............................POHHFAAAAO.......", ".......OAAAAVZOO..............................OOHCAAAAO.......", "......OOAAFFYHO................................OXYAAAAOO......", "......OOFFFIMOO................................OOHLAAAVO......", "......OFFAAVMO..................................OZVFFFFO......", ".....OOAAAAUOO..................................OYZFAAFOO.....", ".....OOAAFFZOO..................................OOZFFFAOO.....", "......OAFFLYO....................................OXFFFFOO.....", "......OAAFaaO....................................OXFFFAOO.....", "......OAAAaOO....................................OOaFABOO.....", ".....OOAAAaOO....................................OOaAABOO.....", "......OAAAWOO....................................OOaAAAOO.....", "......OBAAWOO....................................OOWBBAO......", ".....OODDDDOOO..................................OOOBDDDOO.....", "....OODDDDDDOOO................................OOODDDDDDOO....", "...OODDDDDDDDDOO...............................OODDDDDDDDOO...", "...OODDDDDDDDDOO..............................OODDDDDDDDDDO...", "...OODDDDDDDDDOO..............................OODDDDDDDDDDO...", "...OODDDDDDDDKOO..............................OODDDDDDDDDKOO..", "...OObKDDDDDKbOO..............................OOKKDDDDDbKOO...", "....OOKKbDKKKOO.................................OKKKDDKKOO....", ".....OOObbKOOO..................................GOObKKKOO.....", ".......OOOOO......................................OOOOOO......", "........KK...................................................."]}],
+};
+
+const POMPURIN_BOW_HAIR_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'pompurin_bow_hair_female',
+  hairStyle: 'pompurin_bow_hair_female',
+  hair: {
+    front: [{"ox": 17, "oy": 0, "palette": {"O": "#1B120E", "A": "#84483C", "B": "#78483C", "C": "#6C3C30", "D": "#603024", "E": "#84543C", "F": "#543024", "G": "#905448", "H": "#FCFCC0", "I": "#603C30", "J": "#482418", "K": "#FCFCCC", "L": "#A86054", "M": "#9C6048", "N": "#FCE46C", "P": "#90543C", "Q": "#603030", "R": "#FCF078", "S": "#845448", "T": "#FCF06C", "U": "#FCFCD8", "V": "#FCE460", "W": "#784830", "X": "#783C30", "Y": "#9C5448", "Z": "#FCF0C0", "a": "#FCF0CC", "b": "#9C6054", "c": "#90483C", "d": "#542418", "e": "#A85448", "f": "#FCF0D8"}, "rows": ["............................OOOO..............................", ".............................OGGO.............................", "..............................OSS.............................", "......................ZOOOOOO.OOB..OOOOOOO....................", "....................OOOOOOOOOOOOOOOOOOOOOOOO..................", "..................OOOGGPAAAASGOOOOAGGAAAEPAOOO................", "................OOOGAAPPPFDDDFCOOBBJCQDEEAABAOO...............", "...............OOOGPAADDFAAEEFCCDBFBBEDCCAAAAAOOO.............", "...............OAAGPcFDSAAAAABAAAABAAAAABFFAAAAOOO............", "..............OAPAAcdAAEEEEAAAAAABBBAAAAAAEDAAAEGO............", ".............OAAAAcFAAEAAJFFFAAABBAACFFAEEEAAFAAAAOb..........", "............OGAAADAAAEEEJDAAAAAAAAAAAABFGEAAAADAAAEO..........", "...........OOAAACJGAEPPFEEAAAAAAAAAAAAESFAAAAEECBBGOO.........", "...........OOOOBJAGEAEGJEAAAAAAAAAAAAEEEEDAAAEEAFBOOO.........", "..........OOYeeOOAEAAADAAAAAAAAAAAAAAAEESCAAEEAAOOYYOO........", "..........ODdYecOAGPPGAAAAAAAAAAAAAAAAEEEAAAEEAAOLYYYOO.......", ".........OOHHHHZOOGGGIAAAAACAAAAAAAEAEAAAACGGGGOHHHHHHOO......", ".........OKHHHHHZOGAGDAAAAAAAAAAAAAESEAAAAALGLGOKHHHHKUO......", "........OOKHKHHaKKOLLMAAAASAAAAAAAAEBAAEMAbCMMOZHKKHKUUOO.....", "........ONNUFHKNKKJMMMMLAGDGAGAEPEEEIAAALLMFMGOZHaHKJUNNO.....", "........ONUUUKHNKUdMLMMLMGCLLLLLPMALbDMMMLbBAAOaKZHHKUfOO.....", ".......OOOaKKKaZNDAGAAALGGCSbLLLLMBbbDLLGGBBDPEOLfUZZafOOO....", "......OOOOOOOOOOOAAFBAAABBJAAGBBBBAAGOAABBBBFEAAOOOOOOOOOOO...", "......ORRReTPNNOOAAFBAAABBJBADBBBAAAAOBBBBBBDAAAORRRLVVTTNO...", "......ORRRcReNVDGAAFAAABBBOBADBBAAAAAOBBBCAAFAAEFNVVeTeVNNO...", "......ORReOOVNNTAAAFBBBBBAOABFBAAADBBOAAACBBFCAAFNNTeOeeNNO...", "......OOeVOOVVNdBAAFAABBAEOAADAAAAFBBOAAACBBDDAADRTeeOOVcOO...", ".....ODOTTOORddBAAAJAAOAAOOAADAAAAFBAOOAAJBBFFBABJWeVOOVVO....", ".....OONROBONVBBBAAOBBJBAOOOAABBAADABOOCAJAADOBAAWWRVOIOVOO...", ".....OVVRDBOTTDAAAAOBISWAO.OBBFFAACGO.OBCFFSDOAAAAENNOCdVVO...", ".....OFMTCEOTVDEAAAOCCLOOOOOOOOOOOOOO.OOOODAFOAAAAVNNOFDDRO...", "....OOEAFBBDRTDAAAAOCOO..................LOOFOEAAADTNOCDDOO...", "....OOAIQBBDJOAAAAAOO......................OOOAAAAFOOIBFAAO...", "....OBBCAABDOOCAAEEO........................OOBAAACOOWWFBBOO..", "...OOAABBABFFOCAE............................OBBBADOIBBFBBBO..", "...OABAABBFFOOFBA............................OAACFFOIAAIIBBO..", "...OBBQAABDFOOFEA............................OAACFCOCCBDDDBO..", "..OBBFJAABDDOOJEA............................AAFBOXOCCABOOBBO.", "..OABOAAAAFDZOBJA............................ABFOOBODCAAJOAAO.", ".OAAOOBAADDDZOCJA............................DDDOBBOFBBAAOOAOO", ".OSOOOBAADFIZOBCC............................OOOCBEOQBBAAOOOCO", "OOCOOBAAAFQDBOACW............................OOCCEEOQBBABOOOCO", "OCOfOAABBJIIBOAAC............................OIIAAAODBAAAOOOCO", "OBOfOBBABDCCAcAAC............................OCCAAAODDAAAOOfCO", "OBUOBBAAABICOAAAA............................OIAAAEODDABBOOUBO", "OOUOBAAADAIDOAAAACOO........................OOCAAAEODCABWBOOO.", "OOOOAAAFCBIIOAAAAAWO.......................NOOBEAAGODCBBCBOOO.", ".OOOAABJCCCCOAAAAAAO......................LOOOBAAEAODCFBCXOOO.", "..OOXXCJOBCCOBAAAAAO......................OFDOAAAAAODCDDXOOO..", "...OCCDFOBCCOADAAABO......................OFOOAAACAODDIIDOO...", "...OCCCOOBCCDODAAAAO.....................OFFOOAAACBODODIIOO...", "...OOXCOOQCCFODBAAAO.....................ODFOABAACODDOFIQOO...", "...OOBCOODDIFODBBADO.....................ODOOABBCXODOOQICO....", "....OABOOODDFOOCBBDO......................OOODACCOOOOOQQOO....", ".....OXOOOODFOOOCBBO......................OOOOGCCOOO.OCOO.....", ".....OOOO.OOOQOOCWCO......................OOOAQCOOO.OOOO......", "......OOO..OOOOOOXXO......................OSOAQOO..OOO........", "..............OOLOOO.......................ODDOO..............", "..........................................OOOO................"]}],
+    back: [{"ox": 18, "oy": 0, "palette": {"O": "#1B120E", "A": "#78483C", "B": "#84483C", "C": "#6C3C30", "D": "#543024", "E": "#603C30", "F": "#603030", "G": "#603024", "H": "#84543C", "I": "#905448", "J": "#845448", "K": "#9C6048", "L": "#FCFCC0", "M": "#482418", "N": "#FCF078", "P": "#FCF06C", "Q": "#FCFCCC", "R": "#FCFCD8", "S": "#784830", "T": "#FCFCFC", "U": "#9C5448", "V": "#9C6054", "W": "#A86054", "X": "#F0F0F0", "Y": "#A85448", "Z": "#FCF0C0", "a": "#FCE46C", "b": "#FCF060", "c": "#FCF0CC", "d": "#482424", "e": "#FCFCB4", "f": "#FCF0D8"}, "rows": ["...........................OOOOO............................", "..........................OBBBOOEO..........................", ".........................OOBOOOOOOO.........................", ".........................OIIOXXTOOO.........................", ".........................OIJOXTTXOO.........................", ".........................OOAOOXXXOO.........................", "....................OOOOOOOOAOOOOOOOOOOO....................", ".................OOOBHHBAACOOOOOJBAIIIIOOOV.................", "...............OOOBBBBHAAABACOOABBBIIUIIJJOOO...............", "..............OOBHHBBAAADDDCCOEEADDGFCABBIIBOO..............", "............OOBHBBBHDDdBBBOOOFGOABBBMODBBHJJBOO.............", "...........OOBBHHBBDDHBBBBAAOOABBBBBAABBDBJIBHOO............", "..........OOIBBBHDBBBBBBBBAADOMBBBBBBBBBBDIBBAAOO...........", "..........OIBBHBDIIBBBBBBAMODOMMMDABBBBBBKGBAABAOO..........", ".........OOAABBGHIKBBBBBABABADDAAABBBBBBBAAMCBBCAO..........", "........OOOAAAMBBHBBBBBABBBAADDABHAABBBKBBBADABCOOO.........", ".......OOOYOCMBBBCKABBBBBBBBADAABHHCBBBVVBBBBGCOOOOO........", "......OOUUUYOOADBKKKWBBBBBBAFDBBBBBBFDKWIKHBAGOYYUYOO.......", "......OOLUYYOOCFBJKKKBdBBBABADBBBBBBHDKBHJJCOOOUUULZOO......", ".....OOLLLLeLOOAAAAKCABBBBBBADAABBBBIWCGBBJJOOQLeeLLOO......", ".....OOOLLLLLLOODDCCCKKBBBBBADABBBBWWWKADDECOQQQLeLQROO.....", "....OOaZZZLQQQOOABBBBKKVWBKIADIIKWBVIIBABBCOOZZRQRQRROO.....", "....OOaRRDQQaLZOCHBBBAKVVBWAAGAAVVBBIBBBBBCOOZaaRDRRaaO.....", "....OOfRRcfRfZOOCCHBBBBBBAAAADBBBBBBBBBBACEAOZaQccQRREO.....", "...OOOOOccOOROOEEABBBBBBBBAAAGBBBAABBBAAAAACOOfQOOLQOOOO....", "..OOKNaGOOOOOOECECABBBBBBBAACGAABBBBAAAAAEFEDOOOOOOOONNOO...", "..ONNbWaNYPPPOOGBHBABBBBBBBAADAABBBBAAABBBADOONNaYaNYNNNO...", "..ONPNYWYNaaPODDDGBBBBBABBHJDDCBBBABBBBAAOOOAONaNaYbYNaaO...", "..OObGSOOSPNbODFIADDODFEFFDDACBDDDAFDDDDCAJFAOabPYOObYbOO...", "...OObOOOWMYOEFAJJJJFAABAAAAAEAAJJAADDABBBBDCCDYGWOOMbOOO...", "...ONNOCOPNSSEFAABHJEAAAAAAAAFABBHAADDBBBBADCAABaNODDPPGO...", "..OONNOCOaPSCFEABBBBFAAAAABAAFBBBBAAAFBAABBDEAASNNOEEPNGOO..", "..ObPOCAGabGADEBBBBAFAAAABAAAFAAABBBAFBAABHDEAACPNOGEOPbOO..", "..OObOCCDNPGADCAAAAAAAAAAABBHAAAABBHHFBBAAAADAAGPNOCSSPOOO..", ".OOCOOAEDbYAADAAAAAAAAAAAABHJAAAABBBAFAAAAAADCASbNGGCAOGOO..", ".OOCODACCDAAAMAAABAGAAAAABBBBAAABBAAAEAAAAAADEAAAMADAAODOO..", ".OAAOBBCEAAAAAAABBAAAAAAAABBBAAABBAAAEAAAAAADEAAAAAGAAOOOO..", ".OAOOAADAAAADAAABAAAAAAAAAAAAAAAAAAAAAAAAAAADDAAAAAEGAAOOO..", ".OFOAAADAAAADAAAAAAAAAAAAAABBAAAAAAAAAAAAAAAADAAAAAEGAAOO...", ".OOOAADAAAAADBBBBBABAAAAAABBAAAAAAAAABEAAAAAADAABBBBEAAOO...", "..OOAADBAAAADBBBBBABAAAAAABBAAAAABAAAAEAAAAAADCABBBBBDAAO...", "..OBADMAAAAADBBBBBABAAAAAAAAAAAABBBAAAFAABBAAMAABBBBBDASOO..", ".OOBFOBAAAAFDBBBBBFBBBAAAAAAAAAAABBAAAGABBBBBMAABBBBBOOABO..", ".OAAGOBBAAAGDBBBBHDBBBAAACAAAAAABAAAAAFAAABBBMAACBBBBBOGBOO.", ".OCOOOABBBAGDBBBBBDBBBAAADAAAAAABABBBBFAABBBBMABDABBBBOOAAO.", "OOCOOOBBBAADDBBBBBDBBBBAADAAAAAADBBBBAFBBBBBAMGADCBBBBOOOAO.", "OOOOOOBBBADDOAABBBGBABABADCAAAAABBBAAAFJBBBAAOAACCBBBAOOXAAO", "OOOOOOAAAADAOAABAAFFAABBADCAAEAGAABBAAEABBBAAODAACBAAAAOXOSO", "OOOTOAAAACGCDCABBAFCAABBBBGFAEEEAAABBEFGBHAAEOCCASDAAAAOXOAO", ".OOTOCCACCECDDAAAAFDAAABBBdEEEEEAAABCEEEBBAAEOMCSCDAAAAOXOCO", ".OOOOCGACCCCGOAEAAFFAAAABBDEEEFDBBAACEEAAAAFFOCCCCDAAAAOXOO.", ".OOOOCCCCCCCGOGFAAAFOAAAAAFCEEFAABBEEEEAAAEEOOGCCCDMAAAOTOO.", "..OOOOCEEOFCGOOEFASEOCCAAACdEEDAAACCECMAAAEEOGCCCCOOFACOOO..", "....OOCEEODFEDOFFAAEOCCEAACOEECAAECCCOABBEFEOFCCCDOOGAEOO...", "....OOCEFOGFEDOOFEEFFOEECACEOEBACEECCOABBCFOOGCCCDOOGFEO....", ".....OOFFOOEEEOOOEEFDOOEECCCOFCCCCEEOOABBMOOOCCCDOOOGDOO....", ".....OOFEOOEEEEOOOEFDOOODEECCOEEECCOOOACDOOOOCCEOOOOGGO.....", "......OOCOOOOEEO.OODGFOOOOEECDEEEOO.OCCCOO.OCCCOOOOOFOO.....", ".......OOOOTOODOO.OOOGOTOOOEEDCCOO.ZOCOOO.OOCCOOO.OCOO......", "........OOOO.OOOOO..OOOO.OOOODOOO..OOOO...OOOOO..OOOO.......", "...............OOO..........OO.....O.....OOO................"]}],
+  },
+};
+
+const POMPURIN_OUTFIT_PALETTE: Record<string, string> = {"O": "#1B120E", "Y": "#FACC15", "H": "#FEF08A", "G": "#EAB308", "A": "#CA8A04", "N": "#A16207", "W": "#FFFBEB", "C": "#FFFFFF", "E": "#CBD5E1", "R": "#AE3E3A", "L": "#C44F4A", "M": "#96322F", "D": "#7C2623", "S": "#5D1B19", "B": "#6D3B26", "K": "#4A2518"};
+
+const POMPURIN_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'pompurin_male',
+  setId: 'pompurin_male',
+  topId: 'pompurin_male_top',
+  bottomId: 'pompurin_male_bottom',
+  hairStyle: 'pompurin_hair_male',
+  hair: {
+    front: [{"ox": 18, "oy": -4, "palette": {"O": "#1B120E", "A": "#FCE478", "B": "#84483C", "C": "#543024", "D": "#6C3C30", "E": "#603C30", "F": "#6C483C", "G": "#FCF078", "H": "#FC909C", "I": "#FCE484", "J": "#FCF084", "K": "#FCE46C", "L": "#FCF0F0", "M": "#E4D8D8", "N": "#FCFCF0", "P": "#482418", "Q": "#FC9C9C", "R": "#FCFCFC", "S": "#C07824", "T": "#6C3C3C", "U": "#482424", "V": "#FCC054", "W": "#603030", "X": "#F0F0F0", "Y": "#FC9090", "Z": "#F0B448", "a": "#F0B43C", "b": "#FCCC60", "c": "#D89030", "d": "#F0C048", "e": "#FCB448", "f": "#D8D8D8"}, "rows": [".............................OOOO...........................", "............................OOBBOO..........................", "............................OOBBBO..........................", "........................OOOOOCBBPOOOOO......................", ".....................OOOOBBBBBBBBBBBBOOO....................", "....................OOBBBBBBBBBBBBBBBBBBOOO.................", ".................OOOOBBBBBBBBBBBBBBBBBBBOOOOO...............", "..............OOOOVAACBBBBBBBBBBBBBBBBBDDAAAOOO.............", "............OOOAAAAAIOOCBBBBBBBBBBBBBWOOAAAAAAOOO...........", "...........OOAAAAAAAAAJOOOOOOOOOOOOOOOAAAAAAAAAAOO..........", "..........OAAAAAAAAAAAIAAAAAbbSbbSAAAAJGAAAAAAAAAOO.........", ".........OKAAAAAAAAAAAAAAAAAAIAAAAAAAAIGAAGGGAAAAKO.........", ".........OAAAAAAAAAGIOOOAAAAAAAAAAAAAOOOIGAAGAAAAAcO........", "........OIAAAAAAAAAGIOOOIAAAAJJJAAAAIOOOIGGGAGAAAAAO........", ".......OOJGGAAAAHYHIIJOAAAAAAIIIIAAAAJOOAJQQHAAAcGAOO.......", "......OOAGAJAAAHYHHHIAAAAAAJJIOOJJJAGJGGGHQHHQAAcAAAOO......", ".....OOAAAAcAAIYHHHHAAAAAJIJAAOOIJJJAAAAAHHHHQQAAAAAAOO.....", ".....OAAAAAcAAHHHHHHAAAAAIOAAIOOIJJOAAAAAYHHQQQAASAAAAO.....", "....OAAAAAASAAGHHHHHAAAAAAOOOOIPPPOAAAAAAYHQQQAAASAAAAAO....", "...OOAAAAAASAAAAHHQAAAAAAAAAIJGIJGAAAAAAAAYQQAAAASAAAAAOO...", "..OOAAAAAAAGAAAAAAAAAAAAAAAAGGAAAAAAAAAAAAAAAAAAASAAAAAAOO..", "..OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOO.", ".OOAAAAAAAAAAAAAAAAAAAAAIAAKOOOOKADIIAAAAAAAAAAAAcAAAAAAAKO.", ".OAAAAAAAASAAAAAGAAAAJOOOOOCCCUUUUOOOOKAAAAAAAAAASAAAAAAAAOO", "OOAAAAAAAASAAAAAGAbOOOCCCCCCDDCCCOCCOUOOOAAAAAAAASAGAAAAAAAO", "OIAAAAAAAVAAAAAAdOPOOCDDCDDDDDDFFOEEOCCCPPOcAAAAAJVGAAAAAAAO", "OIAAAAAAVZAAAAaOOCEOCFDECDDDDDDFFOEEOOFFFPUOOcAGJJSVAAAAAAAO", "OVeAAAAdZaAAAOOCCTECBFFWCDDDDDDFEOFFOOBFDCECCOOJJGceVGAAAAVO", ".OZZdZeeaAGAOCCFFFECFBBECDDCDDDFOOFC.QCDDEDDDCCOaKGSVeaadVOO", "..OOOOOOVAGAOCEFFDOFFFEODDECDDDCOPFO..OEDEEDDFEOOAGZCOaaaOO.", "...OOOOOAGGZCEDDDCCFFFCODDCEDDCOPCEP..PCFEPDTFEOOKGbOOOOOO..", ".......OAAAOCEDDDCODDFOUWCPFTEOOOFO....OEEOTTTOEOVAKO.......", ".......OAKKOCCDDCCODDEOOCOEDECC.OOQ....OEEOFFEOEWCAKOO......", ".......OKKdOCDDPCCEDEOQOOOCCOY..O.......OOCFTEOEWOKKOO......", "......OOKAOEECPCEEECCB..OCOOQ...........OOTTFEOCOcAAOO......", "......OOAASCCOEEEOCCO..OOOQ.............OQOFFWCCOOKIAO......", "......OOGGSOCCCFFCOO.....................EFFEPCCOaSAAO......", "......OKASOOCCOWFFO......................OEEOOCOOacAKO......", "......OKKKOOOUOOCFO......................OEOOQOOOOSKKO......", "......OKKOO.OO.QOEFF....................OEOOQQOO.OSAAO......", "......OAKOO..OOQQ..........................QMOO..OOZJO......", "......OAKO....OO...........................QOO....OVJDO.....", ".....OOAAO.....OO..........................OO.....OZGGO.....", ".....OKAAO.....OO..........................OO.....OaKGO.....", ".....OAKO.......O..........................O.......OKGO.....", ".....OIaO..........................................OVVO.....", "...OOORROO........................................OORRROO...", "..OONRRRXOO......................................OOLRRRXOO..", "..ORNLLLXXOO....................................OORNLNNNLO..", ".OOLLLLLLLXO....................................OOLNNLNNLOO.", ".OOMXLNNLfMO....................................OOXLLNNNMOO.", ".OOMMLLLMfOO....................................OOMMNLLfMOO.", "..OOMMMMMMO......................................OfMMMffOO..", "...OOMMMOO........................................OOMMMOO...", "....OOOOO..........................................OOOOO...."]}],
+    back: [{"ox": 18, "oy": -4, "palette": {"O": "#1B120E", "A": "#FCE478", "B": "#6C3C30", "C": "#F0B448", "D": "#543024", "E": "#84483C", "F": "#6C483C", "G": "#603C30", "H": "#90483C", "I": "#FCE46C", "J": "#FCF0F0", "K": "#F0F0F0", "L": "#603030", "M": "#6C3C3C", "N": "#FCFCFC", "P": "#D8D8D8", "Q": "#E4D8D8", "R": "#F0A83C", "S": "#482424", "T": "#603024", "U": "#FCD860", "V": "#FCFCF0", "W": "#F0B43C", "X": "#FCE460", "Y": "#FCF078", "Z": "#482418", "a": "#C07824", "b": "#FCE484", "c": "#FCB448", "d": "#78483C", "e": "#F0C054", "f": "#FCC054"}, "rows": [".............................OOO............................", "............................OOdOO...........................", "............................OBdEO...........................", "......................OOOOOOOBBOOOOOOO......................", "....................OOOEEHEEEEEEEEEEEOOO....................", "...................OHEEEEEEEEEEEEEHEEEHOO...................", "..............OOOOOOHHHEEEEEEEEEEHHHHHEEOOOOO...............", "............OOOOAAAOBHHEEEEEEHHHEEEHHHHBOAAAAOO.............", "...........OOAAAAAAYTHEEEEEEEEHHHHEEEHBObAAAAAAOO...........", "..........OOAAAAAAAbOTEEHEEEEEEEHHHEETOAAAAAAAAAOO..........", ".........OOAAAAAAAAAAOTBEEEEEHEEEEBBOOAAAAAAAAAAIOO.........", "........OOAYAAAAAAAAAAaOOODTBBBTTOOZeAAAAAAAAAAAARO.........", "........OCAAAAAAAAAAAAAARDCOOOOORCAAAAAAAAAAAAAAAAOO........", "........OAAARAAAAAAAAAAAAAAACCCAIIAAAAAAAAAAAAARAAAO........", ".......OAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaAAAOO.......", "......OOAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaAAAAOO......", ".....OOAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaYYYAbOO.....", "....OOAAAAAACRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAOO....", "....OAAAAAAAARAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOO....", "...OOAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOO...", "..OOAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOO..", "..OAAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO..", ".OOAAAAAAAAAYRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARAAAAAAAAAOO.", ".OIIAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaAAAAAAAAAAO.", "OOIIAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaCAAAAAAAAAO.", "OEIAAAAAAAAfaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYffAAAAAAAAbO", "OAAAAAAAAACCaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaCAAAAAAAbbO", "OAAAAAAAAeCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCAAAAAAOO", "OORWAAACCCcCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCcCCCAAACO.", ".OOWCCCCCcCCeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCCCccCCCCOO.", "..OOOOOOBRRcCCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACCRCCCOOOOOOO..", "......OOCRfROcCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfCWOCICOO.......", ".......OWCUROOCCWCCCCCCCCACCCCAACCCCCCCCCCWCfZDORACOO.......", ".......ORUIUODORCCCCCCCCCCCCCCCCRCCCCCCCCCCROZDORICOO.......", ".......OOIIUODSOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOSDOaIAO........", ".......OOIIUODGDDDDDDDODDDDSSSDODDDDODDDDDDGGGDOaAIO........", ".......OOXXZODBBTBBBFdGGBGZGGGDDdFFODBFFBLFBGDDOeAaO........", ".......OOXXOODBBDBBBFFGOOGGGBFFFFFGOBBBBBDBBBDDOaAO.........", "........OAAOODBBDDBBBFFBDOGFDddddGOBBBBBDDBBBDOOWIO.........", "........OIIOODDBLDBBBBBBBDGDFFZFFDDFBBBBDGBGBDOOCXO.........", "........OUUOOODGDDLBBBBBBFBBFGFZDFFFBBBBDBLGFOOOUIO.........", "........OUUOFOODDODBBBBBFFFFGOOGMMFFBBBDGGDGDO.OWIIO........", "........OUWO..ODDOTLBBBBBFBBBBMMMBMGBBDDDSZLOO.OOAIO........", ".......OOUWO..OODODLLGBLFBBBBGMMMBBBBBDLDOLLO...OAYO........", ".......OObO....OOOODLLGGDBBMFLBMMBDDBBDDOOOOO...OXXOO.......", ".......OOROO...OO.OOSDDDDDFFDGMBMDDMGDDOO.OO....OCXOO.......", "......OONNOOO......OOSLODDDFDLMMDDZGDDOO........OOIOO.......", ".....OKKNNKKOO......OOTOOSDDOGBDSODDOOO.........OONNOOO.....", "....OOJKJJVNNO.......OOOOODOODSOOOOOO..........OONNNNKOO....", "....ONNVVJJJQO........OO.OOOOOOO.OO...........OOKNVVJKKO....", "....OKNNJJVKPO............OOOO................OKJJJJJVKO....", "....OOQPKKKQPO................................OKJJJVJKKO....", ".....OPPPQPPOO................................OQQJVVJPPO....", "......OOQPOOO.................................OOQQQQQQOO....", ".......OOOO....................................OOPPQQOO.....", ".................................................OOOOO......"]}],
+  },
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.1,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        {
+          ratio: 0.78,
+          radius: 3.1,
+          color: '#CBD5E1',
+          endCapRadius: 2.8,
+          endCapColor: '#FFFFFF',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#FACC15' },
+        },
+        { ratio: 0.67, radius: 3.25, color: '#CA8A04' },
+        { ratio: 0.64, radius: 2.95, color: '#FACC15' },
+        { ratio: 0.62, radius: 1.4, color: '#FEF08A', offsetX: -0.3, endOffsetX: -0.1, offsetY: -0.5 },
+      ],
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....OOOO........OOOO....", "...OHYYYO......OYYYHO...", "..OYYGGWWOOOOOOWWGGYYO..", ".ORYGYYAAWWWWWWAAYYGYRO.", "OORRYGYYAAWWWWAAYYGYRROO", "ORLLRYGYYAWWWWAYYGYRLLRO", "ORLRRRDYGYYGGYYGYDRRRLRO", "ORRRRRRYHYGGGGYHYRRRRRRO", "ORRRRBBBRRRYGRRRBBBRRRRO", "ORRRHHHHHRRYGRRHHHHHRRRO", "ORRRHOHOHRDYGDRHOHOHRRRO", "ORRWWWWWWWDYGDWWWWWWWRRO", "ORRAYAYAYADYGDAYAYAYARRO", "OMLYHYAYHYDYGDYHYAYHYMLO", "OMRAYAYAYADYGDAYAYAYAMRO", "OMMYHYAYHYDYGDYHYAYHYMMO", "ODDAYAYAYADYGDAYAYAYADDO", "OMMDDDDDDDDYGDDDDDDDDMMO", "OMMMMMRRRRRYGYRRRRRMMMMO", "OGGGGGGGGGGGGGGGGGGGGGGO"],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....OOOOOOOOOOOOOOOO....", "...OHHHHHHHHHHHHHHHHO...", "..OYYYYYYYYYYYYYYYYYYO..", "..OHYYYYYYYYYYYYYYYYHO..", ".ORGGYYYYYYYYYYYYYYGGRO.", "OORRAAGGYYYYYYYYGGAARROO", "ORLLRRAAAAGGGGAAAARRLLRO", "ORLRRRRRAAAAAAAAARRRRRLO", "ORRRRRRRRRRRRRRRRRRRRRRO", "ORRRLLRRRRRRRRRRRRLLRRRO", "ORRRLLRRRRRRRRRRRRLLRRRO", "ORRRRRRRRRRRRRRRRRRRRRRO", "OMRRRRRRRRRRRRRRRRRRRRMO", "OMMRRMRRRRRRRRRRRRMRRMMO", "OMMRRRRRRRRRRRRRRRRRRMMO", "OMMMMMMMMMMMMMMMMMMMMMMO", "OMDDDDMMMMMMMMMMMMDDDDMO", "OMMMMMMMMMMMMMMMMMMMMMMO", "ODDDDDDDDDDDDDDDDDDDDDDO", "OGGGGGGGGGGGGGGGGGGGGGGO"],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 36,
+        oy: 68,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["OGGGGGGGGGGYYGGGGGGGGGGO", "OYYYYYYYYYYYYYYYYYYYYYYO", "OAAAAAAAAAAAAAAAAAAAAAAO", ".OOOOOOOOOOOOOOOOOOOOOO."],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 68,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["OGGGGGGGGGGYYGGGGGGGGGGO", "OYYYYYYYYYYYYYYYYYYYYYYO", "OAAAAAAAAAAAAAAAAAAAAAAO", ".OOOOOOOOOOOOOOOOOOOOOO."],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 68,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["OGGGGGGGGGGGGGGGGGGGGGGO", "OYYYYYYYYYYYYYYYYYYYYYYO", "OAAAAAAAAAAAAAAAAAAAAAAO", ".OOOOOOOOOOOOOOOOOOOOOO."],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 68,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["OGGGGGGGGGGGGGGGGGGGGGGO", "OYYYYYYYYYYYYYYYYYYYYYYO", "OAAAAAAAAAAAAAAAAAAAAAAO", ".OOOOOOOOOOOOOOOOOOOOOO."],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#AE3E3A',
+    shadeColor: '#7C2623',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 36,
+        oy: 71,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".ODDDDDDDDDDDDDDDDDDDDO.", ".ORRRRRRRDDDDRRRRRRRRRO.", ".ORDRRRRRRRRRRRRRRRRDRO.", ".ORDLRRRRDDDDDDDRRRRDRO.", ".ORRLRRRRDDDDDDDRRRRLRYO", ".ORRLLRRRRDDDDDRRRRLLRYO", ".ORRLLRRRROOOORRRRRLLRAO", ".ORRLLRRRDO..ODRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRRRRRRRO..ORRRRRRRRO.", ".OMMRRMMRRO..ORRMMRRMMO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRRRRRRRO..ORRRRRRRRO.", ".ODDDDDDDDO..ODDDDDDDDO.", ".OGGGGGGGGO..OGGGGGGGGO.", ".OYYYYYYYYO..OYYYYYYYYO.", ".OAAAAAAAAO..OAAAAAAAAO.", "..OOOOOOOO....OOOOOOOO.."],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 71,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".ODDDDDDDDDDDDDDDDDDDDO.", ".ORRRRRRRRRRRRRRRRRRRRO.", ".ORRRDDDDDRRRRDDDDDRRRO.", ".ORRRDRRRDRRRRDRRRDRRRO.", ".ORRRDDDDDRRRRDDDDDRRRYO", ".ORRLLRRRRRRRRRRRRRLLRYO", ".ORRLLRRRROOOORRRRRLLRAO", ".ORRLLRRRDO..ODRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRRRRRRRO..ORRRRRRRRO.", ".OMMRRMMRRO..ORRMMRRMMO.", ".ORRLLRRRRO..ORRRRRLLRO.", ".ORRRRRRRRO..ORRRRRRRRO.", ".ODDDDDDDDO..ODDDDDDDDO.", ".OGGGGGGGGO..OGGGGGGGGO.", ".OYYYYYYYYO..OYYYYYYYYO.", ".OAAAAAAAAO..OAAAAAAAAO.", "..OOOOOOOO....OOOOOOOO.."],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 36,
+        oy: 71,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".ODDDDDDDDDDDDDDDDDDDDO.", ".ORDLRRRRDDDDDDDRRRRDRO.", ".ORRLRRRRDDDDDDDRRRRLRYO", ".ORRLLRRRRDDDDDRRRRLLRYO", ".ORRLLRRRROOOORRRRRLLRAO", ".OMMRRMMRRO..ORRMMRRMMO.", ".OGGGGGGGGO..OGGGGGGGGO.", ".OYYYYYYYYO..OYYYYYYYYO.", ".OAAAAAAAAO..OAAAAAAAAO.", "..OOOOOOOO....OOOOOOOO.."],
+      },
+    ],
+    backSit: [
+      {
+        ox: 36,
+        oy: 71,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".ODDDDDDDDDDDDDDDDDDDDO.", ".ORRRDDDDDRRRRDDDDDRRRO.", ".ORRRDRRRDRRRRDRRRDRRRYO", ".ORRLLRRRRRRRRRRRRRLLRYO", ".ORRLLRRRROOOORRRRRLLRAO", ".OMMRRMMRRO..ORRMMRRMMO.", ".OGGGGGGGGO..OGGGGGGGGO.", ".OYYYYYYYYO..OYYYYYYYYO.", ".OAAAAAAAAO..OAAAAAAAAO.", "..OOOOOOOO....OOOOOOOO.."],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -6, w: 5, h: 1, color: '#AE3E3A', backColor: '#7C2623' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 2, dy: -5, w: 3, h: 1, color: '#AE3E3A', onlyFront: true },
+      { kind: 'rect', dx: 2, dy: -3, w: 3, h: 1, color: '#CBD5E1', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
+const POMPURIN_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'pompurin_female',
+  setId: 'pompurin_female',
+  topId: 'pompurin_female_top',
+  bottomId: 'pompurin_female_bottom',
+  hairStyle: 'pompurin_hair_female',
+  hair: {
+    front: [{"ox": 18, "oy": -3, "palette": {"O": "#1B120E", "A": "#FCE478", "B": "#78483C", "C": "#FCF078", "D": "#6C3C30", "E": "#543024", "F": "#482418", "G": "#FC909C", "H": "#603024", "I": "#F0B448", "J": "#603030", "K": "#FCF084", "L": "#F0A83C", "M": "#F0F0F0", "N": "#FCF0F0", "P": "#603C30", "Q": "#FCE46C", "R": "#783C30", "S": "#FC9C9C", "T": "#E4D8D8", "U": "#84483C", "V": "#FCE484", "W": "#784830", "X": "#D8D8D8", "Y": "#FCC054", "Z": "#F0B43C", "a": "#FCD86C", "b": "#FCFCF0", "c": "#C07824", "d": "#F0A848", "e": "#FCFCFC", "f": "#FCF090"}, "rows": ["............................OOO.............................", "...........................OOBOO............................", "..........................OOBBBDO...........................", "....................OOOOOOOUBBBDOOOOOO......................", "...................OOBBUUUBUBBBBBUWRWOOOO...................", ".................OOBBBUUBBDFHHFEFWFWBUUDOOO.................", "...............OOOAOHWWFOUIAAAAAAALIBBDDFKEOO...............", "..............OOAAQZIWZLAAAAAAAAACCAAIYACCAAOOO.............", "............OOAAAAAACCAAAAAAAAAACCCAAAACCAAAAAOO............", "...........OOAAAAAACCCAAAAAAAAACCCCAACKCCAAAAAAOO...........", "..........OOAAAACAAAKCAACAAAACACCCCCCAKKAAACAACCAOO.........", ".........OOQAAAACCCAOOCCAAAAKKVCCCCCVVOFVCAAALCCAAO.........", "........OOAAAAAACCCfFOACAAAVKOOCCCCAAVFOAAAAACAAAAOO........", "........OAAAALCCCCCCAKCCAAAAAOKACKAAAAAAAAGGKCcAAAAOO.......", ".......OAAAAKLCSSSSAAAAAAOAAQOfAAVOAAAACCGGGGAaAAAAAOO......", "......OAAAAAcCSGGGGAAAAAKOEFOHOOFOACAAAACGGGGGQLAAAAAOO.....", ".....OAAAAAAcCSSSGGSAAAACCAACCAAAAACCAAACGGGGSKcAAAAAAOO....", "....OAAAAAAAAAGGGGGAAAAACCAACCAAAAAAAAAAAGGGGGACAAAAAAAOO...", "...OOAAAAAACAAASSSCAAAAAACCCAACCCAACAAAAACGGCAAAcAAAAAAAO...", "..OOAAAAAAAcAAAAACCCAACAACKCAAAACAAAAACCAAAAAAAALAAAAAAAAO..", "..OAAAAAAAAcAAAAAACAAACKCOOOOOOFOOAAAACCCCAAAAAAcAAAAAAAAOO.", ".OAAAAAAAAAAAAACCCAAAAOOOOFEHHHEFOOOOOCCAAAAAAAAcAAAAAAAAAO.", "OOQAAAAAAAAcAACCCCCZOOEHFDEBBBDDDEJJHEOOOAAACAAAcAAAAAAAAVOO", "OOAAAAAAAAYcAAAACLOOEEDEOBBBBDDDRHDBBHDFOOFLAAAAKLAAAAAAAAVO", "OOAAAAAAAAYAAAAAOOFEEBROODBBBBDRRBFBBPDBEEEOZAAAKYYAAAAAAAVO", "OOQQAACAIIcAAAIOHHEDEBBOBBEBBBBRRBOBDDBBBFDEOOLKKLLICCAAAAIO", ".OIIYIIIIIYQAcFEBJDDDBDFBBDRBBBDBBODBBBBBEDDEFOKKAWIIIIIIZO.", "..OOYIIIWYCAQOEBBEWWBBBDRDDRBBBJRBODBBHBBFDBDEOYAAYWIIIIOOO.", "...OOOOOOYAAIOBBBFBFBBDFFDFBBBBEDBFDBDEDBRDDBBFOAAALOOOOO...", ".......OOAAYOEBBDOBFBBDOFBHBBBDFBBFDRDEBBHDBBBFOYCAAO.......", ".......OAAAZOEBBBOBFBBDOOBBBBBDBBBSODDOJBHBBBBFOLAAQOO......", ".......OAAAROEDBBOBDEBPOSBFBBBBBEDOSODBHBBODBBFPOIAAOO......", ".......OAAARDDDBBODDDBDO.OPEBBBBPPO.GDDFDDFBBBFPOLAACO......", ".......OQAAcFDBBBOODDBDF..PBBBBBPPP..EOSOEOBBBOJOWACAO......", "......OOQAALFDDDEOOPSSS.................SOOBBBOJOcACAO......", "......OOAAcdODJBBO........................FBBEPHLLACAO......", "......OOAKcLODDBBO........................EBDEJOLdaCAO......", "......OOACILOJHHB..........................DDFEOLLACIO......", ".......OACWdOHDDB..........................BBEEOLLAAOO......", ".......OOCWdLOJHD..........................BJHFOdLQQO.......", "........OAcILOJJD..........................DJEOOLcaOO.......", "........OOALOOHJE..........................JFEOOOcaO........", ".........OALOOOJJ..........................EHOO.OLOO........", ".........OfLO.OOD..........................FEO..OaOO........", ".........OfOO..OJJ........................EDO...OOaO........", ".........OQOO..OOJ........................JDO...OOYOO.......", "........OOYO....OD........................DEO..OOOMOOO......", "......OOOeeOO...OH........................BEO..OMMMeMOO.....", ".....OOMMNMMMO..OJ........................DEO.OOMMNbbMO.....", ".....OeeNNMMNOO.OH........................PPO.ONbbbNNMO.....", ".....ONMNNNNMOOOJH........................DHO.OXTbNNMTO.....", ".....OXMMNNNXOOODD........................PFDOOOTTMXTTO.....", ".....OOXTNXTXOOOED........................OODO.OOTTTXO......", "......OTTXXTOO.ODDO......................OOODOO.OOOOO.......", ".......OOOOO..OJDOO.....................OO.OJOO.............", "..............OJOOO........................OFO..............", "...............OO..........................OOO..............", "...............OOO........................OOO...............", "................OO.........................................."]}],
+    back: [{"ox": 18, "oy": -3, "palette": {"O": "#1B120E", "A": "#FCE478", "B": "#6C3C30", "C": "#543024", "D": "#78483C", "E": "#783C30", "F": "#F0B448", "G": "#603024", "H": "#482418", "I": "#84483C", "J": "#F0A83C", "K": "#603030", "L": "#FCF078", "M": "#FCE46C", "N": "#784830", "P": "#F0F0F0", "Q": "#FCF0F0", "R": "#FCFCF0", "S": "#FCC048", "T": "#D8D8D8", "U": "#F0B43C", "V": "#FCF084", "W": "#FCB448", "X": "#FCFCFC", "Y": "#542424", "Z": "#E4D8D8", "a": "#FCC054", "b": "#F0C048", "c": "#F0A830", "d": "#603C30", "e": "#542418", "f": "#A86C18"}, "rows": ["...............................OO...........................", ".............................OOENOO.........................", "......................OOOOOOOOINNNOOO.......................", "....................OOOEDIIIIIGNEGDOOOOO....................", "..............OOOOOOOIDDDDIIIIIDDDDDDIIOO...................", "............OOOOMAAFIIIIDDDIIIDDDIIIIIIIIO..................", "..........OOOAMMMAALGBDDIDDDDDDDDDIIIIIDDGO.................", ".........OOAAAAAAAAAMOKKDDDGGGGDDDBBBIIBCOOOOO..............", "........OOAAAAAAAAAAAAOOOOOOOOOOOOGGOOOOOaAAMOOO............", ".......OOAAAAAAAAAAAAAAAFGFFJJJJJJJJJJJUAMAAAAAOO...........", "......OOMMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOOO.........", "......OUAAAAAAAAAFAAAAAALAAAAAAAAAAAAAAAAAAAAAAAAAOO........", "......OcAAAAAAAAAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO........", ".....OOAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAFAAAAAAAAMO.......", ".....OAAAAAAAAASfAAAAAAAAAAAAAAAAAAAAAAAAAAcLLAAAAAAOO......", "....OOAAAAAAAAFFAAAAAAAAAAAAAAAAAAAAAAAAAAAfSAAAAAAAAOO.....", "...OOAAAAAAAAAFFAAAAAAAAAAAAAAAAAAAAAAAAAAAASSAAAAAAAAOO....", "...OAAAAAAAAAaFfAAAAAAAAAAAAAAAAAAAAAAAAAAAAfSSAAAAAAAAOO...", "..OOAAAAAAAAFaaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWWAAAAAAAAAOO..", "..OMMAAAAAAFFFfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWFAAAAAAAAAOO.", ".OOMMMAAAAAFFFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfWbAAAAAAAAAO.", ".OMMAAAAAAFFfMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfWWFAAAAAAAAOO", ".OMMAAAAFFFFSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfFFFAAAALLLAO", ".OMALLAFFFFSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFfFFFAAAAAAaO", ".OOaFFFFUNFFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFFFFFLAAUOO", "..OOOOOfeFFFWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMFFFFFFFFFFOO.", "....OOOFFAMJJWWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFFFFAbUOOOOOO..", ".....OOFAAaOHOSFFFAAAAAAAAAAAAAAAAAAAAAAAAASaFFOFSAMbOOO....", ".....OaAAFFCGCOHFFJJFAAALAAAAAAAAAAAAAAAFFFFaeHOHUAAbO......", ".....OAALUOHBBCGHOHFFJJFJJJJJJJJJFFFFFUUFJOOCGGHOOMAAOO.....", ".....OALLFHHBBECCCCOCOOOOOOOOOOOOOOOOOOOGOHHBBOCOObAAOO.....", "....OMAAaeCHEEECCBBGGCGHKGCOCCCGGGHHGCCCCCGBBBOCHONAMMO.....", "....OMAANOKBBBBGKBNDDBBHKDBOCGGGGGGOCCBBBCCBBBOGHONAAMO.....", "...OOAAMNOKBBBBdGEDDNEBDODDCBEEEEBBCBBBBBCGBBDBCOOcbSVOO....", "...OOVLFJOKBBBBGHEDDNDDBOBDDeEBBBBBCGEBBBCKDEDHCOcJNLVOO....", "...OOVVfJHCBBBEKGDNENEDDBGDDeEBBBBBCEEBBBKKBDDCOOOccFVOO....", "...OALLfcOHGBBBGGNEENNDDDDGDDBBBBEBCEEEEHKKBBKHOOOccULLO....", "...OALLJJOCHEBBGGEEENDDDDDBHBGBEEEDGEBBBCKKBDCGKO.OcbVLO....", "...OALFFJOCCBBBGHEEEDDDDDDDBBCHEEEDEBBBBCdCBGOCCO.OcaVLO....", "...OAVFJOOHHBBBGHDEENEEEDEEEDEEEEEGBBBBBCBBBHCBBO.OONVOO....", "...OLAfJOOdCGBBBODDDDNDGEEEBDNEEBBBBBBBGBDBHCBBCO.OOfAO.....", "...OOMcOOOBGHBBBOCBEEEEBDEEBNEEEBBBBEEBeDHCOCBBCO..OfAO.....", "....OLcOOOCBOGBBCHBEEEEBDDEBBEEEBBEEEEKGBdCOCBBCO..OMOO.....", "....OLUO.OOBCOBBGOBEEEEDCDEBCBEEBBBBBKCBDDCOCBBCO..OFOO.....", "....OFcO.OOBBCCBDOCEEBEECBEBCBEBGBBEBGCBBBHCBBBOO..OOOO.....", "....OFOO..OBBCHBDCOCBBBECGBBGBBCBBBBGOBBBCOGDBBO...OOOO.....", "....OJO...OOBBCOBCOOKBBBBOGBBBBCBBBCOCBBCOCCDDOO...OOaOO....", "...OOfOO...OOBCCOCOOOGBBBOCKCCCBBBCOCBBGOOCCDDO...OPQQXXOO..", ".OOOQXXOO...OKCBHOOO.OCBBOOCCCCBBGOOBBOOOGCBBOO..OPPQQPPPO..", ".OXPQRRPOO..OHCBKOOO..OOGOOOCOKKOOOGOOOOCCBBOOO.OOPQQQQPPO..", "OOXRRQRXXO..OOCBdCOO...OOOOOOOOOO.OOO..OKOHHGOO.OOPPQRQPTO..", "OORRRRRQTO..OOBBBCOO....OO..OOO.......OYKOYCBeO..OZZZQRTTO..", "OOZXRRRZTO..OOBHBCO...................OYBOYYBBO..OOZZTTTOO..", "OOZZPTZTOO..OOCOBOO...................OYOOOYdGO...OOTTTOO...", ".OOTTTTOO..OOKOBGO.....................OOOOOCBOO...OOOO.....", "..OOOOOO..OOKCYYO.......................OO.OOGCGOO..........", "...........OOOOO............................OOOO............"]}],
+  },
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.1,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        {
+          ratio: 0.78,
+          radius: 3.1,
+          color: '#CBD5E1',
+          endCapRadius: 2.8,
+          endCapColor: '#FFFFFF',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#FACC15' },
+        },
+        { ratio: 0.67, radius: 3.25, color: '#CA8A04' },
+        { ratio: 0.64, radius: 2.95, color: '#FACC15' },
+        { ratio: 0.62, radius: 1.4, color: '#FEF08A', offsetX: -0.3, endOffsetX: -0.1, offsetY: -0.5 },
+      ],
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....OOOO........OOOO....", "...OHYYYO......OYYYHO...", "..OYYGGWWOOOOOOWWGGYYO..", "..OYYGGYAWWWWWWAYGGYYO..", "..ORRYYYYGGGGGGYYYYRRO..", "..ORLLRRRRRYGRROBBBRRO..", "..ORRRRRRRRDRROHHHHHRO..", "..ORRRRRRRRDRROHOHOHOO..", ".OORRRRRRRRYGRROHHHHROO.", ".ORRRRRRRRRDRRRHHWWDROO.", ".ORRLRRRRRRDRRRDDDDDRRO.", ".ORRRRRRRRRYGRRRRRRRRRO.", ".ORRRRRRRRRDRRRRRRRRRRO.", ".OMRRRRRRRRDRRRRRRRRRMO.", ".OMRRRRRRRRYGRRRRRRRRMO.", ".OMRRRRRRRRDRRRRRRRRRMO.", ".ORRRRRRRRRDRRRRRRRRRRO.", ".ORRRRRRRRRDRRRRRRRRRRO.", ".ORRRRRRRRRDRRRRRRRRRRO."],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....OOOOOOOOOOOOOOOO....", "...OHHHHHHHHHHHHHHHHO...", "..OYYYYYYYYYYYYYYYYYYO..", "..OHYYYYYYYYYYYYYYYYHO..", "..OGGYYYYYYYYYYYYYYGGO..", "..OAAAAGGGYYYYGGGGAAAO..", "..ORRRAAAAAAAAAAAAARRO..", "..ORRRRRRRRRRRRRRRRRRO..", ".OORRRLLRRRRRRRRLLRRROO.", ".ORRRRRRRDDRRRDDRRRRRRO.", ".ORRRRRRDSDRRRDSDRRRRRO.", ".ORRRRRRRDDSSSDDRRRRRRO.", ".OMRRRRRRDRRRRDRRRRRRMO.", ".OMRRRRRRDRRRRDRRRRRRMO.", ".OMRRRRRRRRRRRRRRRRRRMO.", ".ORRRRRRRRRRRRRRRRRRRRO.", ".ORRRRRRRRRRRRRRRRRRRRO.", ".ORRRRRRRRRRRRRRRRRRRRO.", ".ORRRRRRRRRRRRRRRRRRRRO."],
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 33,
+        oy: 63,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....ORRRBBBRRRYGRRRBBBRRRO....", "....ORRHHHHHRRDRRRHHHHHRRO....", "....ORRHOHOHRRDRRRHOHOHRRO....", "...ORRWWWWWWWRDRRWWWWWWWRRO...", "...ORRAYAYAYARDRRAYAYAYARRO...", "...ORLYHYAYHYRDRRYHYAYHYLRO...", "..ORLLAYAYAYARDRRAYAYAYALLRO..", "..ORMMYHYAYHYRDRRYHYAYHYMMRO..", "..ORMMAYAYAYARDRRAYAYAYAMMRO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDO..", "...OOOOOOOOOOOOOOOOOOOOOOOO..."],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 63,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....ORRRBBBRRRYGRRRBBBRRRO....", "....ORRHHHHHRRDRRRHHHHHRRO....", "....ORRHOHOHRRDRRRHOHOHRRO....", "...ORRWWWWWWWRDRRWWWWWWWRRO...", "...ORRAYAYAYARDRRAYAYAYARRO...", "...ORLYHYAYHYRDRRYHYAYHYLRO...", "..ORMMAYAYAYARDRRAYAYAYAMMRO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDO..", "...OOOOOOOOOOOOOOOOOOOOOOOO..."],
+      },
+    ],
+    back: [
+      {
+        ox: 33,
+        oy: 63,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....ORRRBBBRRRRRRRRBBBRRRO....", "....ORRHHHHHRRRRRRHHHHHRRO....", "....ORRHOHOHRRRRRRHOHOHRRO....", "...ORRWWWWWWWRRRRWWWWWWWRRO...", "...ORRAYAYAYARRRRAYAYAYARRO...", "...ORLYHYAYHYRRRRYHYAYHYLRO...", "..ORLLAYAYAYARRRRAYAYAYALLRO..", "..ORMMYHYAYHYRMMRYHYAYHYMMRO..", "..ORMMAYAYAYARMMRAYAYAYAMMRO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDO..", "...OOOOOOOOOOOOOOOOOOOOOOOO..."],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 63,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: ["....ORRRBBBRRRRRRRRBBBRRRO....", "....ORRHHHHHRRRRRRHHHHHRRO....", "....ORRHOHOHRRRRRRHOHOHRRO....", "...ORRWWWWWWWRRRRWWWWWWWRRO...", "...ORRAYAYAYARRRRAYAYAYARRO...", "...ORLYHYAYHYRRRRYHYAYHYLRO...", "..ORMMAYAYAYARMMRAYAYAYAMMRO..", "..ODDDDDDDDDDDDDDDDDDDDDDDDO..", "...OOOOOOOOOOOOOOOOOOOOOOOO..."],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#FACC15',
+    shadeColor: '#CA8A04',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".....OAAAAAAAAAA", "....OYYAYYAYYAYY", "....OYYAYYAYYAYY", "...OHYYAYYAYYAYY", "...OHYYAYYAYYAYY", "..OOHYYAYYAYYAYY", "..OHYYYAYYAYYAYY", "..OHYYYAYYAYYAYY", ".OOHYYYAYYAYYAYY", ".OGYYYYGYYGYYGYY", ".OGGGGGAGGGGGAGG", "..OOOOO.OOOOO.OO"],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".....OAAAAAAAAAA", "....OYYAYYAYYAYY", "....OYYAYYAYYAYY", "...OHYYAYYAYYAYY", "...OHYYAYYAYYAYY", "..OOHYYAYYAYYAYY", "..OHYYYAYYAYYAYY", "..OHYYYAYYAYYAYY", ".OOHYYYAYYAYYAYY", ".OGYYYYGYYGYYGYY", ".OGGGGGAGGGGGAGG", "..OOOOO.OOOOO.OO"],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".....OAAAAAAAAAA", "....OYYAYYAYYAYY", "...OHYYAYYAYYAYY", "..OOHYYAYYAYYAYY", "..OHYYYAYYAYYAYY", ".OOHYYYAYYAYYAYY", ".OGYYYYGYYGYYGYY", ".OGGGGGAGGGGGAGG", "..OOOOO.OOOOO.OO"],
+      },
+    ],
+    backSit: [
+      {
+        ox: 32,
+        oy: 70,
+        mirrored: true,
+        palette: POMPURIN_OUTFIT_PALETTE,
+        rows: [".....OAAAAAAAAAA", "....OYYAYYAYYAYY", "...OHYYAYYAYYAYY", "..OOHYYAYYAYYAYY", "..OHYYYAYYAYYAYY", ".OOHYYYAYYAYYAYY", ".OGYYYYGYYGYYGYY", ".OGGGGGAGGGGGAGG", "..OOOOO.OOOOO.OO"],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      { kind: 'rect', dx: 1, dy: -10, w: 5, h: 1, color: '#FEF08A', backColor: '#EAB308' },
+      { kind: 'rect', dx: 1, dy: -9, w: 5, h: 4, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 0, dy: -5, w: 7, h: 4, color: '#AE3E3A', backColor: '#7C2623' },
+      { kind: 'rect', dx: 1, dy: -5, w: 5, h: 1, color: '#FFFFFF', backColor: '#E2E8F0' },
+      { kind: 'rect', dx: 1, dy: -4, w: 5, h: 1, color: '#FACC15', onlyFront: true },
+      { kind: 'rect', dx: 0, dy: -2, w: 7, h: 1, color: '#CBD5E1', backColor: '#94A3B8' },
+      { kind: 'rect', dx: 0, dy: -1, w: 7, h: 1, color: OUTLINE },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -8150,10 +8448,14 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   QUY_ONG_V2_DEF,
   QUY_ONG_V3_DEF,
   QUY_ONG_V4_DEF,
+  POMPURIN_BOW_HAIR_FEMALE_DEF,
+  POMPURIN_MALE_DEF,
+  POMPURIN_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [
   THAILAND_EARRINGS_DEF,
+  POMPURIN_HEADWEAR_DEF,
 ];
 
 let initialized = false;

@@ -1239,6 +1239,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
               getAvatarNameplateOffsetY(liveConfig, activeAction),
             name: characterNameRef.current,
             isLocal: true,
+            stickerId: liveConfig.nameStickerId,
           });
         };
 

@@ -1,5 +1,6 @@
 import type { CroppedHairStyleId } from '../data/croppedMaleHairs';
 import type { SheetHairStyleId } from '../data/hairSprites';
+import type { NameStickerId } from '../data/nameStickers';
 
 export type ViewDirection = 'front' | 'back';
 
@@ -46,7 +47,8 @@ export type HeadwearId =
   | 'cat_headband'
   | 'academy_cap'
   | 'academy_brim_hat'
-  | 'thailand_earrings';
+  | 'thailand_earrings'
+  | 'pompurin_hat';
 
 export type HairStyleId =
   | 'bald'
@@ -82,6 +84,9 @@ export type HairStyleId =
   | 'quy_ong_truyen_thong_v2_hair'
   | 'quy_ong_truyen_thong_v3_hair'
   | 'quy_ong_truyen_thong_v4_hair'
+  | 'pompurin_hair_male'
+  | 'pompurin_hair_female'
+  | 'pompurin_bow_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -206,6 +211,8 @@ export type TopId =
   | 'quy_ong_truyen_thong_v2_top'
   | 'quy_ong_truyen_thong_v3_top'
   | 'quy_ong_truyen_thong_v4_top'
+  | 'pompurin_male_top'
+  | 'pompurin_female_top'
   | (string & {});
 
 export type BottomId =
@@ -286,6 +293,8 @@ export type BottomId =
   | 'quy_ong_truyen_thong_v2_bottom'
   | 'quy_ong_truyen_thong_v3_bottom'
   | 'quy_ong_truyen_thong_v4_bottom'
+  | 'pompurin_male_bottom'
+  | 'pompurin_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -351,6 +360,8 @@ export type SetId =
   | 'quy_ong_truyen_thong_v2'
   | 'quy_ong_truyen_thong_v3'
   | 'quy_ong_truyen_thong_v4'
+  | 'pompurin_male'
+  | 'pompurin_female'
   | (string & {});
 
 export type MascotId = 'none';
@@ -432,6 +443,7 @@ export interface AvatarConfig {
   shoesId: ShoesId;
   handId: HandId;
   backId: BackId;
+  nameStickerId?: NameStickerId;
 }
 
 export type FloorPatternId =

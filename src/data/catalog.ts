@@ -41,6 +41,7 @@ export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
   shoesId: 'none',
   handId: 'none',
   backId: 'none',
+  nameStickerId: 'none',
 };
 
 export const MANNEQUIN_BASE_CONFIG: AvatarConfig = {
@@ -61,6 +62,7 @@ export const MANNEQUIN_BASE_CONFIG: AvatarConfig = {
   shoesId: 'none',
   handId: 'none',
   backId: 'none',
+  nameStickerId: 'none',
 };
 
 // Actions menu excludes idle & walk since those are automatic defaults
@@ -105,6 +107,7 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'santa_hat', label: 'Mũ Noel đỏ' },
   { id: 'cat_headband', label: 'Tai mèo đen' },
   { id: 'thailand_earrings', label: 'Bông tai Thailand' },
+  { id: 'pompurin_hat', label: 'Mũ rời Pompurin' },
 ];
 
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
@@ -187,6 +190,9 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'nh_sung_ac_ma_do', label: 'Sừng Tiểu Ác Ma Đỏ' },
   { id: 'nh_xoan_kep_keo_ngot', label: 'Xoăn Lơi Kẹp Kẹo Ngọt' },
   { id: 'nh_dai_xoan_cuc_lon', label: 'Dài Xoăn Cài Cúc Lớn' },
+  { id: 'pompurin_hair_male', label: 'Tóc Pompurin (Nam)' },
+  { id: 'pompurin_hair_female', label: 'Tóc Pompurin (Nữ)' },
+  { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -323,6 +329,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'quy_ong_truyen_thong_v2_top', label: 'Áo Quý ông truyền thống v2' },
   { id: 'quy_ong_truyen_thong_v3_top', label: 'Áo Quý ông truyền thống v3' },
   { id: 'quy_ong_truyen_thong_v4_top', label: 'Áo Quý ông truyền thống v4' },
+  { id: 'pompurin_male_top', label: 'Áo Pompurin (Nam)' },
+  { id: 'pompurin_female_top', label: 'Áo Pompurin (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -396,6 +404,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'quy_ong_truyen_thong_v2_bottom', label: 'Vạt Bào & Hài Quý ông truyền thống v2' },
   { id: 'quy_ong_truyen_thong_v3_bottom', label: 'Vạt Bào & Hài Quý ông truyền thống v3' },
   { id: 'quy_ong_truyen_thong_v4_bottom', label: 'Vạt Bào & Hài Quý ông truyền thống v4' },
+  { id: 'pompurin_male_bottom', label: 'Quần Pompurin (Nam)' },
+  { id: 'pompurin_female_bottom', label: 'Váy Pompurin (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1019,6 +1029,26 @@ export const SET_OPTIONS: {
       setId: 'quy_ong_truyen_thong_v4',
       topId: 'quy_ong_truyen_thong_v4_top',
       bottomId: 'quy_ong_truyen_thong_v4_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'pompurin_male',
+    label: 'Pompurin (Nam)',
+    apply: {
+      setId: 'pompurin_male',
+      topId: 'pompurin_male_top',
+      bottomId: 'pompurin_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'pompurin_female',
+    label: 'Pompurin (Nữ)',
+    apply: {
+      setId: 'pompurin_female',
+      topId: 'pompurin_female_top',
+      bottomId: 'pompurin_female_bottom',
       shoesId: 'none',
     },
   },
@@ -1957,6 +1987,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'quy_ong_truyen_thong_v4_hair',
       hairColor: '#D7D5E2',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_pompurin_male',
+    label: 'Pompurin (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'pompurin_male',
+      topId: 'pompurin_male_top',
+      bottomId: 'pompurin_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'pompurin_hair_male',
+      hairColor: '#543024',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_pompurin_female',
+    label: 'Pompurin (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'pompurin_female',
+      topId: 'pompurin_female_top',
+      bottomId: 'pompurin_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'pompurin_hair_female',
+      hairColor: '#6C3C30',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -2996,6 +3058,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'quy_ong_truyen_thong_v2',
   'quy_ong_truyen_thong_v3',
   'quy_ong_truyen_thong_v4',
+  'pompurin_male',
+  'pompurin_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan', 'phuc_than']);
@@ -3407,6 +3471,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 5100,
     apply: PRESET_BY_ID['preset_quy_ong_truyen_thong_v4'].apply,
   },
+  {
+    presetId: 'preset_pompurin_male',
+    label: 'Pompurin (Nam)',
+    tier: 'premium',
+    price: 4200,
+    subtitle: 'Kèm tóc Pompurin (Nam)',
+    apply: PRESET_BY_ID['preset_pompurin_male'].apply,
+  },
+  {
+    presetId: 'preset_pompurin_female',
+    label: 'Pompurin (Nữ)',
+    tier: 'premium',
+    price: 4500,
+    subtitle: 'Kèm tóc Pompurin (Nữ)',
+    apply: PRESET_BY_ID['preset_pompurin_female'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -3504,6 +3584,7 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nh_mu_tai_beo_meo', label: 'Mũ Tai Bèo Mèo Đen', gender: 'unisex', price: 1450 },
   { id: 'nh_tai_nghe_meo', label: 'Tai Nghe Mèo Trắng', gender: 'unisex', price: 1620 },
   { id: 'nh_sung_ac_ma_do', label: 'Sừng Tiểu Ác Ma Đỏ', gender: 'unisex', price: 1650 },
+  { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)', gender: 'female', price: 980 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
@@ -3554,6 +3635,7 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'head:reindeer_antlers_bow', itemId: 'reindeer_antlers_bow', category: 'headwear', label: 'Sừng nơ đỏ', price: 320 },
   { id: 'head:santa_hat', itemId: 'santa_hat', category: 'headwear', label: 'Mũ Noel đỏ', price: 280 },
   { id: 'head:gold_crown', itemId: 'gold_crown', category: 'headwear', label: 'Vương miện', price: 520 },
+  { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420 },
 ];
 
 export function getUnlockedFashionParts(

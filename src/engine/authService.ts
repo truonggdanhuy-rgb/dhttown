@@ -9,6 +9,7 @@ import {
   PlacedFurnitureItem,
   TopId,
 } from '../types/avatar';
+import { NameStickerItemId } from '../data/nameStickers';
 import { PlayerProgressState } from '../data/levelSystem';
 import { FishInventoryMap } from '../data/fishingCatalog';
 import { JewelryInventoryMap, OreInventoryMap } from '../data/miningCatalog';
@@ -40,6 +41,7 @@ export interface PersistedGameState {
     ownedHeadwear: HeadwearId[];
     ownedBacks: BackId[];
     ownedHands: HandId[];
+    ownedStickers?: NameStickerItemId[];
     avatarConfig: AvatarConfig;
   };
   house: {
@@ -96,20 +98,18 @@ const LOCAL_LEGACY_MIGRATED_KEY = 'dhttown_legacy_migrated_v1';
 
 const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
 
+const CHARACTER_NAME_REGEX = /^[A-Za-z0-9]{1,10}$/;
+
 export function normalizeUsername(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
 export function sanitizeCharacterName(raw: string): string {
-  // Remove control characters cleanly and collapse repeated spaces
-  let cleaned = '';
-  for (let i = 0; i < raw.length; i++) {
-    const code = raw.charCodeAt(i);
-    if (code >= 32 && code !== 127) {
-      cleaned += raw[i];
-    }
-  }
-  return cleaned.trim().replace(/\s{2,}/g, ' ');
+  return raw.trim();
+}
+
+export function isValidCharacterName(raw: string): boolean {
+  return CHARACTER_NAME_REGEX.test(sanitizeCharacterName(raw));
 }
 
 export function validateUsernameInput(raw: string): string | null {
@@ -129,8 +129,14 @@ export function validatePasswordInput(raw: string): string | null {
 
 export function validateCharacterNameInput(raw: string): string | null {
   const clean = sanitizeCharacterName(raw);
-  if (clean.length < 2 || clean.length > 20) {
-    return 'Tên nhân vật phải từ 2 đến 20 ký tự.';
+  if (!clean) {
+    return 'Vui lòng nhập tên nhân vật.';
+  }
+  if (clean.length > 10) {
+    return 'Tên nhân vật tối đa 10 ký tự.';
+  }
+  if (!CHARACTER_NAME_REGEX.test(clean)) {
+    return 'Tên chỉ được gồm chữ cái không dấu (A–Z) và số (0–9).';
   }
   return null;
 }
@@ -329,7 +335,7 @@ export async function registerPlayerAccount(
           publicId: String(res.publicId ?? ''),
           username: String(res.username ?? username),
           characterName: charName,
-          needsCharacterName: charName.length < 2,
+          needsCharacterName: charName.length === 0,
         },
         initialState:
           rawState && Object.keys(rawState).length > 0 ? rawState : null,
@@ -439,7 +445,7 @@ export async function loginPlayerAccount(
           publicId: String(res.publicId ?? ''),
           username: String(res.username ?? username),
           characterName: charName,
-          needsCharacterName: charName.length < 2,
+          needsCharacterName: charName.length === 0,
         },
         initialState:
           rawState && Object.keys(rawState).length > 0 ? rawState : null,
@@ -484,7 +490,7 @@ export async function loginPlayerAccount(
       publicId: acc.publicId,
       username: acc.username,
       characterName: charName,
-      needsCharacterName: charName.length < 2,
+      needsCharacterName: charName.length === 0,
     },
     initialState,
   };
@@ -492,11 +498,24 @@ export async function loginPlayerAccount(
 
 export async function updatePlayerCharacterName(
   session: PlayerSession,
-  rawName: string
+  rawName: string,
+  blockedOnlineNames: string[] = []
 ): Promise<ActionResult> {
   const err = validateCharacterNameInput(rawName);
   if (err) return { ok: false, error: err };
   const cleanName = sanitizeCharacterName(rawName);
+  const normalized = cleanName.toLowerCase();
+
+  if (
+    blockedOnlineNames.some(
+      (n) => n.trim().toLowerCase() === normalized
+    )
+  ) {
+    return {
+      ok: false,
+      error: 'Tên nhân vật này đã có người khác sử dụng.',
+    };
+  }
 
   if (session.mode === 'supabase') {
     const supabase = getSupabaseClient();
@@ -507,16 +526,33 @@ export async function updatePlayerCharacterName(
         p_character_name: cleanName,
       });
       if (error) {
-        return { ok: false, error: error.message || 'Lỗi lưu tên nhân vật.' };
+        const msg = error.message || '';
+        if (
+          error.code === '23505' ||
+          /duplicate|unique|already|tồn tại|trùng/i.test(msg)
+        ) {
+          return {
+            ok: false,
+            error: 'Tên nhân vật này đã có người khác sử dụng.',
+          };
+        }
+        return { ok: false, error: msg || 'Lỗi lưu tên nhân vật.' };
       }
       const res = data as Record<string, unknown> | null;
       if (!res || res.ok !== true) {
+        const errMsg =
+          typeof res?.error === 'string'
+            ? res.error
+            : 'Không thể cập nhật tên nhân vật.';
+        if (/duplicate|unique|already|tồn tại|trùng|sử dụng/i.test(errMsg)) {
+          return {
+            ok: false,
+            error: 'Tên nhân vật này đã có người khác sử dụng.',
+          };
+        }
         return {
           ok: false,
-          error:
-            typeof res?.error === 'string'
-              ? res.error
-              : 'Không thể cập nhật tên nhân vật.',
+          error: errMsg,
         };
       }
       return {
@@ -532,6 +568,17 @@ export async function updatePlayerCharacterName(
   const accounts = readLocalAccounts();
   const idx = accounts.findIndex((a) => a.publicId === session.publicId);
   if (idx === -1) return { ok: false, error: 'Không tìm thấy tài khoản.' };
+  const duplicateLocal = accounts.some(
+    (a) =>
+      a.publicId !== session.publicId &&
+      (a.characterName ?? '').trim().toLowerCase() === normalized
+  );
+  if (duplicateLocal) {
+    return {
+      ok: false,
+      error: 'Tên nhân vật này đã có người khác sử dụng.',
+    };
+  }
   accounts[idx] = { ...accounts[idx], characterName: cleanName };
   writeLocalAccounts(accounts);
   return { ok: true, characterName: cleanName };

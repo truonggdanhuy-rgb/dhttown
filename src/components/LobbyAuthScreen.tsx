@@ -25,6 +25,7 @@ import {
   validateUsernameInput,
 } from '../engine/authService';
 import { isSupabaseConfigured } from '../engine/supabaseClient';
+import { getNameStickerSrc } from '../data/nameStickers';
 import { AvatarCanvas } from './AvatarCanvas';
 
 interface LobbyAuthScreenProps {
@@ -135,7 +136,11 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
   };
 
   const livePreviewName =
-    sanitizeCharacterName(charNameInput) || 'Tên nhân vật';
+    sanitizeCharacterName(charNameInput) || 'TenNhanVat';
+  const liveStickerSrc = getNameStickerSrc(previewAvatarConfig.nameStickerId);
+  const liveNameWarning =
+    charNameInput.length > 0 ? validateCharacterNameInput(charNameInput) : null;
+  const activeNameWarning = nameError ?? liveNameWarning;
 
   return (
     <div className="relative w-dvw h-dvh overflow-y-auto overflow-x-hidden bg-gradient-to-b from-[#6CC4EE] via-[#A9E1F9] to-[#74A95B] flex items-center justify-center p-3 sm:p-6 select-none">
@@ -189,18 +194,13 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
         {session && session.needsCharacterName ? (
           <div className="p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-black text-[#3D2818]">
-                  Đặt tên nhân vật
-                </h2>
-                <p className="text-xs font-medium text-[#7D5D40]">
-                  Tên này sẽ hiển thị trên đầu nhân vật cho mọi người cùng thấy.
-                </p>
-              </div>
+              <h2 className="text-base font-black text-[#3D2818]">
+                Đặt tên nhân vật
+              </h2>
               <button
                 type="button"
                 onClick={() => void handleSwitchAccount()}
-                className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DBC6A6] bg-white hover:bg-[#F3E4CC] text-[#5A3D26] text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#DBC6A6] bg-white hover:bg-[#F3E4CC] text-[#5A3D26] text-xs font-bold inline-flex items-center gap-1 shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Đổi TK</span>
@@ -212,12 +212,18 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
               <div
                 style={{
                   fontFamily: '"Nunito", "Plus Jakarta Sans", system-ui, sans-serif',
-                  textShadow:
-                    '-1.5px -1.5px 0 #0F172A, 1.5px -1.5px 0 #0F172A, -1.5px 1.5px 0 #0F172A, 1.5px 1.5px 0 #0F172A, 0 2px 3px rgba(15,23,42,0.55)',
+                  textShadow: '0 1px 2px rgba(15,23,42,0.36)',
                 }}
-                className="text-[#FEF08A] text-sm font-extrabold tracking-wide mb-0.5 select-none"
+                className="text-[#FEF08A] text-xs font-bold tracking-wide mb-0.5 select-none inline-flex items-center gap-1"
               >
-                {livePreviewName}
+                {liveStickerSrc && (
+                  <img
+                    src={liveStickerSrc}
+                    alt=""
+                    className="w-4 h-4 object-contain shrink-0 drop-shadow-[0_1px_1px_rgba(15,23,42,0.28)]"
+                  />
+                )}
+                <span>{livePreviewName}</span>
               </div>
               <div className="w-20 h-24 flex items-center justify-center overflow-hidden">
                 <AvatarCanvas config={previewAvatarConfig} scale={0.75} />
@@ -226,36 +232,32 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
 
             <form onSubmit={handleNameSubmit} className="space-y-3">
               <div>
-                <label
-                  htmlFor="character-name-input"
-                  className="block text-xs font-extrabold text-[#4A3423] mb-1"
-                >
-                  Tên hiển thị trong trò chơi (2–20 ký tự)
-                </label>
                 <input
                   id="character-name-input"
                   type="text"
+                  aria-label="Tên nhân vật"
                   value={charNameInput}
                   onChange={(e) => {
                     setCharNameInput(e.target.value);
                     if (nameError) setNameError(null);
                   }}
-                  placeholder="Ví dụ: Bé Mây, Tí Hon..."
-                  maxLength={20}
+                  placeholder="Tối đa 10 chữ cái hoặc số"
+                  maxLength={10}
                   autoFocus
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D4BD9B] bg-white text-sm font-bold text-[#3D2818] placeholder:text-[#A89074] focus:outline-none focus:border-[#2D6A4F] focus:ring-2 focus:ring-emerald-500/20"
+                  className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl border bg-white text-sm font-bold text-[#3D2818] placeholder:text-[#A89074] focus:outline-none focus:ring-2 ${
+                    activeNameWarning
+                      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-[#D4BD9B] focus:border-[#2D6A4F] focus:ring-emerald-500/20'
+                  }`}
                 />
-                <p className="mt-1 text-[11px] font-medium text-[#7D5D40]">
-                  Bạn có thể đổi lại tên nhân vật bất cứ lúc nào trong mục Hồ sơ.
-                </p>
               </div>
 
-              {nameError && (
+              {activeNameWarning && (
                 <div
                   role="alert"
                   className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800"
                 >
-                  {nameError}
+                  {activeNameWarning}
                 </div>
               )}
 

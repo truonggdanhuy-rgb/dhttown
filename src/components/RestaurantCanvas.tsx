@@ -1587,6 +1587,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 getAvatarNameplateOffsetY(drawCfg, activeAction),
               name: characterNameRef.current,
               isLocal: true,
+              stickerId: drawCfg.nameStickerId,
             });
           }
         }

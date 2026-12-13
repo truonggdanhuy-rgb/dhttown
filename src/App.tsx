@@ -114,6 +114,11 @@ import {
   TOP_OPTIONS,
   ToyShopItem,
 } from './data/catalog';
+import {
+  DEFAULT_OWNED_NAME_STICKERS,
+  isValidNameStickerId,
+  NameStickerItemId,
+} from './data/nameStickers';
 import { findGiftCode, normalizeGiftCode } from './data/giftCodes';
 import {
   applyExpGain,
@@ -591,6 +596,7 @@ interface SavedFashionState {
   ownedHeadwear: HeadwearId[];
   ownedBacks: BackId[];
   ownedHands: HandId[];
+  ownedStickers: NameStickerItemId[];
   avatarConfig: AvatarConfig;
 }
 
@@ -604,6 +610,7 @@ function parseSavedFashionState(parsed: any): SavedFashionState {
     ownedHeadwear: [...DEFAULT_OWNED_HEADWEAR],
     ownedBacks: [...DEFAULT_OWNED_BACKS],
     ownedHands: [...DEFAULT_OWNED_HANDS],
+    ownedStickers: [...DEFAULT_OWNED_NAME_STICKERS],
     avatarConfig: { ...DEFAULT_AVATAR_CONFIG },
   };
   if (!parsed || typeof parsed !== 'object') return fallback;
@@ -715,6 +722,18 @@ function parseSavedFashionState(parsed: any): SavedFashionState {
       ) {
         handSet.add(avatarConfig.handId);
       }
+      if (!isValidNameStickerId(avatarConfig.nameStickerId)) {
+        avatarConfig.nameStickerId = 'none';
+      }
+    }
+
+    const stickerSet = new Set<NameStickerItemId>(DEFAULT_OWNED_NAME_STICKERS);
+    if (Array.isArray(parsed?.ownedStickers)) {
+      for (const rawSid of parsed.ownedStickers) {
+        if (isValidNameStickerId(rawSid)) {
+          stickerSet.add(rawSid);
+        }
+      }
     }
 
     return {
@@ -725,6 +744,7 @@ function parseSavedFashionState(parsed: any): SavedFashionState {
       ownedHeadwear: Array.from(headSet),
       ownedBacks: Array.from(backSet),
       ownedHands: Array.from(handSet),
+      ownedStickers: Array.from(stickerSet),
       avatarConfig,
     };
   } catch {
@@ -943,6 +963,9 @@ export default function App() {
   );
   const [ownedHands, setOwnedHands] = useState<HandId[]>(
     () => initialFashion.ownedHands
+  );
+  const [ownedStickers, setOwnedStickers] = useState<NameStickerItemId[]>(
+    () => initialFashion.ownedStickers
   );
   const [manualAction, setManualAction] = useState<CharacterAction | null>(
     null
@@ -1270,6 +1293,7 @@ export default function App() {
     setOwnedHeadwear(fashion.ownedHeadwear);
     setOwnedBacks(fashion.ownedBacks);
     setOwnedHands(fashion.ownedHands);
+    setOwnedStickers(fashion.ownedStickers);
 
     inventoryCountsRef.current = nextHouse.inventoryCounts;
     setInventoryCounts(nextHouse.inventoryCounts);
@@ -1349,6 +1373,7 @@ export default function App() {
         ownedHeadwear,
         ownedBacks,
         ownedHands,
+        ownedStickers,
         avatarConfig: config,
       },
       house: {
@@ -1528,7 +1553,15 @@ export default function App() {
   ): Promise<ActionResult> => {
     const active = sessionRef.current;
     if (!active) return { ok: false, error: 'Chưa đăng nhập.' };
-    const res = await updatePlayerCharacterName(active, nextName);
+    const blockedOnlineNames =
+      roomManagerRef.current
+        ?.getRemotePlayers()
+        .map((r) => r.characterName) ?? [];
+    const res = await updatePlayerCharacterName(
+      active,
+      nextName,
+      blockedOnlineNames
+    );
     if (res.ok && res.characterName) {
       const updated: PlayerSession = {
         ...active,
@@ -3819,6 +3852,7 @@ export default function App() {
           ownedHeadwear={ownedHeadwear}
           ownedBacks={ownedBacks}
           ownedHands={ownedHands}
+          ownedStickers={ownedStickers}
           ownedPets={petsState.ownedPets}
           equippedPetId={petsState.equippedPetId}
           onToggleEquipPet={handleToggleEquipPet}

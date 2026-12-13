@@ -20,11 +20,49 @@ import {
   drawHoaThanSpiritMistAura,
 } from './upgradeVfx';
 
+import {
+  getNameStickerSrc,
+  NAME_STICKERS,
+  NameStickerId,
+} from '../data/nameStickers';
+
 export interface NameplateDrawItem {
   x: number;
   topY: number;
   name: string;
   isLocal: boolean;
+  stickerId?: NameStickerId | string;
+}
+
+const stickerImgCache = new Map<string, HTMLImageElement>();
+let stickersPreloaded = false;
+
+function ensureStickerPreloaded(): void {
+  if (stickersPreloaded || typeof Image === 'undefined') return;
+  stickersPreloaded = true;
+  for (const s of NAME_STICKERS) {
+    const img = new Image();
+    img.src = s.src;
+    stickerImgCache.set(s.id, img);
+  }
+}
+
+function getLoadedStickerImage(stickerId?: string): HTMLImageElement | null {
+  if (!stickerId || stickerId === 'none') return null;
+  ensureStickerPreloaded();
+  let img = stickerImgCache.get(stickerId);
+  if (!img) {
+    const src = getNameStickerSrc(stickerId);
+    if (!src || typeof Image === 'undefined') return null;
+    img = new Image();
+    img.src = src;
+    stickerImgCache.set(stickerId, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+if (typeof window !== 'undefined') {
+  ensureStickerPreloaded();
 }
 
 const TALL_HEADWEAR = new Set<string>([
@@ -35,6 +73,7 @@ const TALL_HEADWEAR = new Set<string>([
   'academy_cap',
   'academy_brim_hat',
   'cat_headband',
+  'pompurin_hat',
 ]);
 
 const TALL_HAIR = new Set<string>([
@@ -47,6 +86,9 @@ const TALL_HAIR = new Set<string>([
   'ba_ba_non_la_male',
   'ba_ba_non_la_female',
   'tay_bac_hair_female',
+  'pompurin_hair_male',
+  'pompurin_hair_female',
+  'pompurin_bow_hair_female',
 ]);
 
 export function getAvatarNameplateOffsetY(
@@ -77,36 +119,57 @@ export function drawOverheadPlayerNameplate(
   rawName: string,
   isLocal: boolean,
   dpr = 1,
-  zoomBoost = 1
+  _zoomBoost = 1,
+  stickerId?: string
 ): void {
   const name = rawName.trim();
   if (!name) return;
 
   ctx.save();
-  const fontPx = Math.max(11, Math.round(13.5 * dpr * zoomBoost));
-  ctx.font = `800 ${fontPx}px "Nunito", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
-  ctx.textAlign = 'center';
+  const fontPx = Math.max(10, Math.round(11.5 * dpr));
+  ctx.font = `700 ${fontPx}px "Nunito", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif`;
   ctx.textBaseline = 'bottom';
-  ctx.lineJoin = 'round';
-  ctx.miterLimit = 2;
 
   const cx = Math.round(screenX);
   const cy = Math.round(screenY);
+  const stickerImg = getLoadedStickerImage(stickerId);
 
-  // Crisp dark outline + subtle depth shadow, zero background box
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.52)';
-  ctx.shadowBlur = Math.max(1.5, 2 * dpr);
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, 1.2 * dpr);
+  if (stickerImg) {
+    const stickerPx = Math.max(14, Math.round(15.5 * dpr));
+    const gap = Math.max(2, Math.round(3 * dpr));
+    const textWidth = ctx.measureText(name).width;
+    const totalWidth = stickerPx + gap + textWidth;
+    const leftX = Math.round(cx - totalWidth / 2);
+    const stickerY = Math.round(cy - stickerPx + Math.round(1.5 * dpr));
 
-  ctx.lineWidth = Math.max(2.8, fontPx * 0.24);
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.94)';
-  ctx.strokeText(name, cx, cy);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(0.5, 0.8 * dpr);
+    ctx.drawImage(stickerImg, leftX, stickerY, stickerPx, stickerPx);
+    ctx.restore();
 
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
-  ctx.fillText(name, cx, cy);
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.36)';
+    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(0.8, 1 * dpr);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
+    ctx.fillText(name, leftX + stickerPx + gap, cy);
+  } else {
+    // Subtle soft drop shadow only (no dark outline/border), crisp fixed-size text
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.36)';
+    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(0.8, 1 * dpr);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
+    ctx.fillText(name, cx, cy);
+  }
+
   ctx.restore();
 }
 
@@ -117,12 +180,30 @@ export function drawAllOverheadNameplates(
   if (items.length === 0) return;
   for (const item of items) {
     if (!item.isLocal) {
-      drawOverheadPlayerNameplate(ctx, item.x, item.topY, item.name, false);
+      drawOverheadPlayerNameplate(
+        ctx,
+        item.x,
+        item.topY,
+        item.name,
+        false,
+        1,
+        1,
+        item.stickerId
+      );
     }
   }
   for (const item of items) {
     if (item.isLocal) {
-      drawOverheadPlayerNameplate(ctx, item.x, item.topY, item.name, true);
+      drawOverheadPlayerNameplate(
+        ctx,
+        item.x,
+        item.topY,
+        item.name,
+        true,
+        1,
+        1,
+        item.stickerId
+      );
     }
   }
 }
@@ -142,15 +223,10 @@ export function drawAllOverheadNameplatesOnScreen(
   const cssW = dispCtx.canvas.clientWidth;
   const dpr =
     cssW > 0
-      ? Math.max(1, Math.min(3.5, canvasWidth / cssW))
+      ? Math.max(0.5, Math.min(3.5, canvasWidth / cssW))
       : typeof window !== 'undefined'
-        ? Math.max(1, Math.min(3.5, window.devicePixelRatio || 1))
+        ? Math.max(0.5, Math.min(3.5, window.devicePixelRatio || 1))
         : 1;
-  const worldToScreenScale = canvasWidth / viewW;
-  const zoomBoost = Math.max(
-    0.94,
-    Math.min(1.16, worldToScreenScale / (3.1 * dpr))
-  );
 
   // Remote players first, local player last so local name stays cleanest on overlap
   for (let pass = 0; pass < 2; pass++) {
@@ -166,7 +242,8 @@ export function drawAllOverheadNameplatesOnScreen(
         item.name,
         item.isLocal,
         dpr,
-        zoomBoost
+        1,
+        item.stickerId
       );
     }
   }
@@ -367,5 +444,6 @@ export function drawRemoteMultiplayerPlayer(
       getAvatarNameplateOffsetY(liveCfg, act),
     name: remote.characterName,
     isLocal: false,
+    stickerId: liveCfg.nameStickerId,
   });
 }
