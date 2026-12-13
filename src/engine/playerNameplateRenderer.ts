@@ -19,6 +19,12 @@ import {
   drawHoaThanSpiritFirePedestal,
   drawHoaThanSpiritMistAura,
 } from './upgradeVfx';
+import {
+  AKATSUKI_CAST_DURATION_MS,
+  computeAkatsukiCastFrame,
+  drawAkatsukiBackEffects,
+  drawAkatsukiFrontEffects,
+} from './akatsukiVfx';
 
 import {
   getNameStickerSrc,
@@ -89,6 +95,10 @@ const TALL_HAIR = new Set<string>([
   'pompurin_hair_male',
   'pompurin_hair_female',
   'pompurin_bow_hair_female',
+  'akatsuki_hair_male',
+  'akatsuki_hair_female',
+  'ninja_bun_hair',
+  'kakashi_hair',
 ]);
 
 export function getAvatarNameplateOffsetY(
@@ -104,6 +114,7 @@ export function getAvatarNameplateOffsetY(
   if (
     action === 'phuc_than_cast' ||
     action === 'thuong_quan_cast' ||
+    action === 'akatsuki_cast' ||
     action === 'hoa_than_cast' ||
     action === 'jump'
   ) {
@@ -273,43 +284,56 @@ export function drawRemoteMultiplayerPlayer(
   const isMountSkate = liveCfg.mountId === 'roller_skates';
   const act = remote.action;
 
+  const akatsukiRemoteElapsed =
+    act === 'akatsuki_cast'
+      ? Math.max(0, Math.min(AKATSUKI_CAST_DURATION_MS - 1, now - remote.actionStartedAt))
+      : undefined;
+  const akatsukiRemoteFrame =
+    akatsukiRemoteElapsed !== undefined
+      ? computeAkatsukiCastFrame(akatsukiRemoteElapsed)
+      : null;
+
   const pFrame =
-    act === 'walk'
-      ? isMountHover
-        ? Math.floor(((tick % 560) / 560) * 8)
-        : isMountSkate
-          ? Math.floor(((tick % 640) / 640) * 8)
-          : Math.floor(((tick % 640) / 640) * 6)
-      : isMountHover && act === 'idle'
-        ? Math.floor(((tick % 880) / 880) * 8)
-        : act === 'wave'
-          ? Math.floor(((tick % 942) / 942) * 4)
-          : act === 'jump'
-            ? Math.floor(((tick % 680) / 680) * 5)
-            : act === 'cry'
-              ? Math.floor(((tick % 840) / 840) * 4)
-              : act === 'fish_bite'
-                ? Math.floor(tick / 120) % 2
-                : Math.floor(tick / 350) % 2;
+    akatsukiRemoteFrame
+      ? akatsukiRemoteFrame.pFrame
+      : act === 'walk'
+        ? isMountHover
+          ? Math.floor(((tick % 560) / 560) * 8)
+          : isMountSkate
+            ? Math.floor(((tick % 640) / 640) * 8)
+            : Math.floor(((tick % 640) / 640) * 6)
+        : isMountHover && act === 'idle'
+          ? Math.floor(((tick % 880) / 880) * 8)
+          : act === 'wave'
+            ? Math.floor(((tick % 942) / 942) * 4)
+            : act === 'jump'
+              ? Math.floor(((tick % 680) / 680) * 5)
+              : act === 'cry'
+                ? Math.floor(((tick % 840) / 840) * 4)
+                : act === 'fish_bite'
+                  ? Math.floor(tick / 120) % 2
+                  : Math.floor(tick / 350) % 2;
 
   const pSampleTick =
-    act === 'walk'
-      ? isMountHover
-        ? pFrame * 70 + 20
-        : isMountSkate
-          ? pFrame * 80 + 20
-          : pFrame * 107 + 30
-      : isMountHover && act === 'idle'
-        ? pFrame * 110 + 20
-        : act === 'wave'
-          ? pFrame * 235 + 40
-          : act === 'jump'
-            ? pFrame * 136 + 20
-            : act === 'cry'
-              ? pFrame * 210 + 20
-              : act === 'fish_bite'
-                ? pFrame * 120 + 20
-                : pFrame * 650 + 20;
+    akatsukiRemoteFrame
+      ? akatsukiRemoteFrame.pSampleTick
+      : act === 'walk'
+        ? isMountHover
+          ? pFrame * 70 + 20
+          : isMountSkate
+            ? pFrame * 80 + 20
+            : pFrame * 107 + 30
+        : isMountHover && act === 'idle'
+          ? pFrame * 110 + 20
+          : act === 'wave'
+            ? pFrame * 235 + 40
+            : act === 'jump'
+              ? pFrame * 136 + 20
+              : act === 'cry'
+                ? pFrame * 210 + 20
+                : act === 'fish_bite'
+                  ? pFrame * 120 + 20
+                  : pFrame * 650 + 20;
 
   const hideShadow = remote.liftY > 0.5;
   const cacheKey = `${remote.appearanceKey}|${remote.view}|${act}|${hideShadow ? 1 : 0}|${pFrame}`;
@@ -381,12 +405,16 @@ export function drawRemoteMultiplayerPlayer(
   const drawY = Math.round(
     remote.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD)
   );
+  if (akatsukiRemoteElapsed !== undefined) {
+    drawAkatsukiBackEffects(ctx, remote.x, remote.y, akatsukiRemoteElapsed);
+  }
   ctx.drawImage(frameCanvas, drawX, drawY);
 
   const castElapsed =
     act === 'hoa_than_cast' ||
     act === 'thuong_quan_cast' ||
-    act === 'phuc_than_cast'
+    act === 'phuc_than_cast' ||
+    act === 'akatsuki_cast'
       ? Math.max(0, now - remote.actionStartedAt)
       : undefined;
 
@@ -400,6 +428,9 @@ export function drawRemoteMultiplayerPlayer(
     act,
     castElapsed
   );
+  if (akatsukiRemoteElapsed !== undefined) {
+    drawAkatsukiFrontEffects(ctx, remote.x, remote.y, akatsukiRemoteElapsed);
+  }
 
   if (remote.liftY > 0.8) {
     drawHoaThanSpiritFirePedestal(

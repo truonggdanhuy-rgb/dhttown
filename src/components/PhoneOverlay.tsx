@@ -972,18 +972,27 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                 key={hex}
                 type="button"
                 aria-label={`Màu tóc ${hex}`}
+                disabled={config.hairStyle === 'kakashi_hair'}
                 onClick={() =>
                   onUpdateConfig((prev) => ({ ...prev, hairColor: hex }))
                 }
                 className={`w-6 h-6 rounded-lg border-2 transition-transform ${
-                  config.hairColor === hex
-                    ? 'border-[#C26A2D] scale-110'
-                    : 'border-[#D7C2A3]'
+                  config.hairStyle === 'kakashi_hair'
+                    ? 'border-[#D7C2A3] opacity-45 cursor-not-allowed'
+                    : config.hairColor === hex
+                      ? 'border-[#C26A2D] scale-110'
+                      : 'border-[#D7C2A3]'
                 }`}
                 style={{ backgroundColor: hex }}
               />
             ))}
           </div>
+
+          {config.hairStyle === 'kakashi_hair' && (
+            <p className="text-[11px] font-bold text-[#9A3412]">
+              Tóc Kakashi giữ màu bạc &amp; mặt nạ cố định, không đổi màu được.
+            </p>
+          )}
 
           <p className="text-[11px] font-medium text-[#7D5D40]">
             Ghé <span className="font-bold text-rose-700">Tiệm Tóc Chị Hai</span> ở Thị Trấn để mua thêm các kiểu tóc lẻ!
@@ -1841,7 +1850,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             ) : (
                               <Smile className="w-4 h-4 shrink-0" />
                             )}
-                            <span>Icon</span>
+                            <span>Sticker</span>
                           </button>
 
                           <button
@@ -1912,7 +1921,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-extrabold text-[#3D2818]">
-                              Icon ({ownedStickers.length})
+                              Sticker ({ownedStickers.length})
                             </span>
                             {activeStickerId !== 'none' && (
                               <span className="px-2 py-0.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-extrabold inline-flex items-center gap-1">
@@ -1938,7 +1947,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             )}
                             <button
                               type="button"
-                              aria-label="Đóng Icon"
+                              aria-label="Đóng Sticker"
                               onClick={() => setIconPickerOpen(false)}
                               className="w-6 h-6 rounded-lg bg-white/80 hover:bg-white border border-[#DBC6A6] text-[#5A3D26] flex items-center justify-center"
                             >

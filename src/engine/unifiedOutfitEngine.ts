@@ -39,6 +39,8 @@ export interface BitmapLayerSpec {
   baseSheetHairId?: SheetHairStyleId;
   baseSheetVariant?: 'front' | 'back' | 'frontBehind';
   sliceStart?: number;
+  /** Optional palette keys [darkKey, baseKey, highlightKey] that follow config.hairColor when dyed. */
+  hairTintKeys?: string[];
 }
 
 export interface SleeveSegmentSpec {
@@ -268,17 +270,70 @@ function resolveBootRows(op: Extract<BootDrawOp, { kind: 'bitmap' }>): string[] 
   return rows;
 }
 
+const hairPaletteTintCache = new WeakMap<
+  BitmapLayerSpec,
+  Map<string, Record<string, string>>
+>();
+
+function adjustHexBrightness(hex: string, factor: number, lift = 0): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const num = parseInt(clean, 16);
+  if (!Number.isFinite(num)) return hex;
+  const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 255) * factor + lift)));
+  const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 255) * factor + lift)));
+  const bl = Math.max(0, Math.min(255, Math.round((num & 255) * factor + lift)));
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
+function resolveLayerPalette(
+  layer: BitmapLayerSpec,
+  hairColor?: string
+): Record<string, string> {
+  const keys = layer.hairTintKeys;
+  if (!keys || keys.length === 0 || !hairColor) return layer.palette;
+  const norm = hairColor.trim().toUpperCase();
+  // Default charcoal #1E293B preserves the exact authentic PNG slate-black palette
+  if (!norm || norm === '#1E293B') return layer.palette;
+
+  let byColor = hairPaletteTintCache.get(layer);
+  if (!byColor) {
+    byColor = new Map<string, Record<string, string>>();
+    hairPaletteTintCache.set(layer, byColor);
+  }
+  const hit = byColor.get(norm);
+  if (hit) return hit;
+
+  const dark = adjustHexBrightness(norm, 0.72, 0);
+  const base = norm;
+  const light = adjustHexBrightness(norm, 0.85, 38);
+  const shades = [dark, base, light];
+  const next: Record<string, string> = { ...layer.palette };
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    next[k] = shades[Math.min(i, shades.length - 1)];
+  }
+  byColor.set(norm, next);
+  return next;
+}
+
 function drawBitmapLayers(
   b: PixelWriter,
   layers: BitmapLayerSpec[] | undefined,
-  dy: number
+  dy: number,
+  hairColor?: string
 ): void {
   if (!layers || layers.length === 0) return;
   for (let i = 0; i < layers.length; i++) {
     const layer = layers[i];
     const rows = resolveRows(layer);
     if (rows.length > 0) {
-      b.bitmap(layer.ox, layer.oy + dy, rows, layer.palette);
+      b.bitmap(
+        layer.ox,
+        layer.oy + dy,
+        rows,
+        resolveLayerPalette(layer, hairColor)
+      );
     }
   }
 }
@@ -517,6 +572,15 @@ export function isPhucThanFullSetEquipped(config: AvatarConfig): boolean {
   return (
     config.setId === 'phuc_than' &&
     config.hairStyle === 'phuc_than_hair'
+  );
+}
+
+export function isAkatsukiFullSetEquipped(config: AvatarConfig): boolean {
+  return (
+    (config.setId === 'akatsuki_male' &&
+      config.hairStyle === 'akatsuki_hair_male') ||
+    (config.setId === 'akatsuki_female' &&
+      config.hairStyle === 'akatsuki_hair_female')
   );
 }
 
@@ -767,7 +831,7 @@ export function drawUnifiedHairBehind(
   if (isBack) return false;
   const def = defsByHairId.get(config.hairStyle);
   if (!def?.hair?.frontBehind || def.hair.frontBehind.length === 0) return false;
-  drawBitmapLayers(b, def.hair.frontBehind, hy);
+  drawBitmapLayers(b, def.hair.frontBehind, hy, config.hairColor);
   return true;
 }
 
@@ -779,7 +843,12 @@ export function drawUnifiedHair(
 ): boolean {
   const def = defsByHairId.get(config.hairStyle);
   if (!def?.hair) return false;
-  drawBitmapLayers(b, isBack ? def.hair.back : def.hair.front, hy);
+  drawBitmapLayers(
+    b,
+    isBack ? def.hair.back : def.hair.front,
+    hy,
+    config.hairColor
+  );
   return true;
 }
 

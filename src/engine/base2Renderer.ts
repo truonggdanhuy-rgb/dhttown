@@ -42,6 +42,7 @@ import {
   drawPhucThanIdleGoldIngot,
   getPhucThanPoseMetrics,
 } from './phucThanVfx';
+import { getAkatsukiPoseMetrics } from './akatsukiVfx';
 import {
   ensureOutfitPackForConfig,
   subscribePackLoaded,
@@ -596,12 +597,23 @@ function getBase2Anim(
     rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
     if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
     if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
+  } else if (action === 'akatsuki_cast') {
+    const m = getAkatsukiPoseMetrics(tick);
+    bodyY = m.bodyY + (mount.active ? mount.bodyYOffset : 0);
+    headY = m.headY + (mount.active ? mount.headYOffset : 0);
+    leftHandX = m.leftHandX;
+    leftHandY = m.leftHandY + (mount.active ? mount.bodyYOffset : 0);
+    rightHandX = m.rightHandX;
+    rightHandY = m.rightHandY + (mount.active ? mount.bodyYOffset : 0);
+    if (mount.active && mount.leftLegDyOverride !== null) leftLegDy = mount.leftLegDyOverride;
+    if (mount.active && mount.rightLegDyOverride !== null) rightLegDy = mount.rightLegDyOverride;
   }
 
   // Cool surf-hover balance arm pose when riding Ván Phản Lực
   if (
     action !== 'thuong_quan_cast' &&
     action !== 'phuc_than_cast' &&
+    action !== 'akatsuki_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useHoverStanceArms &&
@@ -616,6 +628,7 @@ function getBase2Anim(
   } else if (
     action !== 'thuong_quan_cast' &&
     action !== 'phuc_than_cast' &&
+    action !== 'akatsuki_cast' &&
     action !== 'hoa_than_cast' &&
     mount.active &&
     mount.useSkatingStanceArms &&
@@ -6957,7 +6970,8 @@ export function renderBase2ToCanvas(
       action,
       action === 'hoa_than_cast' ||
       action === 'thuong_quan_cast' ||
-      action === 'phuc_than_cast'
+      action === 'phuc_than_cast' ||
+      action === 'akatsuki_cast'
         ? tick
         : undefined
     );

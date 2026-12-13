@@ -177,6 +177,11 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                       alt={item.label}
                       className="w-full h-full object-contain"
                     />
+                    {item.id === 'kakashi_hair' && (
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-slate-800/90 text-white text-[8px] font-extrabold leading-none shadow-sm">
+                        Màu cố định
+                      </span>
+                    )}
                     {isOwned && (
                       <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
                         <Check className="w-2.5 h-2.5" />
@@ -191,7 +196,7 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
                     {item.label}
                   </p>
                   <p className="mb-1.5 text-[10px] font-medium text-slate-500 text-center truncate">
-                    {genderLabel}
+                    {item.id === 'kakashi_hair' ? `${genderLabel} · Không đổi màu` : genderLabel}
                   </p>
 
                   {isOwned ? (

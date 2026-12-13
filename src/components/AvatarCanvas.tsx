@@ -19,6 +19,10 @@ import {
   PHUC_THAN_CAST_DURATION_MS,
 } from '../engine/phucThanVfx';
 import {
+  AKATSUKI_CAST_DURATION_MS,
+  computeAkatsukiCastFrame,
+} from '../engine/akatsukiVfx';
+import {
   computeHoaThanCastFrame,
   getHoaThanCastDurationMs,
 } from '../engine/upgradeVfx';
@@ -65,6 +69,11 @@ function getPreviewQuantizedFrame(
   if (action === 'phuc_than_cast') {
     const elapsed = tick % PHUC_THAN_CAST_DURATION_MS;
     const info = computePhucThanCastFrame(elapsed);
+    return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
+  }
+  if (action === 'akatsuki_cast') {
+    const elapsed = tick % AKATSUKI_CAST_DURATION_MS;
+    const info = computeAkatsukiCastFrame(elapsed);
     return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
   }
   const isHoverMount = config.mountId === 'jet_hoverboard';

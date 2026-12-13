@@ -183,11 +183,13 @@ import {
   unlockMiningAudio,
 } from './engine/miningAudio';
 import {
+  isAkatsukiFullSetEquipped,
   isPhucThanFullSetEquipped,
   isThuongQuanFullSetEquipped,
 } from './engine/unifiedOutfitEngine';
 import { playThuongQuanJudgeSound } from './engine/thuongQuanVfx';
 import { playPhucThanBlessingSound } from './engine/phucThanVfx';
+import { playAkatsukiCastSound } from './engine/akatsukiVfx';
 import {
   canDeliverWholeVillageOrder,
   canFulfillOxcartSlip,
@@ -1160,6 +1162,10 @@ export default function App() {
     seq: number;
   } | null>(null);
   const phucThanCastSeqRef = useRef<number>(0);
+  const [akatsukiCastTrigger, setAkatsukiCastTrigger] = useState<{
+    seq: number;
+  } | null>(null);
+  const akatsukiCastSeqRef = useRef<number>(0);
   const initialFishing = useMemo(() => parseSavedFishingState(null), []);
   const [ownsBambooRod, setOwnsBambooRod] = useState<boolean>(
     () => initialFishing.ownsBambooRod
@@ -1856,6 +1862,10 @@ export default function App() {
     () => isPhucThanFullSetEquipped(effectiveConfig),
     [effectiveConfig]
   );
+  const isAkatsukiFullSet = useMemo(
+    () => isAkatsukiFullSetEquipped(effectiveConfig),
+    [effectiveConfig]
+  );
 
   const handlePhoneUpdateConfig = (
     updater: (prev: AvatarConfig) => AvatarConfig
@@ -1940,6 +1950,20 @@ export default function App() {
     phucThanCastSeqRef.current += 1;
     setPhucThanCastTrigger({
       seq: phucThanCastSeqRef.current,
+    });
+  };
+
+  const handleCastAkatsuki = () => {
+    if (!isAkatsukiFullSet) return;
+    unlockMiningAudio();
+    playAkatsukiCastSound();
+    setSittingInstanceId(null);
+    setIsEditMode(false);
+    setSelectedInstanceId(null);
+    setManualAction(null);
+    akatsukiCastSeqRef.current += 1;
+    setAkatsukiCastTrigger({
+      seq: akatsukiCastSeqRef.current,
     });
   };
 
@@ -3092,6 +3116,7 @@ export default function App() {
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
+          akatsukiCastTrigger={akatsukiCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onOpenForge={() => {
             setPhoneOpen(false);
@@ -3326,6 +3351,7 @@ export default function App() {
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
+          akatsukiCastTrigger={akatsukiCastTrigger}
         />
       ) : activeMap === 'desert' ? (
         <DesertCanvas
@@ -3338,6 +3364,7 @@ export default function App() {
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
+          akatsukiCastTrigger={akatsukiCastTrigger}
           equippedPetId={petsState.equippedPetId}
           zoom={zoom}
           onZoomChange={setZoom}
@@ -3362,6 +3389,7 @@ export default function App() {
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
+          akatsukiCastTrigger={akatsukiCastTrigger}
           equippedPetId={petsState.equippedPetId}
           onExitToTown={() => {
             setXomCuiSpawn({ ...SANRIO_STORE_STALL.exitSpawn });
@@ -3378,6 +3406,7 @@ export default function App() {
           hoaThanSpiritFlyTrigger={hoaThanSpiritFlyTrigger}
           thuongQuanCastTrigger={thuongQuanCastTrigger}
           phucThanCastTrigger={phucThanCastTrigger}
+          akatsukiCastTrigger={akatsukiCastTrigger}
           equippedPetId={petsState.equippedPetId}
           houseThemes={effectiveHouseThemes}
           onActiveRoomChange={setActiveRoomId}
@@ -3590,6 +3619,8 @@ export default function App() {
           onCastThuongQuan={handleCastThuongQuan}
           hasPhucThanFullSet={isPhucThanFullSet}
           onCastPhucThan={handleCastPhucThan}
+          hasAkatsukiFullSet={isAkatsukiFullSet}
+          onCastAkatsuki={handleCastAkatsuki}
           onClose={() => setActionMenuOpen(false)}
         />
       )}

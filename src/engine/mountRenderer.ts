@@ -45,7 +45,8 @@ export function isActionSuspendingMount(action: CharacterAction): boolean {
     action === 'hoa_than_cast' ||
     action === 'hoa_than_spirit_fly' ||
     action === 'thuong_quan_cast' ||
-    action === 'phuc_than_cast'
+    action === 'phuc_than_cast' ||
+    action === 'akatsuki_cast'
   );
 }
 
@@ -57,6 +58,7 @@ export function isActionSuspendingHandItem(action: CharacterAction): boolean {
     action === 'cry' ||
     action === 'thuong_quan_cast' ||
     action === 'phuc_than_cast' ||
+    action === 'akatsuki_cast' ||
     action === 'feed' ||
     action === 'serve_cloche'
   );

@@ -20,6 +20,10 @@ import {
   drawPhucThanIdleGoldIngot,
   getPhucThanPoseMetrics,
 } from './phucThanVfx';
+import {
+  drawAkatsukiCompanionCrow,
+  getAkatsukiPoseMetrics,
+} from './akatsukiVfx';
 import { getUnifiedActiveVfxSpecs } from './unifiedOutfitEngine';
 
 const SNOWFLAKE_AURA_SPECS = [
@@ -248,6 +252,13 @@ function getBodyAndHeadOffset(
   }
   if (action === 'phuc_than_cast') {
     const m = getPhucThanPoseMetrics(castElapsedMs ?? tick);
+    return {
+      bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
+      headY: m.headY + (mount.active ? mount.headYOffset : 0),
+    };
+  }
+  if (action === 'akatsuki_cast') {
+    const m = getAkatsukiPoseMetrics(castElapsedMs ?? tick);
     return {
       bodyY: m.bodyY + (mount.active ? mount.bodyYOffset : 0),
       headY: m.headY + (mount.active ? mount.headYOffset : 0),
@@ -512,6 +523,14 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.topId === 'phuc_than_top' ||
     config.hairStyle === 'phuc_than_hair' ||
     config.bottomId === 'phuc_than_bottom' ||
+    config.setId === 'akatsuki_male' ||
+    config.setId === 'akatsuki_female' ||
+    config.topId === 'akatsuki_male_top' ||
+    config.topId === 'akatsuki_female_top' ||
+    config.bottomId === 'akatsuki_male_bottom' ||
+    config.bottomId === 'akatsuki_female_bottom' ||
+    config.hairStyle === 'akatsuki_hair_male' ||
+    config.hairStyle === 'akatsuki_hair_female' ||
     config.setId === 'tho_dan_male' ||
     config.setId === 'tho_dan_female' ||
     config.topId === 'tho_dan_male_top' ||
@@ -586,6 +605,21 @@ export function drawPremiumAvatarEffects(
   const showPhucThanIdleIngot =
     (config.setId === 'phuc_than' || config.topId === 'phuc_than_top') &&
     action !== 'phuc_than_cast';
+  const isAkatsukiSupreme =
+    config.setId === 'akatsuki_male' ||
+    config.setId === 'akatsuki_female' ||
+    config.topId === 'akatsuki_male_top' ||
+    config.topId === 'akatsuki_female_top' ||
+    config.bottomId === 'akatsuki_male_bottom' ||
+    config.bottomId === 'akatsuki_female_bottom' ||
+    config.hairStyle === 'akatsuki_hair_male' ||
+    config.hairStyle === 'akatsuki_hair_female';
+  const showAkatsukiPassiveAura =
+    (config.setId === 'akatsuki_male' ||
+      config.setId === 'akatsuki_female' ||
+      config.topId === 'akatsuki_male_top' ||
+      config.topId === 'akatsuki_female_top') &&
+    action !== 'akatsuki_cast';
   const isThoDanMaleHair = config.hairStyle === 'tho_dan_hair_male';
   const isThoDanFemaleHair = config.hairStyle === 'tho_dan_hair_female';
   const isThoDanOutfit =
@@ -612,7 +646,8 @@ export function drawPremiumAvatarEffects(
     action === 'hoa_than_cast' ||
     action === 'hoa_than_spirit_fly' ||
     action === 'thuong_quan_cast' ||
-    action === 'phuc_than_cast'
+    action === 'phuc_than_cast' ||
+    action === 'akatsuki_cast'
       ? 'none'
       : config.mountId;
   const { bodyY, headY } = getBodyAndHeadOffset(
@@ -837,6 +872,70 @@ export function drawPremiumAvatarEffects(
 
   if (showPhucThanIdleIngot) {
     drawPhucThanIdleGoldIngot(ctx, 13, 45 + bodyY, tick);
+  }
+
+  // 4c-bis. Supreme Akatsuki Companion Crow & Crimson Chakra / Raven Feather Aura
+  if (isAkatsukiSupreme) {
+    const crowBob = Math.round(Math.sin(tick * 0.0046) * 2.2);
+    if (showAkatsukiPassiveAura) {
+      drawAkatsukiCompanionCrow(
+        ctx,
+        13,
+        45 + bodyY + crowBob,
+        tick,
+        'fly',
+        1,
+        true
+      );
+      // Subtle crimson wind trail behind hovering crow
+      const trailPhase = ((tick / 900) % 1 + 1) % 1;
+      ctx.globalAlpha = (1 - trailPhase) * 0.72;
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(Math.round(7 - trailPhase * 4), Math.round(48 + bodyY + crowBob + trailPhase * 3), 2, 1);
+    }
+
+    // Crisp Supreme crimson-ruby sparkles & drifting obsidian-red feathers around the cloak
+    const akatsukiPts = [
+      { x: 25, y: 24 + headY, period: 1650, phase: 0.1 },
+      { x: 72, y: 26 + headY, period: 1850, phase: 0.45 },
+      { x: 29, y: 54 + bodyY, period: 1550, phase: 0.25 },
+      { x: 67, y: 56 + bodyY, period: 1750, phase: 0.68 },
+      { x: 33, y: 79 + bodyY, period: 1950, phase: 0.85 },
+      { x: 63, y: 81 + bodyY, period: 2050, phase: 0.35 },
+    ];
+    for (let i = 0; i < akatsukiPts.length; i++) {
+      const pt = akatsukiPts[i];
+      const p = (((tick / pt.period) + pt.phase) % 1 + 1) % 1;
+      if (p > 0.62) continue;
+      const intensity = Math.sin((p / 0.62) * Math.PI);
+      if (intensity <= 0.1) continue;
+      ctx.globalAlpha = intensity * 0.9;
+      ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#FCA5A5';
+      ctx.fillRect(pt.x - 2, pt.y, 5, 1);
+      ctx.fillRect(pt.x, pt.y - 2, 1, 5);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(pt.x, pt.y, 1, 1);
+    }
+
+    // Floating micro black/crimson raven feathers around cloak
+    const featherSpecs = [
+      { dx: 24, startY: 28, span: 48, period: 2400, phase: 0.12, crimson: false },
+      { dx: 73, startY: 32, span: 46, period: 2600, phase: 0.56, crimson: true },
+      { dx: 31, startY: 42, span: 44, period: 2200, phase: 0.38, crimson: true },
+      { dx: 66, startY: 36, span: 48, period: 2500, phase: 0.81, crimson: false },
+    ];
+    for (let i = 0; i < featherSpecs.length; i++) {
+      const sp = featherSpecs[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      const a = Math.sin(p * Math.PI) * 0.82;
+      if (a <= 0.1) continue;
+      const fx = Math.round(sp.dx + Math.sin(p * Math.PI * 2 + i) * 3);
+      const fy = Math.round(sp.startY + p * sp.span + bodyY);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = sp.crimson ? '#DC2626' : '#18181B';
+      ctx.fillRect(fx, fy, 2, 1);
+      ctx.fillRect(fx + 1, fy + 1, 2, 1);
+    }
   }
 
   // 4d. Thổ Dân Premium Sun-Gold & Turquoise Shimmer

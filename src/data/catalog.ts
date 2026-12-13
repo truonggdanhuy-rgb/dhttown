@@ -108,6 +108,7 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'cat_headband', label: 'Tai mèo đen' },
   { id: 'thailand_earrings', label: 'Bông tai Thailand' },
   { id: 'pompurin_hat', label: 'Mũ rời Pompurin' },
+  { id: 'leaf_headband', label: 'Băng trán làng Lá' },
 ];
 
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
@@ -193,6 +194,11 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'pompurin_hair_male', label: 'Tóc Pompurin (Nam)' },
   { id: 'pompurin_hair_female', label: 'Tóc Pompurin (Nữ)' },
   { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)' },
+  { id: 'akatsuki_hair_male', label: 'Tóc Akatsuki (Nam)' },
+  { id: 'akatsuki_hair_female', label: 'Tóc Akatsuki (Nữ)' },
+  { id: 'ninja_female_hair', label: 'Tóc Ninja nữ' },
+  { id: 'ninja_bun_hair', label: 'Tóc ninja búi' },
+  { id: 'kakashi_hair', label: 'Tóc Kakashi' },
 ];
 
 export const HAIR_COLORS = [
@@ -331,6 +337,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'quy_ong_truyen_thong_v4_top', label: 'Áo Quý ông truyền thống v4' },
   { id: 'pompurin_male_top', label: 'Áo Pompurin (Nam)' },
   { id: 'pompurin_female_top', label: 'Áo Pompurin (Nữ)' },
+  { id: 'akatsuki_male_top', label: 'Áo choàng Akatsuki (Nam)' },
+  { id: 'akatsuki_female_top', label: 'Áo choàng Akatsuki (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -406,6 +414,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'quy_ong_truyen_thong_v4_bottom', label: 'Vạt Bào & Hài Quý ông truyền thống v4' },
   { id: 'pompurin_male_bottom', label: 'Quần Pompurin (Nam)' },
   { id: 'pompurin_female_bottom', label: 'Váy Pompurin (Nữ)' },
+  { id: 'akatsuki_male_bottom', label: 'Vạt & Sandals Akatsuki (Nam)' },
+  { id: 'akatsuki_female_bottom', label: 'Vạt & Sandals Akatsuki (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -889,6 +899,26 @@ export const SET_OPTIONS: {
       setId: 'phuc_than',
       topId: 'phuc_than_top',
       bottomId: 'phuc_than_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'akatsuki_male',
+    label: 'Akatsuki (Nam)',
+    apply: {
+      setId: 'akatsuki_male',
+      topId: 'akatsuki_male_top',
+      bottomId: 'akatsuki_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'akatsuki_female',
+    label: 'Akatsuki (Nữ)',
+    apply: {
+      setId: 'akatsuki_female',
+      topId: 'akatsuki_female_top',
+      bottomId: 'akatsuki_female_bottom',
       shoesId: 'none',
     },
   },
@@ -1762,6 +1792,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       bottomId: 'phuc_than_bottom',
       shoesId: 'none',
       hairStyle: 'phuc_than_hair',
+      hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_akatsuki_male',
+    label: 'Akatsuki (Nam)',
+    tier: 'supreme',
+    apply: {
+      setId: 'akatsuki_male',
+      topId: 'akatsuki_male_top',
+      bottomId: 'akatsuki_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'akatsuki_hair_male',
+      hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_akatsuki_female',
+    label: 'Akatsuki (Nữ)',
+    tier: 'supreme',
+    apply: {
+      setId: 'akatsuki_female',
+      topId: 'akatsuki_female_top',
+      bottomId: 'akatsuki_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'akatsuki_hair_female',
       hairColor: '#1E293B',
       headwearId: 'none',
       backId: 'none',
@@ -3062,7 +3124,12 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'pompurin_female',
 ]);
 
-export const SUPREME_SET_IDS = new Set<SetId>(['thuong_quan', 'phuc_than']);
+export const SUPREME_SET_IDS = new Set<SetId>([
+  'thuong_quan',
+  'phuc_than',
+  'akatsuki_male',
+  'akatsuki_female',
+]);
 
 export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
   // Basic Sets (no tag)
@@ -3504,6 +3571,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Mặc full set để bật hành động',
     apply: PRESET_BY_ID['preset_phuc_than'].apply,
   },
+  {
+    presetId: 'preset_akatsuki_male',
+    label: 'Akatsuki (Nam)',
+    tier: 'supreme',
+    price: 15000,
+    subtitle: 'Mặc full set để bật hành động',
+    apply: PRESET_BY_ID['preset_akatsuki_male'].apply,
+  },
+  {
+    presetId: 'preset_akatsuki_female',
+    label: 'Akatsuki (Nữ)',
+    tier: 'supreme',
+    price: 15000,
+    subtitle: 'Mặc full set để bật hành động',
+    apply: PRESET_BY_ID['preset_akatsuki_female'].apply,
+  },
 ];
 
 export function getAllFashionSetBundles(): FashionSetBundle[] {
@@ -3585,6 +3668,9 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nh_tai_nghe_meo', label: 'Tai Nghe Mèo Trắng', gender: 'unisex', price: 1620 },
   { id: 'nh_sung_ac_ma_do', label: 'Sừng Tiểu Ác Ma Đỏ', gender: 'unisex', price: 1650 },
   { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)', gender: 'female', price: 980 },
+  { id: 'ninja_female_hair', label: 'Tóc Ninja nữ', gender: 'female', price: 1580 },
+  { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620 },
+  { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
@@ -3636,6 +3722,7 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'head:santa_hat', itemId: 'santa_hat', category: 'headwear', label: 'Mũ Noel đỏ', price: 280 },
   { id: 'head:gold_crown', itemId: 'gold_crown', category: 'headwear', label: 'Vương miện', price: 520 },
   { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420 },
+  { id: 'head:leaf_headband', itemId: 'leaf_headband', category: 'headwear', label: 'Băng trán làng Lá', price: 420 },
 ];
 
 export function getUnlockedFashionParts(

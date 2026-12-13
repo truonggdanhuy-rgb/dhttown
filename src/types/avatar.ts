@@ -20,7 +20,8 @@ export type CharacterAction =
   | 'hoa_than_spirit_fly'
   | 'serve_cloche'
   | 'thuong_quan_cast'
-  | 'phuc_than_cast';
+  | 'phuc_than_cast'
+  | 'akatsuki_cast';
 
 export const BASE2_SIDE_PAD = 50;
 export const BASE2_TOP_PAD = 64;
@@ -48,7 +49,8 @@ export type HeadwearId =
   | 'academy_cap'
   | 'academy_brim_hat'
   | 'thailand_earrings'
-  | 'pompurin_hat';
+  | 'pompurin_hat'
+  | 'leaf_headband';
 
 export type HairStyleId =
   | 'bald'
@@ -87,6 +89,11 @@ export type HairStyleId =
   | 'pompurin_hair_male'
   | 'pompurin_hair_female'
   | 'pompurin_bow_hair_female'
+  | 'akatsuki_hair_male'
+  | 'akatsuki_hair_female'
+  | 'ninja_female_hair'
+  | 'ninja_bun_hair'
+  | 'kakashi_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -213,6 +220,8 @@ export type TopId =
   | 'quy_ong_truyen_thong_v4_top'
   | 'pompurin_male_top'
   | 'pompurin_female_top'
+  | 'akatsuki_male_top'
+  | 'akatsuki_female_top'
   | (string & {});
 
 export type BottomId =
@@ -295,6 +304,8 @@ export type BottomId =
   | 'quy_ong_truyen_thong_v4_bottom'
   | 'pompurin_male_bottom'
   | 'pompurin_female_bottom'
+  | 'akatsuki_male_bottom'
+  | 'akatsuki_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -362,6 +373,8 @@ export type SetId =
   | 'quy_ong_truyen_thong_v4'
   | 'pompurin_male'
   | 'pompurin_female'
+  | 'akatsuki_male'
+  | 'akatsuki_female'
   | (string & {});
 
 export type MascotId = 'none';

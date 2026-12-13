@@ -124,6 +124,7 @@ import {
   updateHoaThanSpiritFly,
 } from '../engine/upgradeVfx';
 import {
+  isAkatsukiFullSetEquipped,
   isPhucThanFullSetEquipped,
   isThuongQuanFullSetEquipped,
 } from '../engine/unifiedOutfitEngine';
@@ -143,6 +144,13 @@ import {
   PHUC_THAN_CAST_DURATION_MS,
   PhucThanCastState,
 } from '../engine/phucThanVfx';
+import {
+  AKATSUKI_CAST_DURATION_MS,
+  AkatsukiCastState,
+  computeAkatsukiCastFrame,
+  drawAkatsukiBackEffects,
+  drawAkatsukiFrontEffects,
+} from '../engine/akatsukiVfx';
 import { AvatarConfig, CharacterAction } from '../types/avatar';
 import { FishingHudControl } from './FishingHudControl';
 
@@ -175,6 +183,7 @@ interface XomCuiCanvasProps {
   hoaThanSpiritFlyTrigger?: { seq: number } | null;
   thuongQuanCastTrigger?: { seq: number } | null;
   phucThanCastTrigger?: { seq: number } | null;
+  akatsukiCastTrigger?: { seq: number } | null;
   characterName?: string;
   multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
 }
@@ -248,6 +257,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   hoaThanSpiritFlyTrigger = null,
   thuongQuanCastTrigger = null,
   phucThanCastTrigger = null,
+  akatsukiCastTrigger = null,
   characterName = '',
   multiplayerRoomRef,
 }) => {
@@ -318,11 +328,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     active: false,
     startedAt: 0,
   });
+  const akatsukiCastRef = useRef<AkatsukiCastState>({
+    active: false,
+    startedAt: 0,
+  });
   const mountVfxRef = useRef<MountVfxController>(createMountVfxController());
   const lastCastSeqRef = useRef<number>(hoaThanCastTrigger?.seq ?? 0);
   const lastSpiritFlySeqRef = useRef<number>(hoaThanSpiritFlyTrigger?.seq ?? 0);
   const lastThuongQuanSeqRef = useRef<number>(thuongQuanCastTrigger?.seq ?? 0);
   const lastPhucThanSeqRef = useRef<number>(phucThanCastTrigger?.seq ?? 0);
+  const lastAkatsukiSeqRef = useRef<number>(akatsukiCastTrigger?.seq ?? 0);
 
   useEffect(() => {
     if (!manualAction || manualAction === 'idle') return;
@@ -333,6 +348,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
   }, [manualAction]);
 
   useEffect(() => {
@@ -344,6 +360,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
     hoaThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -366,6 +383,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     thuongQuanCastRef.current.active = false;
     phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
     hoaThanIdleAuraRef.current.stillMs = Math.max(
       hoaThanIdleAuraRef.current.stillMs,
       2000
@@ -392,6 +410,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     phucThanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
     thuongQuanCastRef.current = {
       active: true,
       startedAt: performance.now(),
@@ -413,11 +432,33 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
+    akatsukiCastRef.current.active = false;
     phucThanCastRef.current = {
       active: true,
       startedAt: performance.now(),
     };
   }, [phucThanCastTrigger]);
+
+  useEffect(() => {
+    if (
+      !akatsukiCastTrigger ||
+      akatsukiCastTrigger.seq === lastAkatsukiSeqRef.current
+    ) {
+      return;
+    }
+    lastAkatsukiSeqRef.current = akatsukiCastTrigger.seq;
+    stateRef.current.waypoints = [];
+    sittingTargetRef.current = { pending: false, active: false };
+    fishingSessionRef.current.phase = 'idle';
+    hoaThanCastRef.current.active = false;
+    hoaThanSpiritFlyRef.current.active = false;
+    thuongQuanCastRef.current.active = false;
+    phucThanCastRef.current.active = false;
+    akatsukiCastRef.current = {
+      active: true,
+      startedAt: performance.now(),
+    };
+  }, [akatsukiCastTrigger]);
   const onOpenOrderBoardRef = useRef(onOpenOrderBoard);
   onOpenOrderBoardRef.current = onOpenOrderBoard;
   const onOpenOxcartRef = useRef(onOpenOxcart);
@@ -966,6 +1007,19 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         }
       }
 
+      const akatsukiCast = akatsukiCastRef.current;
+      if (akatsukiCast.active) {
+        if (
+          moving ||
+          isFishingWaitPose ||
+          isFishingBitePose ||
+          !isAkatsukiFullSetEquipped(configRef.current) ||
+          now - akatsukiCast.startedAt >= AKATSUKI_CAST_DURATION_MS
+        ) {
+          akatsukiCast.active = false;
+        }
+      }
+
       const flyRes = updateHoaThanSpiritFly(
         hoaThanSpiritFlyRef.current,
         dt,
@@ -975,6 +1029,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           hoaCast.active ||
           thuongCast.active ||
           phucCast.active ||
+          akatsukiCast.active ||
           isFishingWaitPose ||
           isFishingBitePose ||
           sittingTargetRef.current.active ||
@@ -987,17 +1042,19 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           ? 'thuong_quan_cast'
           : phucCast.active
             ? 'phuc_than_cast'
-            : flyRes.isRaising
-              ? 'hoa_than_spirit_fly'
-            : moving
-              ? 'walk'
-              : isFishingBitePose
-                ? 'fish_bite'
-                : isFishingWaitPose
-                  ? 'fish_wait'
-                  : sittingTargetRef.current.active
-                    ? 'sit'
-                    : manualActionRef.current ?? 'idle';
+            : akatsukiCast.active
+              ? 'akatsuki_cast'
+              : flyRes.isRaising
+                ? 'hoa_than_spirit_fly'
+              : moving
+                ? 'walk'
+                : isFishingBitePose
+                  ? 'fish_bite'
+                  : isFishingWaitPose
+                    ? 'fish_wait'
+                    : sittingTargetRef.current.active
+                      ? 'sit'
+                      : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -1212,6 +1269,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         const phucFrameInfo = phucCast.active
           ? computePhucThanCastFrame(phucElapsedNow!)
           : null;
+        const akatsukiElapsedNow = akatsukiCast.active ? now - akatsukiCast.startedAt : undefined;
+        const akatsukiFrameInfo = akatsukiCast.active
+          ? computeAkatsukiCastFrame(akatsukiElapsedNow!)
+          : null;
         const effectCastElapsedNow =
           activeAction === 'hoa_than_cast'
             ? castElapsedNow
@@ -1219,7 +1280,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               ? thuongElapsedNow
               : activeAction === 'phuc_than_cast'
                 ? phucElapsedNow
-                : undefined;
+                : activeAction === 'akatsuki_cast'
+                  ? akatsukiElapsedNow
+                  : undefined;
 
         const curMount = configRef.current.mountId;
         const isHoverMount = curMount === 'jet_hoverboard';
@@ -1231,23 +1294,25 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               ? thuongFrameInfo.pFrame
               : activeAction === 'phuc_than_cast' && phucFrameInfo
                 ? phucFrameInfo.pFrame
-                : activeAction === 'walk'
-                ? isHoverMount
-                  ? Math.floor(((tick % 560) / 560) * 8)
-                  : isSkateMount
-                    ? Math.floor(((tick % 640) / 640) * 8)
-                    : Math.floor(((tick % 640) / 640) * 6)
-                : isHoverMount && activeAction === 'idle'
-                  ? Math.floor(((tick % 880) / 880) * 8)
-                  : activeAction === 'fish_bite'
-                    ? Math.floor(tick / 120) % 2
-                    : activeAction === 'wave'
-                      ? Math.floor(((tick % 942) / 942) * 4)
-                      : activeAction === 'jump'
-                        ? Math.floor(((tick % 680) / 680) * 5)
-                        : activeAction === 'cry'
-                          ? Math.floor(((tick % 840) / 840) * 4)
-                          : Math.floor(tick / 350) % 2;
+                : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
+                  ? akatsukiFrameInfo.pFrame
+                  : activeAction === 'walk'
+                  ? isHoverMount
+                    ? Math.floor(((tick % 560) / 560) * 8)
+                    : isSkateMount
+                      ? Math.floor(((tick % 640) / 640) * 8)
+                      : Math.floor(((tick % 640) / 640) * 6)
+                  : isHoverMount && activeAction === 'idle'
+                    ? Math.floor(((tick % 880) / 880) * 8)
+                    : activeAction === 'fish_bite'
+                      ? Math.floor(tick / 120) % 2
+                      : activeAction === 'wave'
+                        ? Math.floor(((tick % 942) / 942) * 4)
+                        : activeAction === 'jump'
+                          ? Math.floor(((tick % 680) / 680) * 5)
+                          : activeAction === 'cry'
+                            ? Math.floor(((tick % 840) / 840) * 4)
+                            : Math.floor(tick / 350) % 2;
         const pSampleTick =
           activeAction === 'hoa_than_cast' && castFrameInfo
             ? castFrameInfo.pSampleTick
@@ -1255,7 +1320,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
               ? thuongFrameInfo.pSampleTick
               : activeAction === 'phuc_than_cast' && phucFrameInfo
                 ? phucFrameInfo.pSampleTick
-                : activeAction === 'walk'
+                : activeAction === 'akatsuki_cast' && akatsukiFrameInfo
+                  ? akatsukiFrameInfo.pSampleTick
+                  : activeAction === 'walk'
                 ? isHoverMount
                   ? pFrame * 70 + 20
                   : isSkateMount
@@ -1360,6 +1427,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           if (phucElapsedNow !== undefined) {
             drawPhucThanBackEffects(vCtx, tCharX, tCharY, phucElapsedNow);
           }
+          if (akatsukiElapsedNow !== undefined) {
+            drawAkatsukiBackEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
+          }
           if (
             (fishSess.phase === 'biting' || fishSess.phase === 'reeling') &&
             fishSess.spot
@@ -1410,6 +1480,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           }
           if (phucElapsedNow !== undefined) {
             drawPhucThanFrontEffects(vCtx, tCharX, tCharY, phucElapsedNow);
+          }
+          if (akatsukiElapsedNow !== undefined) {
+            drawAkatsukiFrontEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
