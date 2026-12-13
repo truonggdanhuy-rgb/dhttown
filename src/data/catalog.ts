@@ -205,6 +205,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'hao_khi_v2_hair', label: 'Tóc Hào khí v2' },
   { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)' },
   { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)' },
+  { id: 'cun_cookies_hair_male', label: 'Tóc Cún Cookies (Nam)' },
+  { id: 'cun_cookies_hair_female', label: 'Tóc Cún Cookies (Nữ)' },
 ];
 
 export const HAIR_COLORS = [
@@ -347,6 +349,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'akatsuki_female_top', label: 'Áo choàng Akatsuki (Nữ)' },
   { id: 'bunnies_male_top', label: 'Áo Bunnies (Nam)' },
   { id: 'bunnies_female_top', label: 'Áo Bunnies (Nữ)' },
+  { id: 'cun_cookies_male_top', label: 'Áo Cún Cookies (Nam)' },
+  { id: 'cun_cookies_female_top', label: 'Áo Cún Cookies (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -426,6 +430,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'akatsuki_female_bottom', label: 'Vạt & Sandals Akatsuki (Nữ)' },
   { id: 'bunnies_male_bottom', label: 'Quần jean Bunnies (Nam)' },
   { id: 'bunnies_female_bottom', label: 'Quần jean Bunnies (Nữ)' },
+  { id: 'cun_cookies_male_bottom', label: 'Quần Cún Cookies (Nam)' },
+  { id: 'cun_cookies_female_bottom', label: 'Váy & Tất Cún Cookies (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1109,6 +1115,26 @@ export const SET_OPTIONS: {
       setId: 'bunnies_female',
       topId: 'bunnies_female_top',
       bottomId: 'bunnies_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'cun_cookies_male',
+    label: 'Cún Cookies (Nam)',
+    apply: {
+      setId: 'cun_cookies_male',
+      topId: 'cun_cookies_male_top',
+      bottomId: 'cun_cookies_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'cun_cookies_female',
+    label: 'Cún Cookies (Nữ)',
+    apply: {
+      setId: 'cun_cookies_female',
+      topId: 'cun_cookies_female_top',
+      bottomId: 'cun_cookies_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2143,6 +2169,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       shoesId: 'none',
       hairStyle: 'bunnies_hair_female',
       hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_cun_cookies_male',
+    label: 'Cún Cookies (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'cun_cookies_male',
+      topId: 'cun_cookies_male_top',
+      bottomId: 'cun_cookies_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'cun_cookies_hair_male',
+      hairColor: '#694335',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_cun_cookies_female',
+    label: 'Cún Cookies (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'cun_cookies_female',
+      topId: 'cun_cookies_female_top',
+      bottomId: 'cun_cookies_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'cun_cookies_hair_female',
+      hairColor: '#6A4334',
       headwearId: 'none',
       backId: 'none',
       handId: 'none',
@@ -3186,6 +3244,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'pompurin_female',
   'bunnies_male',
   'bunnies_female',
+  'cun_cookies_male',
+  'cun_cookies_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -3633,6 +3693,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 4500,
     subtitle: 'Kèm tóc Bunnies (Nữ)',
     apply: PRESET_BY_ID['preset_bunnies_female'].apply,
+  },
+  {
+    presetId: 'preset_cun_cookies_male',
+    label: 'Cún Cookies (Nam)',
+    tier: 'premium',
+    price: 2000,
+    subtitle: 'Kèm tóc Cún Cookies (Nam)',
+    apply: PRESET_BY_ID['preset_cun_cookies_male'].apply,
+  },
+  {
+    presetId: 'preset_cun_cookies_female',
+    label: 'Cún Cookies (Nữ)',
+    tier: 'premium',
+    price: 2000,
+    subtitle: 'Kèm tóc Cún Cookies (Nữ)',
+    apply: PRESET_BY_ID['preset_cun_cookies_female'].apply,
   },
   // Supreme Sets
   {

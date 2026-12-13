@@ -1,3 +1,5 @@
+import { LOT6_OBSTACLES } from './lot6CosplayHarbor';
+
 export interface Point2D {
   x: number;
   y: number;
@@ -270,13 +272,6 @@ export const XOM_CUI_EMPTY_LOTS: EmptyPlotSpec[] = [
     collisionRect: { x1: 3944, y1: 642, x2: 3992, y2: 672 },
   },
   {
-    id: 'lot_6',
-    lotNumber: 6,
-    cx: 2957,
-    groundY: 968,
-    collisionRect: { x1: 2933, y1: 942, x2: 2981, y2: 972 },
-  },
-  {
     id: 'lot_7',
     lotNumber: 7,
     cx: 3442,
@@ -509,8 +504,9 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   XOM_CUI_OXCART.collisionRect,
   HAIR_SALON_SEAT.collisionRect,
 
-  // Numbered empty lot wooden signposts (Lô số 1, 6, 7)
+  // Numbered empty lot wooden signposts (Lô số 1, 7) & Lot 6 Cosplay Harbor Bay
   ...XOM_CUI_EMPTY_LOTS.map((l) => l.collisionRect),
+  ...LOT6_OBSTACLES,
 
   // Built-lot & riverside greenery / props (NEVER inside Lots 1, 3, 4, 6, 7!)
   // Lot 2 (Showroom) left Sakura tree, right display bike & landscaped plaza decor

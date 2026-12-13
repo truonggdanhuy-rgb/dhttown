@@ -101,6 +101,8 @@ export type HairStyleId =
   | 'hao_khi_v2_hair'
   | 'hao_khi_female_hair'
   | 'hao_khi_v2_female_hair'
+  | 'cun_cookies_hair_male'
+  | 'cun_cookies_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -231,6 +233,8 @@ export type TopId =
   | 'akatsuki_female_top'
   | 'bunnies_male_top'
   | 'bunnies_female_top'
+  | 'cun_cookies_male_top'
+  | 'cun_cookies_female_top'
   | (string & {});
 
 export type BottomId =
@@ -317,6 +321,8 @@ export type BottomId =
   | 'akatsuki_female_bottom'
   | 'bunnies_male_bottom'
   | 'bunnies_female_bottom'
+  | 'cun_cookies_male_bottom'
+  | 'cun_cookies_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -388,6 +394,8 @@ export type SetId =
   | 'akatsuki_female'
   | 'bunnies_male'
   | 'bunnies_female'
+  | 'cun_cookies_male'
+  | 'cun_cookies_female'
   | (string & {});
 
 export type MascotId = 'none';

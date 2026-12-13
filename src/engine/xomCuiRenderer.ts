@@ -61,6 +61,10 @@ import {
   buildWhiteDaisyTuftProp,
 } from './xomCuiCountrysideProps';
 import {
+  buildLot6HarborProps,
+  drawLot6HarborGround,
+} from './lot6CosplayHarbor';
+import {
   BG_NATIVE_H,
   BG_NATIVE_W,
   BG_SCALE,
@@ -960,6 +964,10 @@ function paintProceduralTerrainSlice(
   drawSoftBrickCourtyard(ctx, 2590, 876, 2678, 924);
   drawSoftBrickCourtyard(ctx, 2204, 1036, 2292, 1084);
   drawSoftBrickCourtyard(ctx, 2590, 1036, 2678, 1084);
+
+  // Lot 6: Outdoor Cosplay Harbor Bay & Boardwalk Pier ("Cửa Hàng Sưu Tập")
+  drawLot6HarborGround(ctx);
+
   for (const shop of XOM_CUI_SHOPS) {
     drawSoftBrickCourtyard(
       ctx,
@@ -2050,7 +2058,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
       canvas: oxCart,
     },
 
-    // Cleared Zoned Empty Plots (Lô số 1..7) — strictly clean grass + numbered wooden signpost ONLY
+    // Cleared Zoned Empty Plots (Lô số 1, 7) — strictly clean grass + numbered wooden signpost ONLY
     ...XOM_CUI_EMPTY_LOTS.map((lot) => {
       const sign = buildPlotSignProp(lot.lotNumber);
       return {
@@ -2061,6 +2069,9 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
         canvas: sign,
       };
     }),
+
+    // Lot 6: Outdoor Cosplay Harbor Bay & Pier Props ("Cửa Hàng Sưu Tập")
+    ...buildLot6HarborProps(),
 
     // Riverside Willow beside Quầy Cần Câu (172x180 Pixel HD)
     { id: 'willow_east', x: 4120, y: 866, groundY: 1046, canvas: willowTree }

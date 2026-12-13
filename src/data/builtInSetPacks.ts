@@ -1,6 +1,7 @@
 import {
   registerUnifiedHeadwearPack,
   registerUnifiedOutfitPack,
+  SleeveConfigSpec,
   UnifiedHeadwearDefinition,
   UnifiedOutfitDefinition,
   UnifiedOutfitVfxSpec,
@@ -9340,6 +9341,475 @@ const BUNNIES_FEMALE_DEF: UnifiedOutfitDefinition = {
   boots: BUNNIES_BOOTS_SPEC,
 };
 
+// ============================================================================
+// CÚN COOKIES (COOKIES PAW) PREMIUM SETS (MALE & FEMALE)
+// ============================================================================
+
+const CUN_COOKIES_OUTFIT_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  W: '#FFFFFF',
+  E: '#E2E8F0',
+  S: '#CBD5E1',
+  Q: '#94A3B8',
+  H: '#E8C598',
+  T: '#CFA06B',
+  A: '#B7834F',
+  B: '#966439',
+  D: '#6E4125',
+  M: '#56301B',
+  K: '#3F2112',
+  P: '#DFAD74',
+};
+
+const CUN_COOKIES_VFX_SPEC: UnifiedOutfitVfxSpec = {
+  hairFrontSparkles: [
+    { x: 57, y: 18, period: 1650, phase: 0.14, kind: 'gold', tone: 'gold' },
+    { x: 37, y: 24, period: 1950, phase: 0.58, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  hairBackSparkles: [
+    { x: 54, y: 20, period: 1750, phase: 0.31, kind: 'gold', tone: 'gold' },
+  ],
+  chestFrontSparkles: [
+    { x: 42, y: 58, period: 1700, phase: 0.16, kind: 'bling', size: 'small', tone: 'gold' },
+    { x: 54, y: 69, period: 1550, phase: 0.54, kind: 'gold', tone: 'gold' },
+    { x: 42, y: 80, period: 1900, phase: 0.82, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  chestBackSparkles: [
+    { x: 41, y: 64, period: 1680, phase: 0.25, kind: 'gold', tone: 'gold' },
+    { x: 54, y: 78, period: 1850, phase: 0.72, kind: 'bling', size: 'small', tone: 'pearl' },
+  ],
+  motes: [
+    { x: 31, y: 78, period: 2200, phase: 0.08, rise: 15, color: '#FDE68A', maxAlpha: 0.82 },
+    { x: 64, y: 76, period: 2350, phase: 0.44, rise: 16, color: '#FFF7ED', maxAlpha: 0.78 },
+    { x: 34, y: 60, period: 2050, phase: 0.71, rise: 14, color: '#F5D0A9', maxAlpha: 0.76 },
+    { x: 61, y: 62, period: 2150, phase: 0.26, rise: 15, color: '#FBBF24', maxAlpha: 0.72 },
+  ],
+};
+
+const CUN_COOKIES_MALE_SLEEVES: SleeveConfigSpec = {
+  outlineRadius: 4.15,
+  outlineRatio: 0.78,
+  outlineColor: OUTLINE,
+  segments: [
+    {
+      ratio: 0.78,
+      radius: 3.15,
+      color: '#CBD5E1',
+      endCapRadius: 2.85,
+      endCapColor: '#FFFFFF',
+      cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#FFFFFF', glintDy: -1, glintColor: '#E2E8F0' },
+      cuffBow: { color: '#CFA06B', shadeColor: '#966439', outlineColor: OUTLINE },
+    },
+    { ratio: 0.75, radius: 2.9, color: '#E2E8F0' },
+    { ratio: 0.71, radius: 2.45, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.35 },
+  ],
+};
+
+const CUN_COOKIES_FEMALE_SLEEVES: SleeveConfigSpec = {
+  outlineRadius: 3.9,
+  outlineRatio: 0.48,
+  outlineColor: OUTLINE,
+  segments: [
+    {
+      ratio: 0.48,
+      radius: 2.95,
+      color: '#E2E8F0',
+      endCapRadius: 2.85,
+      endCapColor: '#FFFFFF',
+      cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#FFFFFF' },
+      cuffBow: { color: '#CFA06B', shadeColor: '#966439', outlineColor: OUTLINE },
+    },
+    { ratio: 0.46, radius: 2.65, color: '#FFFFFF' },
+    { ratio: 0.44, radius: 1.45, color: '#FFFFFF', offsetX: -0.25, endOffsetX: -0.1, offsetY: -0.3 },
+  ],
+};
+
+const CUN_COOKIES_TOP_FRONT_ROWS = [
+  '....OOOO........OOOO....',
+  '...OWWWWO......OWWWWO...',
+  '..OWWSSWWOOOOOOWWSSWWO..',
+  '.OWWKDWWWEWWWWWEWWWDWWO.',
+  'OOWWDTKWWWOEEOWWWKTDWWOO',
+  'OWWDTBKDWWOOOOOWWKBTDWWO',
+  'OWWDBTHDWOOWWWOOWHTBDWWO',
+  'OWWDTKTHAOWWWWODHTATDWWO',
+  'OOKDTHBKTDWWWWODKKBKDKOO',
+  '.ODTHABDKBOOOOBDKKKATHO.',
+  '.ODTHABTDKBATHBDKKKKTHO.',
+  '.ODTHABTDKBATHBDTBKKTHO.',
+  '.ODTHABTDTBKTHBDTHABTHO.',
+  '.ODTHABTHTBKDTHBTHABTHO.',
+  '.ODTHABTHTAKBDHBTHABTHO.',
+  '.ODTHABTHTAKDKHBTHABTHO.',
+  '.ODTHABTHTHABDKBTHABTHO.',
+  '.OMMMMMMMMMMMMMMMMMMMMO.',
+  '.OKKKKKKKKKKKKKKKKKKKKO.',
+  '.OWWWWWWWWWWWWWWWWWWWWO.',
+  '.OEEEEEEEEEEEEEEEEEEEEO.',
+  '..OOOOOOOOOOOOOOOOOOOO..',
+];
+
+const CUN_COOKIES_TOP_BACK_ROWS = [
+  '....OOOOOOOOOOOOOOOO....',
+  '...OSSSSSSSSSSSSSSSSO...',
+  '..OWWWWWWWWWWWWWWWWWWO..',
+  '.OWWKKKKKKKKKKKKKKKKWWO.',
+  'OOWWDMDDDDDDDDDDDDMDWWOO',
+  'OWWDTHABTDTHABTDTHABDWWO',
+  'OWWDTHABTDTHABTDTHABDWWO',
+  'OWWDTHABTDTHABTDTHABDWWO',
+  'OOKDTHABTDTHABTDTHABDKOO',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.ODTHABTDTHABTDTHABTDHO.',
+  '.OMMMMMMMMMMMMMMMMMMMMO.',
+  '.OKKKKKKKKKKKKKKKKKKKKO.',
+  '.OWWWWWWWWWWWWWWWWWWWWO.',
+  '.OEEEEEEEEEEEEEEEEEEEEO.',
+  '..OOOOOOOOOOOOOOOOOOOO..',
+];
+
+const CUN_COOKIES_BAG_OVERLAY_ROWS = [
+  '...OOBBOOO...',
+  '.OOODDDDOOOO.',
+  'OHDDPDDPDDHHO',
+  'ODPDDPPDDPPDO',
+  'ODDDDDDDDDDDO',
+  'ODDDPPPPDDDDO',
+  'ODDPPPPHPPDDO',
+  'ODDPPPPPPPDDO',
+  '.ODDPPPPDDMO.',
+  '..OMMMMMMMO..',
+  '...OOOOOOO...',
+];
+
+const CUN_COOKIES_PANTS_FRONT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OKMMMMMMMMMMMKWWKMKKKO.',
+  '.OMMMMMMMMMMMMKSSWMMMMO.',
+  '.OMMPPPMMMMMMMKMMSWMMMO.',
+  '.OMMPMPMMMMMMMKMMMKSWMO.',
+  '.OMMMKMMWWWWWMMWWWWMMMO.',
+  '.OMMMMMMEEEEEMMEEEEMMMO.',
+  '.OMMMWWMMMMMMMKMMMMMMMO.',
+  '.OMMMEEEMOOOOOOMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMPPPMMO.',
+  '.OMMMMMMMO....OMMPMPMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMPPPMMO....OMMMMMMMO.',
+  '.OMMPMPMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.ODDDDDDDO....ODDDDDDDO.',
+  '.OKKKKKKKO....OKKKKKKKO.',
+  '.OOOOOOOOO....OOOOOOOOO.',
+];
+
+const CUN_COOKIES_PANTS_FRONT_SIT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OKMMMMMMMMMMMKWWKMKKKO.',
+  '.OMMMMMMMMMMMMKSSWMMMMO.',
+  '.OMMPPPMMMMMMMKMMSWMMMO.',
+  '.OMMPMPMMMMMMMKMMMKSWMO.',
+  '.OMMMKMMWWWWWMMWWWWMMMO.',
+  '.OMMMMMMEEEEEMMEEEEMMMO.',
+  '.OMMMWWMMMMMMMKMMMMMMMO.',
+  '.OMMMEEEMOOOOOOMMMMMMMO.',
+  '.ODDDDDDDO....ODDDDDDDO.',
+  '.OKKKKKKKO....OKKKKKKKO.',
+  '.OOOOOOOOO....OOOOOOOOO.',
+];
+
+const CUN_COOKIES_PANTS_BACK_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OKMMMMMMMMMMMKWWKMKKKO.',
+  '.OMMMMMMMMMMMMKSSWMMMMO.',
+  '.OMMMMMMMMMMMMKMMSWMMMO.',
+  '.OMMMMMMMMMMMMKPPPKWWMO.',
+  '.OMMMMMMMKKKKKKPMPMMMMO.',
+  '.OMMMMMMMKKKKKKMMMMMMMO.',
+  '.OMMMMMMMMMMMMMMMMMMMMO.',
+  '.OMMMMMMMOOOOOOMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMPPPMMO....OMMMMMMMO.',
+  '.OMMPMPMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMPPPMMO.',
+  '.OMMMMMMMO....OMMPMPMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.OMMMMMMMO....OMMMMMMMO.',
+  '.ODDDDDDDO....ODDDDDDDO.',
+  '.OKKKKKKKO....OKKKKKKKO.',
+  '.OOOOOOOOO....OOOOOOOOO.',
+];
+
+const CUN_COOKIES_PANTS_BACK_SIT_ROWS = [
+  '.OOOOOOOOOOOOOOOOOOOOOO.',
+  '.OKMMMMMMMMMMMKWWKMKKKO.',
+  '.OMMMMMMMMMMMMKSSWMMMMO.',
+  '.OMMMMMMMMMMMMKMMSWMMMO.',
+  '.OMMMMMMMMMMMMKPPPKWWMO.',
+  '.OMMMMMMMKKKKKKPMPMMMMO.',
+  '.OMMMMMMMOOOOOOMMMMMMMO.',
+  '.OMMPPPMMO....OMMMMMMMO.',
+  '.OMMPMPMMO....OMMMMMMMO.',
+  '.ODDDDDDDO....ODDDDDDDO.',
+  '.OKKKKKKKO....OKKKKKKKO.',
+  '.OOOOOOOOO....OOOOOOOOO.',
+];
+
+const CUN_COOKIES_SKIRT_FRONT_ROWS = [
+  '.....OOOOOOOOOOOOOOOOOOOO.....',
+  '....OKMMMMMMMMMMMMMMMMMMKO....',
+  '...OMMDMMKMMMDMMKMMMDMMKMMO...',
+  '...OMMDMMKMMMDMMKMMMDMMKMMO...',
+  '..OMMMDMMKMMMDMMKMMMDMMKMMMO..',
+  '..OMMMDMMKMMMDMMKMMMDMMKMMMO..',
+  '.OMMMKPPPMMMMDMMKMMMKPPPMMMMO.',
+  '.OMMMKPMPMMMMDMMKMMMKPMPMMMMO.',
+  'OMMMMMKMMKMMMDMMKMMMMKMMKMMMMO',
+  'OMMMDMMKMMKMMDMMKMMMDMMKMMKMMO',
+  'ODDDDDKDDDKDDDDDKDDDDDKDDDKDDO',
+  '.OOOOOOOOOOOOOOOOOOOOOOOOOOOO.',
+];
+
+const CUN_COOKIES_SKIRT_BACK_ROWS = [
+  '.....OOOOOOOOOOOOOOOOOOOO.....',
+  '....OKMMMMMMMMMMMMMMMMMMKO....',
+  '...OMMDMMKMMMDMMKMMMDMMKMMO...',
+  '...OMMDMMKMMMDMMKMMMDMMKMMO...',
+  '..OMMMDMMKMMMDMMKMMMDMMKMMMO..',
+  '..OMMMDMMKMMMDMMKMMMDMMKMMMO..',
+  '.OMMMMDMMKMMKPPPMMMMDMMKMMKMMO',
+  '.OMMMMDMMKMMKPMPMMMMDMMKMMKMMO',
+  'OMMMMMDMMKMMMMKMMKMMDMMKMMMMMO',
+  'OMMKPPPMMKMMMDMMKMMMKPPPMMMKMO',
+  'ODDKPMPDDKDDDDDDKDDDKPMPDDDKDO',
+  '.OOOOOOOOOOOOOOOOOOOOOOOOOOOO.',
+];
+
+const CUN_COOKIES_SKIRT_SIT_ROWS = [
+  '.....OOOOOOOOOOOOOOOOOOOO.....',
+  '....OKMMMMMMMMMMMMMMMMMMKO....',
+  '...OMMDMMKMMMDMMKMMMDMMKMMO...',
+  '..OMMMDMMKMMMDMMKMMMDMMKMMMO..',
+  '.OMMMKPPPMMMMDMMKMMMKPPPMMMMO.',
+  '.OMMMKPMPMMMMDMMKMMMKPMPMMMMO.',
+  'OMMMDMMKMMKMMDMMKMMMDMMKMMKMMO',
+  'ODDDDDKDDDKDDDDDKDDDDDKDDDKDDO',
+  '.OOOOOOOOOOOOOOOOOOOOOOOOOOOO.',
+];
+
+const CUN_COOKIES_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'cun_cookies_male',
+  setId: 'cun_cookies_male',
+  topId: 'cun_cookies_male_top',
+  bottomId: 'cun_cookies_male_bottom',
+  hairStyle: 'cun_cookies_hair_male',
+  vfx: CUN_COOKIES_VFX_SPEC,
+  top: {
+    skipSideOutline: true,
+    sleeves: CUN_COOKIES_MALE_SLEEVES,
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_TOP_FRONT_ROWS,
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_TOP_BACK_ROWS,
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 42,
+        oy: 63,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_BAG_OVERLAY_ROWS,
+      },
+    ],
+    frontSit: [
+      {
+        ox: 42,
+        oy: 63,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_BAG_OVERLAY_ROWS,
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#56301B',
+    shadeColor: '#3F2112',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [{ ox: 36, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_PANTS_FRONT_ROWS }],
+    back: [{ ox: 36, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_PANTS_BACK_ROWS }],
+    frontSit: [{ ox: 36, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_PANTS_FRONT_SIT_ROWS }],
+    backSit: [{ ox: 36, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_PANTS_BACK_SIT_ROWS }],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: 0,
+        dy: -7,
+        onlyFront: true,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: [
+          '.OKKKO.',
+          'OMMMMMO',
+          'OHTDTHO',
+          'OTDMDTO',
+          'OTMMMTO',
+          'OBBBBBO',
+          'OOOOOOO',
+        ],
+      },
+      {
+        kind: 'bitmap',
+        dx: 0,
+        dy: -7,
+        onlyBack: true,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: [
+          '.OKKKO.',
+          'OMMMMMO',
+          'OBTTTBO',
+          'OAAAAAO',
+          'OBBBBBO',
+          'ODDDDDO',
+          'OOOOOOO',
+        ],
+      },
+    ],
+  },
+};
+
+const CUN_COOKIES_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'cun_cookies_female',
+  setId: 'cun_cookies_female',
+  topId: 'cun_cookies_female_top',
+  bottomId: 'cun_cookies_female_bottom',
+  hairStyle: 'cun_cookies_hair_female',
+  vfx: CUN_COOKIES_VFX_SPEC,
+  top: {
+    skipSideOutline: true,
+    sleeves: CUN_COOKIES_FEMALE_SLEEVES,
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_TOP_FRONT_ROWS,
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_TOP_BACK_ROWS,
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    front: [
+      {
+        ox: 42,
+        oy: 63,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_BAG_OVERLAY_ROWS,
+      },
+    ],
+    frontSit: [
+      {
+        ox: 42,
+        oy: 63,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: CUN_COOKIES_BAG_OVERLAY_ROWS,
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#56301B',
+    shadeColor: '#3F2112',
+  },
+  bottomSkirt: {
+    front: [{ ox: 33, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_SKIRT_FRONT_ROWS }],
+    back: [{ ox: 33, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_SKIRT_BACK_ROWS }],
+    frontSit: [{ ox: 33, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_SKIRT_SIT_ROWS }],
+    backSit: [{ ox: 33, oy: 70, palette: CUN_COOKIES_OUTFIT_PALETTE, rows: CUN_COOKIES_SKIRT_SIT_ROWS }],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -3,
+        dy: -15,
+        mirrorForRightLeg: true,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: [
+          '.O.ODDDDDO',
+          'OTBOATHTAO',
+          '.OOBATHTAO',
+          '.OO.OBBBBO',
+          'OWWOATHTAO',
+          'OWSOATHTAO',
+          '.OO.OBBBBO',
+          '...OATHTAO',
+          '...OABABAO',
+          '...OOBBBOO',
+        ],
+      },
+      {
+        kind: 'bitmap',
+        dx: 0,
+        dy: -5,
+        onlyFront: true,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: [
+          'OHTDTHO',
+          'OTDMDTO',
+          'OTMMMTO',
+          'OBBBBBO',
+          'OOOOOOO',
+        ],
+      },
+      {
+        kind: 'bitmap',
+        dx: 0,
+        dy: -5,
+        onlyBack: true,
+        palette: CUN_COOKIES_OUTFIT_PALETTE,
+        rows: [
+          'OBTTTBO',
+          'OAAAAAO',
+          'OBBBBBO',
+          'ODDDDDO',
+          'OOOOOOO',
+        ],
+      },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -9383,6 +9853,8 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   KAKASHI_HAIR_DEF,
   BUNNIES_MALE_DEF,
   BUNNIES_FEMALE_DEF,
+  CUN_COOKIES_MALE_DEF,
+  CUN_COOKIES_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

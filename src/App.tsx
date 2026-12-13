@@ -61,6 +61,7 @@ import { SanrioStoreCanvas } from './components/SanrioStoreCanvas';
 import { FurnitureStoreModal } from './components/FurnitureStoreModal';
 import { ShowroomModal } from './components/ShowroomModal';
 import { ToyShopModal } from './components/ToyShopModal';
+import { CollectionShopModal } from './components/CollectionShopModal';
 import { VillageOrderModal } from './components/VillageOrderModal';
 import { UpgradeStallModal } from './components/UpgradeStallModal';
 import { XomCuiCanvas } from './components/XomCuiCanvas';
@@ -1154,6 +1155,7 @@ export default function App() {
   const [petStationOpen, setPetStationOpen] = useState(false);
   const [toyShopOpen, setToyShopOpen] = useState(false);
   const [showroomOpen, setShowroomOpen] = useState(false);
+  const [collectionShopOpen, setCollectionShopOpen] = useState(false);
   const [petsState, setPetsState] = useState<PlayerPetsState>(() =>
     parseSavedPetsState(null)
   );
@@ -1373,6 +1375,7 @@ export default function App() {
     setPetStationOpen(false);
     setToyShopOpen(false);
     setShowroomOpen(false);
+    setCollectionShopOpen(false);
     setCookingPanelOpen(false);
     setRestaurantDecorOpen(false);
     setRestaurantDecorEditMode(false);
@@ -1717,6 +1720,7 @@ export default function App() {
     setPetStationOpen(false);
     setToyShopOpen(false);
     setShowroomOpen(false);
+    setCollectionShopOpen(false);
     setCookingPanelOpen(false);
     setRestaurantDecorOpen(false);
     setRestaurantDecorEditMode(false);
@@ -3448,7 +3452,24 @@ export default function App() {
             setPetStationOpen(false);
             setToyShopOpen(false);
             setShowroomOpen(false);
+            setCollectionShopOpen(false);
             setFurnitureStoreOpen(true);
+          }}
+          onOpenCollectionShop={() => {
+            setPhoneOpen(false);
+            setActionMenuOpen(false);
+            setForgeOpen(false);
+            setUpgradeStallOpen(false);
+            setFishingStallOpen(false);
+            setVillageOrderOpen(false);
+            setOxcartOrderOpen(false);
+            setHairSalonOpen(false);
+            setBoutiqueShopOpen(false);
+            setPetStationOpen(false);
+            setToyShopOpen(false);
+            setShowroomOpen(false);
+            setFurnitureStoreOpen(false);
+            setCollectionShopOpen(true);
           }}
           onEnterSanrioStore={() => {
             setXomCuiSpawn(SANRIO_STORE_STALL.exitSpawn);
@@ -4009,6 +4030,14 @@ export default function App() {
           onBuyRestaurantWall={handleBuyRestaurantWall}
           onBuyRestaurantFloor={handleBuyRestaurantFloor}
           onClose={() => setFurnitureStoreOpen(false)}
+        />
+      )}
+
+      {/* Cửa Hàng Sưu Tập Modal (Lô số 6 - Tàu Thousand Sunny) */}
+      {activeMap === 'xom_cui' && collectionShopOpen && (
+        <CollectionShopModal
+          coins={coins}
+          onClose={() => setCollectionShopOpen(false)}
         />
       )}
 

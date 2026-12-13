@@ -67,6 +67,12 @@ export interface SleeveSegmentSpec {
     glintDy?: number;
     glintColor?: string;
   };
+  /** Optional tiny ribbon bow + dangling tie tails on the outer sleeve cuff. */
+  cuffBow?: {
+    color: string;
+    shadeColor?: string;
+    outlineColor?: string;
+  };
 }
 
 export interface SleeveConfigSpec {
@@ -90,6 +96,9 @@ export type BootDrawOp =
       rows: string[];
       palette: Record<string, string>;
       mirrored?: boolean;
+      mirrorForRightLeg?: boolean;
+      onlyFront?: boolean;
+      onlyBack?: boolean;
     }
   | {
       kind: 'rect';
@@ -659,14 +668,23 @@ export function drawUnifiedBoots(
   if (!def?.boots) return false;
 
   const ops = def.boots.ops;
-  for (const [sx, legB] of [
-    [sxL, lLegBottom],
-    [sxR, rLegBottom],
+  for (const [sx, legB, isRightLeg] of [
+    [sxL, lLegBottom, false],
+    [sxR, rLegBottom, true],
   ] as const) {
     for (let i = 0; i < ops.length; i++) {
       const op = ops[i];
       if (op.kind === 'bitmap') {
-        b.bitmap(sx + op.dx, legB + op.dy, resolveBootRows(op), op.palette);
+        if (op.onlyFront && isBack) continue;
+        if (op.onlyBack && !isBack) continue;
+        let rows = resolveBootRows(op);
+        let dx = op.dx;
+        if (op.mirrorForRightLeg && isRightLeg && rows.length > 0) {
+          const w = rows[0].length;
+          dx = 7 - w - op.dx;
+          rows = rows.map((r) => r.split('').reverse().join(''));
+        }
+        b.bitmap(sx + dx, legB + op.dy, rows, op.palette);
       } else {
         if (op.onlyFront && isBack) continue;
         const color = isBack && op.backColor ? op.backColor : op.color;
@@ -751,6 +769,21 @@ export function drawUnifiedTop(
           b.px(lgx, lgy + cr.glintDy, cr.glintColor);
           b.px(rgx, rgy + cr.glintDy, cr.glintColor);
         }
+      }
+
+      if (seg.cuffBow) {
+        const bow = seg.cuffBow;
+        const bowOut = bow.outlineColor ?? UNIFIED_OUTLINE;
+        const bowShade = bow.shadeColor ?? bow.color;
+        const lgx = Math.round(lx);
+        const lgy = Math.round(ly);
+        const rgx = Math.round(rx);
+        const rgy = Math.round(ry);
+        const pal = { O: bowOut, C: bow.color, S: bowShade };
+        // Left sleeve outer bow (sticks out to the left at x - 5..x - 1)
+        b.bitmap(lgx - 5, lgy - 1, ['.OO.O.', 'OCCSCO', '.OOCSO', '..OCSO', '..O.O.'], pal);
+        // Right sleeve outer bow (mirrored, sticks out to the right at x + 0..x + 5)
+        b.bitmap(rgx, rgy - 1, ['.O.OO.', 'OSCCCO', 'OSCOO.', 'OSCO..', '.O.O..'], pal);
       }
     }
 

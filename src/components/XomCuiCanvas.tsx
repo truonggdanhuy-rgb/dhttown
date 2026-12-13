@@ -51,6 +51,15 @@ import { drawShopAnimatedAccent } from '../engine/xomCuiTownProps';
 import { drawSanrioDoorAndWelcomeOverlay } from '../engine/sanrioStoreProps';
 import { drawRestaurantDoorAndWelcomeOverlay } from '../engine/restaurantExteriorProps';
 import {
+  drawLot6HarborWater,
+  drawLot6ThousandSunnyShip,
+  LOT6_HARBOR_ARCH_HIT_RECT,
+  LOT6_HARBOR_HIT_RECT,
+  LOT6_INTERACT_SPOT,
+  LOT6_SHIP_RENDER,
+  LOT6_WATER_RECT,
+} from '../engine/lot6CosplayHarbor';
+import {
   clearNpcFrameCache,
   createXomCuiNpcs,
   drawVillageNpc,
@@ -178,6 +187,7 @@ interface XomCuiCanvasProps {
   onOpenToyShop?: () => void;
   onOpenShowroom?: () => void;
   onOpenFurnitureStore?: () => void;
+  onOpenCollectionShop?: () => void;
   onEnterSanrioStore?: () => void;
   onEnterRestaurant?: () => void;
   initialSpawn?: Point2D | null;
@@ -253,6 +263,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenToyShop,
   onOpenShowroom,
   onOpenFurnitureStore,
+  onOpenCollectionShop,
   onEnterSanrioStore,
   onEnterRestaurant,
   initialSpawn = null,
@@ -519,6 +530,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   onOpenShowroomRef.current = onOpenShowroom;
   const onOpenFurnitureStoreRef = useRef(onOpenFurnitureStore);
   onOpenFurnitureStoreRef.current = onOpenFurnitureStore;
+  const onOpenCollectionShopRef = useRef(onOpenCollectionShop);
+  onOpenCollectionShopRef.current = onOpenCollectionShop;
+  const hoveringLot6ShipRef = useRef(false);
   const onEnterSanrioStoreRef = useRef(onEnterSanrioStore);
   onEnterSanrioStoreRef.current = onEnterSanrioStore;
   const onEnterRestaurantRef = useRef(onEnterRestaurant);
@@ -1295,6 +1309,16 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           drawRiverOverlay(vCtx, tick, ixCamX, bufW, lowQ);
         }
 
+        // 2b. Lot 6 Cosplay Harbor animated lagoon ripples & ship water reflection
+        if (
+          ixCamX + bufW >= LOT6_WATER_RECT.x1 - 24 &&
+          ixCamX <= LOT6_WATER_RECT.x2 + 24 &&
+          ixCamY + bufH >= LOT6_WATER_RECT.y1 - 24 &&
+          ixCamY <= LOT6_WATER_RECT.y2 + 24
+        ) {
+          drawLot6HarborWater(vCtx, tick, lowQ);
+        }
+
         // 3. Target walk ring
         if (s.clickMarker && now < s.clickMarker.until) {
           drawPixelTargetRing(
@@ -1624,6 +1648,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
 
         type RenderEntry =
           | { kind: 'prop'; groundY: number; prop: (typeof baked.props)[number] }
+          | { kind: 'lot6_ship'; groundY: number }
           | { kind: 'npc'; groundY: number; npc: VillageNpc }
           | { kind: 'fire'; groundY: number; fire: HoaThanGroundFire }
           | { kind: 'pet'; groundY: number; petId: PetId }
@@ -1632,6 +1657,17 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           | { kind: 'player'; groundY: number };
 
         const renderList: RenderEntry[] = [{ kind: 'player', groundY: s.y }];
+        if (
+          LOT6_HARBOR_HIT_RECT.x2 >= minX &&
+          LOT6_HARBOR_HIT_RECT.x1 <= maxX &&
+          LOT6_HARBOR_HIT_RECT.y2 >= minY &&
+          LOT6_HARBOR_HIT_RECT.y1 <= maxY
+        ) {
+          renderList.push({
+            kind: 'lot6_ship',
+            groundY: LOT6_SHIP_RENDER.waterlineY,
+          });
+        }
         if (curPetId) {
           renderList.push({
             kind: 'pet',
@@ -1700,6 +1736,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
             if (!lowQ) {
               drawShopAnimatedAccent(vCtx, entry.prop.id, tick);
             }
+          } else if (entry.kind === 'lot6_ship') {
+            drawLot6ThousandSunnyShip(
+              vCtx,
+              tick,
+              hoveringLot6ShipRef.current,
+              lowQ
+            );
           } else if (entry.kind === 'npc') {
             drawVillageNpc(vCtx, entry.npc, now, tick);
           } else if (entry.kind === 'fire') {
@@ -2164,6 +2207,28 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       return;
     }
 
+    // Clicking/tapping Thousand Sunny ship or Lot 6 Cosplay Harbor arch opens Cửa hàng sưu tập
+    const l6s = LOT6_HARBOR_HIT_RECT;
+    const l6a = LOT6_HARBOR_ARCH_HIT_RECT;
+    if (
+      (wx >= l6s.x1 && wx <= l6s.x2 && wy >= l6s.y1 && wy <= l6s.y2) ||
+      (wx >= l6a.x1 && wx <= l6a.x2 && wy >= l6a.y1 && wy <= l6a.y2)
+    ) {
+      const { target, waypoints } = findXomCuiPath(
+        s.x,
+        s.y,
+        LOT6_INTERACT_SPOT.x,
+        LOT6_INTERACT_SPOT.y
+      );
+      s.waypoints = waypoints;
+      s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      onOpenCollectionShopRef.current?.();
+      return;
+    }
+
     // Non-door clicks on building walls, roofs, or pillars do nothing (never walk behind architecture)
     const clickedBuildingBody = XOM_CUI_BUILDING_BODIES.some(
       (r) => wx >= r.x1 && wx <= r.x2 && wy >= r.y1 && wy <= r.y2
@@ -2256,6 +2321,12 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const rsr = RESTAURANT_STALL.hitRect;
       const overRestaurant =
         wx >= rsr.x1 && wx <= rsr.x2 && wy >= rsr.y1 && wy <= rsr.y2;
+      const l6s = LOT6_HARBOR_HIT_RECT;
+      const l6a = LOT6_HARBOR_ARCH_HIT_RECT;
+      const overLot6Harbor =
+        (wx >= l6s.x1 && wx <= l6s.x2 && wy >= l6s.y1 && wy <= l6s.y2) ||
+        (wx >= l6a.x1 && wx <= l6a.x2 && wy >= l6a.y1 && wy <= l6a.y2);
+      hoveringLot6ShipRef.current = overLot6Harbor;
       canvas.style.cursor =
         overForgeStall ||
         overShowroom ||
@@ -2270,7 +2341,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         overHairSalon ||
         overBoutiqueShop ||
         overPetStation ||
-        overToyShop
+        overToyShop ||
+        overLot6Harbor
           ? 'pointer'
           : 'default';
     }
