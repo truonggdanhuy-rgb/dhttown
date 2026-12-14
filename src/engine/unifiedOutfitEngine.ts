@@ -170,6 +170,8 @@ export interface ArmBandSpec {
   outlineColor?: string;
   /** Render only on one side ('left' = viewer left, 'right' = viewer right) or both when omitted. */
   onlySide?: 'left' | 'right';
+  /** Optional rendering style ('cuff' default block cuff, or 'doubleStripe' slim twin bicep bands). */
+  variant?: 'cuff' | 'doubleStripe';
 }
 
 export interface UnifiedOutfitDefinition {
@@ -897,14 +899,34 @@ export function drawUnifiedTop(
           (band.onlySide === 'right' && (isBack ? !isRight : isRight)) ||
           (band.onlySide === 'left' && (isBack ? isRight : !isRight));
         if (!matchesSide) continue;
-        b.rect(cx - 3, cy - 2, 7, 1, outCol);
-        b.rect(cx - 3, cy - 1, 1, 3, outCol);
-        b.rect(cx + 3, cy - 1, 1, 3, outCol);
-        b.rect(cx - 2, cy - 1, 5, 3, band.color);
-        if (band.trimColor) {
-          b.rect(cx - 2, cy - 1, 5, 1, band.trimColor);
+        if (band.variant === 'doubleStripe') {
+          const trim = band.trimColor ?? '#FFFFFF';
+          const clampedLeft =
+            isRight && cx >= 56 && cx <= 60 ? Math.max(cx - 1, 58) : cx - 2;
+          const clampedRight =
+            !isRight && cx <= 39 && cx >= 35 ? Math.min(cx + 1, 37) : cx + 2;
+          const bandW = Math.max(2, clampedRight - clampedLeft + 1);
+          b.rect(clampedLeft, cy - 2, bandW, 1, outCol);
+          b.px(clampedLeft - 1 >= (isRight ? 58 : 0) ? clampedLeft - 1 : clampedLeft, cy - 1, outCol);
+          b.px(clampedRight + 1 <= (!isRight ? 37 : 999) ? clampedRight + 1 : clampedRight, cy - 1, outCol);
+          b.px(clampedLeft - 1 >= (isRight ? 58 : 0) ? clampedLeft - 1 : clampedLeft, cy, outCol);
+          b.px(clampedRight + 1 <= (!isRight ? 37 : 999) ? clampedRight + 1 : clampedRight, cy, outCol);
+          b.px(clampedLeft - 1 >= (isRight ? 58 : 0) ? clampedLeft - 1 : clampedLeft, cy + 1, outCol);
+          b.px(clampedRight + 1 <= (!isRight ? 37 : 999) ? clampedRight + 1 : clampedRight, cy + 1, outCol);
+          b.rect(clampedLeft, cy - 1, bandW, 1, band.color);
+          b.rect(clampedLeft, cy, bandW, 1, trim);
+          b.rect(clampedLeft, cy + 1, bandW, 1, band.color);
+          b.rect(clampedLeft, cy + 2, bandW, 1, outCol);
+        } else {
+          b.rect(cx - 3, cy - 2, 7, 1, outCol);
+          b.rect(cx - 3, cy - 1, 1, 3, outCol);
+          b.rect(cx + 3, cy - 1, 1, 3, outCol);
+          b.rect(cx - 2, cy - 1, 5, 3, band.color);
+          if (band.trimColor) {
+            b.rect(cx - 2, cy - 1, 5, 1, band.trimColor);
+          }
+          b.rect(cx - 3, cy + 2, 7, 1, outCol);
         }
-        b.rect(cx - 3, cy + 2, 7, 1, outCol);
       }
     }
   }

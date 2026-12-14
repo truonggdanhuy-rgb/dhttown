@@ -13728,6 +13728,30 @@ const ONG_TRUM_MALE_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+const ONG_TRUM_FEMALE_PALETTE: Record<string, string> = {
+  O: '#1B120E', // crisp dark pixel outline
+  // 5-tone imperial crimson silk shading
+  L: '#F87171', // silk sheen highlight
+  M: '#EF4444', // bright crimson silk
+  R: '#DC2626', // main rich crimson
+  D: '#991B1B', // deep velvet fold shadow
+  V: '#6B1018', // deepest burgundy crease
+  // Gold hardware, medallions & ivory-gold botanical embroidery
+  Y: '#FEF08A', // gleaming bright gold highlight
+  G: '#F59E0B', // rich antique gold
+  B: '#B45309', // bronze-gold shadow
+  E: '#FDE68A', // cream-gold botanical leaf/scrollwork
+  I: '#FFFBEB', // luminous ivory-cream lotus petals
+  // Pearl-white cords, anklets & wedge sandal platform
+  W: '#FFFFFF', // pure pearl white
+  S: '#E2E8F0', // cool silver-pearl shade
+  C: '#94A3B8', // silver-slate outsole/shadow
+  // Sakura blossom pinks
+  F: '#FCE7F3', // softest sakura petal highlight
+  P: '#FBCFE8', // pastel sakura pink
+  Q: '#F472B6', // deep sakura pink fold
+};
+
 const ONG_TRUM_FEMALE_DEF: UnifiedOutfitDefinition = {
   id: 'ong_trum_female',
   setId: 'ong_trum_female',
@@ -13738,174 +13762,177 @@ const ONG_TRUM_FEMALE_DEF: UnifiedOutfitDefinition = {
     skipSideOutline: true,
     torsoSideBottom: 60,
     armBands: [
-      // Asymmetric crimson + white upper-arm band on one arm only
+      // Asymmetric twin crimson-and-white bicep band on one upper arm only; both wrists bare
       {
         ratio: 0.27,
         color: '#DC2626',
         trimColor: '#FFFFFF',
         onlySide: 'right',
-      },
-      // Matching crimson + white wrist cuffs on both wrists
-      {
-        ratio: 0.72,
-        color: '#DC2626',
-        trimColor: '#FFFFFF',
+        variant: 'doubleStripe',
       },
     ],
     front: [
       {
-        // Crimson choker w/ gold clasp (y=47..49) + fitted crimson halter crop top w/ gold-pink brooch & tassel (y=50..61), bare shoulders & bare midriff
+        // High crimson choker + gold clasp + pointed V-corset halter w/ asymmetric pearl-blossom vine, gold waist pendant & hairline red waist cord
         ox: 37,
         oy: 47,
-        palette: ONG_TRUM_PALETTE,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '......OOOOOOOOOO......', // y=47: choker top outline around neck
-          '......ORRRYYRRRO......', // y=48: crimson halter choker + gold center clasp
-          '......OOORDRROOO......', // y=49: choker base + halter straps start
-          '.......ORDO.ODRO......', // y=50: bare upper chest + neck halter straps
-          '.....OORRO...ORROO....', // y=51: halter straps angle smoothly to bustline
-          '....ORRRRRO.ORRRRRO...', // y=52: fitted sweetheart crimson neckline (bare shoulders x=38..40, 56..57)
-          '...ORMMRRRRORRRMRRRO..', // y=53: full chest fit + silk highlight
-          '...ORRRRRRRRRRRPYRRO..', // y=54: gold-pink sakura brooch on viewer-right chest!
-          '...ORRMRRRRRRRRQRKRO..', // y=55: brooch jewel + gold chain
-          '...ODRRRRRRRRRRYDRRO..', // y=56: hanging crimson tassel starts
-          '....ODRRRRRRRRRDRRO...', // y=57: sculpted crop-top waist
-          '....ODRRRRRRRRRDRRO...', // y=58: tassel mid
-          '.....ODDRRRRRDRRDO....', // y=59: fitted crimson hem + tassel tip
-          '.....OOOODDDDROOOO....', // y=60: crisp crop-top bottom hem (bare midriff y=61..67!)
-          '.............R........', // y=61: tiny crimson tassel tip peeking cleanly!
+          '......OOOOOOOOOO......', // y=47: choker top outline
+          '......ODMRGYRMDO......', // y=48: crimson silk choker + gold center clasp
+          '......OOOREYROOO......', // y=49: choker base + delicate gold necklace trim
+          '.......OOYRWROO.......', // y=50: pointed halter apex + asymmetric pearl cord start
+          '.....OOORMRWWROO......', // y=51: sculpted upper halter + diagonal pearl strap
+          '....ODMRMLRRYWRRDO....', // y=52: bust contour + silk highlight + pearl/gold blossom
+          '...ODMRMLMRDRRWRRDO...', // y=53: full sculpted corset bust + princess seams
+          '...ODRRMLRRDRYWWRDO...', // y=54: crimson silk shading + delicate pearl blossom cluster
+          '...OVRRRRDRRRWDRRVO...', // y=55: contoured bust/ribs + trailing pearl bead
+          '....OVRRRRDRYRWRDVO...', // y=56: tapered satin corset waist + blossom accent
+          '.....ODRRRRDRWRDVO....', // y=57: sculpted lower waist + final pearl bead
+          '......OODRRWDRDO......', // y=58: corset V-hem tapering sharply inward
+          '.......OODRRRDOO......', // y=59: pointed V-corset lower peak
+          '........OOGYOO........', // y=60: V-tip gold pendant bezel
+          '.........OYBO.........', // y=61: gleaming 3D gold orb charm over bare midriff
+          '..........OO..........', // y=62: pendant bottom outline
+          '..........R...........', // y=63: hairline crimson waist cord over bare belly
+          '..........D...........', // y=64
+          '..........R...........', // y=65
         ],
       },
     ],
     back: [
       {
-        // Back of choker + bare upper back w/ vertical center halter strap + horizontal back band + 2 hanging tassels
+        // Choker w/ gold clasp + asymmetric diagonal pearl strap + open-back crimson corset band w/ gold knot & twin tassels
         ox: 37,
         oy: 47,
-        palette: ONG_TRUM_PALETTE,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
           '......OOOOOOOOOO......', // y=47: choker outline
-          '......ORRRGYRRRO......', // y=48: crimson choker + back gold clasp
-          '......OOOOOROOOO......', // y=49: thin vertical halter strap starts
-          '..........ORO.........', // y=50: bare shoulders & upper back cleanly exposed!
-          '..........ORO.........', // y=51
-          '..........ORO.........', // y=52
-          '..........ORO.........', // y=53
-          '..........ORO.........', // y=54
-          '...OOOOOOOROOOOOOO....', // y=55: horizontal crimson back strap fitted inside torso!
-          '...ORRRRRRRRRRRRRO....', // y=56: crisp back band
-          '...OOOOOORRYROOOOO....', // y=57: center gold knot clasp
-          '........ORDRRO........', // y=58: 2 hanging red knot loops
-          '........OR..RO........', // y=59: twin crimson back tassels over bare lower back!
-          '........OD..DO........', // y=60
-          '.........O..O.........', // y=61
+          '......ODMRGYRMDO......', // y=48: crimson choker + back gold clasp
+          '......OOOREYROOO......', // y=49: collar base
+          '.......OOWRO..........', // y=50: bare upper back + asymmetric diagonal pearl strap
+          '......OOWRO...........', // y=51
+          '.....OOWRO............', // y=52
+          '....OOWRO.............', // y=53
+          '...OOWRROOOOOOOOOOO...', // y=54: top edge of sculpted open-back corset band
+          '...ODMRMLRRRRRMRMDO...', // y=55: crimson satin open-back bodice
+          '...ODRRRRRGYGRRRRDO...', // y=56: centered gold knot clasp
+          '....ODRRRRYRYRRRRDO...', // y=57: tapered lower back band
+          '.....OODDRRGRRDDOO....', // y=58: tailored V-dip
+          '.......OORDRRDOO......', // y=59: knot loops
+          '.......OR.GG.RO.......', // y=60: twin gold rings & red tassels over bare lower back
+          '.......OD....DO.......', // y=61
+          '.......OO....OO.......', // y=62
         ],
       },
     ],
-  },
-  bottomUnder: {
-    color: '#991B1B',
-    shadeColor: '#450A0A',
   },
   bottomSkirt: {
     front: [
       {
-        // High-waisted asymmetric crimson wrap slit skirt w/ clear pink sakura blossom on waistband ("bông hoa trên thắt lưng") & gold brocade
+        // High-waisted crimson wrap skirt w/ double high thigh slits, sakura blossom, both-hip pearl/gold/tassel charms, ivory-gold floral embroidery & tiered ruffles
         ox: 33,
-        oy: 67,
-        palette: ONG_TRUM_PALETTE,
+        oy: 65,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '....................OPPPPO....', // y=67: sakura blossom top petals rising over right waistband!
-          '.....OOOOOOOOOOOOOOOPPPQQPO...', // y=68: high-waisted belt + sakura petals
-          '....ORRRRRRRRRRRRRROPPYQPPO...', // y=69: waistband + bright yellow flower center!
-          '....ODDRRRRRRRRRRRROOPQQPPO...', // y=70: fitted belt + lower sakura petals + gold clasp
-          '....ORGYRRRRRRRRRRROYYOPOO....', // y=71: left-hip gold clasp + right-hip tassel
-          '...OORDRRRRRRRRRRRRRODRO......', // y=72: upper wrap panel + tassels
-          '...ORD.ODRRRRRRRRRRRRODO......', // y=73: left hip chain + hanging tassel
-          '..OORO..ODRRRRGYRRRRRRRO......', // y=74: gold chain + brocade wrap starts
-          '..ORRRO.ODDRRRYGRRRRRRRRO.....', // y=75: left outer ruffle + center wrap panel
-          '.OORRDO..OD.ORRRRRRRRRDRRO....', // y=76: high bare-leg slit opens cleanly!
-          '.ORRRO......ODRRRRGYRRRRROO...', // y=77: bare left thigh visible through slit!
-          '.ORRDO......ODDRRRYGRRRRDRRO..', // y=78: golden floral brocade on draped center-right panel
-          'OORRRO.......ORRRGGGRRRRRRRO..', // y=79
-          'ORRDO........ODRRRRGYRRRRRDOO.', // y=80: cascading pleated hem
-          'ORRRO........ODDRRYGRRRRRDRRO.', // y=81
-          'ORRDO.........ORRRRGYRRRRRRRO.', // y=82
-          'ORRO..........ODRRRGYRRRRDRRO.', // y=83: bare calf still cleanly visible!
-          'ORDO..........ODDRRRRRRRRDRRO.', // y=84
-          '.OO............OODRRRRRRRDRRO.', // y=85: center wrap slit corner
-          '.................OODDDRRRDRRO.', // y=86: ruffled right hem
-          '...................OOODDDRRO..', // y=87
-          '......................OOOOO...', // y=88
+          '..................OO.OO.......', // y=65: notched 5-petal sakura top petals
+          '.....OOOOOOOOOOOOOFPQPFPO.....', // y=66: crisp waistband + notched pastel sakura petals
+          '.....ODMRRRRRRRRRRPWYGYFPO....', // y=67: folded crimson waistband + bright gold sakura center
+          '.....ORLMRDRMRRRRRPQFFQFPO....', // y=68: satin waistband folds + lower sakura petals
+          '.....ODYGDRRRRRRRROPPQQPO.....', // y=69: left-hip gold clasp + crimson wrap + flower base
+          '.....ORWWORRRRRRRRROYGWO......', // y=70: left pearl cord + right gold bell & pearl cord
+          '.....OWOYWORRRRRRGGOWSRO......', // y=71: left medallion/tassel + center gold foliage + right tassel
+          '.....OWOROORREEYGRROOROWO.....', // y=72: cream & red tassels on BOTH hips + gold floral vine
+          '.....OEOROORREGEGRRODROWO.....', // y=73: hanging hip tassels + gold foliage; thigh slits open!
+          '.....OEOO.ORRRGERRRO.OOWO.....', // y=74: tassel tips + bare thigh skin visible on BOTH sides!
+          '......OO..ODRRREIRRO..OO......', // y=75: tassel ends + luminous ivory-gold flower top petal
+          '..........ODRRRIIYRO..........', // y=76: pure open thigh slits on BOTH legs!
+          '...OO.....ODRRIIYIRO.....OO...', // y=77: outer tiered crimson ruffles begin below hands
+          '..ORRO....ORRIEIIERO....ORRO..', // y=78: cascading crimson ruffles + big ivory-gold lotus
+          '.OORDO....ORREIIIEIO....ODROO.', // y=79: exposed bare thighs framed cleanly between slits & ruffles
+          '.ORERO....ODRRRYIEIO....ORERO.', // y=80: gold brocade glint on tiered outer ruffles
+          '.ORRDO....ODRRRREEIO....ODRRO.', // y=81: lower lotus leaves
+          'OORRRO.....ODRRIYIRO....ORRROO', // y=82: second ivory-gold blossom + asymmetric slit slant
+          'ORRRDO.....ODRRIIERO....ODRRRO', // y=83: exposed bare shins/knees on both sides
+          '.ODRRO......ODRREIYRO...ORRDO.', // y=84: tiered left ruffle + diagonal center drape
+          '.ORRDO......OODREEGEEO..ODRRO.', // y=85: ruffled tier step + golden scrollwork hem
+          '..ORRO.......OODDDRREO..ORRO..', // y=86: crisp tapered lower tips
+          '...OO..........OOOOOO....OO...', // y=87
         ],
       },
     ],
     back: [
       {
-        // Back asymmetric layered crimson wrap skirt w/ pink sakura blossom on hip waistband + golden floral brocade
+        // Back asymmetric double-slit crimson wrap skirt w/ mirrored sakura flower, hip charms, ivory-gold floral embroidery & tiered ruffles
         ox: 33,
-        oy: 67,
-        palette: ONG_TRUM_PALETTE,
+        oy: 65,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '.......OPPPPO.................', // y=67: sakura blossom top petals neatly on waist (clear of left arm!)
-          '......OPQQPPPOOOOOOOOOOOOO....', // y=68: waistband + sakura petals
-          '......OPPQYPPORRRRRRRRRRRO....', // y=69: bright yellow center + crimson belt
-          '......OPPPQPOORRRRRRRRRDDO....', // y=70: lower petals + back belt
-          '.......OOPOOYYORRRRRRRRYGRO...', // y=71: left-hip flower base + right-hip gold chain
-          '........ORDOORRRRRRRRRRDROO...', // y=72: twin hip tassels
-          '........ODOORRRRRGYRRRRRODO...', // y=73: back diagonal wrap panel + gold brocade
-          '.......ORRRRRRRRRYGRRRRROORO..', // y=74
-          '......ORRRRRRRRRRGYRRRRRORRO..', // y=75: layered ruffled wrap
-          '.....ORRRDORRRRRRRRRRRRRORRDO.', // y=76
-          '....OORRO..ORRRRGYRRRRRROORRO.', // y=77: diagonal layered drape
-          '....ORRDO..ODRRRYGRRRRRRRORRDO', // y=78
-          '...ORRRO....ORRRGGGRRRRRRRORRO', // y=79
-          '...ORRDO....ODRRRGYRRRRRRRODRO', // y=80: rich gold sakura embroidery on back wrap!
-          '...ORRO......ORRRGYRRRRRRRDRRO', // y=81
-          '...ODO.......ODDRRRRRRRRRRDRRO', // y=82
-          '.............OODDRRRGYRRRRDRRO', // y=83: bare left calf peeking gracefully!
-          '...............OODDRYGRRRRRRO.', // y=84
-          '.................OODDRRRRRDRO.', // y=85
-          '...................OODRRRRRO..', // y=86
-          '.....................OOOOOO...', // y=87
+          '.......OO.OO..................', // y=65: notched 5-petal sakura top petals
+          '.....OPFQPFPOOOOOOOOOOOOO.....', // y=66: notched pastel sakura petals + back waistband
+          '....OPFYGYWPRRRRRRRRRRRMDO....', // y=67: bright gold center + folded satin belt
+          '....OPFQFFQPRRRRRMRDRMLRO.....', // y=68: lower petals + back waist folds
+          '.....OPQQPPORRRRRRRRDGYDO.....', // y=69: flower base + right-hip gold clasp
+          '......OWGYORRRRRRRRRROWWO.....', // y=70: left gold bell & pearl cord + right pearl cord
+          '......ORWSOGGRRRRRROWYOWO.....', // y=71: twin hip tassels + center gold foliage
+          '.....OWOROORRYEERRROOROWO.....', // y=72: cream & red tassels on BOTH hips + gold floral vine
+          '.....OWORDORRGEGERRROOREO.....', // y=73: hanging hip tassels + gold foliage
+          '.....OWOO.ORRRGERRRO.OEOO.....', // y=74: tassel tips + bare leg slits opening on BOTH sides
+          '......OO..ORRIERDRRO..OO......', // y=75: tassel ends + luminous flower tip
+          '..........ORYIIRRRDO..........', // y=76: pure open back leg slits on BOTH sides
+          '...OO.....ORIYIIRRDO.....OO...', // y=77: outer tiered crimson ruffles begin below hands
+          '..ORRO....OREIIEIRRO....ORRO..', // y=78: cascading crimson ruffles + big ivory-gold lotus
+          '.OORDO....OIEIIIERRO....ODROO.', // y=79: exposed bare legs framed cleanly
+          '.ORERO....OIEIYRRRDO....ORERO.', // y=80: gold brocade glint on tiered outer ruffles
+          '.ORRDO....OIEERRRRDO....ODRRO.', // y=81: lower lotus leaves
+          'OORRRO....ORIYIRRDO.....ORRROO', // y=82: second ivory-gold blossom
+          'ORRRDO....OREIIRRDO.....ODRRRO', // y=83: exposed bare calves on both sides
+          '.ODRRO...ORYIERRDO......ORRDO.', // y=84: diagonal center drape sweeps toward viewer-left
+          '.ORRDO..OEEGEERDOO......ODRRO.', // y=85: golden scrollwork hem border
+          '..ORRO..OERRDDDOO........ORRO.', // y=86: tapered lower tips
+          '...OO....OOOOOO...........OO..', // y=87
         ],
       },
     ],
     frontSit: [
       {
         ox: 33,
-        oy: 67,
-        palette: ONG_TRUM_PALETTE,
+        oy: 65,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '....................OPPPPO....',
-          '.....OOOOOOOOOOOOOOOPPPQQPO...',
-          '....ORRRRRRRRRRRRRROPPYQPPO...',
-          '....ORGYRRRRRRRRRRROOPQQPPO...',
-          '...OORDRRRRRGYRRRRROYYOPOO....',
-          '..OORRO..ODRRRYGRRRRRRODRO....',
-          '.OORRDO..OD.ORGGGRRRRRRRROO...',
-          '.ORRDO......ODRRRGYRRRRDRRO...',
-          '..OOO........OODRRRRRRRDRRO...',
-          '...............OOOOOOOOOOO....',
+          '..................OPPPPO......',
+          '.....OOOOOOOOOOOOOPFQWFPO.....',
+          '.....ODMRRRRRRRRRRPFYGYFPO....',
+          '.....ORLMRDRMRRRRRPQFFQFPO....',
+          '.....ODYGDRRRRRRRROPPQQPO.....',
+          '.....ORWWORRRRREEYGOYGWO......',
+          '.....OWOYWORRREGEGROWSRO......',
+          '.....OWOROORRIIYIRROOROWO.....',
+          '......OOO..ODRRIEIRRO.OO......',
+          '....OORRO..ODRRIIYIRO..ORROO..',
+          '....ORRDO..ODRREEGEEO..ODRRO..',
+          '.....OOO....OOOOOOOOO...OOO...',
         ],
       },
     ],
     backSit: [
       {
         ox: 33,
-        oy: 67,
-        palette: ONG_TRUM_PALETTE,
+        oy: 65,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '.......OPPPPO.................',
-          '......OPQQPPPOOOOOOOOOOOOO....',
-          '......OPPQYPPORRRRRRRRRRRO....',
-          '.......OOPOOYYORRRRRRRRYGRO...',
-          '........ORDOORRRRGYRRRRDROO...',
-          '.......ORRRRRRRRRYGRRRRRODO...',
-          '.....OORRRDORRRRRGGGRRRRORRO..',
-          '....OORRO..ODRRRGYRRRRRRDRRO..',
-          '....OOOO....OODDRRRRRRRRDRRO..',
-          '..............OOOOOOOOOOOOO...',
+          '......OPPPPO..................',
+          '.....OPFWQFPOOOOOOOOOOOOO.....',
+          '....OPFYGYFPRRRRRRRRRRRMDO....',
+          '....OPFQFFQPRRRRRRMRDRMLRO....',
+          '.....OPQQPPORRRRRRRRRDGYDO....',
+          '......OWGYORREEYGRRRROWWO.....',
+          '......ORSWOOREGEGRRROWYOWO....',
+          '.....OWOROORRIYIIROOOROWO.....',
+          '......OO..ORRIEIIRRO..OOO.....',
+          '..OORRO...ODRRIIYRDO...ORROO..',
+          '..ORRDO...ODREEGEEO....ODRRO..',
+          '...OOO.....OOOOOOOO.....OOO...',
         ],
       },
     ],
@@ -13913,36 +13940,36 @@ const ONG_TRUM_FEMALE_DEF: UnifiedOutfitDefinition = {
   boots: {
     ops: [
       {
-        // White anklets + white sandals w/ pink sakura flower (front, covers y=91..97 completely)
+        // Slender white anklet + bare ankle/instep + crimson Y-strap w/ red center jewel + white platform wedge sandal (front)
         kind: 'bitmap',
         dx: -2,
         dy: -6,
         onlyFront: true,
-        palette: ONG_TRUM_PALETTE,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
-          '.OWWWWWO.', // y=91 crisp white anklet
+          '.OWWWWWO.', // y=91 slender white anklet
           '.O.....O.', // y=92 bare ankle skin
-          'OOWPYPWOO', // y=93 sandal strap + pink sakura blossom & yellow center
-          'OWWPPPWWO', // y=94 white platform sandal + flower petals
-          'OWWWWWWWO', // y=95 crisp white wedge midsole
-          'OCCCCCCCO', // y=96 silver-grey outsole
-          '.OOOOOOO.', // y=97 bottom outline covering foot completely
+          'OOR.M.ROO', // y=93 crimson Y-straps + red jewel over bare instep
+          'OWWRMRWWO', // y=94 crisp white footbed + crimson toe strap
+          'OWWWWWWWO', // y=95 white wedge platform midsole
+          'OSSSSSSSO', // y=96 sculpted cool-silver sole
+          '.OOOOOOO.', // y=97 bottom outline
         ],
       },
       {
-        // White anklets + white sandals (back, covers y=91..97 completely)
+        // Slender white anklet + white platform wedge sandal w/ red heel accent (back)
         kind: 'bitmap',
         dx: -2,
         dy: -6,
         onlyBack: true,
-        palette: ONG_TRUM_PALETTE,
+        palette: ONG_TRUM_FEMALE_PALETTE,
         rows: [
           '.OWWWWWO.',
           '.O.....O.',
-          'OOWWWWWOO',
+          'OORWWWROO',
           'OWWWWWWWO',
           'OWWWWWWWO',
-          'OCCCCCCCO',
+          'OSSSSSSSO',
           '.OOOOOOO.',
         ],
       },

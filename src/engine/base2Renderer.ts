@@ -2620,6 +2620,26 @@ function drawBodyAndArms(
   b.rect((isSit ? 39 : 40) + lDx, lLegBottom - 1, 5, 1, skin.shade);
   b.rect((isSit ? 51 : 50) + rDx, rLegBottom - 1, 5, 1, skin.shade);
 
+  // Separate bare torso/belly skin from bare arms below armpit before bottoms & tops layer over
+  const baseArmpitY = 60 + by;
+  const baseTorsoSideBottom = (isSit ? 76 : 74) + by;
+  const lStartY = anim.leftHandY < baseArmpitY ? 58 + by : baseArmpitY;
+  const rStartY = anim.rightHandY < baseArmpitY ? 58 + by : baseArmpitY;
+  if (anim.leftHandX <= 39 && lStartY < baseTorsoSideBottom) {
+    b.rect(37, lStartY, 1, baseTorsoSideBottom - lStartY, OUTLINE);
+    if (config.topId === 'none' && anim.leftHandY >= baseArmpitY) {
+      b.px(38, baseArmpitY - 1, skin.shade);
+      b.px(38, baseArmpitY, skin.shade);
+    }
+  }
+  if (anim.rightHandX >= 56 && rStartY < baseTorsoSideBottom) {
+    b.rect(58, rStartY, 1, baseTorsoSideBottom - rStartY, OUTLINE);
+    if (config.topId === 'none' && anim.rightHandY >= baseArmpitY) {
+      b.px(57, baseArmpitY - 1, skin.shade);
+      b.px(57, baseArmpitY, skin.shade);
+    }
+  }
+
   // PASS 3A: Bottoms
   if (config.bottomId === 'none') {
     b.rect(38, 72 + by, 20, 5, '#F8FAFC');
