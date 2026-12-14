@@ -13452,6 +13452,1119 @@ const SNOWMAN_V2_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+const ONG_TRUM_PALETTE: Record<string, string> = {
+  O: '#1B120E', // crisp dark outline
+  // Charcoal-black haori & relaxed trousers
+  K: '#161315', // deep charcoal shadow
+  B: '#231E21', // main charcoal black fabric
+  H: '#383135', // subtle charcoal fabric highlight
+  // White undershirt, socks/anklets, sandals & sneakers
+  W: '#FFFFFF', // crisp pure white
+  S: '#E2E8F0', // pale cool white shade
+  C: '#CBD5E1', // silver-grey shade
+  // Crimson red haori trim, cloud emblem, halter & wrap skirt
+  R: '#DC2626', // vivid crimson red
+  M: '#EF4444', // bright crimson highlight
+  D: '#991B1B', // deep crimson shadow
+  V: '#7F1D1D', // dark wine crease shadow
+  // Gold embroidery, brooches & chains
+  G: '#F59E0B', // warm antique gold
+  Y: '#FDE047', // bright gold / stamen highlight
+  E: '#FDE68A', // cream-gold cloud outline
+  // Sakura blossom pinks (waistband flower & sandals)
+  P: '#FBCFE8', // pastel sakura pink petal
+  Q: '#F472B6', // deeper sakura pink petal shade
+};
+
+const ONG_TRUM_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'ong_trum_male',
+  setId: 'ong_trum_male',
+  topId: 'ong_trum_male_top',
+  bottomId: 'ong_trum_male_bottom',
+  hairStyle: 'nh_chom_dua_nau',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.35,
+      outlineRatio: 0.52,
+      outlineColor: '#1B120E',
+      segments: [
+        // Crimson cuff band peeking cleanly at sleeve end
+        { ratio: 0.52, radius: 3.35, color: '#DC2626' },
+        // Charcoal-black short sleeve above red cuff
+        { ratio: 0.44, radius: 3.35, color: '#231E21' },
+        {
+          ratio: 0.42,
+          radius: 1.4,
+          offsetX: -0.35,
+          offsetY: -0.45,
+          color: '#383135',
+        },
+      ],
+    },
+    front: [
+      {
+        // Open black haori jacket w/ red lapel trim & red-gold embroidery over crisp buttoned white shirt
+        ox: 36,
+        oy: 49,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '......OOOO....OOOO......', // y=49: open collar tips flanking bare throat
+          '......ORWO....OWRO......', // y=50: crimson inner collar + white shirt collar
+          '..OOOOOBWO....OWBOOOOO..', // y=51: shoulders meet collar (V-neck skin center)
+          '.OBBBBRBWWS..SWWBRBBBBO.', // y=52: open haori + buttoned white shirt
+          '.OBBBBRBBWWKKWWBBRBBBBO.', // y=53: shirt top button + red lapel border
+          'OOBBGGRBBWWSSWWBBRGGBBOO', // y=54: upper chest red-gold dragon/floral motif
+          'OBBBGYRBBWWWWWWBBRYGBBBO', // y=55
+          'OBBBRRDBBWWKKWWBBDDRBBBO', // y=56: shirt button 2
+          'OBBBBBBBRWWWWWWBBRBBBBBO', // y=57
+          'OBBBRBBBRWWSSWWBBRBBGYBO', // y=58: mid jacket embroidery
+          'OBBGYBBBRWWWWWWBBRBBRDBO', // y=59
+          'OBBRDBBBRWWKKWWBBRBBBBBO', // y=60: shirt button 3
+          'OBBBBBBBRWWWWWWBBRBBBBBO', // y=61
+          'OBBBRRBBWWWWWWWWBBRRBBBO', // y=62
+          'OBBGYGBBRWWKKWWBBRBGYBBO', // y=63: lower pocket floral embroidery + button 4
+          'OBBDRBBBRWWSSWWBBRBDRBBO', // y=64
+          'OBBBBBBBRWWWWWWBBRBBBBBO', // y=65
+          'OBBBRGBBRWWWWWWBBRBGYBBO', // y=66
+          'OBBBGYBBRWWKKWWBBRBRDBBO', // y=67: button 5
+          'OBBDRDBBRWWSSWWBBRBBBBBO', // y=68
+          'ORRRRRRBRWWWWWWBBRRRRRRO', // y=69: crimson hem trim border
+          'OGYRYGYBRWWSSWWBRYGYGYGO', // y=70: gold & red embroidered lower border
+          'ORRRRRRBRWWWWWWBBRRRRRRO', // y=71: lower crimson trim
+          '.OOOOOOOOWWWWWWWOOOOOOO.', // y=72: jacket bottom outline (shirt tucked cleanly)
+        ],
+      },
+    ],
+    back: [
+      {
+        // Back of charcoal-black haori featuring prominent crimson swirling cloud ("vầng mây") + gold-red lower border
+        ox: 36,
+        oy: 49,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '......OOOOOOOOOOOO......', // y=49: back collar
+          '......ORRRRRRRRRRO......', // y=50: crimson collar band
+          '..OOOOBBBBBBBBBBBBOOOO..', // y=51: shoulders
+          '.OBBBBBBBBBBBBBBBBBBBBO.', // y=52
+          '.OBBBBBBBEEEEEBBBBBBBBO.', // y=53: top curl of crimson cloud (cream-gold outline)
+          'OOBBBBBBERRRRRREBBBBBBOO', // y=54: upper cloud lobe
+          'OBBBBEEERRDRRRDREEBBBBBO', // y=55: side cloud lobes + inner spiral crease
+          'OBBBERRRREERRRERRREBBBBO', // y=56: full swirling vầng mây across center back!
+          'OBBBERDRRREEDERRRDREBBBO', // y=57: unmistakable crisp swirling cloud curls
+          'OBBBERRRRRRRRRRRRREBBBBO', // y=58: rich crimson cloud body
+          'OBBBBEEERRRDEERRREBBBBBO', // y=59: lower cloud swirl outline
+          'OBBBBBBEEEEEEEEEEBBBBBB0'.replace('0', 'O'), // y=60: crisp cloud bottom outline
+          'OBBBBBBBBBBBBBBBBBBBBBO.', // y=61
+          'OBBBBRRBBBBBBBBBBBBBRBBO', // y=62: subtle lower-back crimson accents
+          'OBBBRDRBBBBBRRBBBBBRDRBO', // y=63
+          'OBBBBBBBBBBRDRBBBBBBBBBO', // y=64
+          'OBBBBBBBRBBBBBBBBBRBBBBO', // y=65
+          'OBBBRRBRDRBBBBBBBRDRBBBO', // y=66
+          'OBBGYBBBBBBBBBBBBBBGYBBO', // y=67
+          'ORRRRRRRRRRRRRRRRRRRRRRO', // y=68: crimson lower border
+          'OGYRYGYRYGYRYGYRYGYRYGYO', // y=69: gold & red embroidered hem band
+          'ORRRRRRRRRRRRRRRRRRRRRRO', // y=70: crimson bottom edge
+          'OBBBBBBBBBBBBBBBBBBBBBBO', // y=71
+          '.OOOOOOOOOOOOOOOOOOOOOO.', // y=72
+        ].map((r) => (r.length === 24 ? r : r.padEnd(24, '.').slice(0, 24))),
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#231E21',
+    shadeColor: '#161315',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO', // y=70 waist
+          '..OBBBBBBBBKB', // y=71 tailored charcoal trousers
+          '..OBBBBBBBBKB', // y=72
+          '.OBBBBBBBBBKB', // y=73
+          '.OBBHBBBBBKOO', // y=74
+          '.OBBHBBBBBKO.', // y=75
+          '.OBBBBBBBBKO.', // y=76
+          'OOBBBHBBBBKO.', // y=77 relaxed wide leg drape
+          'OBBBBHBBBBKO.', // y=78
+          'OBBBBBBBBBKO.', // y=79
+          'OBBBHBBBBBKO.', // y=80
+          'OBBBHBBBBBKO.', // y=81
+          'OBBBBBBBBBKO.', // y=82
+          'OBBBHBBBBBKO.', // y=83
+          'OBBBBBBBBBKO.', // y=84
+          'OBBBBBBBBBKO.', // y=85
+          'OBBBHBBBBBKO.', // y=86
+          'OBBBBBBBBBKO.', // y=87
+          'OBBBBBBBBBKO.', // y=88
+          'OBBKKBBBBBKO.', // y=89 subtle fold above cuff
+          'OBKKKKKKKKKO.', // y=90 crisp pant cuff line
+          '.OBBBBBBBBKO.', // y=91 cuff
+          '.OKKKKKKKKKO.', // y=92 dark pant hem
+          '..OOOOOOOOO..', // y=93
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OKKKKKKKKKK',
+          '..OBBBBBBBBBB',
+          '.OBBBBBBBBBKB',
+          '.OBBBBBBBBKOO',
+          '.OBBBBBBBBKO.',
+          '.OBBBBBBBBKO.',
+          'OOBBBBBBBBKO.',
+          'OKKKKKBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBHBBBBBKO.',
+          'OBBBHBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBHBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBBKKBBBBBKO.',
+          'OBKKKKKKKKKO.',
+          '.OBBBBBBBBKO.',
+          '.OKKKKKKKKKO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OBBBBBBBBKB',
+          '..OBBBBBBBBKB',
+          '.OBBBBBBBBBKB',
+          '.OBBHBBBBBKOO',
+          '.OBBBBBBBBKO.',
+          'OOBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBKKKKKKKKKO.',
+          '.OBBBBBBBBKO.',
+          '.OKKKKKKKKKO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OKKKKKKKKKK',
+          '..OBBBBBBBBBB',
+          '.OBBBBBBBBBKB',
+          '.OBBBBBBBBKOO',
+          '.OBBBBBBBBKO.',
+          'OOBBBBBBBBKO.',
+          'OBBBBBBBBBKO.',
+          'OBKKKKKKKKKO.',
+          '.OBBBBBBBBKO.',
+          '.OKKKKKKKKKO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // Red & white low-top sneakers (front, covers y=92..97 completely)
+        kind: 'bitmap',
+        dx: -2,
+        dy: -5,
+        onlyFront: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.OORRRRO.', // y=92 crimson padded tongue/collar
+          'ORRWWWRRO', // y=93 crimson upper + white laces/toe
+          'OWWWWWWWO', // y=94 crisp white rubber midsole
+          'ORRRRRRRO', // y=95 crimson mudguard accent
+          'ODDDDDDDO', // y=96 deep crimson outsole
+          '.OOOOOOO.', // y=97 bottom outline covering foot completely
+        ],
+      },
+      {
+        // Red & white sneakers (back, covers y=92..97 completely)
+        kind: 'bitmap',
+        dx: -2,
+        dy: -5,
+        onlyBack: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.OORRRRO.',
+          'ORRRRRRRO',
+          'OWWWWWWWO',
+          'ORRRRRRRO',
+          'ODDDDDDDO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const ONG_TRUM_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'ong_trum_female',
+  setId: 'ong_trum_female',
+  topId: 'ong_trum_female_top',
+  bottomId: 'ong_trum_female_bottom',
+  hairStyle: 'ong_trum_hair_female',
+  top: {
+    skipSideOutline: true,
+    torsoSideBottom: 60,
+    armBands: [
+      // Asymmetric crimson + white upper-arm band on one arm only
+      {
+        ratio: 0.27,
+        color: '#DC2626',
+        trimColor: '#FFFFFF',
+        onlySide: 'right',
+      },
+      // Matching crimson + white wrist cuffs on both wrists
+      {
+        ratio: 0.72,
+        color: '#DC2626',
+        trimColor: '#FFFFFF',
+      },
+    ],
+    front: [
+      {
+        // Crimson choker w/ gold clasp (y=47..49) + fitted crimson halter crop top w/ gold-pink brooch & tassel (y=50..61), bare shoulders & bare midriff
+        ox: 37,
+        oy: 47,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '......OOOOOOOOOO......', // y=47: choker top outline around neck
+          '......ORRRYYRRRO......', // y=48: crimson halter choker + gold center clasp
+          '......OOORDRROOO......', // y=49: choker base + halter straps start
+          '.......ORDO.ODRO......', // y=50: bare upper chest + neck halter straps
+          '.....OORRO...ORROO....', // y=51: halter straps angle smoothly to bustline
+          '....ORRRRRO.ORRRRRO...', // y=52: fitted sweetheart crimson neckline (bare shoulders x=38..40, 56..57)
+          '...ORMMRRRRORRRMRRRO..', // y=53: full chest fit + silk highlight
+          '...ORRRRRRRRRRRPYRRO..', // y=54: gold-pink sakura brooch on viewer-right chest!
+          '...ORRMRRRRRRRRQRKRO..', // y=55: brooch jewel + gold chain
+          '...ODRRRRRRRRRRYDRRO..', // y=56: hanging crimson tassel starts
+          '....ODRRRRRRRRRDRRO...', // y=57: sculpted crop-top waist
+          '....ODRRRRRRRRRDRRO...', // y=58: tassel mid
+          '.....ODDRRRRRDRRDO....', // y=59: fitted crimson hem + tassel tip
+          '.....OOOODDDDROOOO....', // y=60: crisp crop-top bottom hem (bare midriff y=61..67!)
+          '.............R........', // y=61: tiny crimson tassel tip peeking cleanly!
+        ],
+      },
+    ],
+    back: [
+      {
+        // Back of choker + bare upper back w/ vertical center halter strap + horizontal back band + 2 hanging tassels
+        ox: 37,
+        oy: 47,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '......OOOOOOOOOO......', // y=47: choker outline
+          '......ORRRGYRRRO......', // y=48: crimson choker + back gold clasp
+          '......OOOOOROOOO......', // y=49: thin vertical halter strap starts
+          '..........ORO.........', // y=50: bare shoulders & upper back cleanly exposed!
+          '..........ORO.........', // y=51
+          '..........ORO.........', // y=52
+          '..........ORO.........', // y=53
+          '..........ORO.........', // y=54
+          '...OOOOOOOROOOOOOO....', // y=55: horizontal crimson back strap fitted inside torso!
+          '...ORRRRRRRRRRRRRO....', // y=56: crisp back band
+          '...OOOOOORRYROOOOO....', // y=57: center gold knot clasp
+          '........ORDRRO........', // y=58: 2 hanging red knot loops
+          '........OR..RO........', // y=59: twin crimson back tassels over bare lower back!
+          '........OD..DO........', // y=60
+          '.........O..O.........', // y=61
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#991B1B',
+    shadeColor: '#450A0A',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // High-waisted asymmetric crimson wrap slit skirt w/ clear pink sakura blossom on waistband ("bông hoa trên thắt lưng") & gold brocade
+        ox: 33,
+        oy: 67,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '....................OPPPPO....', // y=67: sakura blossom top petals rising over right waistband!
+          '.....OOOOOOOOOOOOOOOPPPQQPO...', // y=68: high-waisted belt + sakura petals
+          '....ORRRRRRRRRRRRRROPPYQPPO...', // y=69: waistband + bright yellow flower center!
+          '....ODDRRRRRRRRRRRROOPQQPPO...', // y=70: fitted belt + lower sakura petals + gold clasp
+          '....ORGYRRRRRRRRRRROYYOPOO....', // y=71: left-hip gold clasp + right-hip tassel
+          '...OORDRRRRRRRRRRRRRODRO......', // y=72: upper wrap panel + tassels
+          '...ORD.ODRRRRRRRRRRRRODO......', // y=73: left hip chain + hanging tassel
+          '..OORO..ODRRRRGYRRRRRRRO......', // y=74: gold chain + brocade wrap starts
+          '..ORRRO.ODDRRRYGRRRRRRRRO.....', // y=75: left outer ruffle + center wrap panel
+          '.OORRDO..OD.ORRRRRRRRRDRRO....', // y=76: high bare-leg slit opens cleanly!
+          '.ORRRO......ODRRRRGYRRRRROO...', // y=77: bare left thigh visible through slit!
+          '.ORRDO......ODDRRRYGRRRRDRRO..', // y=78: golden floral brocade on draped center-right panel
+          'OORRRO.......ORRRGGGRRRRRRRO..', // y=79
+          'ORRDO........ODRRRRGYRRRRRDOO.', // y=80: cascading pleated hem
+          'ORRRO........ODDRRYGRRRRRDRRO.', // y=81
+          'ORRDO.........ORRRRGYRRRRRRRO.', // y=82
+          'ORRO..........ODRRRGYRRRRDRRO.', // y=83: bare calf still cleanly visible!
+          'ORDO..........ODDRRRRRRRRDRRO.', // y=84
+          '.OO............OODRRRRRRRDRRO.', // y=85: center wrap slit corner
+          '.................OODDDRRRDRRO.', // y=86: ruffled right hem
+          '...................OOODDDRRO..', // y=87
+          '......................OOOOO...', // y=88
+        ],
+      },
+    ],
+    back: [
+      {
+        // Back asymmetric layered crimson wrap skirt w/ pink sakura blossom on hip waistband + golden floral brocade
+        ox: 33,
+        oy: 67,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.......OPPPPO.................', // y=67: sakura blossom top petals neatly on waist (clear of left arm!)
+          '......OPQQPPPOOOOOOOOOOOOO....', // y=68: waistband + sakura petals
+          '......OPPQYPPORRRRRRRRRRRO....', // y=69: bright yellow center + crimson belt
+          '......OPPPQPOORRRRRRRRRDDO....', // y=70: lower petals + back belt
+          '.......OOPOOYYORRRRRRRRYGRO...', // y=71: left-hip flower base + right-hip gold chain
+          '........ORDOORRRRRRRRRRDROO...', // y=72: twin hip tassels
+          '........ODOORRRRRGYRRRRRODO...', // y=73: back diagonal wrap panel + gold brocade
+          '.......ORRRRRRRRRYGRRRRROORO..', // y=74
+          '......ORRRRRRRRRRGYRRRRRORRO..', // y=75: layered ruffled wrap
+          '.....ORRRDORRRRRRRRRRRRRORRDO.', // y=76
+          '....OORRO..ORRRRGYRRRRRROORRO.', // y=77: diagonal layered drape
+          '....ORRDO..ODRRRYGRRRRRRRORRDO', // y=78
+          '...ORRRO....ORRRGGGRRRRRRRORRO', // y=79
+          '...ORRDO....ODRRRGYRRRRRRRODRO', // y=80: rich gold sakura embroidery on back wrap!
+          '...ORRO......ORRRGYRRRRRRRDRRO', // y=81
+          '...ODO.......ODDRRRRRRRRRRDRRO', // y=82
+          '.............OODDRRRGYRRRRDRRO', // y=83: bare left calf peeking gracefully!
+          '...............OODDRYGRRRRRRO.', // y=84
+          '.................OODDRRRRRDRO.', // y=85
+          '...................OODRRRRRO..', // y=86
+          '.....................OOOOOO...', // y=87
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 67,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '....................OPPPPO....',
+          '.....OOOOOOOOOOOOOOOPPPQQPO...',
+          '....ORRRRRRRRRRRRRROPPYQPPO...',
+          '....ORGYRRRRRRRRRRROOPQQPPO...',
+          '...OORDRRRRRGYRRRRROYYOPOO....',
+          '..OORRO..ODRRRYGRRRRRRODRO....',
+          '.OORRDO..OD.ORGGGRRRRRRRROO...',
+          '.ORRDO......ODRRRGYRRRRDRRO...',
+          '..OOO........OODRRRRRRRDRRO...',
+          '...............OOOOOOOOOOO....',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 67,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.......OPPPPO.................',
+          '......OPQQPPPOOOOOOOOOOOOO....',
+          '......OPPQYPPORRRRRRRRRRRO....',
+          '.......OOPOOYYORRRRRRRRYGRO...',
+          '........ORDOORRRRGYRRRRDROO...',
+          '.......ORRRRRRRRRYGRRRRRODO...',
+          '.....OORRRDORRRRRGGGRRRRORRO..',
+          '....OORRO..ODRRRGYRRRRRRDRRO..',
+          '....OOOO....OODDRRRRRRRRDRRO..',
+          '..............OOOOOOOOOOOOO...',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // White anklets + white sandals w/ pink sakura flower (front, covers y=91..97 completely)
+        kind: 'bitmap',
+        dx: -2,
+        dy: -6,
+        onlyFront: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.OWWWWWO.', // y=91 crisp white anklet
+          '.O.....O.', // y=92 bare ankle skin
+          'OOWPYPWOO', // y=93 sandal strap + pink sakura blossom & yellow center
+          'OWWPPPWWO', // y=94 white platform sandal + flower petals
+          'OWWWWWWWO', // y=95 crisp white wedge midsole
+          'OCCCCCCCO', // y=96 silver-grey outsole
+          '.OOOOOOO.', // y=97 bottom outline covering foot completely
+        ],
+      },
+      {
+        // White anklets + white sandals (back, covers y=91..97 completely)
+        kind: 'bitmap',
+        dx: -2,
+        dy: -6,
+        onlyBack: true,
+        palette: ONG_TRUM_PALETTE,
+        rows: [
+          '.OWWWWWO.',
+          '.O.....O.',
+          'OOWWWWWOO',
+          'OWWWWWWWO',
+          'OWWWWWWWO',
+          'OCCCCCCCO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const STARTEA_PALETTE: Record<string, string> = {
+  O: '#1B120E', // crisp dark pixel outline
+  // Olive-sage jacket, bolero & pleated skirt
+  L: '#959A84', // light olive-sage highlight
+  S: '#737863', // main olive-sage fabric
+  M: '#5A5E4D', // medium olive-sage shade
+  D: '#434638', // deep olive-sage pleat/shadow
+  // Dark charcoal-olive cargo pants & shoe mudguard
+  P: '#525648', // charcoal-olive highlight
+  C: '#3D4136', // main dark cargo charcoal-olive
+  K: '#292C24', // deep cargo shadow
+  // Fluffy cream fleece, bell sleeves, inner hoodie & leg warmers
+  W: '#FFFDF7', // bright cream highlight
+  F: '#F3EDE0', // warm cream fleece/cotton base
+  E: '#DCD4BF', // cream shadow/stripe
+  T: '#BDB39C', // warm cream crease shade
+  // Taupe-brown bows, sleeve bear patch & drawstrings
+  B: '#7B6956', // taupe-brown ribbon/patch
+  N: '#4E4033', // dark chocolate-taupe shadow
+  // Gold star charms & choker star
+  Y: '#FCE26D', // bright gold star highlight
+  G: '#D49E32', // rich gold star shade
+  // Soft blush-pink inner ribbon tail on female waist sash
+  R: '#F3C9CE',
+};
+
+const STARTEA_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'startea_male',
+  setId: 'startea_male',
+  topId: 'startea_male_top',
+  bottomId: 'startea_male_bottom',
+  hairStyle: 'startea_hair_male',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.85,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Ribbed cream-and-olive wrist cuff at end of baggy sleeve
+        {
+          ratio: 0.78,
+          radius: 3.7,
+          color: '#E5DEC9',
+          endCapRadius: 3.6,
+          endCapColor: '#F3EDE0',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#FFFDF7', glintDy: -1, glintColor: '#737863' },
+        },
+        // Puffy oversized olive-sage bomber sleeve body
+        { ratio: 0.66, radius: 3.9, color: '#5A5E4D' },
+        { ratio: 0.63, radius: 3.65, color: '#737863' },
+        {
+          ratio: 0.58,
+          radius: 1.55,
+          offsetX: -0.35,
+          endOffsetX: -0.15,
+          offsetY: -0.5,
+          color: '#959A84',
+        },
+      ],
+      armBitmaps: [
+        // Cute dark-brown bear emblem on both outer upper sleeves
+        {
+          ratio: 0.38,
+          dx: -3,
+          dy: -2,
+          palette: STARTEA_PALETTE,
+          rows: [
+            '.O...O.',
+            'OBOOOBO',
+            '.OBWBO.',
+            '.OBBBO.',
+            '..OOO..',
+          ],
+        },
+      ],
+    },
+    front: [
+      {
+        // Fluffy cream fleece hood collar + wide boxy open olive-sage bomber jacket w/ left-chest star & inner cream hoodie
+        ox: 35,
+        oy: 46,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '....OOOOOO....OOOOOO....', // y=46: fluffy cream fleece hood top edges
+          '...OWFFFFWO..OWFFFFWO...', // y=47: puffy hood collar framing neck
+          '..OWFFFFFFOOOOFFFFFFWO..', // y=48: inner neck opening
+          '..OFEEFFFWW..WWFFFEEFO..', // y=49: open collar + cream inner tee/neck
+          '.OOSFFFFWEF..FEWFFFFSOO.', // y=50: shoulders start + inner drawstrings
+          'OSSSSSSFEWFFFFWEFSSSSSSO', // y=51: wide boxy jacket shoulders + cream hoodie
+          'OSSLSSSFWWFFFFWWFSSLLSSO', // y=52: inner drawstring tips
+          'OSSLLSSFEFFFFFFEFSSWWSSO', // y=53: left-chest star top peak!
+          'OSSSSSSFEFFFFFFEFOWWWSOO', // y=54: big cream star emblem w/ dark outline
+          'OSSSSSSFEFWFFWFEOOWYWWWO', // y=55: star crossarms + bright gold center glint
+          'OSSSSSSFEFFFFFFEOOWWWWO.', // y=56: star waist
+          'OSSSSSMFEFFFFFFEFOOWWOO.', // y=57: star lower points
+          'OSSSSSMFEFFFFFFEFSOOSSO.', // y=58
+          'OSSMMMSFEFFFFFFEFSSSSSSO', // y=59: relaxed boxy mid-torso
+          'OSSMOMSFEFFFFFFEFSOMMSSO', // y=60: diagonal welt pocket tops
+          'OSSOMMSFEFFFFFFEFSMMOSSO', // y=61: slanted welt pockets
+          'OSOMMMSFEFFFFFFEFSMMMOSO', // y=62
+          'OSMMMMSFEFFFFFFEFSMMMMSO', // y=63
+          'ODMMMMDFEEEEEEEEFDMMMMDO', // y=64: lower olive jacket shading
+          'ODDDDDDOFFFFFFFFODDDDDDO', // y=65: jacket above ribbed waistband
+          'OFWFEOFOFFFFFFFFOFOEFWFO', // y=66: ribbed cream & olive hem band!
+          'OEFEFEFOEEEEEEEEOFEFEFEO', // y=67: ribbed hem stripes
+          'OFWFEFFOOOOOOOOOOFFEFWFO', // y=68: ribbed hem lower edge
+          '.OOOOOO..........OOOOOO.', // y=69: clean hem outline (let bottomSkirt start at y=69/70)
+        ].map((r) => (r.length === 24 ? r : r.padEnd(24, '.').slice(0, 24))),
+      },
+    ],
+    back: [
+      {
+        // Fluffy cream fleece hood resting over back + wide boxy olive jacket w/ large centered cream star
+        ox: 35,
+        oy: 46,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.....OOOOOOOOOOOOOO.....', // y=46: rounded cream fleece hood top
+          '...OWFFFFFFFFFFFFFFWO...', // y=47: fluffy cream fleece hood
+          '..OWFFFFFFFFFFFFFFFFWO..', // y=48
+          '..OFFFFFFFFFFFFFFFFFFO..', // y=49: plush hood body
+          '.OOEFFFFFFFFFFFFFFFFEOO.', // y=50: hood outer fold
+          'OOSSOOEEEEEEEEEEEEOOSSOO', // y=51: hood lower rim meeting olive shoulders
+          'OSSSSSOOOOOOOOOOOOSSLLSO', // y=52
+          'OSSSSSSSSSSOOSSSSSSSSSSO', // y=53: large centered star top point
+          'OSSSSSSSSSOWWOSSSSSSSSSO', // y=54
+          'OSSSSSSSSOWFFWOSSSSSSSSO', // y=55: upper star body
+          'OSSSSSOOOWFFFFWOOOSSSMMO', // y=56: wide cream star arms
+          'OSSSSOWFFFFFFFFWWOMMMMMO', // y=57: full crisp star silhouette
+          'OSSSSSOWFFFFFFFFWOSMMMDO', // y=58
+          'OSSSSSSOWFFFFFFWOSSMMMDO', // y=59: lower star waist
+          'OSSSSSOWWWFOOWWWOSMMMMDO', // y=60: star bottom points
+          'OSSSSSOWWOO..OOWWOSMMMDO', // y=61: star point tips!
+          'OSSSSSSOO......OOSSMMMDO', // y=62
+          'ODMMMMMSSSSSSSSSSMMMMMDO', // y=63: lower back shadow
+          'ODDDDDDDDDDDDDDDDDDDDDDO', // y=64
+          'ODDDDDDDDDDDDDDDDDDDDDDO', // y=65
+          'OFWFEFWFEFWFEFWFEFWFEFWO', // y=66: ribbed cream & olive waistband
+          'OEFEFEFEFEFEFEFEFEFEFEFO', // y=67: ribbed stripe
+          'OFWFEFWFEFWFEFWFEFWFEFWO', // y=68
+          '.OOOOOOOOOOOOOOOOOOOOOO.', // y=69
+        ].map((r) => (r.length === 24 ? r : r.padEnd(24, '.').slice(0, 24))),
+      },
+    ],
+  },
+  topSkirtOverlay: {
+    // Hanging cream & sage cord/strap tails peeking below left & right jacket waist
+    front: [
+      {
+        ox: 37,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OFO............OFO.',
+          '.OEO............OFO.',
+          'OFO..............OEO',
+          'OO................OO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 37,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OFO............OFO.',
+          '.OEO............OFO.',
+          '.OO..............OO.',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 37,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OFO............OFO.',
+          '.OEO............OFO.',
+          'OFO..............OEO',
+          'OO................OO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 37,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OFO............OFO.',
+          '.OEO............OFO.',
+          '.OO..............OO.',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#3D4136',
+    shadeColor: '#292C24',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Baggy wide dark charcoal-olive cargo pants w/ outer thigh pockets & subtle pale star stitch
+        ox: 33,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOOOOOOOOOOOO....', // y=69: wide relaxed pant waist
+          '...OKCCCCCCCCCCCCCCCCCCCCKO...', // y=70
+          '...OCPPPCCCCCCCCCCCCCCPPPCO...', // y=71: slouchy thigh folds
+          '...OCCCCCCCCCCCCCCCCCCCCCCO...', // y=72
+          '...OCCCCCCCCCCKKCCCCCCCCCCO...', // y=73: crotch seam
+          '...OCCCCCCCCCKOOKCCCCCCCCCO...', // y=74: wide baggy legs separate cleanly
+          '..OOCCCCCCCCCO..OCCCCCCCCCOO..', // y=75: outer cargo pockets start!
+          '..OKPCCCCCCCCO..OCCCCCCLCPKO..', // y=76: cargo flap + subtle star stitch top on viewer-right thigh
+          '..OKCCCCCCCCCO..OCCCCCLPLCKO..', // y=77: wide cargo pocket + star arms
+          '..OKCCCCCCCCCO..OCCCCCCLCPKO..', // y=78: star body
+          '..OKKCCCCCCCCO..OCCCCCLPLCKO..', // y=79: star legs
+          '..OKCCCCCCCCCO..OCCCCCCCCCKO..', // y=80: lower cargo pocket
+          '...OCCCCCCCCCO..OCCCCCCCCCO...', // y=81: baggy knee slouch
+          '...OCPCCCCCCCO..OCCCCCCCPCO...', // y=82
+          '...OCCCCCCCCCO..OCCCCCCCCCO...', // y=83
+          '...OCKCCCCCCCO..OCCCCCCKCCO...', // y=84: baggy drape above cuff
+          '...OCCCCCCCCCO..OCCCCCCCCCO...', // y=85
+          '...OCCCCCCCCCO..OCCCCCCCCCO...', // y=86
+          '...OKKKKKKKKKO..OKKKKKKKKKO...', // y=87: merges smoothly into walking pant cuff boots
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '....OOOOOOOOOOO',
+          '...OKKKKKKKKKKK',
+          '...OCCCCCCCCCCC',
+          '...OCCCCCCCCCCC',
+          '...OCCCCCCCCCCK',
+          '...OCCCCCCCCCKO',
+          '..OOCCCCCCCCCO.',
+          '..OKCCCCCCCCCO.',
+          '..OKPCCCCCCCCO.',
+          '..OKCCCCCCCCCO.',
+          '..OKCCCCCCCCCO.',
+          '..OKKCCCCCCCCO.',
+          '...OCCCCCCCCCO.',
+          '...OCCCCCCCCCO.',
+          '...OCPCCCCCCCO.',
+          '...OCCCCCCCCCO.',
+          '...OCKCCCCCCCO.',
+          '...OCCCCCCCCCO.',
+          '...OKKKKKKKKKO.',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 69,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '....OOOOOOOOOOOOOOOOOOOOOO....',
+          '...OKCCCCCCCCCCCCCCCCCCCCKO...',
+          '...OCPPPCCCCCCCCCCCCCCPPPCO...',
+          '...OCCCCCCCCCCKKCCCCCCCCCCO...',
+          '..OOCCCCCCCCCKOOKCCCCCCCCCOO..',
+          '..OKCCCCCCCCCO..OCCCCCCLCPKO..',
+          '..OKPCCCCCCCCO..OCCCCCLPLCKO..',
+          '..OKCCCCCCCCCO..OCCCCCCCCCKO..',
+          '...OCCCCCCCCCO..OCCCCCCCCCO...',
+          '...OKKKKKKKKKO..OKKKKKKKKKO...',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 69,
+        mirrored: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '....OOOOOOOOOOO',
+          '...OKKKKKKKKKKK',
+          '...OCCCCCCCCCCC',
+          '...OCCCCCCCCCCK',
+          '..OOCCCCCCCCCKO',
+          '..OKPCCCCCCCCO.',
+          '..OKCCCCCCCCCO.',
+          '..OKCCCCCCCCCO.',
+          '...OCCCCCCCCCO.',
+          '...OKKKKKKKKKO.',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // Baggy cargo cuffs w/ cute cream bows + chunky white & olive sneakers (front, y=87..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -10,
+        onlyFront: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          'OCCCCCCCO', // y=87 lower baggy pant cuff
+          'OCPPCPPCO', // y=88 gathered slouch above bow
+          'OOWWOWWOO', // y=89 cute cream bow loops on pant cuff!
+          'OCOWWWOCO', // y=90 bow center & tails
+          'OKOWOWOKO', // y=91 gathered dark hem + bow tips
+          'OSSSSSSSO', // y=92 olive sneaker tongue/collar
+          'OWWWWWWWO', // y=93 crisp chunky white toe/upper
+          'OCCCCCCCO', // y=94 dark charcoal-olive mudguard
+          'OWWWWWWWO', // y=95 chunky white midsole
+          'OEEEEEEE0'.replace('0', 'O'), // y=96 cream-grey rubber tread
+          '.OOOOOOO.', // y=97 outsole
+        ],
+      },
+      {
+        // Baggy cargo cuffs + chunky white & olive sneakers (back, y=87..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -10,
+        onlyBack: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          'OCCCCCCCO',
+          'OCCCCCCCO',
+          'OKKKKKKKO',
+          'OCCCCCCCO',
+          'OKKKKKKKO',
+          'OSSSSSSSO',
+          'OWWWWWWWO',
+          'OCCCCCCCO',
+          'OWWWWWWWO',
+          'OEEEEEEE0'.replace('0', 'O'),
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const STARTEA_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'startea_female',
+  setId: 'startea_female',
+  topId: 'startea_female_top',
+  bottomId: 'startea_female_bottom',
+  hairStyle: 'startea_hair_female',
+  top: {
+    skipSideOutline: true,
+    torsoSideBottom: 60,
+    sleeves: {
+      outlineRadius: 4.55,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Wide flared cream bell sleeve down to wrist
+        {
+          ratio: 0.78,
+          radius: 3.5,
+          color: '#F3EDE0',
+          endOffsetX: -0.6,
+          endCapRadius: 3.7,
+          endCapColor: '#FFFDF7',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#DCD4BF', glintDy: -1, glintColor: '#FFFDF7' },
+          cuffBow: { color: '#7B6956', shadeColor: '#4E4033', outlineColor: OUTLINE },
+        },
+        // Fluffy cream fleece elbow ruffle puff near upper arm
+        {
+          ratio: 0.30,
+          radius: 3.35,
+          color: '#FFFDF7',
+          endCapRadius: 3.45,
+          endCapColor: '#F3EDE0',
+        },
+      ],
+      armBitmaps: [
+        // Dangling cream ribbon streamers at wrist cuffs
+        {
+          ratio: 0.86,
+          dx: -2,
+          dy: 1,
+          palette: STARTEA_PALETTE,
+          rows: [
+            '.OO.OO.',
+            'OFO.OFO',
+            'OEO.OEO',
+            '.O...O.',
+          ],
+        },
+      ],
+    },
+    front: [
+      {
+        // Olive star choker + fluffy cream bolero lapels + fitted cream bandeau croptop (bare chest top & bare midriff y=60..67!)
+        ox: 36,
+        oy: 47,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '......OOOOOOOOOO......', // y=47: choker top around neck
+          '......ODDDYYDDDO......', // y=48: dark olive choker + gold star pendant top
+          '.....OODDOGYODDOO.....', // y=49: star charm + fluffy hood shoulder tips
+          '...OWFFWO.OO.OWFFWO...', // y=50: bare collarbone & choker gap + puffy cream lapels
+          '..OWFFFO......OFFFWO..', // y=51: bare upper chest + cream lapels
+          '..OSFFSOOOOOOOOSFFSO..', // y=52: cropped olive bolero flanks cream bandeau top
+          '.OSSSSOFWWWWWWFOSSSSO.', // y=53: fitted cream bandeau highlight
+          '.OSSSSOFFFFFFFFOSSSSO.', // y=54
+          '.OSSSMOFFEFFEFFOMSSSO.', // y=55: soft underbust shading
+          '.OSSSMOOODDDDOOOMSSSO.', // y=56: dark olive bandeau underbust band
+          '.OSSSMO.OFFFFO.OMSSSO.', // y=57: bolero side panels + cream hem
+          '.ODDDDO.OOOOOO.ODDDDO.', // y=58: clean cropped bolero hem (bare midriff below!)
+          '..OOOO..........OOOO..', // y=59: crisp hem outline
+        ],
+      },
+    ],
+    back: [
+      {
+        // Fluffy cream fleece hood collar + cropped olive-sage bolero w/ centered cream star (bare lower back y=60..67!)
+        ox: 36,
+        oy: 47,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '......OOOOOOOOOO......', // y=47: choker back
+          '....OOWFFFFFFFFWOO....', // y=48: fluffy cream fleece hood back
+          '...OWFFFFFFFFFFFFWO...', // y=49
+          '..OWFFFFFFFFFFFFFFWO..', // y=50: soft rounded hood drape
+          '..OOEFFFFFFFFFFFFEOO..', // y=51
+          '.OOSSOOOOOOOOOOOOSSOO.', // y=52: cropped olive bolero back starts
+          '.OSSSSSSSOWWOSSSSSSSO.', // y=53: back cream star top peak!
+          '.OSSSSSOWFFFFWOSSSSSO.', // y=54: star arms
+          '.OSSSSSSOWFFWOSSSSSSO.', // y=55: star center
+          '.OSSSMMOWWFFWWOMMSSSO.', // y=56: star legs
+          '.ODDDDOOWO..OWOODDDDO.', // y=57: cropped bolero dark trim
+          '..OOOO.OO....OO.OOOO..', // y=58: bare lower back exposed below y=58!
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#434638',
+    shadeColor: '#292C24',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // High-waisted pleated olive mini skirt w/ cream-blush hip ribbon sash & ruffled cream lace hem
+        ox: 33,
+        oy: 67,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.....OOOOOOOOOOOOOOOOOOOO.....', // y=67: high-waisted skirt belt
+          '....ODDDDDDDDDDDDDDYGDDDDDO...', // y=68: gold star waist charm on viewer-right hip!
+          '....OSSSSSSSSSSSSSOYYOSSSSO...', // y=69: pleated skirt upper + waist bow
+          '...OOSDSLSDSLSDSLSOWROSLSDSO..', // y=70: crisp alternating olive pleats + cream-pink sash!
+          '...OSSDSLSDSLSDSLSOWROSLSDSSO.', // y=71
+          '..OOSSDSLSDSLSDSLSOFWROSLSDSSO', // y=72: flared pleats + dangling ribbon tails
+          '..OSSSDSLSDSLSDSLSOOWROSLSDSSO', // y=73
+          '..OSSDSSSSSDSSSSDSOOOROSDSSSSO', // y=74: lower pleated skirt
+          '.OOWFFFFFFFFFFFFFFOWWFFFFFFFFO', // y=75: fluffy cream lace ruffle hem!
+          '.OOEWEWEWEWEWEWEWEOOROEEWEWEWO', // y=76: pleated cream lace edge + sash tail tip
+          '..OOOOOOOOOOOOOOOO..OOOOOOOOO.', // y=77: crisp ruffled hem (bare thighs y=78..84!)
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 33,
+        oy: 67,
+        mirrored: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....ODDDDDDDDDD',
+          '....OSSSSSSSSSS',
+          '...OOSDSLSDSLSD',
+          '...OSSDSLSDSLSD',
+          '..OOSSDSLSDSLSD',
+          '..OSSSDSLSDSLSD',
+          '..OSSDSSSSSDSSS',
+          '.OOWFFFFFFFFFFF',
+          '.OOEWEWEWEWEWEW',
+          '..OOOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 33,
+        oy: 67,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.....OOOOOOOOOOOOOOOOOOOO.....',
+          '....ODDDDDDDDDDDDDDYGDDDDDO...',
+          '....OSSSSSSSSSSSSSOYYOSSSSO...',
+          '...OOSDSLSDSLSDSLSOWROSLSDSO..',
+          '..OOSSDSLSDSLSDSLSOFWROSLSDSSO',
+          '..OSSDSSSSSDSSSSDSOOOROSDSSSSO',
+          '.OOWFFFFFFFFFFFFFFOWWFFFFFFFFO',
+          '.OOEWEWEWEWEWEWEWEOOROEEWEWEWO',
+          '..OOOOOOOOOOOOOOOO..OOOOOOOOO.',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 33,
+        oy: 67,
+        mirrored: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.....OOOOOOOOOO',
+          '....ODDDDDDDDDD',
+          '....OSSSSSSSSSS',
+          '...OOSDSLSDSLSD',
+          '..OOSSDSLSDSLSD',
+          '..OSSDSSSSSDSSS',
+          '.OOWFFFFFFFFFFF',
+          '.OOEWEWEWEWEWEW',
+          '..OOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // Double dark olive thigh garter strap w/ gold star charm on one bare thigh (front, y=79..83)
+        kind: 'bitmap',
+        dx: 0,
+        dy: -18,
+        onlyFront: true,
+        onlySide: 'right',
+        palette: STARTEA_PALETTE,
+        rows: [
+          'OOOOOOO', // y=79 upper thigh garter strap
+          'ODDYDDO', // y=80 gold star stud
+          'OOOOOOO', // y=81 bare skin gap
+          '.......', // y=82
+          'ODDDDDO', // y=83 second lower thigh garter strap
+        ],
+      },
+      {
+        // Single dark thigh garter strap (back, y=79..80)
+        kind: 'bitmap',
+        dx: 0,
+        dy: -18,
+        onlyBack: true,
+        onlySide: 'right',
+        palette: STARTEA_PALETTE,
+        rows: [
+          'OOOOOOO',
+          'ODDDDDO',
+        ],
+      },
+      {
+        // Fluffy cream slouchy leg warmers w/ gold star + chunky white & olive bow sneakers (front, y=85..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -12,
+        onlyFront: true,
+        mirrorForRightLeg: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OOOOOOO.', // y=85 top rim
+          '.OSSSSSO.', // y=86 olive knit top cuff
+          '.OWWWWWWO'.slice(0, 9), // y=87 fluffy cream fleece leg warmer
+          '.OFFFFGYO', // y=88 cute gold star charm on outer shin!
+          '.OFWFYYFO', // y=89 slouchy fur texture + star
+          '.OFEFFFFO', // y=90
+          '.OEEEEEEO', // y=91 leg warmer bottom cuff
+          'OOWWOWWOO', // y=92 cute cream ribbon bow on shoe tongue!
+          'OWOWWWOWO', // y=93 bow knot + white shoe
+          'OCSSSSSCO', // y=94 olive shoe body
+          'OWWWWWWWO', // y=95 chunky white rubber midsole
+          'OEEEEEEE0'.replace('0', 'O'), // y=96 cream tread
+          '.OOOOOOO.', // y=97 outsole
+        ],
+      },
+      {
+        // Fluffy cream leg warmers + chunky white & olive sneakers (back, y=85..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -12,
+        onlyBack: true,
+        mirrorForRightLeg: true,
+        palette: STARTEA_PALETTE,
+        rows: [
+          '.OOOOOOO.',
+          '.OSSSSSO.',
+          '.OFFFFFO.',
+          '.OFFFFFO.',
+          '.OFEFFEO.',
+          '.OFFFFFO.',
+          '.OEEEEEEO',
+          'OSSSSSSSO',
+          'OSSSSSSSO',
+          'OCCCCCCCO',
+          'OWWWWWWWO',
+          'OEEEEEEE0'.replace('0', 'O'),
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -13510,6 +14623,10 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   SNOWMAN_MALE_DEF,
   SNOWMAN_V2_MALE_DEF,
   SNOWMAN_V2_FEMALE_DEF,
+  ONG_TRUM_MALE_DEF,
+  ONG_TRUM_FEMALE_DEF,
+  STARTEA_MALE_DEF,
+  STARTEA_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

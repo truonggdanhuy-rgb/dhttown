@@ -114,6 +114,9 @@ export type HairStyleId =
   | 'snowman_hair_male'
   | 'snowman_v2_hair_male'
   | 'snowman_v2_hair_female'
+  | 'ong_trum_hair_female'
+  | 'startea_hair_male'
+  | 'startea_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -260,6 +263,10 @@ export type TopId =
   | 'snowman_male_top'
   | 'snowman_v2_male_top'
   | 'snowman_v2_female_top'
+  | 'ong_trum_male_top'
+  | 'ong_trum_female_top'
+  | 'startea_male_top'
+  | 'startea_female_top'
   | (string & {});
 
 export type BottomId =
@@ -363,6 +370,10 @@ export type BottomId =
   | 'snowman_male_bottom'
   | 'snowman_v2_male_bottom'
   | 'snowman_v2_female_bottom'
+  | 'ong_trum_male_bottom'
+  | 'ong_trum_female_bottom'
+  | 'startea_male_bottom'
+  | 'startea_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -449,6 +460,10 @@ export type SetId =
   | 'snowman_male'
   | 'snowman_v2_male'
   | 'snowman_v2_female'
+  | 'ong_trum_male'
+  | 'ong_trum_female'
+  | 'startea_male'
+  | 'startea_female'
   | (string & {});
 
 export type MascotId = 'none';

@@ -86,6 +86,15 @@ export interface SleeveConfigSpec {
     ratio: number;
     pixels: Array<{ dx: number; dy: number; color: string }>;
   };
+  /** Optional custom pixel-art bitmap attached along both sleeves (e.g. sleeve patches or dangling wrist ribbons). */
+  armBitmaps?: Array<{
+    ratio: number;
+    dx: number;
+    dy: number;
+    rows: string[];
+    palette: Record<string, string>;
+    mirrorOnRight?: boolean;
+  }>;
 }
 
 export type BootDrawOp =
@@ -99,6 +108,7 @@ export type BootDrawOp =
       mirrorForRightLeg?: boolean;
       onlyFront?: boolean;
       onlyBack?: boolean;
+      onlySide?: 'left' | 'right';
     }
   | {
       kind: 'rect';
@@ -109,6 +119,7 @@ export type BootDrawOp =
       color: string;
       backColor?: string;
       onlyFront?: boolean;
+      onlySide?: 'left' | 'right';
     };
 
 export interface SparklePointSpec {
@@ -150,6 +161,17 @@ export interface WristRingSpec {
   highlightColor?: string;
 }
 
+export interface ArmBandSpec {
+  /** Interpolation ratio along shoulder -> hand (e.g. 0.28 for upper bicep, 0.74 for wrist cuff). */
+  ratio: number;
+  color: string;
+  /** Optional thin upper/middle accent trim stripe inside the band. */
+  trimColor?: string;
+  outlineColor?: string;
+  /** Render only on one side ('left' = viewer left, 'right' = viewer right) or both when omitted. */
+  onlySide?: 'left' | 'right';
+}
+
 export interface UnifiedOutfitDefinition {
   id: string;
   setId?: string;
@@ -173,6 +195,7 @@ export interface UnifiedOutfitDefinition {
   top?: {
     sleeves?: SleeveConfigSpec;
     wristRings?: WristRingSpec;
+    armBands?: ArmBandSpec[];
     /** Optional bottom Y (relative to bodyY) where PASS 4 side-torso outline ends (e.g. crop tops). */
     torsoSideBottom?: number;
     /** When true, PASS 4 skips stamping narrow x=37/58 side outlines so oversized boxy tops render cleanly. */
@@ -674,6 +697,12 @@ export function drawUnifiedBoots(
   ] as const) {
     for (let i = 0; i < ops.length; i++) {
       const op = ops[i];
+      if (op.onlySide) {
+        const matchesSide =
+          (op.onlySide === 'right' && (isBack ? !isRightLeg : isRightLeg)) ||
+          (op.onlySide === 'left' && (isBack ? isRightLeg : !isRightLeg));
+        if (!matchesSide) continue;
+      }
       if (op.kind === 'bitmap') {
         if (op.onlyFront && isBack) continue;
         if (op.onlyBack && !isBack) continue;
@@ -796,6 +825,24 @@ export function drawUnifiedTop(
         b.px(bx + p.dx, byArm + p.dy, p.color);
       }
     }
+
+    if (sleeves.armBitmaps) {
+      for (let i = 0; i < sleeves.armBitmaps.length; i++) {
+        const bm = sleeves.armBitmaps[i];
+        const lbx = Math.round(lShoulderX + (leftHandX - lShoulderX) * bm.ratio);
+        const lby = Math.round(shoulderY + (leftHandY - shoulderY) * bm.ratio);
+        const rbx = Math.round(rShoulderX + (rightHandX - rShoulderX) * bm.ratio);
+        const rby = Math.round(shoulderY + (rightHandY - shoulderY) * bm.ratio);
+        b.bitmap(lbx + bm.dx, lby + bm.dy, bm.rows, bm.palette);
+        if (bm.mirrorOnRight !== false && bm.rows.length > 0) {
+          const w = bm.rows[0].length;
+          const rRows = bm.rows.map((r) => r.split('').reverse().join(''));
+          b.bitmap(rbx - bm.dx - w + 1, rby + bm.dy, rRows, bm.palette);
+        } else {
+          b.bitmap(rbx + bm.dx, rby + bm.dy, bm.rows, bm.palette);
+        }
+      }
+    }
   }
 
   const rings = def.top.wristRings;
@@ -821,6 +868,43 @@ export function drawUnifiedTop(
           b.px(isRight ? cx : cx - 1, cy, rings.highlightColor);
           b.px(isRight ? cx + 1 : cx, cy, rings.highlightColor);
         }
+      }
+    }
+  }
+
+  const armBands = def.top.armBands;
+  if (armBands) {
+    for (let i = 0; i < armBands.length; i++) {
+      const band = armBands[i];
+      const outCol = band.outlineColor ?? UNIFIED_OUTLINE;
+      const sides: Array<readonly [number, number, boolean]> = [
+        [
+          Math.round(lShoulderX + (leftHandX - lShoulderX) * band.ratio),
+          Math.round(shoulderY + (leftHandY - shoulderY) * band.ratio),
+          false,
+        ],
+        [
+          Math.round(rShoulderX + (rightHandX - rShoulderX) * band.ratio),
+          Math.round(shoulderY + (rightHandY - shoulderY) * band.ratio),
+          true,
+        ],
+      ];
+      for (const [cx, cy, isRight] of sides) {
+        // Note: when viewing from back, viewer left/right flips cleanly if symmetrical or keep anatomical side consistent:
+        // In front view viewer right = character's left arm (isRight === true), in back view character's left arm = viewer left (isRight === false).
+        const matchesSide =
+          !band.onlySide ||
+          (band.onlySide === 'right' && (isBack ? !isRight : isRight)) ||
+          (band.onlySide === 'left' && (isBack ? isRight : !isRight));
+        if (!matchesSide) continue;
+        b.rect(cx - 3, cy - 2, 7, 1, outCol);
+        b.rect(cx - 3, cy - 1, 1, 3, outCol);
+        b.rect(cx + 3, cy - 1, 1, 3, outCol);
+        b.rect(cx - 2, cy - 1, 5, 3, band.color);
+        if (band.trimColor) {
+          b.rect(cx - 2, cy - 1, 5, 1, band.trimColor);
+        }
+        b.rect(cx - 3, cy + 2, 7, 1, outCol);
       }
     }
   }

@@ -12611,7 +12611,10 @@ export type ImageHairStyleId =
   | 'snowman_hair_female'
   | 'snowman_hair_male'
   | 'snowman_v2_hair_male'
-  | 'snowman_v2_hair_female';
+  | 'snowman_v2_hair_female'
+  | 'ong_trum_hair_female'
+  | 'startea_hair_male'
+  | 'startea_hair_female';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -12742,6 +12745,75 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dy: 1.5,
       dw: 55,
       dh: 66,
+    },
+  },
+  ong_trum_hair_female: {
+    sheetUrl: snowmanHairsSheetUrl,
+    front: {
+      sx: 340,
+      sy: 416,
+      sw: 147,
+      sh: 162,
+      dx: 16.5,
+      dy: -2.0,
+      dw: 63.0,
+      dh: 56.5,
+    },
+    back: {
+      sx: 525,
+      sy: 416,
+      sw: 143,
+      sh: 162,
+      dx: 18.0,
+      dy: -1.5,
+      dw: 60.0,
+      dh: 58.0,
+    },
+  },
+  startea_hair_male: {
+    sheetUrl: snowmanHairsSheetUrl,
+    front: {
+      sx: 4,
+      sy: 416,
+      sw: 185,
+      sh: 162,
+      dx: 16.5,
+      dy: 3.0,
+      dw: 57.5,
+      dh: 50.4,
+    },
+    back: {
+      sx: 686,
+      sy: 416,
+      sw: 165,
+      sh: 172,
+      dx: 19.0,
+      dy: 2.5,
+      dw: 56.5,
+      dh: 58.9,
+    },
+  },
+  startea_hair_female: {
+    sheetUrl: snowmanHairsSheetUrl,
+    front: {
+      sx: 4,
+      sy: 598,
+      sw: 149,
+      sh: 208,
+      dx: 21.5,
+      dy: -2.5,
+      dw: 52.0,
+      dh: 72.6,
+    },
+    back: {
+      sx: 179,
+      sy: 598,
+      sw: 151,
+      sh: 221,
+      dx: 20.5,
+      dy: -3.5,
+      dw: 54.0,
+      dh: 76.0,
     },
   },
 };

@@ -180,7 +180,7 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'nh_mu_tai_beo_meo', label: 'Mũ Tai Bèo Mèo Đen' },
   { id: 'nh_xoan_loi_cuc_nho', label: 'Xoăn Lơi Cài Hoa Cúc' },
   { id: 'nh_mu_noi_kem_no', label: 'Mũ Nồi Kem Cài Nơ' },
-  { id: 'nh_chom_dua_nau', label: 'Chỏm Dứa Nâu Bồng' },
+  { id: 'nh_chom_dua_nau', label: 'Tóc Con trai ông trùm' },
   { id: 'nh_hat_de_cong_ngo', label: 'Nâu Hạt Dẻ Cọng Ngố' },
   { id: 'nh_tai_nghe_meo', label: 'Tai Nghe Mèo Trắng' },
   { id: 'nh_bui_doi_anh_dao', label: 'Búi Đôi Hoa Anh Đào' },
@@ -219,6 +219,9 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'snowman_hair_male', label: 'Tóc Snowman (Nam)' },
   { id: 'snowman_v2_hair_male', label: 'Tóc Snowman v2 (Nam)' },
   { id: 'snowman_v2_hair_female', label: 'Tóc Snowman v2 (Nữ)' },
+  { id: 'ong_trum_hair_female', label: 'Tóc Con gái ông trùm' },
+  { id: 'startea_hair_male', label: 'Tóc StarTea (Nam)' },
+  { id: 'startea_hair_female', label: 'Tóc StarTea (Nữ)' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -237,6 +240,10 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'snowman_hair_male',
   'snowman_v2_hair_male',
   'snowman_v2_hair_female',
+  'nh_chom_dua_nau',
+  'ong_trum_hair_female',
+  'startea_hair_male',
+  'startea_hair_female',
 ]);
 
 export const HAIR_COLORS = [
@@ -395,6 +402,10 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'snowman_male_top', label: 'Áo len người tuyết Snowman (Nam)' },
   { id: 'snowman_v2_male_top', label: 'Áo len Snowman v2 (Nam)' },
   { id: 'snowman_v2_female_top', label: 'Áo len Snowman v2 (Nữ)' },
+  { id: 'ong_trum_male_top', label: 'Áo Haori Con trai ông trùm' },
+  { id: 'ong_trum_female_top', label: 'Áo Yếm lụa Con gái ông trùm' },
+  { id: 'startea_male_top', label: 'Áo Khoác StarTea (Nam)' },
+  { id: 'startea_female_top', label: 'Áo Bolero StarTea (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -491,6 +502,10 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'snowman_male_bottom', label: 'Quần xanh dây rút Snowman (Nam)' },
   { id: 'snowman_v2_male_bottom', label: 'Quần đỏ Snowman v2 (Nam)' },
   { id: 'snowman_v2_female_bottom', label: 'Váy & Tất nơ Snowman v2 (Nữ)' },
+  { id: 'ong_trum_male_bottom', label: 'Quần & Sneaker Con trai ông trùm' },
+  { id: 'ong_trum_female_bottom', label: 'Váy xẻ hoa & Sandal Con gái ông trùm' },
+  { id: 'startea_male_bottom', label: 'Quần Cargo & Sneaker StarTea (Nam)' },
+  { id: 'startea_female_bottom', label: 'Váy Xếp Ly & Tất StarTea (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1324,6 +1339,46 @@ export const SET_OPTIONS: {
       setId: 'snowman_v2_female',
       topId: 'snowman_v2_female_top',
       bottomId: 'snowman_v2_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'ong_trum_male',
+    label: 'Con trai ông trùm',
+    apply: {
+      setId: 'ong_trum_male',
+      topId: 'ong_trum_male_top',
+      bottomId: 'ong_trum_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'ong_trum_female',
+    label: 'Con gái ông trùm',
+    apply: {
+      setId: 'ong_trum_female',
+      topId: 'ong_trum_female_top',
+      bottomId: 'ong_trum_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'startea_male',
+    label: 'StarTea (Nam)',
+    apply: {
+      setId: 'startea_male',
+      topId: 'startea_male_top',
+      bottomId: 'startea_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'startea_female',
+    label: 'StarTea (Nữ)',
+    apply: {
+      setId: 'startea_female',
+      topId: 'startea_female_top',
+      bottomId: 'startea_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2603,6 +2658,70 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       handId: 'none',
     },
   },
+  {
+    id: 'preset_ong_trum_male',
+    label: 'Con trai ông trùm',
+    tier: 'premium',
+    apply: {
+      setId: 'ong_trum_male',
+      topId: 'ong_trum_male_top',
+      bottomId: 'ong_trum_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'nh_chom_dua_nau',
+      hairColor: '#48363C',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_ong_trum_female',
+    label: 'Con gái ông trùm',
+    tier: 'premium',
+    apply: {
+      setId: 'ong_trum_female',
+      topId: 'ong_trum_female_top',
+      bottomId: 'ong_trum_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'ong_trum_hair_female',
+      hairColor: '#E5DFDF',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_startea_male',
+    label: 'StarTea (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'startea_male',
+      topId: 'startea_male_top',
+      bottomId: 'startea_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'startea_hair_male',
+      hairColor: '#D8D4DF',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_startea_female',
+    label: 'StarTea (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'startea_female',
+      topId: 'startea_female_top',
+      bottomId: 'startea_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'startea_hair_female',
+      hairColor: '#EDE0CA',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
@@ -3741,6 +3860,10 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'snowman_male',
   'snowman_v2_male',
   'snowman_v2_female',
+  'ong_trum_male',
+  'ong_trum_female',
+  'startea_male',
+  'startea_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -4255,6 +4378,38 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Kèm tóc mũ tuần lộc Snowman v2 (Nữ)',
     apply: PRESET_BY_ID['preset_snowman_v2_female'].apply,
   },
+  {
+    presetId: 'preset_ong_trum_male',
+    label: 'Con trai ông trùm',
+    tier: 'premium',
+    price: 3200,
+    subtitle: 'Kèm tóc Chỏm dứa nâu & Áo haori vầng mây',
+    apply: PRESET_BY_ID['preset_ong_trum_male'].apply,
+  },
+  {
+    presetId: 'preset_ong_trum_female',
+    label: 'Con gái ông trùm',
+    tier: 'premium',
+    price: 3200,
+    subtitle: 'Kèm tóc trâm hoa & Váy xẻ hoa anh đào',
+    apply: PRESET_BY_ID['preset_ong_trum_female'].apply,
+  },
+  {
+    presetId: 'preset_startea_male',
+    label: 'StarTea (Nam)',
+    tier: 'premium',
+    price: 3400,
+    subtitle: 'Kèm tóc Star Riot (Nam) & Áo khoác bông ngôi sao',
+    apply: PRESET_BY_ID['preset_startea_male'].apply,
+  },
+  {
+    presetId: 'preset_startea_female',
+    label: 'StarTea (Nữ)',
+    tier: 'premium',
+    price: 3400,
+    subtitle: 'Kèm tóc Star Riot (Nữ) & Bolero tay loe ngôi sao',
+    apply: PRESET_BY_ID['preset_startea_female'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -4409,7 +4564,6 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nh_layer_nau_roi', label: 'Layer Nâu Rối', gender: 'male', price: 750 },
   { id: 'nh_re_ngoi_bong', label: 'Rẽ Ngôi Nâu Bồng', gender: 'male', price: 780 },
   { id: 'nh_hat_de_cong_ngo', label: 'Nâu Hạt Dẻ Cọng Ngố', gender: 'male', price: 820 },
-  { id: 'nh_chom_dua_nau', label: 'Chỏm Dứa Nâu Bồng', gender: 'male', price: 920 },
   { id: 'nh_bach_kim_lang_tu', label: 'Bạch Kim Lãng Tử', gender: 'male', price: 980 },
   { id: 'nh_vang_khoi_han', label: 'Vàng Khói Hàn Quốc', gender: 'male', price: 1020 },
   { id: 'nh_bang_do_the_thao', label: 'Băng Đô Xanh Thể Thao', gender: 'male', price: 1180 },
