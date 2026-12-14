@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DoorOpen, Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import { getMountSpeedMultiplier } from '../data/mountCatalog';
 import { PetId } from '../data/petCatalog';
-import { blitViewportSmooth } from '../engine/antiShimmerBlit';
 import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/base2Renderer';
 import {
   createMountVfxController,
@@ -27,8 +26,10 @@ import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
 import {
   BakedSanrioInteriorWorld,
   buildSanrioInteriorWorld,
+  drawSanrioFloatingCounterLabelsOnScreen,
   drawSanrioKittyNpc,
   releaseSanrioInteriorWorld,
+  SANRIO_HD,
 } from '../engine/sanrioStoreRenderer';
 import {
   getEffectiveDpr,
@@ -37,19 +38,21 @@ import {
   isLowQualityMode,
   releaseCanvasMemory,
   reportFrameRenderDuration,
-  shouldUseSmoothBlit,
   subscribePerformanceMode,
 } from '../engine/performanceSettings';
 import {
+  clampSanrioWalkableTarget,
   findSanrioInteriorPath,
   isSanrioInteriorWalkable,
+  SANRIO_COUNTERS,
   SANRIO_EXIT_DOOR,
   SANRIO_INTERIOR_BASE_VIEW_H,
+  SANRIO_INTERIOR_DECOR,
   SANRIO_INTERIOR_H,
-  SANRIO_INTERIOR_SHELVES,
   SANRIO_INTERIOR_SPAWN,
   SANRIO_INTERIOR_W,
   SANRIO_KITTY_COUNTER,
+  SanrioCounterId,
 } from '../engine/sanrioStoreWorld';
 import {
   computeHoaThanCastFrame,
@@ -150,27 +153,82 @@ interface SanrioStoreCanvasProps {
 
 type InteriorPopup =
   | { kind: 'kitty' }
-  | { kind: 'shelf'; id: string; title: string; subtitle: string }
+  | { kind: 'coming_soon'; counterId: SanrioCounterId }
+  | {
+      kind: 'decor';
+      id: string;
+      title: string;
+      subtitle: string;
+      counterAction?: SanrioCounterId;
+    }
   | null;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
 
 const KITTY_MESSAGES = [
-  'Chào mừng bạn đến Sanrio Store! Hiện tại cửa hàng đang sắp xếp các kệ trưng bày pastel. Sắp tới sẽ có thật nhiều đồ Sanrio xinh xắn như gấu bông, phụ kiện & trang phục dễ thương nha ♥',
-  'Mình là Kitty phụ trách quầy thu ngân! Bạn cứ dạo quanh ngắm các kệ hàng nhé, đợt hàng mới sẽ sớm lên kệ thôi nè ♥',
+  'Chào mừng bạn đến Sanrio Store! Cửa hàng độc lập này chỉ trưng bày và chuẩn bị mở bán các bộ sưu tập Sanrio chính hãng tại 3 quầy: Nội thất, Quần áo và Phụ kiện nha ♥',
+  'Hiện tại cả 3 quầy Sanrio đang hoàn thiện kho hàng (Coming Soon · chưa mở bán). Bạn dạo chơi, chụp ảnh check-in và ngồi quầy cafe thư giãn trước nhé ♥',
 ];
+
+const COUNTER_LABELS: Record<SanrioCounterId, string> = {
+  furniture: 'Xem Quầy Nội thất Sanrio',
+  clothing: 'Xem Quầy Quần áo Sanrio',
+  accessories: 'Xem Quầy Phụ kiện Sanrio',
+};
+
+const COMING_SOON_COUNTER_INFO: Record<
+  SanrioCounterId,
+  { title: string; accentClass: string; body: string }
+> = {
+  furniture: {
+    title: 'Quầy Nội thất Sanrio',
+    accentClass: 'border-sky-300 bg-sky-100 text-sky-900',
+    body: 'Hiện chưa mở bán (Coming Soon). Quầy này độc lập hoàn toàn với các tiệm ngoài Thị Trấn và sẽ chỉ bán đồ nội thất Sanrio độc quyền khi ra mắt ♥',
+  },
+  clothing: {
+    title: 'Quầy Quần áo Sanrio',
+    accentClass: 'border-pink-300 bg-pink-100 text-pink-900',
+    body: 'Hiện chưa mở bán (Coming Soon). Quầy này độc lập hoàn toàn với Nhà May Sài Gòn Tân Thời và chỉ bán trang phục Sanrio chính hãng ♥',
+  },
+  accessories: {
+    title: 'Quầy Phụ kiện Sanrio',
+    accentClass: 'border-amber-300 bg-amber-100 text-amber-950',
+    body: 'Hiện chưa mở bán (Coming Soon). Quầy này độc lập hoàn toàn với các cửa hàng ngoài Thị Trấn và chỉ bán phụ kiện Sanrio độc quyền ♥',
+  },
+};
 
 function drawBoutiqueAmbientSparkles(
   ctx: CanvasRenderingContext2D,
   tick: number
 ) {
-  for (let i = 0; i < 14; i++) {
-    const sx = 64 + ((i * 137 + Math.floor(tick * 0.015)) % (SANRIO_INTERIOR_W - 128));
-    const sy = 148 + ((i * 89 + Math.floor(tick * 0.02)) % (SANRIO_INTERIOR_H - 190));
-    const pulse = (Math.sin(tick * 0.004 + i * 1.4) + 1) * 0.5;
-    if (pulse < 0.35) continue;
-    ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : i % 2 === 0 ? '#F9A8D4' : '#FFFFFF';
+  // Center Sanrio Dream Fountain sparkling water droplets & ripples
+  for (let w = 0; w < 10; w++) {
+    const phase = ((tick * 0.0024 + w * 0.17) % 1);
+    const angle = (w / 10) * Math.PI * 2 + tick * 0.0007;
+    const rx = 920 + Math.cos(angle) * (10 + phase * 38);
+    const ry = 632 - Math.sin(phase * Math.PI) * 26 + phase * 48;
+    ctx.fillStyle = w % 2 === 0 ? '#E0F2FE' : '#FFFFFF';
+    ctx.fillRect(Math.round(rx), Math.round(ry), 2, 2);
+  }
+  const ripplePulse = (Math.sin(tick * 0.005) + 1) * 0.5;
+  ctx.fillStyle = ripplePulse > 0.5 ? '#BAE6FD' : '#E0F2FE';
+  ctx.fillRect(916, 622 + Math.round(ripplePulse * 2), 8, 2);
+
+  // Store-wide pastel sky-blue, sakura pink & starlight sparkles
+  for (let i = 0; i < 34; i++) {
+    const sx = 54 + ((i * 193 + Math.floor(tick * 0.016)) % (SANRIO_INTERIOR_W - 108));
+    const sy = 160 + ((i * 127 + Math.floor(tick * 0.02)) % (SANRIO_INTERIOR_H - 210));
+    const pulse = (Math.sin(tick * 0.004 + i * 1.35) + 1) * 0.5;
+    if (pulse < 0.34) continue;
+    ctx.fillStyle =
+      i % 4 === 0
+        ? '#7DD3FC'
+        : i % 3 === 0
+          ? '#F9A8D4'
+          : i % 2 === 0
+            ? '#FEF08A'
+            : '#FFFFFF';
     ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
   }
 }
@@ -193,8 +251,6 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   multiplayerRoomRef,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const viewBufRef = useRef<HTMLCanvasElement | null>(null);
-  const upBufRef = useRef<HTMLCanvasElement | null>(null);
   const playerCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const bakedRef = useRef<BakedSanrioInteriorWorld | null>(null);
 
@@ -215,6 +271,14 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   onZoomChangeRef.current = onZoomChange;
   const onExitToTownRef = useRef(onExitToTown);
   onExitToTownRef.current = onExitToTown;
+  const hoveredCounterIdRef = useRef<SanrioCounterId | null>(null);
+  const sittingDecorIdRef = useRef<string | null>(null);
+  const pendingSeatRef = useRef<{
+    id: string;
+    seatX: number;
+    seatY: number;
+    seatFacing: 'front' | 'back';
+  } | null>(null);
 
   const exitTriggeredRef = useRef(false);
 
@@ -301,17 +365,35 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   });
 
   const camRef = useRef({
-    focusX: SANRIO_INTERIOR_W / 2,
-    focusY: SANRIO_INTERIOR_H / 2,
+    focusX: SANRIO_INTERIOR_SPAWN.x,
+    focusY: SANRIO_INTERIOR_SPAWN.y - 26,
     camX: 0,
     camY: 0,
     viewW: SANRIO_INTERIOR_W,
     viewH: SANRIO_INTERIOR_BASE_VIEW_H,
   });
 
+  const standUpFromSeat = () => {
+    const activeId = sittingDecorIdRef.current;
+    if (!activeId) return;
+    sittingDecorIdRef.current = null;
+    const s = stateRef.current;
+    if (!isSanrioInteriorWalkable(s.x, s.y)) {
+      const seatDecor = SANRIO_INTERIOR_DECOR.find((d) => d.id === activeId);
+      const exitPos =
+        seatDecor && isSanrioInteriorWalkable(seatDecor.interactSpot.x, seatDecor.interactSpot.y)
+          ? seatDecor.interactSpot
+          : clampSanrioWalkableTarget(s.x, s.y);
+      s.x = exitPos.x;
+      s.y = exitPos.y;
+    }
+  };
+
   useEffect(() => {
     if (!manualAction || manualAction === 'idle') return;
     stateRef.current.waypoints = [];
+    standUpFromSeat();
+    pendingSeatRef.current = null;
     hoaThanCastRef.current.active = false;
     hoaThanSpiritFlyRef.current.active = false;
     thuongQuanCastRef.current.active = false;
@@ -474,6 +556,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       ) {
         stateRef.current.keys.add(k);
         stateRef.current.waypoints = [];
+        standUpFromSeat();
+        pendingSeatRef.current = null;
         if (manualActionRef.current) {
           onClearActionRef.current();
         }
@@ -484,23 +568,25 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       stateRef.current.keys.delete(e.key.toLowerCase());
     };
 
+    const onBlur = () => {
+      stateRef.current.keys.clear();
+      activePointersRef.current.clear();
+      pinchRef.current = null;
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (!viewBufRef.current) {
-      viewBufRef.current = document.createElement('canvas');
-    }
-    if (!upBufRef.current) {
-      upBufRef.current = document.createElement('canvas');
-    }
     if (!bakedRef.current) {
       bakedRef.current = buildSanrioInteriorWorld();
     }
@@ -581,10 +667,20 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         } else {
           s.x += (dx / dist) * stepDist;
           s.y += (dy / dist) * stepDist;
-          if (dy < -0.5) s.view = 'back';
-          else if (dy > 0.5) s.view = 'front';
+          if (Math.abs(dy) > 1.2 && Math.abs(dy) >= Math.abs(dx) * 0.15) {
+            s.view = dy < 0 ? 'back' : 'front';
+          }
           moving = true;
         }
+      }
+
+      if (!moving && s.waypoints.length === 0 && pendingSeatRef.current) {
+        const seat = pendingSeatRef.current;
+        pendingSeatRef.current = null;
+        s.x = seat.seatX;
+        s.y = seat.seatY;
+        s.view = seat.seatFacing;
+        sittingDecorIdRef.current = seat.id;
       }
 
       return moving;
@@ -602,7 +698,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         return;
       }
       const renderStart = performance.now();
-      const dt = Math.min(0.06, (now - lastTime) / 1000);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const tick = now - startTime;
       const lowQ = isLowQualityMode();
@@ -759,6 +855,30 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           (manualActionRef.current !== null && manualActionRef.current !== 'idle')
       );
 
+      if (
+        moving ||
+        hoaCast.active ||
+        thuongCast.active ||
+        phucCast.active ||
+        akatsukiCast.active ||
+        ritaCast.active ||
+        (manualActionRef.current !== null && manualActionRef.current !== 'idle')
+      ) {
+        standUpFromSeat();
+      }
+
+      const isSittingNow = Boolean(sittingDecorIdRef.current && !moving);
+      if (isSittingNow) {
+        const activeSeat = SANRIO_INTERIOR_DECOR.find(
+          (d) => d.id === sittingDecorIdRef.current
+        );
+        if (activeSeat?.seatPos) {
+          s.x = activeSeat.seatPos.x;
+          s.y = activeSeat.seatPos.y;
+          s.view = activeSeat.seatFacing ?? 'front';
+        }
+      }
+
       const activeAction: CharacterAction = hoaCast.active
         ? 'hoa_than_cast'
         : thuongCast.active
@@ -771,9 +891,11 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
                 ? 'rita_escanor_cast'
                 : flyRes.isRaising
                   ? 'hoa_than_spirit_fly'
-                : moving
-                  ? 'walk'
-                  : manualActionRef.current ?? 'idle';
+                : isSittingNow
+                  ? 'sit'
+                  : moving
+                    ? 'walk'
+                    : manualActionRef.current ?? 'idle';
 
       updateMountVfxController(
         mountVfxRef.current,
@@ -840,7 +962,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             vy: moving ? vy : 0,
             view: s.view,
             action: activeAction,
-            sitting: false,
+            sitting: isSittingNow,
             petId: curPetId,
             liftY: flyRes.liftY,
             config: configRef.current,
@@ -851,7 +973,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         mpRoom.step(dt, now, tick);
       }
 
-      // Camera view sizing centered cleanly inside the 920x560 boutique interior
+      // Camera view sizing centered inside the grand 1840x1240 flagship interior
       const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomRef.current));
       const baseViewH = SANRIO_INTERIOR_BASE_VIEW_H;
       const rawViewH = baseViewH / z;
@@ -883,49 +1005,45 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
 
-      const bufW = Math.max(1, Math.ceil(cam.viewW) + 2);
-      const bufH = Math.max(1, Math.ceil(cam.viewH) + 2);
-      const viewBuf = viewBufRef.current!;
-      if (viewBuf.width !== bufW || viewBuf.height !== bufH) {
-        viewBuf.width = bufW;
-        viewBuf.height = bufH;
-      }
-
-      const vCtx = viewBuf.getContext('2d');
       const dispCtx = canvas.getContext('2d');
 
-      if (vCtx && dispCtx) {
-        vCtx.imageSmoothingEnabled = false;
-        const ixCamX = Math.floor(cam.camX);
-        const ixCamY = Math.floor(cam.camY);
-        const srcW = Math.min(bufW, SANRIO_INTERIOR_W - ixCamX);
-        const srcH = Math.min(bufH, SANRIO_INTERIOR_H - ixCamY);
+      if (dispCtx) {
+        dispCtx.setTransform(1, 0, 0, 1, 0, 0);
+        dispCtx.clearRect(0, 0, canvas.width, canvas.height);
+        dispCtx.imageSmoothingEnabled = false;
 
-        vCtx.fillStyle = '#3B1D2A';
-        vCtx.fillRect(0, 0, bufW, bufH);
-        vCtx.drawImage(
+        dispCtx.drawImage(
           baked.floorAndWalls,
-          ixCamX,
-          ixCamY,
-          srcW,
-          srcH,
+          cam.camX * SANRIO_HD,
+          cam.camY * SANRIO_HD,
+          cam.viewW * SANRIO_HD,
+          cam.viewH * SANRIO_HD,
           0,
           0,
-          srcW,
-          srcH
+          canvas.width,
+          canvas.height
         );
 
-        vCtx.save();
-        vCtx.translate(-ixCamX, -ixCamY);
+        const scaleX = canvas.width / cam.viewW;
+        const scaleY = canvas.height / cam.viewH;
+        dispCtx.save();
+        dispCtx.setTransform(
+          scaleX,
+          0,
+          0,
+          scaleY,
+          -cam.camX * scaleX,
+          -cam.camY * scaleY
+        );
 
         if (s.clickMarker && now < s.clickMarker.until) {
           drawPixelTargetRing(
-            vCtx,
+            dispCtx,
             s.clickMarker.x,
             s.clickMarker.y,
             10,
             5,
-            '#EC4899'
+            '#0EA5E9'
           );
         }
 
@@ -1047,7 +1165,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           const charLift = Math.round(flyRes.liftY);
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               tick,
@@ -1057,11 +1175,11 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             );
           }
           if (flyRes.liftY > 0.5) {
-            drawHoaThanGroundShadow(vCtx, s.x, s.y, flyRes.liftY);
+            drawHoaThanGroundShadow(dispCtx, s.x, s.y, flyRes.liftY);
           }
           if (flyRes.mistAlpha > 0.04) {
             drawHoaThanSpiritMistAura(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               flyRes.liftY,
@@ -1072,7 +1190,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               flyRes.liftY,
@@ -1081,7 +1199,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             );
           }
           drawMountGroundVfx(
-            vCtx,
+            dispCtx,
             mountVfxRef.current,
             liveConfig,
             s.x,
@@ -1099,22 +1217,22 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           const tCharX = Math.round(s.x + mt.offsetX);
           const tCharY = Math.round(s.y - charLift + mt.offsetY);
           if (thuongElapsedNow !== undefined) {
-            drawThuongQuanFloorAndBackBailiffs(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanFloorAndBackBailiffs(dispCtx, tCharX, tCharY, s.view, thuongElapsedNow);
           }
           if (phucElapsedNow !== undefined) {
-            drawPhucThanBackEffects(vCtx, tCharX, tCharY, phucElapsedNow);
+            drawPhucThanBackEffects(dispCtx, tCharX, tCharY, phucElapsedNow);
           }
           if (akatsukiElapsedNow !== undefined) {
-            drawAkatsukiBackEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
+            drawAkatsukiBackEffects(dispCtx, tCharX, tCharY, akatsukiElapsedNow);
           }
           if (ritaElapsedNow !== undefined) {
-            drawRitaEscanorBackEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
+            drawRitaEscanorBackEffects(dispCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
           }
           const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
-          vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
+          dispCtx.drawImage(playerFrameCanvas!, drawX, drawY);
           drawPremiumAvatarEffects(
-            vCtx,
+            dispCtx,
             liveConfig,
             drawX,
             drawY,
@@ -1124,22 +1242,22 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             effectCastElapsedNow
           );
           if (thuongElapsedNow !== undefined) {
-            drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
-            drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
-            drawThuongQuanFrontBailiffs(vCtx, tCharX, tCharY, thuongElapsedNow);
+            drawThuongQuanCourtDesk(dispCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanScrollAndTally(dispCtx, tCharX, tCharY, s.view, thuongElapsedNow);
+            drawThuongQuanFrontBailiffs(dispCtx, tCharX, tCharY, thuongElapsedNow);
           }
           if (phucElapsedNow !== undefined) {
-            drawPhucThanFrontEffects(vCtx, tCharX, tCharY, phucElapsedNow);
+            drawPhucThanFrontEffects(dispCtx, tCharX, tCharY, phucElapsedNow);
           }
           if (akatsukiElapsedNow !== undefined) {
-            drawAkatsukiFrontEffects(vCtx, tCharX, tCharY, akatsukiElapsedNow);
+            drawAkatsukiFrontEffects(dispCtx, tCharX, tCharY, akatsukiElapsedNow);
           }
           if (ritaElapsedNow !== undefined) {
-            drawRitaEscanorFrontEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
+            drawRitaEscanorFrontEffects(dispCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
           }
           if (flyRes.liftY > 0.8) {
             drawHoaThanSpiritFirePedestal(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               flyRes.liftY,
@@ -1149,7 +1267,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
           if (flyRes.mistAlpha > 0.04) {
             drawHoaThanSpiritMistAura(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               flyRes.liftY,
@@ -1160,7 +1278,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
           if (lv3IdleAlpha > 0.03) {
             drawHoaThanLv3GroundCircle(
-              vCtx,
+              dispCtx,
               s.x,
               s.y,
               tick,
@@ -1170,7 +1288,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             );
           }
           if (hoaThanSpiritRef.current.alpha > 0.04) {
-            drawHoaThanLv3Spirit(vCtx, hoaThanSpiritRef.current, tick);
+            drawHoaThanLv3Spirit(dispCtx, hoaThanSpiritRef.current, tick);
           }
           nameplates.push({
             x: s.x + mt.offsetX,
@@ -1186,7 +1304,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         };
 
         hoaThanTrailRef.current = updateAndDrawHoaThanTrail(
-          vCtx,
+          dispCtx,
           hoaThanTrailRef.current,
           dt
         );
@@ -1206,8 +1324,15 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           | { kind: 'remote_player'; groundY: number; rp: RemotePlayerEntity }
           | { kind: 'player'; groundY: number };
 
+        const activeSeatSpec = isSittingNow
+          ? SANRIO_INTERIOR_DECOR.find((d) => d.id === sittingDecorIdRef.current)
+          : undefined;
+        const playerSortGroundY = activeSeatSpec
+          ? Math.max(s.y, activeSeatSpec.groundY + 1)
+          : s.y;
+
         const renderList: RenderEntry[] = [
-          { kind: 'player', groundY: s.y },
+          { kind: 'player', groundY: playerSortGroundY },
           { kind: 'npc_kitty', groundY: SANRIO_KITTY_COUNTER.kittyY },
         ];
         if (curPetId) {
@@ -1218,10 +1343,10 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           });
         }
 
-        const minX = ixCamX - 180;
-        const maxX = ixCamX + bufW + 180;
-        const minY = ixCamY - 180;
-        const maxY = ixCamY + bufH + 180;
+        const minX = cam.camX - 180;
+        const maxX = cam.camX + cam.viewW + 180;
+        const minY = cam.camY - 180;
+        const maxY = cam.camY + cam.viewH + 180;
         const remotePlayers = mpRoom ? mpRoom.getRemotePlayers() : [];
         for (const rp of remotePlayers) {
           if (
@@ -1244,32 +1369,49 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         for (const f of hoaThanFiresRef.current) {
           renderList.push({ kind: 'fire', groundY: f.y, fire: f });
         }
+        const propMinX = cam.camX - 60;
+        const propMaxX = cam.camX + cam.viewW + 60;
+        const propMinY = cam.camY - 60;
+        const propMaxY = cam.camY + cam.viewH + 60;
         for (const prop of baked.props) {
-          renderList.push({ kind: 'prop', groundY: prop.groundY, prop });
+          if (
+            prop.x + prop.w >= propMinX &&
+            prop.x <= propMaxX &&
+            prop.y + prop.h >= propMinY &&
+            prop.y <= propMaxY
+          ) {
+            renderList.push({ kind: 'prop', groundY: prop.groundY, prop });
+          }
         }
 
         renderList.sort((a, b) => a.groundY - b.groundY);
 
         for (const entry of renderList) {
           if (entry.kind === 'prop') {
-            vCtx.drawImage(entry.prop.canvas, entry.prop.x, entry.prop.y);
+            dispCtx.drawImage(
+              entry.prop.canvas,
+              entry.prop.x,
+              entry.prop.y,
+              entry.prop.w,
+              entry.prop.h
+            );
           } else if (entry.kind === 'npc_kitty') {
-            drawSanrioKittyNpc(vCtx, tick, playerNearCounter);
+            drawSanrioKittyNpc(dispCtx, tick, playerNearCounter);
           } else if (entry.kind === 'fire') {
-            drawHoaThanGroundFire(vCtx, entry.fire, now, tick);
+            drawHoaThanGroundFire(dispCtx, entry.fire, now, tick);
           } else if (entry.kind === 'pet') {
-            drawPetFollower(vCtx, entry.petId, petStateRef.current, tick);
+            drawPetFollower(dispCtx, entry.petId, petStateRef.current, tick);
           } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
-            drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
+            drawPetFollower(dispCtx, entry.rp.petId, entry.rp.petState, tick);
           } else if (entry.kind === 'remote_player') {
-            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
+            drawRemoteMultiplayerPlayer(dispCtx, entry.rp, now, tick, nameplates);
           } else {
             drawCharacter();
           }
         }
 
         hoaThanFireballsRef.current = updateAndDrawHoaThanFireballs(
-          vCtx,
+          dispCtx,
           hoaThanFireballsRef.current,
           now,
           tick,
@@ -1290,24 +1432,22 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         );
 
         if (!lowQ) {
-          drawBoutiqueAmbientSparkles(vCtx, tick);
+          drawBoutiqueAmbientSparkles(dispCtx, tick);
         }
 
-        vCtx.restore();
+        dispCtx.restore();
 
-        const subOffX = cam.camX - ixCamX;
-        const subOffY = cam.camY - ixCamY;
-        blitViewportSmooth(
+        // Native-HD bobbing counter labels ("chữ nhấp nhô chỗ quầy") above the 3 main counters
+        drawSanrioFloatingCounterLabelsOnScreen(
           dispCtx,
-          canvas.width,
-          canvas.height,
-          viewBuf,
-          subOffX,
-          subOffY,
+          tick,
+          hoveredCounterIdRef.current,
+          cam.camX,
+          cam.camY,
           cam.viewW,
           cam.viewH,
-          upBufRef.current!,
-          !shouldUseSmoothBlit()
+          canvas.width,
+          canvas.height
         );
 
         // Top-most HD native-resolution layer: ALL player overhead names above hats, hair, pets & VFX
@@ -1334,8 +1474,6 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', onOrientation);
       window.visualViewport?.removeEventListener('resize', resize);
-      releaseCanvasMemory(viewBufRef.current);
-      releaseCanvasMemory(upBufRef.current);
       playerCacheRef.current.forEach((c) => releaseCanvasMemory(c));
       playerCacheRef.current.clear();
       releaseSanrioInteriorWorld(bakedRef.current);
@@ -1389,6 +1527,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     const ed = SANRIO_EXIT_DOOR.hitRect;
     if (wx >= ed.x1 && wx <= ed.x2 && wy >= ed.y1 && wy <= ed.y2) {
       setPopup(null);
+      standUpFromSeat();
+      pendingSeatRef.current = null;
       const { target, waypoints } = findSanrioInteriorPath(
         s.x,
         s.y,
@@ -1406,6 +1546,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     // 2. Click on NPC Kitty / Checkout Counter -> walk to counter & greet
     const kc = SANRIO_KITTY_COUNTER.hitRect;
     if (wx >= kc.x1 && wx <= kc.x2 && wy >= kc.y1 && wy <= kc.y2) {
+      standUpFromSeat();
+      pendingSeatRef.current = null;
       const { target, waypoints } = findSanrioInteriorPath(
         s.x,
         s.y,
@@ -1418,37 +1560,77 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         onClearActionRef.current();
       }
       setKittyMsgIdx((prev) => (prev + 1) % KITTY_MESSAGES.length);
+      s.keys.clear();
       setPopup({ kind: 'kitty' });
       return;
     }
 
-    // 3. Click on any display shelf or boutique mirror -> walk there & show shelf preview
-    for (const shelf of SANRIO_INTERIOR_SHELVES) {
-      const hr = shelf.hitRect;
+    // 3. Click on any of the 3 Sanrio counters -> walk there & show Coming Soon notice (100% independent from Town shops)
+    for (const counter of SANRIO_COUNTERS) {
+      const hr = counter.hitRect;
       if (wx >= hr.x1 && wx <= hr.x2 && wy >= hr.y1 && wy <= hr.y2) {
+        standUpFromSeat();
+        pendingSeatRef.current = null;
         const { target, waypoints } = findSanrioInteriorPath(
           s.x,
           s.y,
-          shelf.interactSpot.x,
-          shelf.interactSpot.y
+          counter.interactSpot.x,
+          counter.interactSpot.y
         );
         s.waypoints = waypoints;
         s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
         if (manualActionRef.current) {
           onClearActionRef.current();
         }
-        setPopup({
-          kind: 'shelf',
-          id: shelf.id,
-          title: shelf.label,
-          subtitle: shelf.subtitle,
-        });
+        s.keys.clear();
+        setPopup({ kind: 'coming_soon', counterId: counter.id });
         return;
       }
     }
 
-    // 4. General floor walk
+    // 4. Click on any Sanrio chair, bar stool, sofa, or showcase prop -> sit or inspect
+    for (const decor of SANRIO_INTERIOR_DECOR) {
+      const hr = decor.hitRect;
+      if (wx >= hr.x1 && wx <= hr.x2 && wy >= hr.y1 && wy <= hr.y2) {
+        standUpFromSeat();
+        pendingSeatRef.current = decor.seatPos
+          ? {
+              id: decor.id,
+              seatX: decor.seatPos.x,
+              seatY: decor.seatPos.y,
+              seatFacing: decor.seatFacing ?? 'front',
+            }
+          : null;
+        const { target, waypoints } = findSanrioInteriorPath(
+          s.x,
+          s.y,
+          decor.interactSpot.x,
+          decor.interactSpot.y
+        );
+        s.waypoints = waypoints;
+        s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 700 };
+        if (manualActionRef.current) {
+          onClearActionRef.current();
+        }
+        if (decor.seatPos) {
+          setPopup(null);
+        } else {
+          setPopup({
+            kind: 'decor',
+            id: decor.id,
+            title: decor.label,
+            subtitle: decor.subtitle,
+            counterAction: decor.counterAction,
+          });
+        }
+        return;
+      }
+    }
+
+    // 5. General floor walk
     setPopup(null);
+    standUpFromSeat();
+    pendingSeatRef.current = null;
     const { target, waypoints } = findSanrioInteriorPath(s.x, s.y, wx, wy);
     s.waypoints = waypoints;
     s.clickMarker = { x: target.x, y: target.y, until: performance.now() + 900 };
@@ -1498,15 +1680,23 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       const kc = SANRIO_KITTY_COUNTER.hitRect;
       const overExit = wx >= ed.x1 && wx <= ed.x2 && wy >= ed.y1 && wy <= ed.y2;
       const overKitty = wx >= kc.x1 && wx <= kc.x2 && wy >= kc.y1 && wy <= kc.y2;
-      const overShelf = SANRIO_INTERIOR_SHELVES.some(
-        (sh) =>
-          wx >= sh.hitRect.x1 &&
-          wx <= sh.hitRect.x2 &&
-          wy >= sh.hitRect.y1 &&
-          wy <= sh.hitRect.y2
+      const hoveredCounter = SANRIO_COUNTERS.find(
+        (c) =>
+          wx >= c.hitRect.x1 &&
+          wx <= c.hitRect.x2 &&
+          wy >= c.hitRect.y1 &&
+          wy <= c.hitRect.y2
+      );
+      hoveredCounterIdRef.current = hoveredCounter ? hoveredCounter.id : null;
+      const overDecor = SANRIO_INTERIOR_DECOR.some(
+        (d) =>
+          wx >= d.hitRect.x1 &&
+          wx <= d.hitRect.x2 &&
+          wy >= d.hitRect.y1 &&
+          wy <= d.hitRect.y2
       );
       canvas.style.cursor =
-        overExit || overKitty || overShelf ? 'pointer' : 'default';
+        overExit || overKitty || hoveredCounter || overDecor ? 'pointer' : 'default';
     }
   };
 
@@ -1521,6 +1711,14 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
     }
   };
 
+  const triggerCounterShop = (counterId: SanrioCounterId) => {
+    stateRef.current.keys.clear();
+    if (manualActionRef.current) {
+      onClearActionRef.current();
+    }
+    setPopup({ kind: 'coming_soon', counterId });
+  };
+
   return (
     <div className="relative w-full h-full">
       <canvas
@@ -1530,47 +1728,92 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
         className="block w-full h-full touch-none cursor-pointer"
       />
 
-      {/* Quick Exit Door Button for one-tap exit back to Thị Trấn */}
-      <button
-        type="button"
-        onClick={onExitToTown}
-        className="fixed bottom-3 left-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 border-pink-700 bg-white/95 text-pink-900 shadow-lg text-xs font-extrabold hover:bg-pink-50 active:scale-95 transition-transform"
-      >
-        <DoorOpen className="w-4 h-4 text-pink-600 shrink-0" />
-        <span>Ra Thị Trấn</span>
-      </button>
-
-      {/* NPC Kitty / Shelf Preview Dialogue Card */}
+      {/* NPC Kitty / Sanrio Counter Coming Soon & Showcase Dialogue Card */}
       {popup && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(92vw,420px)] rounded-2xl border-2 border-pink-400 bg-gradient-to-br from-rose-50 via-white to-pink-50 p-3 shadow-2xl">
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(92vw,440px)] rounded-2xl border-2 border-sky-400 bg-gradient-to-br from-sky-50 via-white to-pink-50 p-3 shadow-2xl">
           <div className="flex items-start gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-pink-500 border border-pink-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-pink-400 border border-sky-700 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs sm:text-sm font-extrabold text-pink-900 truncate">
+                <h3 className="text-xs sm:text-sm font-extrabold text-sky-950 truncate">
                   {popup.kind === 'kitty'
                     ? 'NPC Kitty · Quầy Thu Ngân'
-                    : popup.title}
+                    : popup.kind === 'coming_soon'
+                      ? COMING_SOON_COUNTER_INFO[popup.counterId].title
+                      : popup.title}
                 </h3>
                 <button
                   type="button"
                   aria-label="Đóng thông báo"
                   onClick={() => setPopup(null)}
-                  className="p-1 rounded-lg text-pink-500 hover:bg-pink-100 hover:text-pink-800 transition-colors shrink-0"
+                  className="p-1 rounded-lg text-sky-600 hover:bg-sky-100 hover:text-sky-900 transition-colors shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="mt-1 text-[11px] sm:text-xs font-medium text-pink-800/90 leading-snug">
-                {popup.kind === 'kitty'
-                  ? KITTY_MESSAGES[kittyMsgIdx]
-                  : popup.subtitle}
-              </p>
+
+              {popup.kind === 'coming_soon' ? (
+                <div className="mt-1.5 space-y-1.5">
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wide ${COMING_SOON_COUNTER_INFO[popup.counterId].accentClass}`}
+                  >
+                    Coming Soon · Chưa mở bán
+                  </span>
+                  <p className="text-[11px] sm:text-xs font-medium text-slate-700 leading-snug">
+                    {COMING_SOON_COUNTER_INFO[popup.counterId].body}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-[11px] sm:text-xs font-medium text-slate-700 leading-snug">
+                  {popup.kind === 'kitty'
+                    ? KITTY_MESSAGES[kittyMsgIdx]
+                    : popup.subtitle}
+                </p>
+              )}
+
+              {popup.kind === 'kitty' && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => triggerCounterShop('furniture')}
+                    className="px-2.5 py-1 rounded-lg border border-sky-500 bg-sky-100 text-sky-900 text-[11px] font-bold hover:bg-sky-200 transition-colors"
+                  >
+                    Nội thất
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerCounterShop('clothing')}
+                    className="px-2.5 py-1 rounded-lg border border-pink-400 bg-pink-100 text-pink-900 text-[11px] font-bold hover:bg-pink-200 transition-colors"
+                  >
+                    Quần áo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerCounterShop('accessories')}
+                    className="px-2.5 py-1 rounded-lg border border-amber-400 bg-amber-100 text-amber-950 text-[11px] font-bold hover:bg-amber-200 transition-colors"
+                  >
+                    Phụ kiện
+                  </button>
+                </div>
+              )}
+
+              {popup.kind === 'decor' && popup.counterAction && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => triggerCounterShop(popup.counterAction!)}
+                    className="px-3 py-1.5 rounded-lg border border-sky-600 bg-sky-500 text-white text-[11px] font-bold hover:bg-sky-600 shadow-sm transition-colors"
+                  >
+                    {COUNTER_LABELS[popup.counterAction]}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

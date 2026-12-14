@@ -642,7 +642,13 @@ function parseSavedFashionState(parsed: any): SavedFashionState {
     if (Array.isArray(parsed?.ownedHairs)) {
       for (const rawHid of parsed.ownedHairs) {
         const hid =
-          rawHid === 'ba_ba_hair_female' ? 'ba_ba_non_la_female' : rawHid;
+          rawHid === 'ba_ba_hair_female'
+            ? 'ba_ba_non_la_female'
+            : rawHid === 'hao_khi_v2_hair'
+              ? 'hao_khi_hair'
+              : rawHid === 'hao_khi_v2_female_hair'
+                ? 'hao_khi_female_hair'
+                : rawHid;
         if (typeof hid === 'string' && VALID_HAIR_ID_SET.has(hid as HairStyleId)) {
           hairSet.add(hid as HairStyleId);
         }
@@ -709,6 +715,10 @@ function parseSavedFashionState(parsed: any): SavedFashionState {
       };
       if (avatarConfig.hairStyle === 'ba_ba_hair_female') {
         avatarConfig.hairStyle = 'ba_ba_non_la_female';
+      } else if (avatarConfig.hairStyle === 'hao_khi_v2_hair') {
+        avatarConfig.hairStyle = 'hao_khi_hair';
+      } else if (avatarConfig.hairStyle === 'hao_khi_v2_female_hair') {
+        avatarConfig.hairStyle = 'hao_khi_female_hair';
       }
       if ((avatarConfig.handId as string) === 'hot_cocoa') {
         avatarConfig.handId = 'milk_tea';

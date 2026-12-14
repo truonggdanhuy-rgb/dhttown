@@ -202,9 +202,7 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'bunnies_hair_male', label: 'Tóc Bunnies (Nam)' },
   { id: 'bunnies_hair_female', label: 'Tóc Bunnies (Nữ)' },
   { id: 'hao_khi_hair', label: 'Tóc Hào khí' },
-  { id: 'hao_khi_v2_hair', label: 'Tóc Hào khí v2' },
   { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)' },
-  { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)' },
   { id: 'cun_cookies_hair_male', label: 'Tóc Cún Cookies (Nam)' },
   { id: 'cun_cookies_hair_female', label: 'Tóc Cún Cookies (Nữ)' },
   { id: 'pinkboy_hair', label: 'Tóc Pinkboy' },
@@ -4028,11 +4026,14 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Mặc full set để bật hành động',
     apply: PRESET_BY_ID['preset_phuc_than'].apply,
   },
+];
+
+export const NARUTO_SET_BUNDLES: FashionSetBundle[] = [
   {
     presetId: 'preset_akatsuki_male',
     label: 'Akatsuki (Nam)',
     tier: 'supreme',
-    price: 15000,
+    price: 5000,
     subtitle: 'Mặc full set để bật hành động',
     apply: PRESET_BY_ID['preset_akatsuki_male'].apply,
   },
@@ -4040,7 +4041,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_akatsuki_female',
     label: 'Akatsuki (Nữ)',
     tier: 'supreme',
-    price: 15000,
+    price: 5000,
     subtitle: 'Mặc full set để bật hành động',
     apply: PRESET_BY_ID['preset_akatsuki_female'].apply,
   },
@@ -4183,9 +4184,7 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620 },
   { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980 },
   { id: 'hao_khi_hair', label: 'Tóc Hào khí', gender: 'male', price: 1280 },
-  { id: 'hao_khi_v2_hair', label: 'Tóc Hào khí v2', gender: 'male', price: 1450 },
   { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)', gender: 'female', price: 1420 },
-  { id: 'hao_khi_v2_female_hair', label: 'Tóc Hào khí v2 (Nữ)', gender: 'female', price: 1580 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];

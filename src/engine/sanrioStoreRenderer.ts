@@ -1,16 +1,24 @@
+import { getFurnitureSprite } from './furnitureRenderer';
 import {
+  SANRIO_COUNTERS,
   SANRIO_EXIT_DOOR,
+  SANRIO_HOUSE_PLANTS,
+  SANRIO_INTERIOR_DECOR,
   SANRIO_INTERIOR_H,
-  SANRIO_INTERIOR_SHELVES,
   SANRIO_INTERIOR_W,
   SANRIO_KITTY_COUNTER,
-  SanrioShelfSpec,
+  SanrioCounterSpec,
+  SanrioDecorSpec,
 } from './sanrioStoreWorld';
+
+export const SANRIO_HD = 2;
 
 export interface SanrioInteriorProp {
   id: string;
   x: number;
   y: number;
+  w: number;
+  h: number;
   groundY: number;
   canvas: HTMLCanvasElement;
 }
@@ -20,496 +28,1860 @@ export interface BakedSanrioInteriorWorld {
   props: SanrioInteriorProp[];
 }
 
-function createCanvas(w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
+// =============================================================================
+// FAST 32-BIT 2x HD PIXEL SURFACE & LAYER PAINTER (Uint32Array ImageData)
+// =============================================================================
+
+const COLOR_PACK_CACHE = new Map<string, number>();
+
+function packColorABGR(color: string): number {
+  const cached = COLOR_PACK_CACHE.get(color);
+  if (cached !== undefined) return cached;
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let a = 255;
+
+  if (color.startsWith('#')) {
+    const hex = color.slice(1);
+    if (hex.length === 6) {
+      r = parseInt(hex.slice(0, 2), 16);
+      g = parseInt(hex.slice(2, 4), 16);
+      b = parseInt(hex.slice(4, 6), 16);
+    } else if (hex.length === 8) {
+      r = parseInt(hex.slice(0, 2), 16);
+      g = parseInt(hex.slice(2, 4), 16);
+      b = parseInt(hex.slice(4, 6), 16);
+      a = parseInt(hex.slice(6, 8), 16);
+    }
+  } else if (color.startsWith('rgba(') || color.startsWith('rgb(')) {
+    const nums = color
+      .slice(color.indexOf('(') + 1, color.lastIndexOf(')'))
+      .split(',')
+      .map((s) => Number(s.trim()));
+    r = Math.max(0, Math.min(255, Math.round(nums[0] || 0)));
+    g = Math.max(0, Math.min(255, Math.round(nums[1] || 0)));
+    b = Math.max(0, Math.min(255, Math.round(nums[2] || 0)));
+    if (nums.length >= 4 && Number.isFinite(nums[3])) {
+      a = Math.max(0, Math.min(255, Math.round(nums[3] * 255)));
+    }
+  }
+
+  const packed = ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
+  COLOR_PACK_CACHE.set(color, packed);
+  return packed;
 }
 
-function drawOutlineRect(
+class SanrioPixelSurface {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  w: number;
+  h: number;
+  private imgData: ImageData;
+  private buf32: Uint32Array;
+  private dirty = false;
+  private scratchCanvas: HTMLCanvasElement | null = null;
+
+  constructor(w: number, h: number) {
+    this.w = w;
+    this.h = h;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = w;
+    this.canvas.height = h;
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) throw new Error('2D context unavailable');
+    ctx.imageSmoothingEnabled = false;
+    this.ctx = ctx;
+    this.imgData = new ImageData(w, h);
+    this.buf32 = new Uint32Array(this.imgData.data.buffer);
+  }
+
+  flush() {
+    if (!this.dirty) return;
+    if (!this.scratchCanvas) {
+      this.scratchCanvas = document.createElement('canvas');
+      this.scratchCanvas.width = this.w;
+      this.scratchCanvas.height = this.h;
+    }
+    const sCtx = this.scratchCanvas.getContext('2d');
+    if (sCtx) {
+      sCtx.putImageData(this.imgData, 0, 0);
+      this.ctx.drawImage(this.scratchCanvas, 0, 0);
+    }
+    this.buf32.fill(0);
+    this.dirty = false;
+  }
+
+  px(x: number, y: number, color: string) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return;
+    this.pxPacked(ix, iy, packColorABGR(color));
+  }
+
+  pxPacked(ix: number, iy: number, packed: number) {
+    if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return;
+    const idx = iy * this.w + ix;
+    const a = (packed >>> 24) & 255;
+    if (a === 255) {
+      this.buf32[idx] = packed;
+    } else if (a > 0) {
+      const dst = this.buf32[idx];
+      const da = (dst >>> 24) & 255;
+      if (da === 0) {
+        this.buf32[idx] = packed;
+      } else {
+        const sr = packed & 255;
+        const sg = (packed >>> 8) & 255;
+        const sb = (packed >>> 16) & 255;
+        const dr = dst & 255;
+        const dg = (dst >>> 8) & 255;
+        const db = (dst >>> 16) & 255;
+        const t = a / 255;
+        const inv = 1 - t;
+        const or = Math.round(sr * t + dr * inv);
+        const og = Math.round(sg * t + dg * inv);
+        const ob = Math.round(sb * t + db * inv);
+        const oa = Math.min(255, Math.round(a + da * inv));
+        this.buf32[idx] = (oa << 24) | (ob << 16) | (og << 8) | or;
+      }
+    }
+    this.dirty = true;
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string) {
+    if (w <= 0 || h <= 0) return;
+    this.flush();
+    this.ctx.fillStyle = color;
+    this.ctx.fillRect(
+      Math.round(x),
+      Math.round(y),
+      Math.round(w),
+      Math.round(h)
+    );
+  }
+
+  shadowEllipse(cx: number, cy: number, rx: number, ry: number, alpha = 0.2) {
+    const minX = Math.max(0, Math.floor(cx - rx));
+    const maxX = Math.min(this.w - 1, Math.ceil(cx + rx));
+    const minY = Math.max(0, Math.floor(cy - ry));
+    const maxY = Math.min(this.h - 1, Math.ceil(cy + ry));
+    const aFull = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+    const aSoft = Math.max(0, Math.min(255, Math.round(alpha * 0.55 * 255)));
+    const fullCol = (aFull << 24) | (74 << 16) | (42 << 8) | 22;
+    const softCol = (aSoft << 24) | (74 << 16) | (42 << 8) | 22;
+    for (let y = minY; y <= maxY; y++) {
+      const ny = (y - cy) / ry;
+      const ny2 = ny * ny;
+      for (let x = minX; x <= maxX; x++) {
+        const nx = (x - cx) / rx;
+        const d2 = nx * nx + ny2;
+        if (d2 <= 1) {
+          this.pxPacked(x, y, d2 > 0.72 ? softCol : fullCol);
+        }
+      }
+    }
+  }
+
+  layer(): SanrioLayer {
+    return new SanrioLayer(this);
+  }
+
+  finalize(): HTMLCanvasElement {
+    this.flush();
+    return this.canvas;
+  }
+}
+
+class SanrioLayer {
+  private parent: SanrioPixelSurface;
+  private grid: Int32Array;
+  readonly w: number;
+  readonly h: number;
+
+  constructor(parent: SanrioPixelSurface) {
+    this.parent = parent;
+    this.w = parent.w;
+    this.h = parent.h;
+    this.grid = new Int32Array(this.w * this.h);
+  }
+
+  px(x: number, y: number, color: string) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return;
+    this.grid[iy * this.w + ix] = packColorABGR(color);
+  }
+
+  get(x: number, y: number): number {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 0;
+    return this.grid[y * this.w + x];
+  }
+
+  rect(x: number, y: number, w: number, h: number, color: string) {
+    const packed = packColorABGR(color);
+    const x0 = Math.max(0, Math.round(x));
+    const y0 = Math.max(0, Math.round(y));
+    const x1 = Math.min(this.w, Math.round(x) + Math.round(w));
+    const y1 = Math.min(this.h, Math.round(y) + Math.round(h));
+    for (let py = y0; py < y1; py++) {
+      const row = py * this.w;
+      for (let px = x0; px < x1; px++) {
+        this.grid[row + px] = packed;
+      }
+    }
+  }
+
+  circle(cx: number, cy: number, r: number, color: string) {
+    this.ellipse(cx, cy, r, r, color);
+  }
+
+  ellipse(cx: number, cy: number, rx: number, ry: number, color: string) {
+    if (rx <= 0 || ry <= 0) return;
+    const packed = packColorABGR(color);
+    const minX = Math.max(0, Math.floor(cx - rx));
+    const maxX = Math.min(this.w - 1, Math.ceil(cx + rx));
+    const minY = Math.max(0, Math.floor(cy - ry));
+    const maxY = Math.min(this.h - 1, Math.ceil(cy + ry));
+    for (let y = minY; y <= maxY; y++) {
+      const ny = (y - cy) / ry;
+      const ny2 = ny * ny;
+      const row = y * this.w;
+      for (let x = minX; x <= maxX; x++) {
+        const nx = (x - cx) / rx;
+        if (nx * nx + ny2 <= 1.0) {
+          this.grid[row + x] = packed;
+        }
+      }
+    }
+  }
+
+  shadedEllipse(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    hi: string,
+    base: string,
+    shade: string,
+    rim?: string
+  ) {
+    if (rx <= 0 || ry <= 0) return;
+    const pHi = packColorABGR(hi);
+    const pBase = packColorABGR(base);
+    const pShade = packColorABGR(shade);
+    const pRim = rim ? packColorABGR(rim) : pShade;
+    const minX = Math.max(0, Math.floor(cx - rx));
+    const maxX = Math.min(this.w - 1, Math.ceil(cx + rx));
+    const minY = Math.max(0, Math.floor(cy - ry));
+    const maxY = Math.min(this.h - 1, Math.ceil(cy + ry));
+    for (let y = minY; y <= maxY; y++) {
+      const ny = (y - cy) / ry;
+      const row = y * this.w;
+      for (let x = minX; x <= maxX; x++) {
+        const nx = (x - cx) / rx;
+        const d = Math.hypot(nx, ny);
+        if (d <= 1.0) {
+          const light = -nx * 0.42 - ny * 0.65;
+          let col = pBase;
+          if (rim && d > 0.85 && ny > 0.15) col = pRim;
+          else if (light < -0.22 || ny > 0.56) col = pShade;
+          else if (light > 0.32) col = pHi;
+          this.grid[row + x] = col;
+        }
+      }
+    }
+  }
+
+  roundedRect(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    color: string
+  ) {
+    const packed = packColorABGR(color);
+    const x0 = Math.round(x);
+    const y0 = Math.round(y);
+    const w0 = Math.round(w);
+    const h0 = Math.round(h);
+    const r2 = r * r + 0.35;
+    const pyStart = Math.max(0, y0);
+    const pyEnd = Math.min(this.h, y0 + h0);
+    const pxStart = Math.max(0, x0);
+    const pxEnd = Math.min(this.w, x0 + w0);
+    for (let py = pyStart; py < pyEnd; py++) {
+      const cy = py < y0 + r ? y0 + r : py > y0 + h0 - 1 - r ? y0 + h0 - 1 - r : py;
+      const dy = py - cy;
+      const dy2 = dy * dy;
+      const row = py * this.w;
+      for (let px = pxStart; px < pxEnd; px++) {
+        const cx = px < x0 + r ? x0 + r : px > x0 + w0 - 1 - r ? x0 + w0 - 1 - r : px;
+        const dx = px - cx;
+        if (dx * dx + dy2 <= r2) {
+          this.grid[row + px] = packed;
+        }
+      }
+    }
+  }
+
+  bevelPanel(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    hi: string,
+    base: string,
+    shade: string,
+    sheenDither = true
+  ) {
+    this.roundedRect(x, y, w, h, r, base);
+    const pHi = packColorABGR(hi);
+    const pShade = packColorABGR(shade);
+    const x0 = Math.round(x);
+    const y0 = Math.round(y);
+    const w0 = Math.round(w);
+    const h0 = Math.round(h);
+    const pyStart = Math.max(0, y0);
+    const pyEnd = Math.min(this.h, y0 + h0);
+    const pxStart = Math.max(0, x0);
+    const pxEnd = Math.min(this.w, x0 + w0);
+    for (let py = pyStart; py < pyEnd; py++) {
+      const dy = py - y0;
+      const row = py * this.w;
+      for (let px = pxStart; px < pxEnd; px++) {
+        if (this.grid[row + px] === 0) continue;
+        const dx = px - x0;
+        if (dy <= 1 || dx <= 1) {
+          this.grid[row + px] = pHi;
+        } else if (dy >= h0 - 3 || dx >= w0 - 2) {
+          this.grid[row + px] = pShade;
+        } else if (sheenDither && (px + py * 2) % 23 === 0) {
+          this.grid[row + px] = pHi;
+        }
+      }
+    }
+  }
+
+  line(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    color: string,
+    radius = 0.65
+  ) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = x0 + (x1 - x0) * t;
+      const py = y0 + (y1 - y0) * t;
+      if (radius <= 0.65) {
+        this.px(px, py, color);
+      } else {
+        this.circle(px, py, radius, color);
+      }
+    }
+  }
+
+  quadCurve(
+    x0: number,
+    y0: number,
+    cx: number,
+    cy: number,
+    x1: number,
+    y1: number,
+    colorAt: (t: number, dx: number, dy: number) => string,
+    radiusAt: (t: number) => number
+  ) {
+    const approxLen =
+      Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy);
+    const steps = Math.max(8, Math.ceil(approxLen * 2.4));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+      const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+      const r = radiusAt(t);
+      const minX = Math.max(0, Math.floor(px - r));
+      const maxX = Math.min(this.w - 1, Math.ceil(px + r));
+      const minY = Math.max(0, Math.floor(py - r));
+      const maxY = Math.min(this.h - 1, Math.ceil(py + r));
+      for (let yy = minY; yy <= maxY; yy++) {
+        for (let xx = minX; xx <= maxX; xx++) {
+          if (Math.hypot(xx - px, yy - py) <= r) {
+            this.px(xx, yy, colorAt(t, xx - px, yy - py));
+          }
+        }
+      }
+    }
+  }
+
+  taperedColumn(
+    cx: number,
+    yTop: number,
+    yBot: number,
+    halfWTop: number,
+    halfWBot: number,
+    colorAt: (nx: number, ny: number, x: number, y: number) => string
+  ) {
+    const span = Math.max(1, yBot - yTop);
+    const yStart = Math.max(0, Math.round(yTop));
+    const yEnd = Math.min(this.h - 1, Math.round(yBot));
+    for (let y = yStart; y <= yEnd; y++) {
+      const ny = (y - yTop) / span;
+      const hw = halfWTop + (halfWBot - halfWTop) * ny;
+      const minX = Math.max(0, Math.round(cx - hw));
+      const maxX = Math.min(this.w - 1, Math.round(cx + hw));
+      for (let x = minX; x <= maxX; x++) {
+        const nx = hw > 0 ? (x - cx) / hw : 0;
+        this.px(x, y, colorAt(nx, ny, x, y));
+      }
+    }
+  }
+
+  satinBow(
+    cx: number,
+    cy: number,
+    span: number,
+    hi: string,
+    mid: string,
+    shade: string,
+    knot = '#FDE047'
+  ) {
+    this.shadedEllipse(cx - span * 0.56, cy, span * 0.48, span * 0.36, hi, mid, shade);
+    this.shadedEllipse(cx + span * 0.56, cy, span * 0.48, span * 0.36, hi, mid, shade);
+    this.line(cx - span * 0.25, cy, cx - span * 0.72, cy - span * 0.08, shade, 0.7);
+    this.line(cx + span * 0.25, cy, cx + span * 0.72, cy - span * 0.08, shade, 0.7);
+    this.line(cx - 2, cy + 2, cx - span * 0.38, cy + span * 0.55, mid, 1.3);
+    this.line(cx + 2, cy + 2, cx + span * 0.38, cy + span * 0.55, shade, 1.3);
+    this.circle(cx, cy, Math.max(2.3, span * 0.25), knot);
+    this.px(cx - 1, cy - 1, '#FFFFFF');
+  }
+
+  commit(outlineColor: string | null = '#1E3A5F') {
+    const pOutline = outlineColor ? packColorABGR(outlineColor) : 0;
+    const w = this.w;
+    const h = this.h;
+    const g = this.grid;
+
+    if (pOutline !== 0) {
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          if (g[row + x] !== 0) continue;
+          if (
+            (x > 0 && g[row + x - 1] !== 0) ||
+            (x + 1 < w && g[row + x + 1] !== 0) ||
+            (y > 0 && g[row - w + x] !== 0) ||
+            (y + 1 < h && g[row + w + x] !== 0)
+          ) {
+            this.parent.pxPacked(x, y, pOutline);
+          }
+        }
+      }
+    }
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const col = g[row + x];
+        if (col !== 0) {
+          this.parent.pxPacked(x, y, col);
+        }
+      }
+    }
+  }
+}
+
+// =============================================================================
+// 32-BIT 2x HD SANRIO CHARACTER ARTISTS (smooth volume, iris gleam, soft fur)
+// =============================================================================
+
+function drawHdCinnamoroll(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 22 * s, 4.5 * s, 0.18);
+
+  const l = surf.layer();
+  l.shadedEllipse(cx - 19 * s, bottomY - 17 * s, 9 * s, 7 * s, '#FFFFFF', '#F8FAFC', '#BAE6FD');
+  l.shadedEllipse(cx, bottomY - 16 * s, 14 * s, 14 * s, '#FFFFFF', '#F8FAFC', '#DBEAFE', '#BAE6FD');
+  l.shadedEllipse(cx - 11 * s, bottomY - 12 * s, 5 * s, 5 * s, '#FFFFFF', '#F0F9FF', '#BAE6FD');
+  l.shadedEllipse(cx + 11 * s, bottomY - 12 * s, 5 * s, 5 * s, '#FFFFFF', '#F0F9FF', '#BAE6FD');
+
+  l.quadCurve(
+    cx - 18 * s,
+    bottomY - 40 * s,
+    cx - 34 * s,
+    bottomY - 35 * s,
+    cx - 44 * s,
+    bottomY - 22 * s,
+    (_t, _dx, dy) => (dy > 2 * s ? '#CBE9FF' : dy < -2 * s ? '#FFFFFF' : '#F8FCFF'),
+    (t) => (7 + Math.sin(t * Math.PI) * 3.5) * s
+  );
+  l.quadCurve(
+    cx + 18 * s,
+    bottomY - 40 * s,
+    cx + 34 * s,
+    bottomY - 35 * s,
+    cx + 44 * s,
+    bottomY - 22 * s,
+    (_t, _dx, dy) => (dy > 2 * s ? '#CBE9FF' : dy < -2 * s ? '#FFFFFF' : '#F8FCFF'),
+    (t) => (7 + Math.sin(t * Math.PI) * 3.5) * s
+  );
+
+  l.shadedEllipse(cx, bottomY - 43 * s, 23 * s, 17 * s, '#FFFFFF', '#F8FCFF', '#E0F2FE', '#BAE6FD');
+
+  l.ellipse(cx - 11 * s, bottomY - 42 * s, 3 * s, 4.2 * s, '#0284C7');
+  l.ellipse(cx + 11 * s, bottomY - 42 * s, 3 * s, 4.2 * s, '#0284C7');
+  l.circle(cx - 11.8 * s, bottomY - 43.4 * s, 1.3 * s, '#FFFFFF');
+  l.circle(cx + 10.2 * s, bottomY - 43.4 * s, 1.3 * s, '#FFFFFF');
+  l.px(cx - 10 * s, bottomY - 40 * s, '#7DD3FC');
+  l.px(cx + 12 * s, bottomY - 40 * s, '#7DD3FC');
+
+  l.ellipse(cx - 16 * s, bottomY - 36 * s, 4.2 * s, 2.5 * s, '#F9A8D4');
+  l.ellipse(cx + 16 * s, bottomY - 36 * s, 4.2 * s, 2.5 * s, '#F9A8D4');
+  l.quadCurve(cx - 4 * s, bottomY - 37 * s, cx - 2 * s, bottomY - 34 * s, cx, bottomY - 36.5 * s, () => '#0369A1', () => 0.85 * s);
+  l.quadCurve(cx, bottomY - 36.5 * s, cx + 2 * s, bottomY - 34 * s, cx + 4 * s, bottomY - 37 * s, () => '#0369A1', () => 0.85 * s);
+
+  l.satinBow(cx, bottomY - 26 * s, 11 * s, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+  l.commit('#1E3A5F');
+}
+
+function drawHdMyMelody(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 19 * s, 4 * s, 0.18);
+
+  const l = surf.layer();
+  l.taperedColumn(cx, bottomY - 30 * s, bottomY - 4 * s, 11 * s, 16 * s, (nx, ny) => {
+    if (ny > 0.82) return '#FFFFFF';
+    if (nx > 0.35) return '#EC4899';
+    if (nx < -0.3) return '#FBCFE8';
+    return '#F472B6';
+  });
+  l.ellipse(cx, bottomY - 21 * s, 8 * s, 7 * s, '#FFFFFF');
+  l.satinBow(cx, bottomY - 26 * s, 9 * s, '#BAE6FD', '#38BDF8', '#0284C7', '#FFFFFF');
+
+  l.quadCurve(
+    cx - 10 * s,
+    bottomY - 56 * s,
+    cx - 12 * s,
+    bottomY - 71 * s,
+    cx - 10 * s,
+    bottomY - 82 * s,
+    (_t, dx) => (dx > 2 * s ? '#EC4899' : dx < -2 * s ? '#FBCFE8' : '#F472B6'),
+    (t) => (6.5 - t * 1.4) * s
+  );
+  l.quadCurve(
+    cx + 10 * s,
+    bottomY - 56 * s,
+    cx + 12 * s,
+    bottomY - 72 * s,
+    cx + 23 * s,
+    bottomY - 68 * s,
+    (_t, _dx, dy) => (dy > 2 * s ? '#EC4899' : dy < -2 * s ? '#FBCFE8' : '#F472B6'),
+    (t) => (6.5 - t * 1.2) * s
+  );
+
+  l.shadedEllipse(cx, bottomY - 45 * s, 21 * s, 17 * s, '#FBCFE8', '#F472B6', '#DB2777');
+  l.shadedEllipse(cx, bottomY - 41 * s, 14.5 * s, 11 * s, '#FFFFFF', '#FFFDFD', '#FCE7F3');
+
+  const fx = cx - 12 * s;
+  const fy = bottomY - 58 * s;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    l.circle(fx + Math.cos(a) * 3.8 * s, fy + Math.sin(a) * 3.8 * s, 2.6 * s, '#FFFFFF');
+  }
+  l.circle(fx, fy, 2.2 * s, '#FACC15');
+
+  l.ellipse(cx - 7.5 * s, bottomY - 42 * s, 2.2 * s, 3.2 * s, '#1E1B18');
+  l.ellipse(cx + 7.5 * s, bottomY - 42 * s, 2.2 * s, 3.2 * s, '#1E1B18');
+  l.px(cx - 8.2 * s, bottomY - 43.2 * s, '#FFFFFF');
+  l.px(cx + 6.8 * s, bottomY - 43.2 * s, '#FFFFFF');
+  l.ellipse(cx, bottomY - 38 * s, 2 * s, 1.5 * s, '#FACC15');
+  l.ellipse(cx - 10.5 * s, bottomY - 36.5 * s, 3 * s, 2 * s, '#F9A8D4');
+  l.ellipse(cx + 10.5 * s, bottomY - 36.5 * s, 3 * s, 2 * s, '#F9A8D4');
+
+  l.commit('#5E243B');
+}
+
+function drawHdKuromi(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 19 * s, 4 * s, 0.2);
+
+  const l = surf.layer();
+  l.taperedColumn(cx, bottomY - 30 * s, bottomY - 4 * s, 11 * s, 16 * s, (nx, ny) => {
+    if (ny < 0.25) return '#F472B6';
+    if (ny > 0.85) return '#E0F2FE';
+    if (nx > 0.35) return '#1E1B2E';
+    if (nx < -0.3) return '#4C3D63';
+    return '#312542';
+  });
+  l.satinBow(cx, bottomY - 23 * s, 8 * s, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+
+  l.quadCurve(
+    cx - 10 * s,
+    bottomY - 56 * s,
+    cx - 16 * s,
+    bottomY - 70 * s,
+    cx - 21 * s,
+    bottomY - 82 * s,
+    (_t, dx) => (dx > 1.5 * s ? '#1E1B2E' : '#312542'),
+    (t) => (7.2 - t * 4.5) * s
+  );
+  l.quadCurve(
+    cx + 10 * s,
+    bottomY - 56 * s,
+    cx + 16 * s,
+    bottomY - 70 * s,
+    cx + 21 * s,
+    bottomY - 82 * s,
+    (_t, dx) => (dx > 1.5 * s ? '#1E1B2E' : '#312542'),
+    (t) => (7.2 - t * 4.5) * s
+  );
+  l.shadedEllipse(cx - 21.5 * s, bottomY - 83 * s, 4.2 * s, 4.2 * s, '#FBCFE8', '#F472B6', '#DB2777');
+  l.shadedEllipse(cx + 21.5 * s, bottomY - 83 * s, 4.2 * s, 4.2 * s, '#FBCFE8', '#F472B6', '#DB2777');
+
+  l.shadedEllipse(cx, bottomY - 45 * s, 21 * s, 17 * s, '#4C3D63', '#312542', '#1E1B2E');
+  l.shadedEllipse(cx, bottomY - 40 * s, 15 * s, 10.5 * s, '#FFFFFF', '#FFFDFD', '#F1F5F9');
+
+  l.circle(cx, bottomY - 53 * s, 4.3 * s, '#FB7185');
+  l.px(cx - 1.5 * s, bottomY - 53 * s, '#1E1B2E');
+  l.px(cx + 1.5 * s, bottomY - 53 * s, '#1E1B2E');
+
+  l.ellipse(cx - 7.5 * s, bottomY - 41 * s, 2.4 * s, 3 * s, '#1E1B2E');
+  l.ellipse(cx + 7.5 * s, bottomY - 41 * s, 2.4 * s, 3 * s, '#1E1B2E');
+  l.px(cx - 8.2 * s, bottomY - 42 * s, '#FFFFFF');
+  l.px(cx + 6.8 * s, bottomY - 42 * s, '#FFFFFF');
+  l.line(cx - 10.5 * s, bottomY - 44 * s, cx - 5 * s, bottomY - 42.5 * s, '#1E1B2E', 0.8 * s);
+  l.line(cx + 10.5 * s, bottomY - 44 * s, cx + 5 * s, bottomY - 42.5 * s, '#1E1B2E', 0.8 * s);
+  l.ellipse(cx - 10.5 * s, bottomY - 36 * s, 2.8 * s, 1.8 * s, '#F9A8D4');
+  l.ellipse(cx + 10.5 * s, bottomY - 36 * s, 2.8 * s, 1.8 * s, '#F9A8D4');
+  l.line(cx - 2.5 * s, bottomY - 35.5 * s, cx + 2.5 * s, bottomY - 36.2 * s, '#DB2777', 0.7 * s);
+
+  l.commit('#1E1B2E');
+}
+
+function drawHdPompompurin(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 21 * s, 4.5 * s, 0.18);
+
+  const l = surf.layer();
+  l.shadedEllipse(cx, bottomY - 17 * s, 17 * s, 15 * s, '#FEF9C3', '#FDE68A', '#F59E0B', '#D97706');
+  l.satinBow(cx, bottomY - 27 * s, 10 * s, '#BAE6FD', '#38BDF8', '#0284C7', '#FFFFFF');
+
+  l.quadCurve(
+    cx - 17 * s,
+    bottomY - 50 * s,
+    cx - 24 * s,
+    bottomY - 42 * s,
+    cx - 23 * s,
+    bottomY - 30 * s,
+    (_t, dx) => (dx > 1.5 * s ? '#F59E0B' : '#FDE68A'),
+    (t) => (5.2 + Math.sin(t * Math.PI) * 1.5) * s
+  );
+  l.quadCurve(
+    cx + 17 * s,
+    bottomY - 50 * s,
+    cx + 24 * s,
+    bottomY - 42 * s,
+    cx + 23 * s,
+    bottomY - 30 * s,
+    (_t, dx) => (dx > 1.5 * s ? '#F59E0B' : '#FDE68A'),
+    (t) => (5.2 + Math.sin(t * Math.PI) * 1.5) * s
+  );
+
+  l.shadedEllipse(cx, bottomY - 44 * s, 20 * s, 16 * s, '#FEF9C3', '#FDE68A', '#FCD34D', '#F59E0B');
+  l.shadedEllipse(cx, bottomY - 60 * s, 13 * s, 5.5 * s, '#92400E', '#78350F', '#451A03');
+  l.rect(cx - 1.5 * s, bottomY - 67 * s, 3 * s, 4 * s, '#451A03');
+
+  l.circle(cx - 8.5 * s, bottomY - 45 * s, 2.3 * s, '#451A03');
+  l.circle(cx + 8.5 * s, bottomY - 45 * s, 2.3 * s, '#451A03');
+  l.px(cx - 9.2 * s, bottomY - 46 * s, '#FFFFFF');
+  l.px(cx + 7.8 * s, bottomY - 46 * s, '#FFFFFF');
+  l.ellipse(cx, bottomY - 40.5 * s, 2.3 * s, 1.7 * s, '#451A03');
+  l.quadCurve(cx - 3.5 * s, bottomY - 38.5 * s, cx, bottomY - 37 * s, cx + 3.5 * s, bottomY - 38.5 * s, () => '#78350F', () => 0.75 * s);
+  l.ellipse(cx - 12.5 * s, bottomY - 39 * s, 3.2 * s, 2 * s, '#F9A8D4');
+  l.ellipse(cx + 12.5 * s, bottomY - 39 * s, 3.2 * s, 2 * s, '#F9A8D4');
+
+  l.commit('#78350F');
+}
+
+function drawHdPochacco(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 18 * s, 4 * s, 0.18);
+
+  const l = surf.layer();
+  l.taperedColumn(cx, bottomY - 28 * s, bottomY - 4 * s, 10 * s, 13 * s, (nx, ny) => {
+    if (ny > 0.72) return '#FFFFFF';
+    if (nx > 0.35) return '#0284C7';
+    if (nx < -0.3) return '#7DD3FC';
+    return '#38BDF8';
+  });
+  l.ellipse(cx, bottomY - 19 * s, 7 * s, 5.5 * s, '#FFFFFF');
+
+  l.quadCurve(cx - 16 * s, bottomY - 48 * s, cx - 23 * s, bottomY - 39 * s, cx - 21 * s, bottomY - 28 * s, (_t, dx) => (dx < -1 * s ? '#334155' : '#0F172A'), (t) => (4.5 + t * 0.8) * s);
+  l.quadCurve(cx + 16 * s, bottomY - 48 * s, cx + 23 * s, bottomY - 39 * s, cx + 21 * s, bottomY - 28 * s, (_t, dx) => (dx < -1 * s ? '#334155' : '#0F172A'), (t) => (4.5 + t * 0.8) * s);
+
+  l.shadedEllipse(cx, bottomY - 43 * s, 18 * s, 15.5 * s, '#FFFFFF', '#F8FAFC', '#E2E8F0');
+  l.line(cx - 5 * s, bottomY - 57 * s, cx - 7 * s, bottomY - 64 * s, '#1E293B', 1.7 * s);
+  l.line(cx, bottomY - 58 * s, cx, bottomY - 66 * s, '#0F172A', 1.8 * s);
+  l.line(cx + 5 * s, bottomY - 57 * s, cx + 8 * s, bottomY - 63 * s, '#1E293B', 1.7 * s);
+
+  l.ellipse(cx - 7 * s, bottomY - 44 * s, 2.1 * s, 3 * s, '#0F172A');
+  l.ellipse(cx + 7 * s, bottomY - 44 * s, 2.1 * s, 3 * s, '#0F172A');
+  l.px(cx - 7.5 * s, bottomY - 45 * s, '#FFFFFF');
+  l.px(cx + 6.5 * s, bottomY - 45 * s, '#FFFFFF');
+  l.ellipse(cx, bottomY - 39.5 * s, 2.5 * s, 1.8 * s, '#0F172A');
+  l.ellipse(cx - 11 * s, bottomY - 39 * s, 3 * s, 1.8 * s, '#F9A8D4');
+  l.ellipse(cx + 11 * s, bottomY - 39 * s, 3 * s, 1.8 * s, '#F9A8D4');
+
+  l.commit('#1E3A5F');
+}
+
+function drawHdKeroppi(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 18 * s, 4 * s, 0.18);
+
+  const l = surf.layer();
+  l.taperedColumn(cx, bottomY - 26 * s, bottomY - 4 * s, 10 * s, 13 * s, (_nx, ny) =>
+    ny < 0.35 ? '#EF4444' : ny > 0.8 ? '#E2E8F0' : '#FFFFFF'
+  );
+  l.satinBow(cx, bottomY - 23 * s, 8 * s, '#7DD3FC', '#38BDF8', '#0369A1', '#FEF08A');
+
+  l.shadedEllipse(cx, bottomY - 36 * s, 19.5 * s, 13.5 * s, '#BBF7D0', '#86EFAC', '#4ADE80');
+  l.shadedEllipse(cx - 9 * s, bottomY - 49 * s, 7.2 * s, 7.2 * s, '#FFFFFF', '#F8FAFC', '#E2E8F0');
+  l.shadedEllipse(cx + 9 * s, bottomY - 49 * s, 7.2 * s, 7.2 * s, '#FFFFFF', '#F8FAFC', '#E2E8F0');
+  l.circle(cx - 8.5 * s, bottomY - 48.5 * s, 3.1 * s, '#0F172A');
+  l.circle(cx + 8.5 * s, bottomY - 48.5 * s, 3.1 * s, '#0F172A');
+  l.px(cx - 9.5 * s, bottomY - 49.5 * s, '#FFFFFF');
+  l.px(cx + 7.5 * s, bottomY - 49.5 * s, '#FFFFFF');
+
+  l.ellipse(cx - 13 * s, bottomY - 34 * s, 3.8 * s, 2.5 * s, '#FB7185');
+  l.ellipse(cx + 13 * s, bottomY - 34 * s, 3.8 * s, 2.5 * s, '#FB7185');
+  l.line(cx - 5 * s, bottomY - 32 * s, cx, bottomY - 29 * s, '#14532D', 0.9 * s);
+  l.line(cx, bottomY - 29 * s, cx + 5 * s, bottomY - 32 * s, '#14532D', 0.9 * s);
+
+  l.commit('#14532D');
+}
+
+function drawHdKitty(
+  surf: SanrioPixelSurface,
+  cx: number,
+  bottomY: number,
+  s = 1
+) {
+  surf.shadowEllipse(cx, bottomY - 2 * s, 19 * s, 4 * s, 0.18);
+
+  const l = surf.layer();
+  l.taperedColumn(cx, bottomY - 29 * s, bottomY - 4 * s, 11 * s, 15 * s, (nx, ny) => {
+    if (ny < 0.25) return '#FFFFFF';
+    if (nx > 0.35) return '#0284C7';
+    if (nx < -0.3) return '#7DD3FC';
+    return '#38BDF8';
+  });
+  l.ellipse(cx, bottomY - 17 * s, 9 * s, 6.5 * s, '#FCE7F3');
+  l.satinBow(cx, bottomY - 25 * s, 8 * s, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+
+  l.shadedEllipse(cx - 12.5 * s, bottomY - 56 * s, 5.5 * s, 7 * s, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  l.shadedEllipse(cx + 12.5 * s, bottomY - 56 * s, 5.5 * s, 7 * s, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  l.ellipse(cx - 12.5 * s, bottomY - 55 * s, 2.6 * s, 3.6 * s, '#FBCFE8');
+
+  l.shadedEllipse(cx, bottomY - 43 * s, 20.5 * s, 15 * s, '#FFFFFF', '#F8FAFC', '#E0F2FE', '#BAE6FD');
+  l.satinBow(cx + 12 * s, bottomY - 54 * s, 10 * s, '#FB7185', '#E11D48', '#881337', '#F43F5E');
+
+  l.ellipse(cx - 8.5 * s, bottomY - 42 * s, 2.1 * s, 3.2 * s, '#0F172A');
+  l.ellipse(cx + 8.5 * s, bottomY - 42 * s, 2.1 * s, 3.2 * s, '#0F172A');
+  l.px(cx - 9.2 * s, bottomY - 43.2 * s, '#FFFFFF');
+  l.px(cx + 7.8 * s, bottomY - 43.2 * s, '#FFFFFF');
+  l.ellipse(cx, bottomY - 38 * s, 2.5 * s, 1.8 * s, '#FACC15');
+  l.ellipse(cx - 12.5 * s, bottomY - 37 * s, 3 * s, 1.8 * s, '#F9A8D4');
+  l.ellipse(cx + 12.5 * s, bottomY - 37 * s, 3 * s, 1.8 * s, '#F9A8D4');
+
+  for (const dy of [-43, -39.5, -36]) {
+    l.line(cx - 17 * s, bottomY + dy * s, cx - 23 * s, bottomY + (dy - 0.8) * s, '#1E3A5F', 0.75 * s);
+    l.line(cx + 17 * s, bottomY + dy * s, cx + 23 * s, bottomY + (dy - 0.8) * s, '#1E3A5F', 0.75 * s);
+  }
+
+  l.commit('#1E3A5F');
+}
+
+// =============================================================================
+// FAST NATIVE 2D HELPERS FOR FLOOR & WALLS (zero 3680x2480 SanrioLayer stalls)
+// =============================================================================
+
+function drawFastBevelBox(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  fill: string,
-  outline = '#4A2434'
+  r: number,
+  hi: string,
+  base: string,
+  shade: string,
+  outline: string | null = '#1E3A5F'
 ) {
-  ctx.fillStyle = outline;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = fill;
-  ctx.fillRect(x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2));
+  ctx.save();
+  if (outline) {
+    ctx.fillStyle = outline;
+    ctx.beginPath();
+    ctx.roundRect(x - 1, y - 1, w + 2, h + 2, r + 1);
+    ctx.fill();
+  }
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+
+  ctx.fillStyle = hi;
+  ctx.beginPath();
+  ctx.roundRect(x, y, Math.max(2, w - 2), Math.max(2, h - 2), r);
+  ctx.fill();
+
+  ctx.fillStyle = base;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 2, Math.max(1, w - 4), Math.max(1, h - 4), Math.max(1, r - 1));
+  ctx.fill();
+  ctx.restore();
 }
 
-function drawMiniBow(
+function drawFastSatinBow(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  mainCol: string,
-  hiCol: string,
-  outline = '#5E243B'
+  span: number,
+  hi: string,
+  mid: string,
+  shade: string,
+  knot = '#FDE047'
 ) {
-  ctx.fillStyle = outline;
-  ctx.fillRect(cx - 7, cy - 3, 6, 6);
-  ctx.fillRect(cx + 1, cy - 3, 6, 6);
-  ctx.fillRect(cx - 2, cy - 2, 4, 4);
-  ctx.fillStyle = mainCol;
-  ctx.fillRect(cx - 6, cy - 2, 4, 4);
-  ctx.fillRect(cx + 2, cy - 2, 4, 4);
-  ctx.fillStyle = hiCol;
-  ctx.fillRect(cx - 5, cy - 2, 2, 2);
-  ctx.fillRect(cx + 3, cy - 2, 2, 2);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(cx - 1, cy - 1, 2, 2);
+  const surf = new SanrioPixelSurface(Math.ceil(span * 3), Math.ceil(span * 2.4));
+  const l = surf.layer();
+  l.satinBow(surf.w / 2, surf.h / 2 - 2, span, hi, mid, shade, knot);
+  l.commit('#1E3A5F');
+  ctx.drawImage(surf.finalize(), Math.round(cx - surf.w / 2), Math.round(cy - surf.h / 2 + 2));
 }
 
+function buildWindowSprite(): HTMLCanvasElement {
+  const surf = new SanrioPixelSurface(160, 176);
+  const win = surf.layer();
+  win.bevelPanel(2, 2, 156, 172, 10, '#FEF08A', '#D9A441', '#92400E', false);
+  for (let gy = 10; gy < 166; gy++) {
+    const t = (gy - 10) / 156;
+    win.rect(10, gy, 140, 1, t < 0.45 ? '#7DD3FC' : t < 0.78 ? '#BAE6FD' : '#E0F2FE');
+  }
+  win.shadedEllipse(50, 36, 24, 11, '#FFFFFF', '#F8FAFC', '#E0F2FE');
+  win.shadedEllipse(68, 32, 16, 10, '#FFFFFF', '#F8FAFC', '#E0F2FE');
+  win.shadedEllipse(108, 64, 22, 10, '#FFFFFF', '#F8FAFC', '#E0F2FE');
+  win.shadedEllipse(38, 128, 28, 18, '#FCE7F3', '#F9A8D4', '#F472B6');
+  win.shadedEllipse(116, 136, 30, 16, '#FFF1F2', '#FBCFE8', '#F472B6');
+  win.bevelPanel(10, 10, 24, 156, 3, '#7DD3FC', '#38BDF8', '#0284C7', false);
+  win.bevelPanel(126, 10, 24, 156, 3, '#7DD3FC', '#38BDF8', '#0284C7', false);
+  win.rect(10, 10, 9, 156, '#F472B6');
+  win.rect(141, 10, 9, 156, '#F472B6');
+  win.rect(78, 6, 4, 164, '#F59E0B');
+  win.rect(10, 86, 140, 4, '#F59E0B');
+  win.commit('#1E3A5F');
+  return surf.finalize();
+}
+
+// =============================================================================
+// 2x HD MARBLE FLOOR, WALLS, WINDOWS, PORTRAITS, RUGS & HANGING HOUSE PLANTS
+// =============================================================================
+
 function drawFloorAndWalls(): HTMLCanvasElement {
-  const w = SANRIO_INTERIOR_W;
-  const h = SANRIO_INTERIOR_H;
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
+  const w = SANRIO_INTERIOR_W * SANRIO_HD; // 3680
+  const h = SANRIO_INTERIOR_H * SANRIO_HD; // 2480
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D context unavailable');
   ctx.imageSmoothingEnabled = false;
 
-  // 1. Outer deep plum-rose architectural frame
-  ctx.fillStyle = '#3B1D2A';
+  // 1. Deep sapphire-slate outer border frame
+  ctx.fillStyle = '#1E3A5F';
   ctx.fillRect(0, 0, w, h);
 
-  // Top wall cap molding
-  drawOutlineRect(ctx, 12, 10, w - 24, 16, '#FBCFE8', '#4A2434');
+  // Crown ceiling cornice in powder-blue + champagne gold trim (2x HD)
+  drawFastBevelBox(ctx, 28, 20, w - 56, 36, 4, '#FFFFFF', '#BAE6FD', '#7DD3FC');
   ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(14, 22, w - 28, 3);
+  ctx.fillRect(32, 48, w - 64, 6);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(32, 48, w - 64, 2);
 
-  // 2. Boutique Upper Wall (y = 26..136) — Pearl-cream with pastel sakura stripes & wainscoting
-  ctx.fillStyle = '#FFF7FA';
-  ctx.fillRect(20, 26, w - 40, 74);
-  // Subtle luxury vertical pastel wall stripes
-  ctx.fillStyle = '#FCE7F3';
-  for (let sx = 24; sx < w - 28; sx += 24) {
-    ctx.fillRect(sx, 26, 10, 74);
-  }
-  // Wainscoting lower wood/enamel paneling (y = 100..136)
-  drawOutlineRect(ctx, 20, 98, w - 40, 38, '#FBCFE8', '#5E243B');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(22, 99, w - 44, 3);
-  for (let px = 32; px < w - 44; px += 38) {
-    drawOutlineRect(ctx, px, 106, 28, 24, '#FFFDF9', '#D9A441');
+  // 2. Upper Wall (y = 56..264 in 2x): Light Sky-Blue Dominant + White & Pastel Pink Stripes
+  ctx.fillStyle = '#DFF2FE';
+  ctx.fillRect(44, 56, w - 88, 208);
+  for (let sx = 48, idx = 0; sx < w - 60; sx += 56, idx++) {
+    ctx.fillStyle =
+      idx % 5 === 2 ? '#FCE7F3' : idx % 3 === 0 ? '#F8FCFF' : '#C9E9FF';
+    ctx.fillRect(sx, 56, 26, 208);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(sx, 56, 3, 208);
   }
 
-  // Twin Arched Boutique Windows overlooking sunny sakura branches outside
-  for (const wx of [324, 520]) {
-    drawOutlineRect(ctx, wx, 34, 72, 58, '#D9A441', '#4A2434');
-    ctx.fillStyle = '#E0F2FE';
-    ctx.fillRect(wx + 3, 37, 66, 52);
-    // Soft sakura boughs visible outside window
-    ctx.fillStyle = '#F9A8D4';
-    ctx.fillRect(wx + 6, 42, 26, 14);
-    ctx.fillRect(wx + 42, 48, 22, 12);
-    ctx.fillStyle = '#FBCFE8';
-    ctx.fillRect(wx + 12, 44, 14, 8);
-    // Drapes & gold mullions
-    ctx.fillStyle = '#F472B6';
-    ctx.fillRect(wx + 3, 37, 10, 52);
-    ctx.fillRect(wx + 59, 37, 10, 52);
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(wx + 35, 36, 2, 54);
-    ctx.fillRect(wx + 3, 64, 66, 2);
+  // Luxury Lower Wainscoting Wall Paneling (y = 264..360 in 2x)
+  drawFastBevelBox(ctx, 44, 264, w - 88, 96, 2, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(48, 266, w - 96, 6);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(48, 266, w - 96, 2);
+  for (let px = 72, idx = 0; px < w - 116; px += 92, idx++) {
+    const isPink = idx % 4 === 1;
+    drawFastBevelBox(
+      ctx,
+      px,
+      284,
+      68,
+      64,
+      4,
+      '#FFFFFF',
+      isPink ? '#FFF5F9' : '#F8FCFF',
+      isPink ? '#F9A8D4' : '#7DD3FC'
+    );
+    ctx.fillStyle = isPink ? '#FCE7F3' : '#E0F2FE';
+    ctx.beginPath();
+    ctx.roundRect(px + 8, 292, 52, 48, 3);
+    ctx.fill();
   }
 
-  // Center Luxury Wall Plaque ("SANRIO BOUTIQUE") + Bow
-  drawOutlineRect(ctx, 412, 36, 96, 36, '#FFFDF9', '#5E243B');
-  drawOutlineRect(ctx, 415, 39, 90, 30, '#FCE7F3', '#D9A441');
-  drawMiniBow(ctx, 460, 36, '#EC4899', '#F9A8D4', '#5E243B');
-  ctx.fillStyle = '#9D174D';
-  ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+  // 4 Tall Arched Boutique Windows (single cached 160x176 32-bit HD sprite stamped 4 times!)
+  const winSprite = buildWindowSprite();
+  for (const wx1x of [486, 706, 1062, 1282]) {
+    ctx.drawImage(winSprite, wx1x * 2 - 2, 70);
+  }
+
+  // Center Grand Sanrio Medallion Plaque
+  drawFastBevelBox(ctx, 1656, 76, 368, 108, 10, '#FFFFFF', '#F8FAFC', '#CBD5E1');
+  drawFastBevelBox(ctx, 1666, 86, 348, 88, 8, '#FFFFFF', '#E0F2FE', '#BAE6FD');
+  drawFastSatinBow(ctx, 1840, 76, 22, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+  ctx.fillStyle = '#0369A1';
+  ctx.font = 'bold 28px "Nunito", "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('SANRIO', 460, 50);
-  ctx.fillStyle = '#BE185D';
-  ctx.font = 'bold 7px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('BOUTIQUE', 460, 61);
+  ctx.fillText('SANRIO', 1840, 114);
+  ctx.fillStyle = '#DB2777';
+  ctx.font = 'bold 17px "Nunito", "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('TOWN STORE', 1840, 148);
 
-  // Cute Framed Wall Portraits: Melody (Left) & Kitty (Right)
-  // Left Melody Frame
-  drawOutlineRect(ctx, 160, 38, 44, 48, '#D9A441', '#4A2434');
-  ctx.fillStyle = '#FDF2F8';
-  ctx.fillRect(164, 42, 36, 40);
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(174, 52, 16, 18);
-  ctx.fillRect(175, 45, 5, 8);
-  ctx.fillRect(184, 45, 5, 8);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(177, 56, 10, 10);
-  ctx.fillStyle = '#1E1B18';
-  ctx.fillRect(179, 59, 2, 2);
-  ctx.fillRect(183, 59, 2, 2);
-
-  // Right Kitty Frame
-  drawOutlineRect(ctx, 706, 38, 44, 48, '#D9A441', '#4A2434');
-  ctx.fillStyle = '#FFF1F2';
-  ctx.fillRect(710, 42, 36, 40);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(719, 53, 18, 16);
-  ctx.fillRect(719, 49, 4, 4);
-  ctx.fillRect(733, 49, 4, 4);
-  ctx.fillStyle = '#EF4444';
-  ctx.fillRect(731, 49, 6, 4);
-  ctx.fillStyle = '#1E1B18';
-  ctx.fillRect(723, 59, 2, 2);
-  ctx.fillRect(731, 59, 2, 2);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(727, 62, 2, 2);
-
-  // Warm fairy string lights draped across top wall
-  for (let lx = 34; lx < w - 34; lx += 22) {
-    const dip = Math.round(Math.sin((lx / w) * Math.PI * 6) * 4);
-    ctx.fillStyle = '#D9A441';
-    ctx.fillRect(lx - 2, 26 + dip, 4, 2);
-    ctx.fillStyle = lx % 44 === 34 ? '#FEF08A' : '#FBCFE8';
-    ctx.fillRect(lx - 1, 28 + dip, 3, 4);
+  // 6 Ornate Framed 32-bit HD Sanrio Character Portraits (tiny 128x168 local surfaces!)
+  const portraitSpecs = [
+    { x: 150, bg: '#E0F2FE', bg2: '#BAE6FD', draw: (s: SanrioPixelSurface) => drawHdCinnamoroll(s, 64, 150, 0.92) },
+    { x: 318, bg: '#FCE7F3', bg2: '#FBCFE8', draw: (s: SanrioPixelSurface) => drawHdMyMelody(s, 64, 154, 0.9) },
+    { x: 618, bg: '#F0F9FF', bg2: '#DBEAFE', draw: (s: SanrioPixelSurface) => drawHdKitty(s, 64, 152, 0.95) },
+    { x: 1188, bg: '#F3E8FF', bg2: '#E9D5FF', draw: (s: SanrioPixelSurface) => drawHdKuromi(s, 64, 154, 0.9) },
+    { x: 1458, bg: '#FEF9C3', bg2: '#FDE68A', draw: (s: SanrioPixelSurface) => drawHdPompompurin(s, 64, 152, 0.92) },
+    { x: 1626, bg: '#DCFCE7', bg2: '#BBF7D0', draw: (s: SanrioPixelSurface) => drawHdKeroppi(s, 64, 152, 0.95) },
+  ];
+  for (const p of portraitSpecs) {
+    const pSurf = new SanrioPixelSurface(128, 168);
+    const fr = pSurf.layer();
+    fr.bevelPanel(2, 2, 124, 164, 6, '#FEF08A', '#D9A441', '#92400E', false);
+    fr.bevelPanel(10, 10, 108, 148, 4, p.bg, p.bg, p.bg2, false);
+    fr.commit('#1E3A5F');
+    p.draw(pSurf);
+    ctx.drawImage(pSurf.finalize(), p.x * 2 - 2, 82);
   }
 
-  // 3. Marble Boutique Floor (y = 136..522)
-  const fx1 = 20;
-  const fy1 = 136;
-  const fx2 = w - 20;
-  const fy2 = 524;
-  ctx.fillStyle = '#FFFDFB';
+  // Reuse lush 2x HD House Wall Hanging Planters & Fairy Lights along wall columns!
+  const hangingCrate = getFurnitureSprite('wall_hanging_planter');
+  const macramePlant = getFurnitureSprite('wall_macrame_plant');
+  const fairyLights = getFurnitureSprite('wall_fairy_lights');
+  for (const fx of [96, 520, 1280, 1680]) {
+    ctx.drawImage(fairyLights, fx * 2, 54);
+  }
+  for (const hx of [244, 594, 1144, 1546]) {
+    ctx.drawImage(hangingCrate, hx * 2 - 28, 198);
+  }
+  for (const mx of [414, 1388, 1742]) {
+    ctx.drawImage(macramePlant, mx * 2 - 24, 176);
+  }
+
+  // Draped ceiling garland fairy lights (2x HD warm pearl/pink/ice-blue bulbs)
+  for (let lx = 68; lx < w - 68; lx += 48) {
+    const dip = Math.round(Math.sin((lx / w) * Math.PI * 10) * 10);
+    ctx.fillStyle = '#D9A441';
+    ctx.fillRect(lx - 4, 56 + dip, 8, 4);
+    ctx.fillStyle =
+      lx % 144 === 68 ? '#FFFFFF' : lx % 96 === 20 ? '#F9A8D4' : '#7DD3FC';
+    ctx.fillRect(lx - 3, 60 + dip, 6, 8);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx - 1, 62 + dip, 2, 2);
+  }
+
+  // 3. 32-BIT HD VEINED MARBLE FLOOR (y = 360..2408 in 2x)
+  const fx1 = 44;
+  const fy1 = 360;
+  const fx2 = w - 44;
+  const fy2 = 2408;
+  ctx.fillStyle = '#E0F2FE';
   ctx.fillRect(fx1, fy1, fx2 - fx1, fy2 - fy1);
 
-  const tileSize = 28;
+  const tileSize = 64; // 32 world px * 2
   for (let r = 0, py = fy1; py < fy2; r++, py += tileSize) {
-    const th = Math.min(tileSize - 1, fy2 - py);
+    const th = Math.min(tileSize - 2, fy2 - py);
     for (let col = 0, px = fx1; px < fx2; col++, px += tileSize) {
-      const tw = Math.min(tileSize - 1, fx2 - px);
-      const isPink = (r + col) % 2 === 1;
-      ctx.fillStyle = isPink ? '#FCEEF5' : '#FFFDF9';
+      const tw = Math.min(tileSize - 2, fx2 - px);
+      const pat = (r * 3 + col * 5) % 12;
+      const checker = (r + col) % 2;
+
+      let tileCol: string;
+      let veinCol: string;
+      if (pat === 2 || pat === 9) {
+        tileCol = '#FCEAF3';
+        veinCol = '#F9A8D4';
+      } else if (pat === 5 || pat === 11) {
+        tileCol = '#FFFFFF';
+        veinCol = '#DBEAFE';
+      } else if (checker === 0) {
+        tileCol = '#D9F0FF';
+        veinCol = '#BAE6FD';
+      } else {
+        tileCol = '#C8E8FF';
+        veinCol = '#93C5FD';
+      }
+
+      ctx.fillStyle = tileCol;
       ctx.fillRect(px, py, tw, th);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(px, py, tw, 1);
-      // Tiny diamond accent at checkerboard intersections
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(px, py, tw, 2);
+      ctx.fillRect(px, py, 2, th);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.fillRect(px, py + th - 2, tw, 2);
+      ctx.fillRect(px + tw - 2, py, 2, th);
+
+      if ((r + col * 2) % 3 === 0 && tw > 32 && th > 32) {
+        ctx.fillStyle = veinCol;
+        const vx = px + 12 + ((r * 7) % 16);
+        const vy = py + 18 + ((col * 11) % 18);
+        ctx.fillRect(vx, vy, 14, 2);
+        ctx.fillRect(vx + 12, vy + 2, 10, 2);
+        ctx.fillRect(vx + 20, vy + 4, 6, 1);
+      }
+
       if ((r + col) % 2 === 0 && px + tw < fx2 && py + th < fy2) {
-        ctx.fillStyle = '#F9A8D4';
-        ctx.fillRect(px + tw - 2, py + th - 2, 4, 4);
+        ctx.fillStyle = (r + col) % 4 === 0 ? '#38BDF8' : '#F472B6';
+        ctx.fillRect(px + tw - 3, py + th - 3, 8, 8);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px + tw - 1, py + th - 1, 4, 4);
       }
     }
   }
 
-  // Gold floor perimeter inlay
-  ctx.fillStyle = '#EAB308';
-  ctx.fillRect(fx1 + 8, fy1 + 6, fx2 - fx1 - 16, 2);
-  ctx.fillRect(fx1 + 8, fy2 - 8, fx2 - fx1 - 16, 2);
-  ctx.fillRect(fx1 + 8, fy1 + 6, 2, fy2 - fy1 - 14);
-  ctx.fillRect(fx2 - 10, fy1 + 6, 2, fy2 - fy1 - 14);
+  // Soft ambient wall shadow along top wainscoting for 3D depth
+  ctx.fillStyle = 'rgba(30, 58, 95, 0.14)';
+  ctx.fillRect(fx1, fy1, fx2 - fx1, 8);
+  ctx.fillStyle = 'rgba(30, 58, 95, 0.06)';
+  ctx.fillRect(fx1, fy1 + 8, fx2 - fx1, 10);
 
-  // Soft Pastel Velvet Boutique Carpet under Center Island & Entrance Path
-  drawOutlineRect(ctx, 356, 258, 208, 154, '#FBCFE8', '#DB2777');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(362, 264, 196, 2);
-  ctx.fillRect(362, 404, 196, 2);
-  ctx.fillRect(362, 264, 2, 142);
-  ctx.fillRect(556, 264, 2, 142);
-
-  // Entrance runner leading from bottom glass doors to center carpet
-  drawOutlineRect(ctx, 424, 412, 72, 108, '#F9A8D4', '#BE185D');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(429, 414, 2, 104);
-  ctx.fillRect(489, 414, 2, 104);
-
-  // 4. Side Wall Borders & Bottom Front Glass Exit Doors
-  drawOutlineRect(ctx, 10, 26, 12, h - 46, '#FBCFE8', '#4A2434');
-  drawOutlineRect(ctx, w - 22, 26, 12, h - 46, '#FBCFE8', '#4A2434');
-
-  // Bottom border wall (open at Exit Door x = 414..506)
-  drawOutlineRect(ctx, 10, h - 36, 404, 26, '#FBCFE8', '#4A2434');
-  drawOutlineRect(ctx, 506, h - 36, w - 516, 26, '#FBCFE8', '#4A2434');
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(14, h - 35, 398, 2);
-  ctx.fillRect(508, h - 35, w - 522, 2);
-
-  // Bottom Exit Double Glass Door Frame & Cute Welcome/Exit Mat
-  const dx = SANRIO_EXIT_DOOR.cx - 46;
-  const dy = h - 38;
-  drawOutlineRect(ctx, dx, dy, 92, 32, '#D9A441', '#4A2434');
-  ctx.fillStyle = '#E0F2FE';
-  ctx.fillRect(dx + 4, dy + 4, 40, 24);
-  ctx.fillRect(dx + 48, dy + 4, 40, 24);
+  // Champagne gold & porcelain perimeter border inlay
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(dx + 8, dy + 6, 8, 18);
-  ctx.fillRect(dx + 52, dy + 6, 8, 18);
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(dx + 40, dy + 12, 3, 8);
-  ctx.fillRect(dx + 49, dy + 12, 3, 8);
+  ctx.fillRect(fx1 + 16, fy1 + 12, fx2 - fx1 - 32, 8);
+  ctx.fillRect(fx1 + 16, fy2 - 20, fx2 - fx1 - 32, 8);
+  ctx.fillStyle = '#EAB308';
+  ctx.fillRect(fx1 + 24, fy1 + 20, fx2 - fx1 - 48, 4);
+  ctx.fillRect(fx1 + 24, fy2 - 24, fx2 - fx1 - 48, 4);
+  ctx.fillRect(fx1 + 24, fy1 + 20, 4, fy2 - fy1 - 44);
+  ctx.fillRect(fx2 - 28, fy1 + 20, 4, fy2 - fy1 - 44);
 
-  // Cute pink heart exit mat just inside the door
-  drawOutlineRect(ctx, 422, 494, 76, 22, '#EC4899', '#831843');
-  ctx.fillStyle = '#FDF2F8';
-  ctx.fillRect(426, 498, 68, 14);
-  ctx.fillStyle = '#BE185D';
-  ctx.font = 'bold 9px "Plus Jakarta Sans", sans-serif';
+  // 4. PLUSH 32-BIT WOVEN CARPETS & WING RUNNERS (fast Canvas2D roundRect!)
+  const drawWovenCarpet = (
+    rx: number,
+    ry: number,
+    rw: number,
+    rh: number,
+    outerBorder: string,
+    outerFill: string,
+    midBorder: string,
+    innerFill: string
+  ) => {
+    drawFastBevelBox(ctx, rx, ry, rw, rh, 14, '#FFFFFF', outerFill, outerBorder);
+    drawFastBevelBox(ctx, rx + 20, ry + 20, rw - 40, rh - 40, 10, '#FFFFFF', innerFill, midBorder);
+    ctx.fillStyle = '#FFFFFF';
+    for (let sx = rx + 26; sx < rx + rw - 26; sx += 16) {
+      ctx.fillRect(sx, ry + 8, 6, 3);
+      ctx.fillRect(sx, ry + rh - 11, 6, 3);
+    }
+  };
+
+  drawWovenCarpet(1476, 1040, 728, 520, '#0284C7', '#BAE6FD', '#F472B6', '#F8FCFF');
+  ctx.fillStyle = '#FCE7F3';
+  ctx.beginPath();
+  ctx.roundRect(1536, 1096, 608, 408, 18);
+  ctx.fill();
+  ctx.fillStyle = '#E0F2FE';
+  ctx.beginPath();
+  ctx.roundRect(1564, 1124, 552, 352, 14);
+  ctx.fill();
+
+  drawFastBevelBox(ctx, 1748, 1560, 184, 824, 6, '#E0F2FE', '#BAE6FD', '#0369A1');
+  ctx.fillStyle = '#FCE7F3';
+  ctx.fillRect(1768, 1564, 144, 816);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(1788, 1564, 104, 816);
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(1804, 1564, 72, 816);
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(1762, 1564, 4, 816);
+  ctx.fillRect(1914, 1564, 4, 816);
+
+  drawFastBevelBox(ctx, 1748, 628, 184, 412, 6, '#E0F2FE', '#BAE6FD', '#0369A1');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(1772, 632, 136, 404);
+  ctx.fillStyle = '#FCE7F3';
+  ctx.fillRect(1796, 632, 88, 404);
+
+  drawWovenCarpet(136, 908, 896, 304, '#0284C7', '#BAE6FD', '#7DD3FC', '#E0F2FE');
+  ctx.fillStyle = '#FCE7F3';
+  ctx.beginPath();
+  ctx.roundRect(200, 960, 768, 200, 12);
+  ctx.fill();
+  ctx.fillStyle = '#E0F2FE';
+  ctx.beginPath();
+  ctx.roundRect(224, 984, 720, 152, 10);
+  ctx.fill();
+
+  drawWovenCarpet(2508, 908, 1028, 324, '#DB2777', '#FBCFE8', '#60A5FA', '#E0F2FE');
+  ctx.fillStyle = '#FFF1F6';
+  ctx.beginPath();
+  ctx.roundRect(2568, 964, 908, 212, 12);
+  ctx.fill();
+
+  drawWovenCarpet(2488, 1912, 888, 320, '#0369A1', '#BAE6FD', '#F472B6', '#DCFCE7');
+  ctx.fillStyle = '#E0F2FE';
+  ctx.beginPath();
+  ctx.roundRect(2556, 1972, 752, 200, 12);
+  ctx.fill();
+
+  drawWovenCarpet(216, 1880, 1220, 392, '#0284C7', '#BAE6FD', '#7DD3FC', '#FCE7F3');
+  ctx.fillStyle = '#E0F2FE';
+  ctx.beginPath();
+  ctx.roundRect(276, 1940, 1100, 272, 12);
+  ctx.fill();
+
+  // 5. Side Wall Borders & Double Glass Exit Doors ("Lối ra")
+  drawFastBevelBox(ctx, 20, 56, 28, h - 96, 2, '#FFFFFF', '#BAE6FD', '#7DD3FC');
+  drawFastBevelBox(ctx, w - 48, 56, 28, h - 96, 2, '#FFFFFF', '#BAE6FD', '#7DD3FC');
+  drawFastBevelBox(ctx, 20, h - 76, 1708, 56, 2, '#FFFFFF', '#BAE6FD', '#7DD3FC');
+  drawFastBevelBox(ctx, 1952, h - 76, w - 1972, 56, 2, '#FFFFFF', '#BAE6FD', '#7DD3FC');
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(28, h - 74, 1696, 4);
+  ctx.fillRect(1956, h - 74, w - 1984, 4);
+
+  const dx = SANRIO_EXIT_DOOR.cx * 2 - 112;
+  const dy = h - 80;
+  drawFastBevelBox(ctx, dx, dy, 224, 68, 4, '#FEF08A', '#D9A441', '#92400E');
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(dx + 8, dy + 8, 100, 52);
+  ctx.fillRect(dx + 116, dy + 8, 100, 52);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(dx + 20, dy + 12, 20, 40);
+  ctx.fillRect(dx + 128, dy + 12, 20, 40);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(dx + 100, dy + 24, 6, 20);
+  ctx.fillRect(dx + 118, dy + 24, 6, 20);
+
+  drawFastBevelBox(ctx, 1752, 2336, 176, 48, 6, '#7DD3FC', '#38BDF8', '#0284C7');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.roundRect(1760, 2344, 160, 32, 4);
+  ctx.fill();
+
+  ctx.fillStyle = '#0369A1';
+  ctx.font = 'bold 20px "Nunito", "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Lối ra', 460, 506);
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Lối ra', 1840, 2360);
 
-  return c;
+  return canvas;
 }
 
-function buildShelfSprite(spec: SanrioShelfSpec): HTMLCanvasElement {
-  const c = createCanvas(spec.w, spec.h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+// =============================================================================
+// 3 OFFICIAL SHOP COUNTERS (2x HD 32-BIT, ZERO BIG TEXT)
+// =============================================================================
 
-  // Ground shadow
-  ctx.fillStyle = 'rgba(84, 34, 58, 0.16)';
-  ctx.fillRect(6, spec.h - 8, spec.w - 12, 7);
+function buildCounterSprite(spec: SanrioCounterSpec): HTMLCanvasElement {
+  const w = spec.w * SANRIO_HD;
+  const h = spec.h * SANRIO_HD;
+  const surf = new SanrioPixelSurface(w, h);
+  surf.shadowEllipse(w / 2, h - 10, w / 2 - 10, 9, 0.22);
 
-  if (spec.kind === 'wall_shelf_l') {
-    // Tall scalloped boutique display cabinet (168 x 112)
-    drawOutlineRect(ctx, 4, 10, spec.w - 8, spec.h - 16, '#FFFDF9', '#5E243B');
-    drawOutlineRect(ctx, 8, 14, spec.w - 16, spec.h - 24, '#FCE7F3', '#D9A441');
-    drawMiniBow(ctx, Math.floor(spec.w / 2), 9, '#EC4899', '#F9A8D4', '#5E243B');
-
-    // 3 pastel shelf tiers
-    for (const sy of [40, 66, 90]) {
-      drawOutlineRect(ctx, 8, sy, spec.w - 16, 5, '#F9A8D4', '#831843');
+  const l = surf.layer();
+  if (spec.id === 'furniture') {
+    // Sky-blue & porcelain tufted furniture boutique counter
+    l.bevelPanel(8, 84, w - 16, h - 96, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+    l.bevelPanel(20, 104, w - 40, h - 124, 5, '#E0F2FE', '#BAE6FD', '#7DD3FC', true);
+    for (let px = 36; px < w - 60; px += 68) {
+      l.bevelPanel(px, 116, 48, 60, 6, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      l.circle(px + 24, 146, 5, '#F9A8D4');
     }
-    // Sample cute items (plushies, pink bow box, pastel mugs) + tidy open slots for future stock
-    // Tier 1: White Kitty plush & Pink Melody plush
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(22, 23, 14, 16);
-    ctx.fillRect(22, 19, 4, 4);
-    ctx.fillRect(32, 19, 4, 4);
-    ctx.fillStyle = '#EF4444';
-    ctx.fillRect(31, 19, 5, 4);
-    ctx.fillStyle = '#1E1B18';
-    ctx.fillRect(25, 27, 2, 2);
-    ctx.fillRect(31, 27, 2, 2);
+    l.bevelPanel(0, 72, w, 24, 5, '#FFFFFF', '#F0F9FF', '#BAE6FD', false);
+    l.rect(4, 90, w - 8, 4, '#F59E0B');
+    l.satinBow(w / 2, 98, 16, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
 
-    ctx.fillStyle = '#F472B6';
-    ctx.fillRect(52, 21, 14, 18);
-    ctx.fillRect(52, 17, 4, 5);
-    ctx.fillRect(62, 17, 4, 5);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(54, 26, 10, 7);
+    // Countertop mini lamp, sofa model, bonsai & teacup
+    l.bevelPanel(36, 54, 24, 20, 3, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+    l.bevelPanel(24, 26, 48, 30, 8, '#FFFFFF', '#F8FAFC', '#BAE6FD', false);
+    l.rect(34, 34, 28, 12, '#FEF08A');
+    l.bevelPanel(108, 38, 76, 36, 8, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+    l.roundedRect(120, 48, 22, 16, 4, '#FBCFE8');
+    l.roundedRect(150, 48, 22, 16, 4, '#FBCFE8');
+    l.bevelPanel(w - 86, 48, 36, 26, 4, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+    l.shadedEllipse(w - 68, 34, 20, 14, '#86EFAC', '#4ADE80', '#16A34A');
+    l.commit('#1E3A5F');
 
-    // Tier 2: Wrapped gift boxes
-    drawOutlineRect(ctx, 26, 50, 18, 15, '#F472B6', '#831843');
-    ctx.fillStyle = '#FACC15';
-    ctx.fillRect(34, 50, 2, 15);
-    drawOutlineRect(ctx, 114, 52, 18, 13, '#A78BFA', '#4C1D95');
-    ctx.fillStyle = '#FEF08A';
-    ctx.fillRect(122, 52, 2, 13);
-
-    // Tier 3: Pastel ceramic mugs
-    drawOutlineRect(ctx, 74, 77, 12, 12, '#FFF1F2', '#9D174D');
-    drawOutlineRect(ctx, 94, 77, 12, 12, '#E0F2FE', '#0369A1');
-  } else if (spec.kind === 'gondola_l' || spec.kind === 'gondola_r') {
-    // Low double-sided pastel retail display rack (156 x 96)
-    drawOutlineRect(ctx, 6, 16, spec.w - 12, spec.h - 22, '#FFFDF9', '#5E243B');
-    drawOutlineRect(ctx, 10, 22, spec.w - 20, spec.h - 32, '#FDF2F8', '#D9A441');
-    drawOutlineRect(ctx, 4, 12, spec.w - 8, 8, '#F9A8D4', '#5E243B');
-    drawMiniBow(ctx, Math.floor(spec.w / 2), 11, '#EC4899', '#FBCFE8', '#5E243B');
-
-    // Middle shelf bar
-    drawOutlineRect(ctx, 10, 52, spec.w - 20, 5, '#F9A8D4', '#831843');
-
-    // Sample pastel items on top & middle shelf (leaving breathing space for future items)
-    if (spec.kind === 'gondola_l') {
-      drawOutlineRect(ctx, 24, 34, 18, 16, '#FBCFE8', '#9D174D');
-      ctx.fillStyle = '#EC4899';
-      ctx.fillRect(28, 30, 10, 4);
-      drawOutlineRect(ctx, 56, 36, 16, 14, '#E0F2FE', '#0284C7');
-      drawOutlineRect(ctx, 112, 34, 18, 16, '#FEF08A', '#B45309');
-      // Lower shelf plush star cushion
-      drawOutlineRect(ctx, 34, 62, 20, 14, '#F472B6', '#831843');
-      drawOutlineRect(ctx, 96, 63, 18, 13, '#DDD6FE', '#5B21B6');
-    } else {
-      drawOutlineRect(ctx, 26, 36, 16, 14, '#FDE68A', '#92400E');
-      drawOutlineRect(ctx, 84, 34, 18, 16, '#F472B6', '#831843');
-      drawOutlineRect(ctx, 114, 35, 16, 15, '#BAE6FD', '#0369A1');
-      drawOutlineRect(ctx, 46, 62, 18, 14, '#FBCFE8', '#9D174D');
-      drawOutlineRect(ctx, 102, 62, 18, 14, '#FEF08A', '#B45309');
+    drawHdCinnamoroll(surf, 266, 80, 0.72);
+  } else if (spec.id === 'clothing') {
+    // Pastel pink & sky-blue couture atelier counter
+    l.bevelPanel(8, 84, w - 16, h - 96, 6, '#FFFFFF', '#FFFDFD', '#FBCFE8', false);
+    l.bevelPanel(20, 104, w - 40, h - 124, 5, '#FCE7F3', '#FBCFE8', '#F472B6', true);
+    for (let px = 36; px < w - 60; px += 68) {
+      l.bevelPanel(px, 116, 48, 60, 6, '#FFFFFF', '#FCE7F3', '#F9A8D4', false);
+      l.circle(px + 24, 146, 5, '#7DD3FC');
     }
-  } else if (spec.kind === 'center_island') {
-    // Round tiered pastel centerpiece gift table (108 x 88)
-    const cx = Math.floor(spec.w / 2);
-    // Pedestal leg
-    drawOutlineRect(ctx, cx - 12, 54, 24, 24, '#F9A8D4', '#5E243B');
-    drawOutlineRect(ctx, cx - 22, 74, 44, 8, '#FFFDF9', '#5E243B');
-    // Lower round table tier
-    drawOutlineRect(ctx, 8, 40, spec.w - 16, 20, '#FFFDF9', '#5E243B');
-    ctx.fillStyle = '#FBCFE8';
-    ctx.fillRect(10, 44, spec.w - 20, 12);
-    ctx.fillStyle = '#F59E0B';
-    ctx.fillRect(10, 56, spec.w - 20, 2);
-    // Upper cake-stand tier
-    drawOutlineRect(ctx, 24, 24, spec.w - 48, 14, '#F9A8D4', '#5E243B');
-    // Top decorative gift box + big pink bow topper
-    drawOutlineRect(ctx, cx - 13, 8, 26, 16, '#FFF1F2', '#831843');
-    ctx.fillStyle = '#EC4899';
-    ctx.fillRect(cx - 2, 8, 4, 16);
-    drawMiniBow(ctx, cx, 7, '#EC4899', '#F9A8D4', '#5E243B');
-    // Flanking mini boxes on main tier
-    drawOutlineRect(ctx, 18, 30, 14, 12, '#A78BFA', '#4C1D95');
-    drawOutlineRect(ctx, spec.w - 32, 30, 14, 12, '#FDE68A', '#92400E');
-  } else if (spec.kind === 'wall_shelf_r') {
-    // Tall Melody Showcase Shelf (92 x 116)
-    drawOutlineRect(ctx, 4, 10, spec.w - 8, spec.h - 16, '#FFFDF9', '#5E243B');
-    drawOutlineRect(ctx, 8, 14, spec.w - 16, spec.h - 24, '#FDF2F8', '#D9A441');
-    drawMiniBow(ctx, Math.floor(spec.w / 2), 9, '#F472B6', '#FBCFE8', '#5E243B');
-    for (const sy of [42, 68, 92]) {
-      drawOutlineRect(ctx, 8, sy, spec.w - 16, 5, '#F9A8D4', '#831843');
-    }
-    // Sample Melody bunny plush & ribbon boxes
-    ctx.fillStyle = '#F472B6';
-    ctx.fillRect(22, 23, 14, 18);
-    ctx.fillRect(22, 18, 4, 6);
-    ctx.fillRect(32, 18, 4, 6);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(24, 27, 10, 7);
-    drawOutlineRect(ctx, 50, 52, 18, 15, '#FBCFE8', '#9D174D');
-    drawOutlineRect(ctx, 24, 78, 16, 13, '#FDE68A', '#92400E');
-  } else if (spec.kind === 'mirror') {
-    // Full-length luxury gold boutique mirror (54 x 112)
-    drawOutlineRect(ctx, 6, 8, spec.w - 12, spec.h - 18, '#F59E0B', '#5E243B');
-    ctx.fillStyle = '#E0F2FE';
-    ctx.fillRect(10, 12, spec.w - 20, spec.h - 26);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(13, 16, 6, spec.h - 38);
-    ctx.fillRect(22, 16, 3, spec.h - 46);
-    drawMiniBow(ctx, Math.floor(spec.w / 2), 8, '#EC4899', '#FBCFE8', '#5E243B');
-    drawOutlineRect(ctx, 8, spec.h - 12, spec.w - 16, 6, '#D9A441', '#5E243B');
+    l.bevelPanel(0, 72, w, 24, 5, '#FFFFFF', '#FFF5FA', '#FBCFE8', false);
+    l.rect(4, 90, w - 8, 4, '#F59E0B');
+    l.satinBow(w / 2, 98, 16, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+
+    // Folded pastel garments + velvet pincushion + gift box
+    l.bevelPanel(36, 56, 56, 18, 4, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+    l.bevelPanel(40, 40, 48, 18, 4, '#FCE7F3', '#FBCFE8', '#EC4899', false);
+    l.bevelPanel(44, 26, 40, 16, 4, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+
+    l.shadedEllipse(308, 62, 13, 11, '#FB7185', '#F43F5E', '#BE123C');
+    l.line(304, 52, 302, 42, '#FEF08A', 1.2);
+    l.line(312, 52, 315, 41, '#FEF08A', 1.2);
+    l.bevelPanel(346, 36, 68, 38, 5, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+    l.rect(376, 36, 8, 38, '#F472B6');
+    l.satinBow(380, 34, 12, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+    l.commit('#3B1D38');
+
+    drawHdMyMelody(surf, 152, 80, 0.72);
+    drawHdKuromi(surf, 248, 80, 0.72);
+  } else {
+    // Illuminated Glass Showcase Accessories Counter
+    l.bevelPanel(8, 80, w - 16, h - 92, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+    l.bevelPanel(20, 96, w - 40, 68, 5, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+    // Glass diagonal sheen
+    l.line(30, 158, 64, 102, '#FFFFFF', 4);
+    l.line(48, 158, 76, 102, '#FFFFFF', 2);
+
+    // Jewels, crowns, bags, wands inside illuminated glass showcase
+    l.bevelPanel(46, 122, 32, 28, 4, '#FEF9C3', '#FDE047', '#CA8A04', false);
+    l.bevelPanel(110, 118, 36, 32, 4, '#FBCFE8', '#F472B6', '#DB2777', false);
+    l.bevelPanel(182, 122, 32, 28, 4, '#BAE6FD', '#38BDF8', '#0284C7', false);
+    l.bevelPanel(252, 122, 32, 28, 4, '#E9D5FF', '#A78BFA', '#6D28D9', false);
+    l.bevelPanel(320, 118, 36, 32, 4, '#FFF1F2', '#F9A8D4', '#EC4899', false);
+    l.bevelPanel(392, 122, 32, 28, 4, '#FEF9C3', '#FDE68A', '#D97706', false);
+
+    l.bevelPanel(0, 68, w, 22, 5, '#FFFFFF', '#F0FDFA', '#BAE6FD', false);
+    l.rect(4, 86, w - 8, 4, '#F59E0B');
+    l.satinBow(w / 2, 174, 15, '#FEF9C3', '#FACC15', '#CA8A04', '#FFFFFF');
+
+    // Display bust & golden keychain carousel on top
+    l.bevelPanel(44, 30, 44, 40, 8, '#FEF9C3', '#FDE68A', '#F59E0B', false);
+    l.roundedRect(48, 22, 36, 10, 4, '#F472B6');
+
+    l.rect(396, 24, 8, 46, '#D9A441');
+    l.rect(372, 32, 56, 6, '#F59E0B');
+    l.rect(376, 48, 48, 6, '#F59E0B');
+    l.circle(380, 42, 4, '#F472B6');
+    l.circle(420, 42, 4, '#38BDF8');
+    l.circle(384, 58, 4, '#FEF08A');
+    l.commit('#1E3A5F');
+
+    drawHdPompompurin(surf, 194, 74, 0.72);
+    drawHdPochacco(surf, 302, 74, 0.78);
   }
 
-  return c;
+  return surf.finalize();
 }
+
+// =============================================================================
+// GRAND CHECKOUT COUNTER (HELLO KITTY 2x HD)
+// =============================================================================
 
 function buildCheckoutCounterSprite(): HTMLCanvasElement {
-  const w = SANRIO_KITTY_COUNTER.w; // 222
-  const h = SANRIO_KITTY_COUNTER.h; // 102
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+  const w = SANRIO_KITTY_COUNTER.w * SANRIO_HD; // 560
+  const h = SANRIO_KITTY_COUNTER.h * SANRIO_HD; // 244
+  const surf = new SanrioPixelSurface(w, h);
+  surf.shadowEllipse(w / 2, h - 10, w / 2 - 12, 10, 0.22);
 
-  // Counter is drawn in the lower portion of the sprite (y = 38..100) so Kitty stands behind it!
-  ctx.fillStyle = 'rgba(84, 34, 58, 0.2)';
-  ctx.fillRect(6, h - 8, w - 12, 7);
-
-  // Luxury cream & pastel-pink quilted counter front
-  drawOutlineRect(ctx, 4, 42, w - 8, 54, '#FFFDF9', '#5E243B');
-  drawOutlineRect(ctx, 8, 52, w - 16, 40, '#FBCFE8', '#D9A441');
-  // Gold quilted diamonds / panels on counter front
-  for (let px = 16; px < w - 24; px += 32) {
-    drawOutlineRect(ctx, px, 58, 22, 28, '#FDF2F8', '#EC4899');
-    ctx.fillStyle = '#FDE68A';
-    ctx.fillRect(px + 9, 70, 4, 4);
+  const l = surf.layer();
+  l.bevelPanel(8, 92, w - 16, h - 108, 8, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+  l.bevelPanel(20, 112, w - 40, h - 136, 6, '#E0F2FE', '#BAE6FD', '#7DD3FC', true);
+  for (let px = 36; px < w - 56; px += 72) {
+    l.bevelPanel(px, 128, 48, 68, 6, '#FFFFFF', '#F0F9FF', '#7DD3FC', false);
+    l.circle(px + 24, 162, 5.5, '#F9A8D4');
   }
-  // Polished marble counter tabletop
-  drawOutlineRect(ctx, 0, 36, w, 12, '#FFF5F8', '#5E243B');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(2, 45, w - 4, 2);
+  l.bevelPanel(0, 76, w, 28, 6, '#FFFFFF', '#FFF5FA', '#FBCFE8', false);
+  l.rect(4, 98, w - 8, 4, '#F59E0B');
+  l.satinBow(w / 2, 108, 18, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
 
-  // Cute Pink Pixel HD Cash Register on left side of counter top
-  drawOutlineRect(ctx, 22, 18, 40, 22, '#F472B6', '#5E243B');
-  drawOutlineRect(ctx, 28, 10, 24, 12, '#FFFDF9', '#5E243B');
-  ctx.fillStyle = '#1E293B';
-  ctx.fillRect(31, 13, 18, 6);
-  ctx.fillStyle = '#4ADE80';
-  ctx.fillRect(33, 15, 8, 2);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(26, 31, 32, 4);
+  // Cash register left
+  l.bevelPanel(48, 36, 88, 44, 6, '#7DD3FC', '#38BDF8', '#0284C7', false);
+  l.bevelPanel(60, 20, 52, 24, 4, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+  l.rect(66, 26, 40, 12, '#0F172A');
+  l.rect(70, 30, 20, 4, '#4ADE80');
+  l.rect(56, 64, 72, 8, '#FACC15');
 
-  // Center bow plaque on counter front
-  drawMiniBow(ctx, Math.floor(w / 2), 49, '#EC4899', '#F9A8D4', '#5E243B');
+  // Bouquet vase beside register
+  l.bevelPanel(152, 50, 28, 28, 6, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+  l.shadedEllipse(166, 40, 16, 12, '#FBCFE8', '#F472B6', '#DB2777');
+  l.shadedEllipse(166, 32, 10, 8, '#E0F2FE', '#7DD3FC', '#38BDF8');
 
-  // Cute Pastel Shopping Bags & Kitty Service Bell on right side of counter top
-  drawOutlineRect(ctx, 158, 20, 18, 18, '#F9A8D4', '#831843');
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillRect(163, 16, 8, 4);
-  drawOutlineRect(ctx, 180, 23, 16, 15, '#E0F2FE', '#0369A1');
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(184, 19, 8, 4);
-  // Little gold service bell
-  drawOutlineRect(ctx, 136, 30, 10, 7, '#FACC15', '#78350F');
+  // Gift bags & service bell right
+  l.bevelPanel(404, 40, 40, 36, 4, '#FBCFE8', '#F9A8D4', '#EC4899', false);
+  l.bevelPanel(452, 44, 36, 32, 4, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+  l.shadedEllipse(366, 70, 12, 8, '#FEF08A', '#FACC15', '#CA8A04');
+  l.commit('#1E3A5F');
 
-  return c;
+  return surf.finalize();
 }
 
-function buildIndoorPlanterSprite(): HTMLCanvasElement {
-  const w = 52;
-  const h = 68;
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+// =============================================================================
+// BESPOKE 32-BIT 2x HD WING DECOR, CAFE BAR & SITTABLE CHAIRS/STOOLS
+// =============================================================================
 
-  ctx.fillStyle = 'rgba(84, 34, 58, 0.16)';
-  ctx.fillRect(8, h - 7, w - 16, 6);
+function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
+  const w = spec.w * SANRIO_HD;
+  const h = spec.h * SANRIO_HD;
+  const surf = new SanrioPixelSurface(w, h);
+  const ctx = surf.ctx;
 
-  drawOutlineRect(ctx, 12, 42, 28, 20, '#FFF5F8', '#5E243B');
-  ctx.fillStyle = '#F9A8D4';
-  ctx.fillRect(14, 46, 24, 4);
-  ctx.fillStyle = '#D9A441';
-  ctx.fillRect(14, 55, 24, 2);
+  if (spec.kind === 'cafe_round_table') {
+    // Reuse 2x HD Table White Round Big + Strawberry Cake / Iced Coffee from House Decor!
+    const tableSpr = getFurnitureSprite('table_white_round_big');
+    ctx.drawImage(tableSpr, 0, 12, w, h - 12);
+    if (spec.variant === 'blue') {
+      const cakeSpr = getFurnitureSprite('food_strawberry_cake');
+      const teaSpr = getFurnitureSprite('tea_set');
+      ctx.drawImage(teaSpr, 28, 12, 46, 36);
+      ctx.drawImage(cakeSpr, 90, 14, 48, 36);
+    } else {
+      const coffeeSpr = getFurnitureSprite('food_iced_coffee');
+      const croissantSpr = getFurnitureSprite('food_croissant_plate');
+      ctx.drawImage(coffeeSpr, 34, 8, 36, 42);
+      ctx.drawImage(croissantSpr, 88, 16, 48, 34);
+    }
+    return surf.finalize();
+  }
 
-  // Indoor mini sakura tree/shrub
-  ctx.fillStyle = '#78350F';
-  ctx.fillRect(24, 24, 4, 18);
-  ctx.fillStyle = '#F472B6';
-  ctx.fillRect(10, 10, 32, 20);
-  ctx.fillStyle = '#FBCFE8';
-  ctx.fillRect(14, 6, 24, 14);
-  ctx.fillStyle = '#FFF1F2';
-  ctx.fillRect(18, 9, 10, 6);
+  if (spec.kind === 'cafe_pastel_chair') {
+    const chairSpr = getFurnitureSprite('chair_white');
+    ctx.drawImage(chairSpr, 0, 8, w, h - 8);
+    // Tint plush seat cushion pastel sky-blue or sakura-pink + cute mini bow on backrest!
+    const l = surf.layer();
+    const isBlue = spec.variant !== 'pink';
+    l.shadedEllipse(
+      w / 2,
+      h - 32,
+      20,
+      7,
+      '#FFFFFF',
+      isBlue ? '#BAE6FD' : '#FBCFE8',
+      isBlue ? '#38BDF8' : '#F472B6'
+    );
+    l.satinBow(
+      w / 2,
+      16,
+      8,
+      '#FFFFFF',
+      isBlue ? '#38BDF8' : '#EC4899',
+      isBlue ? '#0284C7' : '#9D174D',
+      '#FEF08A'
+    );
+    l.commit('#1E3A5F');
+    return surf.finalize();
+  }
 
-  return c;
-}
+  surf.shadowEllipse(w / 2, h - 10, w / 2 - 12, 8, 0.2);
+  const l = surf.layer();
 
-function buildBowOttomanSprite(): HTMLCanvasElement {
-  const w = 54;
-  const h = 50;
-  const c = createCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+  switch (spec.kind) {
+    case 'center_fountain': {
+      const cx = w / 2;
+      // Outer octagonal scalloped fountain pool
+      l.shadedEllipse(cx, h - 68, w / 2 - 14, 62, '#FFFFFF', '#F8FAFC', '#CBD5E1');
+      l.shadedEllipse(cx, h - 72, w / 2 - 30, 48, '#BAE6FD', '#7DD3FC', '#0284C7');
+      l.shadedEllipse(cx, h - 74, w / 2 - 46, 36, '#E0F2FE', '#BAE6FD', '#38BDF8');
+      // Water sheen arcs
+      l.line(cx - 100, h - 84, cx - 44, h - 80, '#FFFFFF', 1.4);
+      l.line(cx + 42, h - 64, cx + 104, h - 60, '#FFFFFF', 1.4);
+      l.line(cx - 46, h - 52, cx + 48, h - 52, '#FFFFFF', 1.2);
 
-  ctx.fillStyle = 'rgba(84, 34, 58, 0.16)';
-  ctx.fillRect(6, h - 6, w - 12, 5);
+      // Middle marble pedestal tier
+      l.bevelPanel(cx - 88, 134, 176, 62, 16, '#FFFFFF', '#F8FCFF', '#BAE6FD', false);
+      l.bevelPanel(cx - 74, 144, 148, 34, 12, '#FFFFFF', '#FCE7F3', '#F9A8D4', false);
+      l.satinBow(cx, 186, 18, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
 
-  drawOutlineRect(ctx, 8, 22, 38, 22, '#FBCFE8', '#5E243B');
-  drawOutlineRect(ctx, 6, 16, 42, 12, '#F472B6', '#5E243B');
-  ctx.fillStyle = '#FDF2F8';
-  ctx.fillRect(10, 18, 34, 4);
-  drawMiniBow(ctx, 27, 30, '#EC4899', '#F9A8D4', '#5E243B');
+      // Top golden-rimmed pedestal
+      l.bevelPanel(cx - 52, 92, 104, 46, 12, '#E0F2FE', '#BAE6FD', '#0284C7', false);
+      l.rect(cx - 48, 130, 96, 4, '#F59E0B');
+      l.commit('#1E3A5F');
 
-  return c;
+      // 4 crisp 32-bit HD Sanrio Mascot Sculptures around the fountain
+      drawHdCinnamoroll(surf, cx, 98, 0.92);
+      drawHdKitty(surf, cx - 96, 186, 0.88);
+      drawHdMyMelody(surf, cx + 96, 186, 0.84);
+      drawHdPompompurin(surf, cx, 224, 0.78);
+      break;
+    }
+
+    case 'furn_bookshelf': {
+      l.bevelPanel(8, 16, w - 16, h - 28, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.bevelPanel(20, 28, w - 40, h - 52, 4, '#E0F2FE', '#DBEAFE', '#93C5FD', false);
+      l.satinBow(w / 2, 16, 14, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+      for (const sy of [88, 152, 216]) {
+        l.bevelPanel(20, sy, w - 40, 12, 2, '#FFFFFF', '#BAE6FD', '#38BDF8', false);
+      }
+      // Pastel books, bonsai, clock, teacups
+      l.bevelPanel(36, 44, 20, 42, 2, '#FBCFE8', '#F9A8D4', '#EC4899', false);
+      l.bevelPanel(58, 50, 18, 36, 2, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+      l.bevelPanel(78, 46, 20, 40, 2, '#FEF9C3', '#FDE68A', '#D97706', false);
+      l.circle(156, 68, 16, '#FFFFFF');
+      l.circle(156, 68, 11, '#E0F2FE');
+      l.bevelPanel(44, 108, 48, 42, 6, '#FBCFE8', '#F9A8D4', '#DB2777', false);
+      l.bevelPanel(128, 112, 48, 38, 4, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.shadedEllipse(152, 100, 20, 13, '#86EFAC', '#4ADE80', '#16A34A');
+      l.bevelPanel(40, 172, 56, 42, 4, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+      l.bevelPanel(124, 176, 52, 38, 4, '#FEF9C3', '#FDE68A', '#CA8A04', false);
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'furn_cinnamoroll_statue': {
+      l.bevelPanel(20, 164, w - 40, 64, 14, '#FFFFFF', '#F8FCFF', '#CBD5E1', false);
+      l.bevelPanel(32, 176, w - 64, 40, 10, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.satinBow(w / 2, 208, 14, '#FBCFE8', '#F472B6', '#DB2777', '#FFFFFF');
+      l.commit('#1E3A5F');
+      drawHdCinnamoroll(surf, w / 2, 172, 1.32);
+      break;
+    }
+
+    case 'furn_cloud_sofa': {
+      // Scalloped cloud sofa backrest + armrests + bow pillows
+      l.shadedEllipse(w * 0.28, 60, 54, 34, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+      l.shadedEllipse(w * 0.5, 50, 62, 38, '#FFFFFF', '#BAE6FD', '#7DD3FC');
+      l.shadedEllipse(w * 0.72, 60, 54, 34, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+      l.bevelPanel(10, 64, 42, 86, 14, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.bevelPanel(w - 52, 64, 42, 86, 14, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.bevelPanel(36, 86, w - 72, 66, 10, '#FFFFFF', '#F0F9FF', '#BAE6FD', false);
+      l.bevelPanel(52, 58, 44, 36, 8, '#FCE7F3', '#FBCFE8', '#F472B6', false);
+      l.bevelPanel(w - 96, 58, 44, 36, 8, '#FCE7F3', '#FBCFE8', '#F472B6', false);
+      l.satinBow(w / 2, 36, 14, '#FBCFE8', '#F472B6', '#DB2777', '#FFFFFF');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'furn_tea_table': {
+      const cx = w / 2;
+      l.taperedColumn(cx, 66, h - 18, 14, 22, (nx) => (nx > 0.3 ? '#7DD3FC' : '#BAE6FD'));
+      l.shadedEllipse(cx, h - 20, 44, 12, '#FFFFFF', '#F8FAFC', '#CBD5E1');
+      l.shadedEllipse(cx, 46, w / 2 - 12, 26, '#FFFFFF', '#F8FAFC', '#BAE6FD');
+      l.shadedEllipse(cx, 44, w / 2 - 26, 18, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+      l.commit('#1E3A5F');
+      surf.flush();
+      ctx.drawImage(getFurnitureSprite('tea_set'), 28, 12, 56, 44);
+      ctx.drawImage(getFurnitureSprite('food_strawberry_cake'), 102, 12, 58, 44);
+      break;
+    }
+
+    case 'furn_floor_lamp': {
+      l.commit('#1E3A5F');
+      surf.flush();
+      ctx.drawImage(getFurnitureSprite('floor_standing_lamp'), 8, 8, w - 16, h - 16);
+      const bowLayer = surf.layer();
+      bowLayer.satinBow(w / 2, 46, 11, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      bowLayer.commit('#3B1D38');
+      break;
+    }
+
+    case 'cloth_shoe_stand': {
+      l.bevelPanel(14, h - 26, w - 28, 16, 4, '#FFFFFF', '#FBCFE8', '#DB2777', false);
+      l.rect(w / 2 - 6, 42, 12, h - 68, '#D9A441');
+      l.shadedEllipse(w / 2, 108, 46, 14, '#FFFFFF', '#E0F2FE', '#7DD3FC');
+      l.shadedEllipse(w / 2, 62, 36, 11, '#FFFFFF', '#FCE7F3', '#F472B6');
+      // Mini heels & beret on display tiers
+      l.bevelPanel(w / 2 - 28, 92, 20, 14, 3, '#BAE6FD', '#38BDF8', '#0284C7', false);
+      l.bevelPanel(w / 2 + 8, 92, 20, 14, 3, '#FBCFE8', '#EC4899', '#9D174D', false);
+      l.shadedEllipse(w / 2, 48, 18, 10, '#E0F2FE', '#7DD3FC', '#0284C7');
+      l.satinBow(w / 2, 42, 10, '#FBCFE8', '#EC4899', '#9D174D', '#FEF08A');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'cloth_mannequin_melody':
+    case 'cloth_mannequin_kuromi': {
+      const isMelody = spec.kind === 'cloth_mannequin_melody';
+      const cx = w / 2;
+      l.shadedEllipse(cx, h - 24, 38, 14, '#FFFFFF', '#F8FAFC', '#CBD5E1');
+      l.rect(cx - 5, 130, 10, h - 156, '#D9A441');
+      // Sculpted couture gown skirt + fitted bodice
+      l.taperedColumn(cx, 84, 174, 15, 38, (nx, ny) => {
+        if (ny > 0.85) return isMelody ? '#FFFFFF' : '#F472B6';
+        if (isMelody) return nx > 0.35 ? '#DB2777' : nx < -0.25 ? '#FBCFE8' : '#F472B6';
+        return nx > 0.35 ? '#1E1B2E' : nx < -0.25 ? '#4C3D63' : '#312542';
+      });
+      l.satinBow(cx, 120, 12, '#FFFFFF', isMelody ? '#38BDF8' : '#F472B6', isMelody ? '#0284C7' : '#9D174D', '#FEF08A');
+      l.commit('#1E3A5F');
+      if (isMelody) drawHdMyMelody(surf, cx, 94, 0.88);
+      else drawHdKuromi(surf, cx, 94, 0.88);
+      break;
+    }
+
+    case 'cloth_mirror': {
+      l.bevelPanel(12, 16, w - 24, h - 40, 18, '#FEF08A', '#D9A441', '#92400E', false);
+      l.bevelPanel(22, 26, w - 44, h - 60, 14, '#FFFFFF', '#E0F2FE', '#BAE6FD', false);
+      l.line(34, 180, 74, 48, '#FFFFFF', 5);
+      l.line(54, 180, 92, 62, '#FFFFFF', 2.5);
+      l.bevelPanel(22, 26, 16, 84, 4, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+      l.satinBow(w / 2, 16, 14, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      l.bevelPanel(16, h - 28, w - 32, 16, 4, '#FEF08A', '#D9A441', '#92400E', false);
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'cloth_rack_left':
+    case 'cloth_rack_right': {
+      const isLeft = spec.kind === 'cloth_rack_left';
+      l.bevelPanel(20, h - 28, w - 40, 16, 4, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.bevelPanel(28, 32, 12, h - 56, 3, '#FEF08A', '#D9A441', '#92400E', false);
+      l.bevelPanel(w - 40, 32, 12, h - 56, 3, '#FEF08A', '#D9A441', '#92400E', false);
+      l.bevelPanel(24, 24, w - 48, 14, 4, '#FEF9C3', '#FACC15', '#CA8A04', false);
+      l.satinBow(w / 2, 22, 15, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+
+      const palettes = isLeft
+        ? [
+            ['#BAE6FD', '#7DD3FC', '#0284C7'],
+            ['#FBCFE8', '#F9A8D4', '#DB2777'],
+            ['#FFFFFF', '#F8FAFC', '#CBD5E1'],
+            ['#DDD6FE', '#A78BFA', '#6D28D9'],
+            ['#E0F2FE', '#BAE6FD', '#38BDF8'],
+          ]
+        : [
+            ['#FCE7F3', '#FBCFE8', '#EC4899'],
+            ['#BAE6FD', '#38BDF8', '#0369A1'],
+            ['#4C3D63', '#312542', '#1E1B2E'],
+            ['#FEF9C3', '#FDE047', '#CA8A04'],
+            ['#FBCFE8', '#F472B6', '#BE123C'],
+          ];
+      for (let i = 0; i < 5; i++) {
+        const gx = 48 + i * 44;
+        const [hi, mid, shade] = palettes[i];
+        l.rect(gx + 14, 38, 4, 10, '#D97706');
+        l.rect(gx + 6, 48, 20, 4, '#D97706');
+        l.taperedColumn(gx + 16, 52, 124 + (i % 2) * 16, 13, 18, (nx) =>
+          nx < -0.35 ? hi : nx > 0.35 ? shade : mid
+        );
+      }
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'cloth_ottoman': {
+      l.shadedEllipse(w / 2, 62, w / 2 - 14, 28, '#E0F2FE', '#BAE6FD', '#38BDF8');
+      l.shadedEllipse(w / 2, 34, w / 2 - 22, 20, '#FFFFFF', '#FCE7F3', '#F9A8D4');
+      l.satinBow(w / 2, 60, 12, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'cafe_seating_counter': {
+      // QUẦY NGỒI GHẾ — Pastel Sky-Blue & Porcelain Marble Sanrio Cafe Bar
+      l.bevelPanel(8, 78, w - 16, h - 92, 8, '#FFFFFF', '#F8FCFF', '#CBD5E1', false);
+      l.bevelPanel(20, 96, w - 40, h - 118, 6, '#E0F2FE', '#BAE6FD', '#7DD3FC', true);
+      // Vertical pastel wood slats across front of cafe bar
+      for (let sx = 32; sx < w - 34; sx += 24) {
+        l.bevelPanel(sx, 104, 14, h - 134, 3, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      }
+      // Veined white marble bar top overhanging
+      l.bevelPanel(0, 62, w, 24, 6, '#FFFFFF', '#F8FAFC', '#BAE6FD', false);
+      l.rect(6, 80, w - 12, 4, '#F59E0B');
+      l.satinBow(w / 2, 92, 16, '#FBCFE8', '#EC4899', '#9D174D', '#FEF08A');
+      l.commit('#1E3A5F');
+      surf.flush();
+
+      // High-detail Espresso Machine, Cake Display & Iced Coffees on the Cafe Bar!
+      ctx.drawImage(getFurnitureSprite('kitchen_espresso_machine'), 24, 2, 68, 64);
+      ctx.drawImage(getFurnitureSprite('food_strawberry_cake'), 148, 22, 56, 44);
+      ctx.drawImage(getFurnitureSprite('food_iced_coffee'), 218, 16, 42, 48);
+      ctx.drawImage(getFurnitureSprite('tea_set'), 316, 22, 56, 44);
+      drawHdCinnamoroll(surf, 122, 68, 0.56);
+      break;
+    }
+
+    case 'cafe_bar_stool': {
+      const cx = w / 2;
+      const isBlue = spec.variant !== 'pink';
+      // Champagne-gold pedestal base & footrest ring
+      l.shadedEllipse(cx, h - 14, 20, 7, '#FEF08A', '#D9A441', '#92400E');
+      l.rect(cx - 4, 28, 8, h - 42, '#D9A441');
+      l.shadedEllipse(cx, h - 28, 16, 5, '#FEF08A', '#F59E0B', '#B45309');
+      // Soft tufted velvet cushion
+      l.shadedEllipse(
+        cx,
+        28,
+        24,
+        12,
+        '#FFFFFF',
+        isBlue ? '#BAE6FD' : '#FBCFE8',
+        isBlue ? '#38BDF8' : '#F472B6'
+      );
+      l.shadedEllipse(
+        cx,
+        23,
+        22,
+        10,
+        '#FFFFFF',
+        isBlue ? '#E0F2FE' : '#FCE7F3',
+        isBlue ? '#BAE6FD' : '#FBCFE8'
+      );
+      l.satinBow(cx, 34, 8, '#FFFFFF', isBlue ? '#38BDF8' : '#EC4899', isBlue ? '#0284C7' : '#9D174D', '#FEF08A');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'acc_sticker_rack': {
+      const cx = w / 2;
+      l.shadedEllipse(cx, h - 18, 42, 12, '#FFFFFF', '#BAE6FD', '#0284C7');
+      l.rect(cx - 5, 28, 10, h - 46, '#D9A441');
+      l.bevelPanel(28, 32, w - 56, 124, 6, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      // 3x4 grid of colorful Sanrio character postcards & stickers
+      const cardCols = ['#BAE6FD', '#FBCFE8', '#FEF9C3', '#DCFCE7', '#E9D5FF', '#FDE68A'];
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 3; col++) {
+          const ccx = 38 + col * 34;
+          const ccy = 44 + row * 27;
+          l.bevelPanel(ccx, ccy, 26, 20, 3, '#FFFFFF', cardCols[(row * 3 + col) % cardCols.length], '#94A3B8', false);
+        }
+      }
+      l.satinBow(cx, 26, 13, '#FBCFE8', '#EC4899', '#9D174D', '#FEF08A');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'acc_pompompurin_display': {
+      l.bevelPanel(20, 148, w - 40, 72, 12, '#FEF9C3', '#FDE68A', '#D97706', false);
+      l.bevelPanel(32, 160, w - 64, 44, 8, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.satinBow(w / 2, 196, 14, '#FEF9C3', '#FACC15', '#CA8A04', '#FFFFFF');
+      l.commit('#78350F');
+      drawHdPompompurin(surf, w / 2, 156, 1.28);
+      break;
+    }
+
+    case 'acc_gacha_tower': {
+      const cx = w / 2;
+      l.bevelPanel(20, 148, w - 40, 120, 8, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.bevelPanel(36, 192, w - 72, 52, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.bevelPanel(cx - 24, 208, 48, 28, 4, '#334155', '#1E293B', '#0F172A', false);
+      l.bevelPanel(cx - 12, 164, 24, 20, 4, '#FEF08A', '#FACC15', '#CA8A04', false);
+
+      // Clear dome with 32-bit shaded capsule spheres
+      l.bevelPanel(24, 44, w - 48, 108, 18, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      const balls: [number, number, string, string, string][] = [
+        [56, 126, '#FBCFE8', '#F472B6', '#DB2777'],
+        [92, 122, '#BAE6FD', '#38BDF8', '#0284C7'],
+        [128, 126, '#FEF9C3', '#FACC15', '#CA8A04'],
+        [72, 94, '#E9D5FF', '#A78BFA', '#6D28D9'],
+        [110, 94, '#FFFFFF', '#FBCFE8', '#EC4899'],
+        [54, 72, '#E0F2FE', '#BAE6FD', '#38BDF8'],
+        [94, 68, '#FEF9C3', '#FDE68A', '#D97706'],
+        [126, 74, '#FCE7F3', '#F9A8D4', '#EC4899'],
+      ];
+      for (const [bx, by, hi, mid, shade] of balls) {
+        l.shadedEllipse(bx, by, 13, 13, hi, mid, shade);
+      }
+      l.line(40, 126, 62, 56, '#FFFFFF', 2.5);
+      l.satinBow(cx, 36, 14, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'acc_glass_case_l':
+    case 'acc_glass_case_r': {
+      const isLeft = spec.kind === 'acc_glass_case_l';
+      l.bevelPanel(8, 68, w - 16, h - 80, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.bevelPanel(20, 84, w - 40, 76, 5, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      l.bevelPanel(12, 24, w - 24, 52, 6, '#FFFFFF', '#BAE6FD', '#38BDF8', false);
+      l.rect(20, 30, w - 40, 40, '#FFFFFF');
+      l.line(28, 66, 48, 34, '#E0F2FE', 2.5);
+      if (isLeft) {
+        l.bevelPanel(40, 36, 36, 26, 4, '#FEF9C3', '#FACC15', '#CA8A04', false);
+        l.bevelPanel(108, 38, 36, 24, 4, '#FBCFE8', '#F472B6', '#DB2777', false);
+        l.bevelPanel(176, 36, 36, 26, 4, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+        l.bevelPanel(236, 38, 32, 24, 4, '#E9D5FF', '#A78BFA', '#6D28D9', false);
+      } else {
+        l.bevelPanel(40, 36, 36, 28, 4, '#FCE7F3', '#F9A8D4', '#DB2777', false);
+        l.bevelPanel(108, 36, 36, 28, 4, '#BAE6FD', '#38BDF8', '#0284C7', false);
+        l.bevelPanel(176, 36, 36, 28, 4, '#FEF9C3', '#FDE047', '#CA8A04', false);
+        l.bevelPanel(236, 36, 32, 28, 4, '#FFF1F2', '#FBCFE8', '#EC4899', false);
+      }
+      l.satinBow(w / 2, 22, 14, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'lounge_photo_arch': {
+      const cx = w / 2;
+      l.bevelPanel(28, 36, w - 56, h - 48, 46, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.bevelPanel(52, 60, w - 104, h - 80, 36, '#FFFFFF', '#F8FAFC', '#BAE6FD', false);
+      l.bevelPanel(72, 80, w - 144, h - 104, 28, '#FFF5FA', '#FCE7F3', '#FBCFE8', false);
+      l.shadedEllipse(cx, 128, 38, 32, '#FEF9C3', '#FDE047', '#F59E0B');
+      l.satinBow(cx, 32, 20, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      l.commit('#1E3A5F');
+      drawHdPochacco(surf, 114, h - 26, 0.92);
+      drawHdKeroppi(surf, w - 114, h - 26, 0.94);
+      drawHdCinnamoroll(surf, cx, h - 26, 0.96);
+      break;
+    }
+
+    case 'lounge_plush_tower': {
+      l.bevelPanel(16, 156, w - 32, 68, 10, '#E0F2FE', '#BAE6FD', '#38BDF8', false);
+      l.bevelPanel(36, 104, w - 72, 56, 8, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.satinBow(w / 2, 198, 15, '#FBCFE8', '#F472B6', '#DB2777', '#FFFFFF');
+      l.commit('#1E3A5F');
+      drawHdKitty(surf, 68, 164, 0.88);
+      drawHdPompompurin(surf, 156, 164, 0.82);
+      drawHdMyMelody(surf, 112, 112, 0.9);
+      break;
+    }
+
+    case 'lounge_claw_machine': {
+      const cx = w / 2;
+      // Pastel-blue & pink illuminated Sanrio plushie claw arcade cabinet
+      l.bevelPanel(14, 146, w - 28, h - 158, 8, '#FBCFE8', '#F472B6', '#DB2777', false);
+      l.bevelPanel(28, 188, w - 56, 48, 6, '#FFFFFF', '#E0F2FE', '#7DD3FC', false);
+      // Glowing arcade joystick & button ledge
+      l.bevelPanel(10, 134, w - 20, 18, 4, '#FFFFFF', '#BAE6FD', '#0284C7', false);
+      l.circle(46, 130, 5, '#EC4899');
+      l.circle(122, 136, 4.5, '#FACC15');
+      // Illuminated glass cabinet top
+      l.bevelPanel(14, 24, w - 28, 112, 8, '#FFFFFF', '#E0F2FE', '#BAE6FD', false);
+      l.bevelPanel(24, 34, w - 48, 94, 5, '#F8FCFF', '#DFF2FE', '#BAE6FD', false);
+      // Metallic gantry & claw inside window
+      l.rect(28, 40, w - 56, 5, '#94A3B8');
+      l.rect(cx - 2, 45, 4, 24, '#64748B');
+      l.line(cx, 69, cx - 12, 80, '#475569', 1.4);
+      l.line(cx, 69, cx + 12, 80, '#475569', 1.4);
+      l.satinBow(cx, 20, 14, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+      l.commit('#1E3A5F');
+      // Mini plushies piled inside glass box!
+      drawHdKitty(surf, 56, 128, 0.48);
+      drawHdCinnamoroll(surf, 92, 128, 0.45);
+      drawHdMyMelody(surf, 126, 128, 0.48);
+      break;
+    }
+
+    case 'lounge_sofa_sw': {
+      l.shadedEllipse(w * 0.3, 52, 54, 30, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+      l.shadedEllipse(w * 0.7, 52, 54, 30, '#E0F2FE', '#BAE6FD', '#7DD3FC');
+      l.bevelPanel(16, 36, w - 32, 74, 14, '#E0F2FE', '#7DD3FC', '#0284C7', false);
+      l.bevelPanel(12, 76, w - 24, 68, 12, '#FFFFFF', '#FCE7F3', '#F472B6', false);
+      l.satinBow(w / 2, 36, 15, '#BAE6FD', '#38BDF8', '#0284C7', '#FEF08A');
+      l.commit('#1E3A5F');
+      break;
+    }
+
+    case 'lounge_gift_stack': {
+      l.bevelPanel(32, 108, 96, 68, 6, '#BAE6FD', '#7DD3FC', '#0284C7', false);
+      l.rect(76, 108, 8, 68, '#FFFFFF');
+      l.bevelPanel(136, 120, 68, 56, 6, '#FBCFE8', '#F9A8D4', '#DB2777', false);
+      l.rect(166, 120, 8, 56, '#FEF08A');
+      l.bevelPanel(72, 64, 68, 48, 6, '#FFFFFF', '#F8FAFC', '#CBD5E1', false);
+      l.rect(102, 64, 8, 48, '#38BDF8');
+      l.satinBow(106, 62, 13, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+      // Floating pastel balloons
+      l.line(60, 34, 60, 72, '#94A3B8', 0.9);
+      l.line(156, 28, 156, 68, '#94A3B8', 0.9);
+      l.shadedEllipse(60, 26, 18, 22, '#FFFFFF', '#BAE6FD', '#38BDF8');
+      l.shadedEllipse(156, 22, 18, 22, '#FFFFFF', '#FBCFE8', '#F472B6');
+      l.commit('#1E3A5F');
+      break;
+    }
+  }
+
+  return surf.finalize();
 }
 
 export function buildSanrioInteriorWorld(): BakedSanrioInteriorWorld {
   const floorAndWalls = drawFloorAndWalls();
   const props: SanrioInteriorProp[] = [];
 
-  for (const shelf of SANRIO_INTERIOR_SHELVES) {
-    props.push({
-      id: shelf.id,
-      x: shelf.x,
-      y: shelf.y,
-      groundY: shelf.groundY,
-      canvas: buildShelfSprite(shelf),
-    });
-  }
-
   props.push({
     id: 'kitty_counter',
     x: SANRIO_KITTY_COUNTER.x,
     y: SANRIO_KITTY_COUNTER.y,
+    w: SANRIO_KITTY_COUNTER.w,
+    h: SANRIO_KITTY_COUNTER.h,
     groundY: SANRIO_KITTY_COUNTER.groundY,
     canvas: buildCheckoutCounterSprite(),
   });
 
-  const planter = buildIndoorPlanterSprite();
-  props.push(
-    { id: 'planter_sw', x: 32, y: 428, groundY: 496, canvas: planter },
-    { id: 'planter_se', x: 832, y: 428, groundY: 496, canvas: planter },
-    { id: 'bow_ottoman_e', x: 830, y: 274, groundY: 324, canvas: buildBowOttomanSprite() }
-  );
+  for (const counter of SANRIO_COUNTERS) {
+    props.push({
+      id: `counter_${counter.id}`,
+      x: counter.x,
+      y: counter.y,
+      w: counter.w,
+      h: counter.h,
+      groundY: counter.groundY,
+      canvas: buildCounterSprite(counter),
+    });
+  }
+
+  for (const decor of SANRIO_INTERIOR_DECOR) {
+    props.push({
+      id: decor.id,
+      x: decor.x,
+      y: decor.y,
+      w: decor.w,
+      h: decor.h,
+      groundY: decor.groundY,
+      canvas: buildDecorSprite(decor),
+    });
+  }
+
+  // Bring high-detail 32-bit 2x HD Potted Plants & Bonsai directly from House Decor!
+  for (const p of SANRIO_HOUSE_PLANTS) {
+    props.push({
+      id: p.id,
+      x: p.x,
+      y: p.y,
+      w: p.w,
+      h: p.h,
+      groundY: p.groundY,
+      canvas: getFurnitureSprite(p.furnitureId),
+    });
+  }
 
   return { floorAndWalls, props };
 }
@@ -521,17 +1893,101 @@ export function releaseSanrioInteriorWorld(
   world.floorAndWalls.width = 0;
   world.floorAndWalls.height = 0;
   for (const prop of world.props) {
-    if (prop.canvas.width > 0) {
+    // Only zero custom-baked canvases; do not clear shared House getFurnitureSprite caches!
+    if (!prop.id.startsWith('plant_') && prop.canvas.width > 0) {
       prop.canvas.width = 0;
       prop.canvas.height = 0;
     }
   }
 }
 
+// =============================================================================
+// 32-BIT 2x HD ANIMATED NPC HELLO KITTY (pre-baked sprite sheet frames!)
+// =============================================================================
+
+let kittyFrameCache: {
+  idleOpen: HTMLCanvasElement;
+  idleBlink: HTMLCanvasElement;
+  waveOpen: HTMLCanvasElement;
+  waveBlink: HTMLCanvasElement;
+} | null = null;
+
+function buildKittyNpcFrame(blink: boolean, waving: boolean): HTMLCanvasElement {
+  // 52x72 world -> 104x144 2x HD
+  const surf = new SanrioPixelSurface(104, 144);
+  const cx = 52;
+  const bottomY = 136;
+
+  surf.shadowEllipse(cx, bottomY - 2, 26, 6, 0.2);
+
+  const l = surf.layer();
+  // Sky-blue & pastel-pink boutique pinafore apron
+  l.taperedColumn(cx, bottomY - 52, bottomY - 6, 20, 28, (nx, ny) => {
+    if (ny < 0.24) return '#FFFFFF';
+    if (nx > 0.35) return '#0284C7';
+    if (nx < -0.3) return '#7DD3FC';
+    return '#38BDF8';
+  });
+  l.shadedEllipse(cx, bottomY - 28, 17, 12, '#FFF5FA', '#FCE7F3', '#F9A8D4');
+  l.satinBow(cx, bottomY - 46, 11, '#FBCFE8', '#EC4899', '#9D174D', '#FFFFFF');
+
+  // Paws (right paw waves cheerfully when player approaches!)
+  l.shadedEllipse(cx - 26, bottomY - 34, 7, 10, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  if (waving) {
+    l.shadedEllipse(cx + 28, bottomY - 52, 7, 11, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  } else {
+    l.shadedEllipse(cx + 26, bottomY - 34, 7, 10, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  }
+
+  // Sculpted cat ears
+  l.shadedEllipse(cx - 22, bottomY - 98, 9, 12, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  l.shadedEllipse(cx + 22, bottomY - 98, 9, 12, '#FFFFFF', '#F8FAFC', '#DBEAFE');
+  l.ellipse(cx - 22, bottomY - 96, 4.5, 6.5, '#FBCFE8');
+
+  // Smooth oval Kitty head with subtle cerulean chin shadow
+  l.shadedEllipse(cx, bottomY - 76, 36, 26, '#FFFFFF', '#F8FAFC', '#E0F2FE', '#BAE6FD');
+
+  // Signature red satin bow on right ear
+  l.satinBow(cx + 21, bottomY - 96, 16, '#FB7185', '#E11D48', '#881337', '#F43F5E');
+
+  // Eyes (open glossy ovals vs curved happy blink)
+  if (blink) {
+    l.line(cx - 19, bottomY - 75, cx - 12, bottomY - 75, '#0F172A', 1.5);
+    l.line(cx + 12, bottomY - 75, cx + 19, bottomY - 75, '#0F172A', 1.5);
+  } else {
+    l.ellipse(cx - 15.5, bottomY - 75, 3.8, 5.6, '#0F172A');
+    l.ellipse(cx + 15.5, bottomY - 75, 3.8, 5.6, '#0F172A');
+    l.px(cx - 16.8, bottomY - 77, '#FFFFFF');
+    l.px(cx + 14.2, bottomY - 77, '#FFFFFF');
+  }
+
+  // Golden nose + rosy oval cheeks + whiskers
+  l.shadedEllipse(cx, bottomY - 67, 4.4, 3.2, '#FEF08A', '#FACC15', '#D97706');
+  l.ellipse(cx - 22, bottomY - 66, 5, 3, '#F9A8D4');
+  l.ellipse(cx + 22, bottomY - 66, 5, 3, '#F9A8D4');
+  for (const dy of [-76, -70, -64]) {
+    l.line(cx - 30, bottomY + dy, cx - 40, bottomY + dy - 1, '#1E3A5F', 1.1);
+    l.line(cx + 30, bottomY + dy, cx + 40, bottomY + dy - 1, '#1E3A5F', 1.1);
+  }
+
+  l.commit('#1E3A5F');
+  return surf.finalize();
+}
+
+function getKittyNpcFrames() {
+  if (!kittyFrameCache) {
+    kittyFrameCache = {
+      idleOpen: buildKittyNpcFrame(false, false),
+      idleBlink: buildKittyNpcFrame(true, false),
+      waveOpen: buildKittyNpcFrame(false, true),
+      waveBlink: buildKittyNpcFrame(true, true),
+    };
+  }
+  return kittyFrameCache;
+}
+
 /**
- * Draws the cute Pixel HD NPC Kitty standing behind the checkout counter!
- * Features snowy white cat head, signature red bow on her left ear, whiskers,
- * pastel pink boutique apron dress, gentle idle bobbing, blinking & waving when player is close.
+ * Draws the 32-bit 2x HD animated NPC Hello Kitty behind the checkout counter.
  */
 export function drawSanrioKittyNpc(
   ctx: CanvasRenderingContext2D,
@@ -539,113 +1995,107 @@ export function drawSanrioKittyNpc(
   playerNearCounter: boolean
 ) {
   const cx = SANRIO_KITTY_COUNTER.kittyX;
-  const baseY = SANRIO_KITTY_COUNTER.kittyY; // 186 (standing behind counter whose groundY is 248)
-  const bob = Math.round(Math.sin(tick * 0.004) * 1.5);
+  const baseY = SANRIO_KITTY_COUNTER.kittyY;
+  const bob = Math.sin(tick * 0.004) * 1.2;
   const blink = (tick % 3600) > 3440;
-  const wavePhase = Math.sin(tick * 0.011);
+  const waveUp = playerNearCounter && Math.sin(tick * 0.011) > 0;
+  const frames = getKittyNpcFrames();
+  const spr = waveUp
+    ? blink
+      ? frames.waveBlink
+      : frames.waveOpen
+    : blink
+      ? frames.idleBlink
+      : frames.idleOpen;
 
   ctx.save();
-  // Soft shadow behind counter
-  ctx.fillStyle = 'rgba(74, 36, 56, 0.2)';
-  ctx.fillRect(cx - 14, baseY - 2, 28, 5);
+  // Draw 104x144 2x HD sprite cleanly into 52x72 world coordinates
+  ctx.drawImage(spr, cx - 26, baseY - 68 + bob, 52, 72);
 
-  const y = baseY + bob;
-
-  // 1. Pastel Pink Boutique Dress & White Collar (from waist up visible behind counter)
-  drawOutlineRect(ctx, cx - 13, y - 24, 26, 22, '#F472B6', '#5E243B');
-  ctx.fillStyle = '#FFFDF9';
-  ctx.fillRect(cx - 11, y - 22, 22, 16); // cute white boutique apron front
-  ctx.fillStyle = '#FBCFE8';
-  ctx.fillRect(cx - 9, y - 16, 18, 9);
-  ctx.fillStyle = '#EC4899';
-  ctx.fillRect(cx - 3, y - 22, 6, 3); // collar bow accent
-
-  // Left & Right little white paws (right paw waves cheerfully when player is near!)
-  drawOutlineRect(ctx, cx - 18, y - 20, 6, 10, '#FFFFFF', '#5E243B');
   if (playerNearCounter) {
-    const wy = y - 26 + Math.round(wavePhase * 3);
-    drawOutlineRect(ctx, cx + 13, wy, 7, 10, '#FFFFFF', '#5E243B');
-  } else {
-    drawOutlineRect(ctx, cx + 12, y - 20, 6, 10, '#FFFFFF', '#5E243B');
-  }
-
-  // 2. Snowy White Iconic Kitty Head (36 x 26 oval-ish pixel shape)
-  // Pointed Cat Ears
-  ctx.fillStyle = '#4A2434';
-  ctx.fillRect(cx - 16, y - 56, 9, 10);
-  ctx.fillRect(cx + 7, y - 56, 9, 10);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(cx - 15, y - 55, 7, 9);
-  ctx.fillRect(cx + 8, y - 55, 7, 9);
-  ctx.fillStyle = '#FBCFE8';
-  ctx.fillRect(cx - 13, y - 53, 3, 5);
-
-  // Main rounded head
-  ctx.fillStyle = '#4A2434';
-  ctx.fillRect(cx - 19, y - 47, 38, 22);
-  ctx.fillRect(cx - 16, y - 50, 32, 27);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(cx - 18, y - 46, 36, 20);
-  ctx.fillRect(cx - 15, y - 49, 30, 25);
-  ctx.fillStyle = '#FFF5F8';
-  ctx.fillRect(cx - 15, y - 27, 30, 3);
-
-  // Eyes (cute dark ovals, or closed happy arcs when blinking)
-  ctx.fillStyle = '#1E1B18';
-  if (blink) {
-    ctx.fillRect(cx - 10, y - 37, 4, 2);
-    ctx.fillRect(cx + 6, y - 37, 4, 2);
-  } else {
-    ctx.fillRect(cx - 10, y - 39, 3, 5);
-    ctx.fillRect(cx + 7, y - 39, 3, 5);
-  }
-
-  // Tiny Golden-Yellow Button Nose
-  ctx.fillStyle = '#D97706';
-  ctx.fillRect(cx - 2, y - 34, 4, 3);
-  ctx.fillStyle = '#FACC15';
-  ctx.fillRect(cx - 1, y - 34, 2, 2);
-
-  // Rosy Cheeks
-  ctx.fillStyle = '#F9A8D4';
-  ctx.fillRect(cx - 13, y - 33, 3, 2);
-  ctx.fillRect(cx + 10, y - 33, 3, 2);
-
-  // 3 Left & 3 Right Whiskers
-  ctx.fillStyle = '#4A2434';
-  ctx.fillRect(cx - 21, y - 40, 4, 1);
-  ctx.fillRect(cx - 22, y - 36, 5, 1);
-  ctx.fillRect(cx - 21, y - 32, 4, 1);
-  ctx.fillRect(cx + 17, y - 40, 4, 1);
-  ctx.fillRect(cx + 17, y - 36, 5, 1);
-  ctx.fillRect(cx + 17, y - 32, 4, 1);
-
-  // 3. Signature Bright Crimson-Red Bow on Kitty's Left Ear (viewer's right)
-  const bx = cx + 11;
-  const by = y - 50;
-  ctx.fillStyle = '#4C0519';
-  ctx.fillRect(bx - 7, by - 4, 6, 7);
-  ctx.fillRect(bx + 1, by - 4, 6, 7);
-  ctx.fillRect(bx - 2, by - 3, 4, 5);
-  ctx.fillStyle = '#E11D48';
-  ctx.fillRect(bx - 6, by - 3, 4, 5);
-  ctx.fillRect(bx + 2, by - 3, 4, 5);
-  ctx.fillStyle = '#FB7185';
-  ctx.fillRect(bx - 5, by - 3, 2, 2);
-  ctx.fillRect(bx + 3, by - 3, 2, 2);
-  ctx.fillStyle = '#F43F5E';
-  ctx.fillRect(bx - 1, by - 2, 2, 3);
-
-  // 4. Cute floating speech heart or greeting prompt above Kitty
-  if (playerNearCounter) {
-    const py = y - 68 + Math.round(Math.sin(tick * 0.008) * 2);
-    drawOutlineRect(ctx, cx - 32, py, 64, 16, '#FFFDF9', '#831843');
-    ctx.fillStyle = '#9D174D';
-    ctx.font = 'bold 8px "Plus Jakarta Sans", sans-serif';
+    const py = baseY - 76 + Math.sin(tick * 0.008) * 1.8;
+    ctx.fillStyle = '#0284C7';
+    ctx.fillRect(cx - 34, py, 68, 16);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - 33, py + 1, 66, 14);
+    ctx.fillStyle = '#0369A1';
+    ctx.font = 'bold 8px "Nunito", "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Chào bạn ♥', cx, py + 8);
   }
 
   ctx.restore();
+}
+
+/**
+ * Draws floating bobbing counter labels ("chữ nhấp nhô chỗ quầy") at native HD resolution
+ * directly onto the display canvas — crisp, lightweight, and free of oversized counter banners.
+ */
+export function drawSanrioFloatingCounterLabelsOnScreen(
+  dispCtx: CanvasRenderingContext2D,
+  tick: number,
+  hoveredCounterId: string | null,
+  camX: number,
+  camY: number,
+  viewW: number,
+  viewH: number,
+  canvasWidth: number,
+  canvasHeight: number
+): void {
+  if (viewW <= 0 || viewH <= 0) return;
+
+  const cssW = dispCtx.canvas.clientWidth;
+  const dpr =
+    cssW > 0
+      ? Math.max(0.5, Math.min(3.5, canvasWidth / cssW))
+      : typeof window !== 'undefined'
+        ? Math.max(0.5, Math.min(3.5, window.devicePixelRatio || 1))
+        : 1;
+
+  dispCtx.save();
+  const fontPx = Math.max(12, Math.round(13.5 * dpr));
+  dispCtx.font = `800 ${fontPx}px "Nunito", "Plus Jakarta Sans", system-ui, sans-serif`;
+  dispCtx.textAlign = 'center';
+  dispCtx.textBaseline = 'bottom';
+
+  for (const counter of SANRIO_COUNTERS) {
+    const bobWorldY = Math.sin(tick * 0.0044 + counter.labelPhase) * 3.8;
+    const sx = ((counter.bobAnchor.x - camX) / viewW) * canvasWidth;
+    const sy = ((counter.bobAnchor.y + bobWorldY - camY) / viewH) * canvasHeight;
+    const isHovered = hoveredCounterId === counter.id;
+
+    dispCtx.save();
+    dispCtx.lineJoin = 'round';
+    dispCtx.lineWidth = Math.max(2.5, 3.4 * dpr);
+    dispCtx.strokeStyle = isHovered ? '#0369A1' : '#1E3A5F';
+    dispCtx.shadowColor = 'rgba(15, 23, 42, 0.28)';
+    dispCtx.shadowBlur = 3 * dpr;
+    dispCtx.shadowOffsetY = 1.5 * dpr;
+    dispCtx.strokeText(counter.floatingLabel, Math.round(sx), Math.round(sy));
+
+    dispCtx.fillStyle = isHovered
+      ? '#FEF08A'
+      : counter.id === 'clothing'
+        ? '#FBCFE8'
+        : counter.id === 'accessories'
+          ? '#FEF9C3'
+          : '#E0F2FE';
+    dispCtx.fillText(counter.floatingLabel, Math.round(sx), Math.round(sy));
+
+    // Tiny subtle bobbing triangle pointer right beneath text
+    const arrowY = Math.round(sy + 3 * dpr);
+    const aw = Math.max(3, Math.round(4 * dpr));
+    dispCtx.shadowBlur = 0;
+    dispCtx.fillStyle = isHovered ? '#FEF08A' : '#FFFFFF';
+    dispCtx.beginPath();
+    dispCtx.moveTo(Math.round(sx - aw), arrowY);
+    dispCtx.lineTo(Math.round(sx + aw), arrowY);
+    dispCtx.lineTo(Math.round(sx), arrowY + aw);
+    dispCtx.closePath();
+    dispCtx.fill();
+    dispCtx.restore();
+  }
+
+  dispCtx.restore();
 }
