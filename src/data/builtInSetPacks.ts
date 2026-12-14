@@ -12473,6 +12473,985 @@ const ICEWINTER_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+const SNOWMAN_OUTFIT_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  H: '#F87171',
+  R: '#DC2626',
+  r: '#B91C1C',
+  D: '#7F1D1D',
+  W: '#FFFFFF',
+  I: '#F8FAFC',
+  C: '#E2E8F0',
+  S: '#CBD5E1',
+  M: '#FAF3E3',
+  N: '#E6D6BC',
+  g: '#4ADE80',
+  G: '#2E8B57',
+  V: '#3CA36A',
+  E: '#1F663E',
+  F: '#14472B',
+  t: '#E9C9A2',
+  T: '#D4A574',
+  B: '#A67B51',
+  K: '#6B4226',
+  Y: '#FACC15',
+  y: '#CA8A04',
+  A: '#F97316',
+  Z: '#475569',
+  z: '#0F172A',
+};
+
+const SNOWMAN_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'snowman_female',
+  setId: 'snowman_female',
+  topId: 'snowman_female_top',
+  bottomId: 'snowman_female_bottom',
+  hairStyle: 'snowman_hair_female',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.1,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        {
+          ratio: 0.78,
+          radius: 3.15,
+          color: '#FFFFFF',
+          endCapRadius: 2.9,
+          endCapColor: '#FFFFFF',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#CBD5E1', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.68, radius: 3.1, color: '#DC2626' },
+        { ratio: 0.44, radius: 3.1, color: '#EF4444' },
+        { ratio: 0.25, radius: 3.05, color: '#DC2626' },
+      ],
+      leftArmBadge: {
+        ratio: 0.44,
+        pixels: [
+          { dx: 0, dy: -1, color: '#FFFFFF' },
+          { dx: -1, dy: 0, color: '#FFFFFF' },
+          { dx: 1, dy: 0, color: '#FFFFFF' },
+          { dx: 0, dy: 1, color: '#FFFFFF' },
+        ],
+      },
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOO....', // y=49 collar top
+          '...ORRRRO...', // y=50 red neck band
+          '..ORHHHROO..', // y=51 collar curve
+          '.ORRRRRRROWW', // y=52 white neck piping + red raglan shoulder
+          '.ORWRRRWWWWW', // y=53 snowflake dot + snowy chest
+          'ORWWRRWWKWWW', // y=54 antlers + snowy chest
+          'ORRRrWWTtKKW', // y=55 antlers branch + upper head
+          'ORHRrWBTTttT', // y=56 reindeer ears + forehead
+          'ORRRrWIITOOT', // y=57 eyes (O) + tan fur
+          'ORrRrWIITTTt', // y=58 cheeks
+          'ORWRrWIIMMMR', // y=59 reindeer cream muzzle + red nose center
+          'ORrrWWIIMMMr', // y=60 muzzle lower + smile
+          '.ORWWWIIMMMM', // y=61 chin & neck
+          '.ORrWWIIITTT', // y=62 clean white chest lower -> wait replace with white!
+          '.ORWIIIIIIII', // y=63 snowflakes gap
+          '.OWIWWRWRWRW', // y=64 red snowflake tops
+          '.OIWRRWRRWRR', // y=65 red snowflake centers
+          '.OWIWWRWRWRW', // y=66 red snowflake bottoms
+          '.OIIIIIIICII', // y=67 knit transition
+          '.OWICWCWCWCW', // y=68 cream/white ribbed waist
+          '.OWICWCWCWCW', // y=69 ribbed waist
+          '..OCCCCCCCCO', // y=70 hem shadow
+          '..OOOOOOOOOO', // y=71 bottom outline
+        ].map((r, idx) => (idx === 13 ? '.ORrWIIIIIII' : r)),
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOOOOOO', // y=49
+          '...ORRRRRRRR', // y=50
+          '..ORHHHHHHHH', // y=51
+          '.ORRRRRRRrrr', // y=52
+          '.ORWRRRWWWWW', // y=53
+          'ORWWRRWWWWWW', // y=54
+          'ORRRrWWWWWWW', // y=55
+          'ORHRrWWWWIII', // y=56
+          'ORRRrWWWWIII', // y=57
+          'ORrRrWWWWIII', // y=58
+          'ORWRrWWWWIII', // y=59
+          'ORrrWWWWWIII', // y=60
+          '.ORWWWWWIIII', // y=61
+          '.ORrWWWWIIII', // y=62
+          '.OWIIIIIIIIW', // y=63
+          '.OWIWWRWRWRW', // y=64
+          '.OIWRRWRRWRR', // y=65
+          '.OWIWWRWRWRW', // y=66
+          '.OIIIIIIICII', // y=67
+          '.OWICWCWCWCW', // y=68
+          '.OWICWCWCWCW', // y=69
+          '..OCCCCCCCCO', // y=70
+          '..OOOOOOOOOO', // y=71
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#B91C1C',
+    shadeColor: '#7F1D1D',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO', // y=70 waistband
+          '..ORRRRRRRRRR', // y=71
+          '..OHHHHHHHHHH', // y=72
+          '.ORRRRRRRrrRr', // y=73
+          '.OHRRRRRRrROO', // y=74
+          '.ORRRRRRRrRO.', // y=75
+          '.ORRRRRRRrRO.', // y=76
+          'OORRRRRRRrRO.', // y=77 flared wide-leg pants start
+          'ORHRRRRRRrRO.', // y=78
+          'ORHRRRRRRrRO.', // y=79
+          'ORRRRRRRRrRO.', // y=80
+          'ORRRRRRRRrRO.', // y=81
+          'ORRRRRRRRrRO.', // y=82
+          'ORRRRRRRRrRO.', // y=83
+          'ORWRRRRRRrRO.', // y=84 white side stripe starts
+          'ORWRRRRRRrRO.', // y=85
+          'ORWRRRRRRrRO.', // y=86
+          'ORWRRRRRRrRO.', // y=87
+          'ORWRRRRRRrRO.', // y=88
+          'ORWRrRRRRrRO.', // y=89
+          'ORWrDDDDDrRO.', // y=90 folded cuff line
+          '.ORrRRRRRrRO.', // y=91 lower trouser cuff
+          '.OrrrrrrrrRO.', // y=92
+          '..OOOOOOOOO..', // y=93 sits atop dark winter sole
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO', // y=70
+          '..Orrrrrrrrrr', // y=71
+          '..ORRRRRRRRRR', // y=72
+          '.ORRRRRRRrrRr', // y=73
+          '.ORRRRRRRrROO', // y=74
+          '.ORRRRRRRrRO.', // y=75
+          '.ORRRRRRRrRO.', // y=76
+          'OORRRRRRRrRO.', // y=77
+          'OrrrrrrrrrRO.', // y=78
+          'ORRRRRRRRRRO.', // y=79
+          'ORRRRRRRRRRO.', // y=80
+          'ORRRRRRRRRRO.', // y=81
+          'ORRRRRRRRRRO.', // y=82
+          'ORRRRRRRRRRO.', // y=83
+          'ORWRRRRRRrRO.', // y=84
+          'ORWRRRRRRrRO.', // y=85
+          'ORWRRRRRRrRO.', // y=86
+          'ORWRRRRRRrRO.', // y=87
+          'ORWRRRRRRrRO.', // y=88
+          'ORWRrRRRRrRO.', // y=89
+          'ORWrDDDDDrRO.', // y=90
+          '.ORrRRRRRrRO.', // y=91
+          '.OrrrrrrrrRO.', // y=92
+          '..OOOOOOOOO..', // y=93
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..ORRRRRRRRRR',
+          '..OHHHHHHHHHH',
+          '.ORRRRRRRrrRr',
+          '.OHRRRRRRrROO',
+          '.ORWRRRRRrRO.',
+          'OORWRRRRRrRO.',
+          'ORWRRRRRRrRO.',
+          'ORWrDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..Orrrrrrrrrr',
+          '..ORRRRRRRRRR',
+          '.ORRRRRRRrrRr',
+          '.ORRRRRRRrROO',
+          '.ORWRRRRRrRO.',
+          'OORWRRRRRrRO.',
+          'ORWRRRRRRrRO.',
+          'ORWrDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -5,
+        mirrorForRightLeg: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.OrrrrrO.',
+          'ORRRRRrRO',
+          'ORRRRRrRO',
+          'ODDDDDDDO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const SNOWMAN_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'snowman_male',
+  setId: 'snowman_male',
+  topId: 'snowman_male_top',
+  bottomId: 'snowman_male_bottom',
+  hairStyle: 'snowman_hair_male',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.15,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Inner crimson ribbed sleeve protruding below green mid-sleeve
+        {
+          ratio: 0.78,
+          radius: 2.85,
+          color: '#B91C1C',
+          endCapRadius: 2.7,
+          endCapColor: '#DC2626',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#7F1D1D', glintDy: -1, glintColor: '#F87171' },
+        },
+        // Outer pine-green sweater sleeve (mid-arm so inner crimson ribbed sleeve protrudes clearly)
+        {
+          ratio: 0.40,
+          radius: 3.45,
+          color: '#2E8B57',
+          endCapRadius: 3.2,
+          endCapColor: '#1F663E',
+        },
+      ],
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 48,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.....OOOOOOOOOOOOOO.....', // y=48 thick red turtleneck top
+          '....ORrHRrHRrHRrHRrO....', // y=49 ribbed turtleneck
+          '....ORrHRrHRrHRrHRrO....', // y=50 ribbed turtleneck
+          '...OORrRrRrRrRrRrRrOO...', // y=51 turtleneck collar base
+          '..OGVGGGGGGGGGGGGGGVGO..', // y=52 pine green shoulders + snow dots
+          '.OGWGVVGGGzzzzGGGGGGGGGO', // y=53 black top hat crown peeking
+          '.OGGGVVGGGzzzzGGGGWGGGGO', // y=54 top hat crown + snow dot
+          'OGGGGGGGOzzzzzzOOGGGGGGO', // y=55 black hat brim
+          'OGGVGGGGOWWWWWWGOGGVGGGO', // y=56 snowman white head
+          'OGGGGGGGOWzWAAWOGGGWGGGO', // y=57 eye + orange carrot nose!
+          'OGWGGGGGGOWWWWOGGGGGGGGO', // y=58 white chin
+          'OGGGGGGGGOYYYYOOGGGGGVGO', // y=59 bright golden-yellow scarf
+          'OGGGGGGGOWWYYyYOGGGGGGGO', // y=60 plump snowman belly + yellow scarf tail!
+          'OGGGVGGGOWWWzYyOGGGGGWGO', // y=61 plump belly + coal button + scarf tip
+          'OGGGGGGGOWWWWWWOGGGGGGGO', // y=62 plump round belly
+          '.OGWGGGGOWWWzWWOGGGGGGGO', // y=63 belly + coal button
+          '.OGGGGGGGOWWWWOGGGWGGGGO', // y=64 lower belly curve
+          '.OGGVGGGGGOzzOOGGGGGGGGO', // y=65 belly bottom
+          '.OGGGGGGGGGGGGGGGGGGGVGO', // y=66 lower green sweater
+          '.OEFGEGFGEGFGEGFGEGFGEFO', // y=67 ribbed dark-green hem
+          '.OEFGEGFGEGFGEGFGEGFGEFO', // y=68 ribbed hem
+          '..OEEEEEEEEEEEEEEEEEEEO.', // y=69 bottom rim
+          '..OOOOOOOOOOOOOOOOOOOO..', // y=70 outline
+        ].map((r) => (r.length === 24 ? r : r.padEnd(24, '.').slice(0, 24))),
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 48,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.....OOOOOOO', // y=48
+          '....ORrHRrHR', // y=49
+          '....ORrHRrHR', // y=50
+          '...OORrRrRrR', // y=51
+          '..OGVGGGGGGG', // y=52
+          '.OGWGVVGGGGG', // y=53
+          '.OGGGVVGGGGG', // y=54
+          'OGGGGGGGGWGG', // y=55
+          'OGGVGGGGGGGG', // y=56
+          'OGGGGGGGGGWG', // y=57
+          'OGWGGGGGGGGG', // y=58
+          'OGGGGGGGGGGG', // y=59
+          'OGGGGGGGWGVG', // y=60
+          'OGGGVGGGGGGG', // y=61
+          'OGGGGGGGGGGG', // y=62
+          '.OGWGGGGGGGG', // y=63
+          '.OGGGGGGGWGG', // y=64
+          '.OGGVGGGGGGG', // y=65
+          '.OGGGGGGGGGG', // y=66
+          '.OEFGEGFGEGF', // y=67
+          '.OEFGEGFGEGF', // y=68
+          '..OEEEEEEEEE', // y=69
+          '..OOOOOOOOOO', // y=70
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#2E8B57',
+    shadeColor: '#1F663E',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO', // y=70 waist
+          '..OGGGGGGGGMG', // y=71 two separate drawstring cords
+          '..OVGGGGGGGMG', // y=72 cream drawstring ties hanging
+          '.OGGGGGGGGGNG', // y=73 drawstring tips
+          '.OVGGGGGGGEOO', // y=74
+          '.OGGGGGGGGEO.', // y=75
+          '.OGGGGGGGGEO.', // y=76
+          'OOGGGGGGGGEO.', // y=77 relaxed wide green legs
+          'OGVGGGGGGGEO.', // y=78
+          'OGVGGGGGGGEO.', // y=79
+          'OGGGGGGGGGEO.', // y=80
+          'OGGGGGGGGGEO.', // y=81
+          'OGGGGGGGGGEO.', // y=82
+          'OGGGGGGGGGEO.', // y=83
+          'OGGGGGGGGGEO.', // y=84
+          'OGGGGGGGGGEO.', // y=85
+          'OGGGGGGGGGEO.', // y=86
+          'OGGGGGGGGGEO.', // y=87
+          'OGGGGGGGGGEO.', // y=88
+          'OGGEEGGGGGEO.', // y=89
+          'OGEFFFFFFFEO.', // y=90 folded green pant cuff line
+          '.OGGGGGGGGEO.', // y=91 cuff
+          '.OEEEEEEEEEO.', // y=92
+          '..OOOOOOOOO..', // y=93
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OEEEEEEEEEE',
+          '..OGGGGGGGGGG',
+          '.OGGGGGGGGGEG',
+          '.OGGGGGGGGEOO',
+          '.OGGGGGGGGEO.',
+          '.OGGGGGGGGEO.',
+          'OOGGGGGGGGEO.',
+          'OEEEEEEEEGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGGEEGGGGGEO.',
+          'OGEFFFFFFFEO.',
+          '.OGGGGGGGGEO.',
+          '.OEEEEEEEEEO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OGGGGGGGGMG',
+          '..OVGGGGGGGMG',
+          '.OGGGGGGGGGNG',
+          '.OVGGGGGGGEOO',
+          '.OGGGGGGGGEO.',
+          'OOGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGEFFFFFFFEO.',
+          '.OGGGGGGGGEO.',
+          '.OEEEEEEEEEO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OEEEEEEEEEE',
+          '..OGGGGGGGGGG',
+          '.OGGGGGGGGGEG',
+          '.OGGGGGGGGEOO',
+          '.OGGGGGGGGEO.',
+          'OOGGGGGGGGEO.',
+          'OGGGGGGGGGEO.',
+          'OGEFFFFFFFEO.',
+          '.OGGGGGGGGEO.',
+          '.OEEEEEEEEEO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -5,
+        mirrorForRightLeg: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.OEEEEE.',
+          'OGGGGGGEO',
+          'OEEEEEEEO',
+          'OFFFFFFFO',
+          '.OOOOOOO.',
+        ].map((r) => (r.length === 9 ? r : `.${r}`)),
+      },
+    ],
+  },
+};
+
+const SNOWMAN_V2_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'snowman_v2_male',
+  setId: 'snowman_v2_male',
+  topId: 'snowman_v2_male_top',
+  bottomId: 'snowman_v2_male_bottom',
+  hairStyle: 'snowman_v2_hair_male',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.1,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        {
+          ratio: 0.78,
+          radius: 3.15,
+          color: '#FFFDF8',
+          endCapRadius: 2.9,
+          endCapColor: '#FFFFFF',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#CBD5E1', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.68, radius: 3.1, color: '#DC2626' },
+        { ratio: 0.44, radius: 3.1, color: '#EF4444' },
+        { ratio: 0.25, radius: 3.05, color: '#DC2626' },
+      ],
+      leftArmBadge: {
+        ratio: 0.46,
+        pixels: [
+          { dx: 0, dy: -1, color: '#FFFFFF' },
+          { dx: -1, dy: 0, color: '#FFFFFF' },
+          { dx: 1, dy: 0, color: '#FFFFFF' },
+          { dx: 0, dy: 1, color: '#FFFFFF' },
+        ],
+      },
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOO....', // y=49
+          '...ORRRRO...', // y=50 ribbed red collar
+          '..ORHHHROO..', // y=51
+          '.ORRRRRRROOO', // y=52
+          '.ORWRRWRWRRR', // y=53 white snowflakes across red yoke
+          'ORWWWRRWWWRR', // y=54 snowflakes
+          'ORWRrWRWRKRR', // y=55 antlers start
+          'ORRRRRRWTKKW', // y=56 snowflakes + antlers
+          'OIIIIIBTTttT', // y=57 white lower band begins + reindeer ears/forehead
+          'OIWWWIITOOTt', // y=58 eyes + tan face
+          'OIIIIIIITTTt', // y=59 cheeks
+          'OIIIIIIIMMMR', // y=60 cream muzzle + red nose center
+          '.OIIIIIIMMMr', // y=61 muzzle lower
+          '.OIIIIIIMMMM', // y=62 white sweater chin
+          '.OIIIIIIIIII', // y=63 clean cream-white chest
+          '.OWIWWRWRWRW', // y=64 red snowflakes row
+          '.OIWRRWRRWRR', // y=65 red snowflakes row
+          '.OWIWWRWRWRW', // y=66 red snowflakes row
+          '.OIIIIIIICII', // y=67
+          '.OWICWCWCWCW', // y=68 cream ribbed hem
+          '.OWICWCWCWCW', // y=69 ribbed hem
+          '..OCCCCCCCCO', // y=70
+          '..OOOOOOOOOO', // y=71
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...ORRRRRRRR',
+          '..ORHHHHHHHH',
+          '.ORRRRRRRrrr',
+          '.ORWRRWRWRRR',
+          'ORWWWRRWWWRR',
+          'ORWRrWRWRRRR',
+          'ORRRRRRRRRRR',
+          'OIIIIIIIIIII',
+          'OIWWWWWWWWWW',
+          'OIIIIIIIIIII',
+          'OIIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OWIWWRWRWRW',
+          '.OIWRRWRRWRR',
+          '.OWIWWRWRWRW',
+          '.OIIIIIIICII',
+          '.OWICWCWCWCW',
+          '.OWICWCWCWCW',
+          '..OCCCCCCCCO',
+          '..OOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#B91C1C',
+    shadeColor: '#7F1D1D',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..ORRRRRRRRRR',
+          '..OHHHHHHHHHH',
+          '.ORRRRRRRrrRr',
+          '.OHRRRRRRrROO',
+          '.ORRRRRRRrRO.',
+          '.ORRRRRRRrRO.',
+          'OORRRRRRRrRO.',
+          'ORHRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORrrRRRRRrRO.',
+          'ORrDDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..Orrrrrrrrrr',
+          '..ORRRRRRRRRR',
+          '.ORRRRRRRrrRr',
+          '.ORRRRRRRrROO',
+          '.ORRRRRRRrRO.',
+          '.ORRRRRRRrRO.',
+          'OORRRRRRRrRO.',
+          'OrrrrrrrrrRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORRRRRRRRRRO.',
+          'ORrrRRRRRrRO.',
+          'ORrDDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..ORRRRRRRRRR',
+          '..OHHHHHHHHHH',
+          '.ORRRRRRRrrRr',
+          '.OHRRRRRRrROO',
+          '.ORRRRRRRrRO.',
+          'OORRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORrDDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..Orrrrrrrrrr',
+          '..ORRRRRRRRRR',
+          '.ORRRRRRRrrRr',
+          '.ORRRRRRRrROO',
+          '.ORRRRRRRrRO.',
+          'OORRRRRRRrRO.',
+          'ORRRRRRRRrRO.',
+          'ORrDDDDDDrRO.',
+          '.ORrRRRRRrRO.',
+          '.OrrrrrrrrRO.',
+          '..OOOOOOOOO..',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -5,
+        mirrorForRightLeg: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.OrrrrrO.',
+          'ORRRRRrRO',
+          'ODDDDDDDO',
+          'OzzzzzzzO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const SNOWMAN_V2_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'snowman_v2_female',
+  setId: 'snowman_v2_female',
+  topId: 'snowman_v2_female_top',
+  bottomId: 'snowman_v2_female_bottom',
+  hairStyle: 'snowman_v2_hair_female',
+  top: {
+    skipSideOutline: true,
+    sleeves: {
+      outlineRadius: 4.1,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        {
+          ratio: 0.78,
+          radius: 3.15,
+          color: '#FFFDF8',
+          endCapRadius: 2.9,
+          endCapColor: '#FFFFFF',
+          cuffRect: { dx: -2, dy: 0, w: 5, h: 1, color: '#CBD5E1', glintDy: -1, glintColor: '#FFFFFF' },
+        },
+        { ratio: 0.68, radius: 3.1, color: '#DC2626' },
+        { ratio: 0.44, radius: 3.1, color: '#EF4444' },
+        { ratio: 0.25, radius: 3.05, color: '#DC2626' },
+      ],
+      leftArmBadge: {
+        ratio: 0.46,
+        pixels: [
+          { dx: 0, dy: -1, color: '#FFFFFF' },
+          { dx: -1, dy: 0, color: '#FFFFFF' },
+          { dx: 1, dy: 0, color: '#FFFFFF' },
+          { dx: 0, dy: 1, color: '#FFFFFF' },
+        ],
+      },
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOO....', // y=49
+          '...ORRRRO...', // y=50
+          '..ORHHHROO..', // y=51 clean red collar curve
+          '.ORRRRRRROWW', // y=52 subtle white neck trim
+          '.ORWRRWRWRRR', // y=53 white snowflakes across red yoke
+          'ORWWWRRWWWRR', // y=54 snowflakes
+          'ORWRrWRWRKRR', // y=55 antlers
+          'ORRRRRRWTKKW', // y=56 antlers + forehead
+          'OIIIIIBTTttT', // y=57 white body + reindeer face
+          'OIWWWIITOOTt', // y=58
+          'OIIIIIIITTTt', // y=59
+          'OIIIIIIIMMMR', // y=60
+          '.OIIIIIIMMMr', // y=61
+          '.OIIIIIIMMMM', // y=62
+          '.OIIIIIIIIII', // y=63
+          '.OWIWWRWRWRW', // y=64
+          '.OIWRRWRRWRR', // y=65
+          '.OWIWWRWRWRW', // y=66
+          '.OIIIIIIICII', // y=67
+          '.OWICWCWCWCW', // y=68
+          '.OWICWCWCWCW', // y=69
+          '..OCCCCCCCCO', // y=70
+          '..OOOOOOOOOO', // y=71
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 49,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '....OOOOOOOO',
+          '...ORRRRRRRR',
+          '..ORHHHHHHHH',
+          '.ORRRRRRRrrr',
+          '.ORWRRWRWRRR',
+          'ORWWWRRWWWRR',
+          'ORWRrWRWRRRR',
+          'ORRRRRRRRRRR',
+          'OIIIIIIIIIII',
+          'OIWWWWWWWWWW',
+          'OIIIIIIIIIII',
+          'OIIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OIIIIIIIIII',
+          '.OWIWWRWRWRW',
+          '.OIWRRWRRWRR',
+          '.OWIWWRWRWRW',
+          '.OIIIIIIICII',
+          '.OWICWCWCWCW',
+          '.OWICWCWCWCW',
+          '..OCCCCCCCCO',
+          '..OOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#8F1414',
+    shadeColor: '#6E0F0F',
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO', // y=70 skirt waist
+          '..ORrRRRRrRRR', // y=71
+          '.OOrHRRrRHRRr', // y=72 crisp pleats!
+          '.ORrHRRrRHRRr', // y=73
+          '.ORrHRRrRHRRr', // y=74
+          'OORrRRRRrRRRR', // y=75
+          'ORrRRRRRrRRRR', // y=76
+          'OIIIIIIIIIIII', // y=77 bright cream-white hem stripe!
+          'ORrRRRRRrRRRR', // y=78 red lower hem trim
+          '.OOOOOOOOOOOO', // y=79 skirt bottom outline (leaves legs exposed y=80..85!)
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..Orrrrrrrrrr',
+          '.OOrRRRRrRRRR',
+          '.ORrRRRRrRRRR',
+          '.ORrRRRRrRRRR',
+          'OORrRRRRrRRRR',
+          'ORrRRRRRrRRRR',
+          'OIIIIIIIIIIII',
+          'ORrRRRRRrRRRR',
+          '.OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..ORrRRRRrRRR',
+          '.OOrHRRrRHRRr',
+          '.ORrHRRrRHRRr',
+          'OORrRRRRrRRRR',
+          'OIIIIIIIIIIII',
+          'ORrRRRRRrRRRR',
+          '.OOOOOOOOOOOO',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 70,
+        mirrored: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..Orrrrrrrrrr',
+          '.OOrRRRRrRRRR',
+          '.ORrRRRRrRRRR',
+          'OORrRRRRrRRRR',
+          'OIIIIIIIIIIII',
+          'ORrRRRRRrRRRR',
+          '.OOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -11,
+        onlyFront: true,
+        mirrorForRightLeg: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.OOOOOOO.', // y=86 white sock top rim
+          '.OWWWWWWO', // y=87 white knit sock
+          '.ORrWRrWO', // y=88 cute red ribbon bow on sock!
+          '.OIRRRIWO', // y=89 bow knot + tails
+          '.OWRWRWWO', // y=90 bow tails
+          '.OICCCCIO', // y=91 sock ankle shade
+          'OOWWWWWWO', // y=92 plush white shoe cuff
+          'ORRRRRRRO', // y=93 bright red winter shoe
+          'ORHHHHrRO', // y=94 shoe highlight
+          'ODDDDDDDO', // y=95 dark crimson sole
+          '.OOOOOOO.', // y=96 bottom outline
+        ].map((r) => (r.length === 9 ? r : r.padEnd(9, '.').slice(0, 9))),
+      },
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -11,
+        onlyBack: true,
+        mirrorForRightLeg: true,
+        palette: SNOWMAN_OUTFIT_PALETTE,
+        rows: [
+          '.OOOOOOO.',
+          '.OWWWWWWO',
+          '.ORrWRrWO',
+          '.OIRRRIWO',
+          '.OWRWRWWO',
+          '.OICCCCIO',
+          'OOWWWWWWO',
+          'ORRRRRRRO',
+          'ORrrrrrRO',
+          'ODDDDDDDO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -12527,6 +13506,10 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   OP_SHANKS_DEF,
   PINKBOY_DEF,
   ICEWINTER_DEF,
+  SNOWMAN_FEMALE_DEF,
+  SNOWMAN_MALE_DEF,
+  SNOWMAN_V2_MALE_DEF,
+  SNOWMAN_V2_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

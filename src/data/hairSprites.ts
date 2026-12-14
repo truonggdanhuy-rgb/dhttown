@@ -1,4 +1,7 @@
 // Consolidated Hair Sprites (Sheet, New Salon 20, Bunny Salon, Cropped Male & Traditional Hairs)
+import snowmanHairsSheetUrl from '../assets/snowman_hairs_sheet.png';
+import { triggerPackRefresh } from '../engine/packLoader';
+
 export interface HairBitmapSprite {
   ox: number;
   oy: number;
@@ -12603,3 +12606,167 @@ export const TRADITIONAL_HAIR_SPRITES: Record<
     }
   }
 };
+
+export type ImageHairStyleId =
+  | 'snowman_hair_female'
+  | 'snowman_hair_male'
+  | 'snowman_v2_hair_male'
+  | 'snowman_v2_hair_female';
+
+export interface ImageHairRectSpec {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+export interface ImageHairEntry {
+  sheetUrl: string;
+  frontBehind?: ImageHairRectSpec;
+  front: ImageHairRectSpec;
+  back: ImageHairRectSpec;
+}
+
+export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
+  snowman_hair_female: {
+    sheetUrl: snowmanHairsSheetUrl,
+    frontBehind: {
+      sx: 179,
+      sy: 4,
+      sw: 140,
+      sh: 47,
+      dx: 20,
+      dy: 41.5,
+      dw: 54.5,
+      dh: 18,
+    },
+    front: {
+      sx: 4,
+      sy: 4,
+      sw: 142,
+      sh: 152,
+      dx: 20,
+      dy: -9.5,
+      dw: 55,
+      dh: 59,
+    },
+    back: {
+      sx: 354,
+      sy: 4,
+      sw: 138,
+      sh: 200,
+      dx: 21.5,
+      dy: -9.5,
+      dw: 52.5,
+      dh: 76,
+    },
+  },
+  snowman_hair_male: {
+    sheetUrl: snowmanHairsSheetUrl,
+    front: {
+      sx: 529,
+      sy: 4,
+      sw: 141,
+      sh: 110,
+      dx: 20,
+      dy: 4.5,
+      dw: 54,
+      dh: 42,
+    },
+    back: {
+      sx: 704,
+      sy: 4,
+      sw: 139,
+      sh: 123,
+      dx: 20.5,
+      dy: 4.5,
+      dw: 54,
+      dh: 47.4,
+    },
+  },
+  snowman_v2_hair_male: {
+    sheetUrl: snowmanHairsSheetUrl,
+    front: {
+      sx: 4,
+      sy: 212,
+      sw: 167,
+      sh: 142,
+      dx: 18,
+      dy: -7.5,
+      dw: 56.5,
+      dh: 48,
+    },
+    back: {
+      sx: 179,
+      sy: 212,
+      sw: 158,
+      sh: 177,
+      dx: 20.5,
+      dy: -7.5,
+      dw: 54,
+      dh: 60.5,
+    },
+  },
+  snowman_v2_hair_female: {
+    sheetUrl: snowmanHairsSheetUrl,
+    frontBehind: {
+      sx: 529,
+      sy: 212,
+      sw: 162,
+      sh: 92,
+      dx: 20.5,
+      dy: 27.5,
+      dw: 56.5,
+      dh: 32,
+    },
+    front: {
+      sx: 354,
+      sy: 212,
+      sw: 164,
+      sh: 100,
+      dx: 20.5,
+      dy: 1.5,
+      dw: 57,
+      dh: 34.5,
+    },
+    back: {
+      sx: 704,
+      sy: 212,
+      sw: 158,
+      sh: 190,
+      dx: 20.5,
+      dy: 1.5,
+      dw: 55,
+      dh: 66,
+    },
+  },
+};
+
+const imageHairCache = new Map<string, HTMLImageElement>();
+
+export function getImageHairEntry(hairStyle: string): ImageHairEntry | undefined {
+  return (IMAGE_HAIR_SPRITES as Record<string, ImageHairEntry | undefined>)[hairStyle];
+}
+
+export function getLoadedHairSheetImage(url: string): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  let img = imageHairCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => {
+      triggerPackRefresh();
+    };
+    img.src = url;
+    imageHairCache.set(url, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+if (typeof window !== 'undefined') {
+  getLoadedHairSheetImage(snowmanHairsSheetUrl);
+}
+

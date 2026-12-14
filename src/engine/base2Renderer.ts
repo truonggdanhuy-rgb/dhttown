@@ -3,6 +3,9 @@ import { isConstrainedPerfMode } from './performanceSettings';
 import {
   CROPPED_HAIR_SPRITES,
   CroppedHairStyleId,
+  getImageHairEntry,
+  getLoadedHairSheetImage,
+  ImageHairRectSpec,
   SHEET_HAIR_SPRITES,
   SheetHairStyleId,
   TRADITIONAL_HAIR_SPRITES,
@@ -7107,6 +7110,242 @@ export function renderBase2ToCanvas(
     effectiveHideHand,
     options.bailiffPose
   );
+
+  const imageHairEntry = getImageHairEntry(effectiveConfig.hairStyle);
+  if (imageHairEntry) {
+    targetCanvas.width = BASE2_WIDTH * scale;
+    targetCanvas.height = BASE2_HEIGHT * scale;
+    const ctx = targetCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+    const sheetImg = getLoadedHairSheetImage(imageHairEntry.sheetUrl);
+    const blitPixelBuf = () => {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        offscreen,
+        0,
+        0,
+        BASE2_WIDTH,
+        BASE2_HEIGHT,
+        0,
+        0,
+        targetCanvas.width,
+        targetCanvas.height
+      );
+    };
+    const drawImageHairPart = (spec: ImageHairRectSpec | undefined) => {
+      if (!spec || !sheetImg) return;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(
+        sheetImg,
+        spec.sx,
+        spec.sy,
+        spec.sw,
+        spec.sh,
+        (BASE2_SIDE_PAD + spec.dx) * scale,
+        (BASE2_TOP_PAD + spec.dy + anim.headY) * scale,
+        spec.dw * scale,
+        spec.dh * scale
+      );
+      ctx.restore();
+    };
+
+    // Phase 1: shadow + behind-back accessory + frontBehind hair
+    if (!options.hideShadow) {
+      drawShadow(buf, action, anim.bodyY, anim.mount);
+    }
+    drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
+    blitPixelBuf();
+    if (effectiveConfig.view !== 'back') {
+      drawImageHairPart(imageHairEntry.frontBehind);
+    }
+
+    // Phase 2: mount + body + arms + behind-hair headwear + head/face + main hair
+    buf.reset();
+    if (anim.mount.active) {
+      const isSitPose = action === 'sit';
+      const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
+      const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
+      const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
+      const rLegBottom = 97 + anim.bodyY + anim.rightLegDy;
+      drawMountUnderRider(
+        buf.ctx,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.mount,
+        lLegX,
+        rLegX,
+        lLegBottom,
+        rLegBottom,
+        tick,
+        effectiveConfig.view === 'back'
+      );
+    }
+    drawBodyAndArms(buf, effectiveConfig, anim, action);
+    if (anim.mount.active) {
+      const isSitPose = action === 'sit';
+      const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
+      const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
+      const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
+      const rLegBottom = 97 + anim.bodyY + anim.rightLegDy;
+      drawMountOverRider(
+        buf.ctx,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.mount,
+        lLegX,
+        rLegX,
+        lLegBottom,
+        rLegBottom,
+        effectiveConfig.view === 'back'
+      );
+    }
+    if (
+      !effectiveHideHand &&
+      effectiveConfig.handId === 'retro_camera' &&
+      effectiveConfig.view === 'back' &&
+      action !== 'cry'
+    ) {
+      const neckY = 51 + anim.bodyY;
+      buf.rect(42, neckY, 12, 2, '#451A03');
+      buf.rect(43, neckY, 10, 1, '#B45309');
+    }
+    drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
+    drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
+    drawHeadAndFace(buf, effectiveConfig, anim, action);
+    blitPixelBuf();
+    drawImageHairPart(
+      effectiveConfig.view === 'back' ? imageHairEntry.back : imageHairEntry.front
+    );
+
+    // Phase 3: overHair headwear + mascot + handheld + premium effects
+    buf.reset();
+    drawHeadwear(buf, effectiveConfig, anim, 'overHair', tick);
+    drawMascot(buf, effectiveConfig, tick);
+    if (action === 'feed') {
+      const bx = Math.round(anim.leftHandX);
+      const by = Math.round(anim.leftHandY);
+      buf.fillRoundedRect(bx - 5, by - 2, 11, 13, 3, OUTLINE);
+      buf.fillRoundedRect(bx - 4, by - 1, 9, 11, 2, '#FDE68A');
+      buf.rect(bx - 3, by + 2, 7, 6, '#F59E0B');
+      buf.rect(bx - 2, by + 4, 5, 2, '#FEF9C3');
+      buf.rect(bx - 3, by - 4, 7, 3, '#D97706');
+      buf.fillCircle(bx, by, 2.3, SKIN_PALETTES[config.skinTone].base);
+    } else if (action === 'serve_cloche') {
+      const cx = Math.round(anim.rightHandX) + 1;
+      const baseY = Math.round(anim.rightHandY) - 1;
+      const CL_PAL: Record<string, string> = {
+        o: '#1E293B',
+        d: '#475569',
+        m: '#94A3B8',
+        s: '#CBD5E1',
+        l: '#F1F5F9',
+        '*': '#FFFFFF',
+        t: '#64748B',
+      };
+      const clocheRows = [
+        '.......ooo.......',
+        '......ol*mo......',
+        '.......ooo.......',
+        '.....ool*soo.....',
+        '...ool**sssmdoo..',
+        '..ol**ssssmmmddo.',
+        '.ol*ssssssmmmmddo',
+        '.osssssssmmmmdddo',
+        '.ommmmmmmddddtddo',
+        'ooooooooooooooooo',
+        'ollllllllllssssdo',
+        'ooooooooooooooooo',
+      ];
+      buf.bitmap(cx - 8, baseY - 11, clocheRows, CL_PAL);
+      buf.fillCircle(anim.rightHandX, anim.rightHandY + 1, 2.3, SKIN_PALETTES[config.skinTone].base);
+    } else if (
+      !effectiveHideHand &&
+      effectiveConfig.handId === 'retro_camera' &&
+      effectiveConfig.view !== 'back' &&
+      action !== 'cry'
+    ) {
+      const camBy = anim.bodyY;
+      const skin = SKIN_PALETTES[effectiveConfig.skinTone];
+      buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 1.3, '#451A03');
+      buf.fillCapsule(43, 51 + camBy, 40.5, 65 + camBy, 0.55, '#D97706');
+      buf.fillCapsule(52, 51 + camBy, 54.5, 65 + camBy, 1.3, '#451A03');
+      buf.fillCapsule(52, 51 + camBy, 54.5, 65 + camBy, 0.55, '#D97706');
+      buf.px(40, 64 + camBy, '#FACC15');
+      buf.px(55, 64 + camBy, '#FACC15');
+      const CAM_PAL: Record<string, string> = {
+        o: '#18181B',
+        s: '#F8FAFC',
+        m: '#CBD5E1',
+        d: '#64748B',
+        y: '#FACC15',
+        r: '#EF4444',
+        c: '#D97706',
+        b: '#92400E',
+        k: '#451A03',
+        l: '#1E293B',
+        u: '#0284C7',
+        a: '#38BDF8',
+        w: '#FFFFFF',
+      };
+      const camRows = [
+        '...ooo....ooo.....',
+        '..oyyyo..ossso....',
+        '.oooooooooooooooo.',
+        'ossswmmddmmmsssmmo',
+        'omswwdommommsssmro',
+        'oooooooooooooooooo',
+        'okbccoollllooccbko',
+        'okbcbbolwuuulobbko',
+        'okbbbblwaauaulbbko',
+        'okbbbbluauuualbbko',
+        'okbbbklbuuuulobbko',
+        'okkkkkoollllookkko',
+        '.oooooooooooooooo.',
+      ];
+      buf.bitmap(39, 63 + camBy, camRows, CAM_PAL);
+      if (Math.abs(anim.leftHandX - 34) <= 2 && Math.abs(anim.leftHandY - (71 + camBy)) <= 2) {
+        buf.rect(38, 69 + camBy, 2, 3, OUTLINE);
+        buf.rect(38, 70 + camBy, 2, 2, skin.base);
+        buf.px(39, 70 + camBy, skin.light);
+      }
+      if (Math.abs(anim.rightHandX - 61) <= 2 && Math.abs(anim.rightHandY - (71 + camBy)) <= 2) {
+        buf.rect(55, 69 + camBy, 2, 3, OUTLINE);
+        buf.rect(55, 70 + camBy, 2, 2, skin.base);
+        buf.px(55, 70 + camBy, skin.light);
+      }
+    } else if (!effectiveHideHand && effectiveConfig.handId !== 'none' && action !== 'cry') {
+      if (anim.leftExtended) {
+        drawHandItem(buf, effectiveConfig, anim.leftHandX, anim.leftHandY, true, action, tick);
+      }
+      if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
+        drawHandItem(buf, effectiveConfig, anim.rightHandX, anim.rightHandY, false, action, tick);
+      }
+    }
+    if (!options.skipEffects) {
+      drawPremiumAvatarEffects(
+        buf.ctx,
+        effectiveConfig,
+        0,
+        0,
+        tick,
+        1,
+        action,
+        action === 'hoa_than_cast' ||
+        action === 'thuong_quan_cast' ||
+        action === 'phuc_than_cast' ||
+        action === 'akatsuki_cast' ||
+        action === 'rita_escanor_cast'
+          ? tick
+          : undefined
+      );
+    }
+    blitPixelBuf();
+    return;
+  }
 
   const hairWriter = createHairMaskedPixelWriter(
     buf,

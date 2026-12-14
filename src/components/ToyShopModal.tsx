@@ -69,7 +69,9 @@ export const ToyShopModal: React.FC<ToyShopModalProps> = ({
   const ownedBackSet = new Set(ownedBacks);
   const ownedHeadSet = new Set(ownedHeadwear);
 
-  const townToyItems = TOY_SHOP_CATALOG.filter((i) => i.shop !== 'sanrio');
+  const townToyItems = TOY_SHOP_CATALOG.filter(
+    (i) => i.shop !== 'sanrio' && i.shop !== 'naruto'
+  );
   const handItems = townToyItems.filter((i) => i.category === 'hand');
   const backItems = townToyItems.filter((i) => i.category === 'back');
   const headItems = townToyItems.filter((i) => i.category === 'headwear');

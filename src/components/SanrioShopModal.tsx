@@ -115,7 +115,7 @@ const COUNTER_HEADER_META: Record<
   },
   accessories: {
     title: 'Quầy Phụ Kiện Sanrio',
-    subtitle: 'Tai Hello Kitty & Bóng bay phiên bản giới hạn',
+    subtitle: 'Tai Hello Kitty, Mũ rời Pompurin & Bóng bay Sanrio',
     gradient: 'from-amber-400 via-pink-400 to-sky-400',
     border: 'border-pink-400',
     accentPill: 'bg-amber-500 text-white',

@@ -4057,10 +4057,17 @@ export default function App() {
         <CollectionShopModal
           coins={coins}
           ownedPresets={ownedPresets}
+          ownedHairs={ownedHairs}
+          ownedHeadwear={ownedHeadwear}
           currentSetId={config.setId}
           currentHairStyle={config.hairStyle}
+          currentHeadwearId={effectiveConfig.headwearId}
           onBuySetBundle={handleBuySetBundle}
           onEquipSetBundle={handleEquipSetBundle}
+          onBuyHair={handleBuyHair}
+          onEquipHair={handleEquipHair}
+          onBuyAccessory={handleBuyToyAccessory}
+          onEquipAccessory={handleEquipToyAccessory}
           onClose={() => setCollectionShopOpen(false)}
         />
       )}

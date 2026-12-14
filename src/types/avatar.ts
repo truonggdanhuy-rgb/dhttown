@@ -110,6 +110,10 @@ export type HairStyleId =
   | 'op_sanji_hair'
   | 'op_hancock_hair'
   | 'op_shanks_hair'
+  | 'snowman_hair_female'
+  | 'snowman_hair_male'
+  | 'snowman_v2_hair_male'
+  | 'snowman_v2_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -252,6 +256,10 @@ export type TopId =
   | 'op_hancock_top'
   | 'op_shanks_top'
   | 'melody_tee'
+  | 'snowman_female_top'
+  | 'snowman_male_top'
+  | 'snowman_v2_male_top'
+  | 'snowman_v2_female_top'
   | (string & {});
 
 export type BottomId =
@@ -351,6 +359,10 @@ export type BottomId =
   | 'op_shanks_bottom'
   | 'melody_pink_shorts'
   | 'melody_skirt'
+  | 'snowman_female_bottom'
+  | 'snowman_male_bottom'
+  | 'snowman_v2_male_bottom'
+  | 'snowman_v2_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -433,6 +445,10 @@ export type SetId =
   | 'op_sanji'
   | 'op_hancock'
   | 'op_shanks'
+  | 'snowman_female'
+  | 'snowman_male'
+  | 'snowman_v2_male'
+  | 'snowman_v2_female'
   | (string & {});
 
 export type MascotId = 'none';

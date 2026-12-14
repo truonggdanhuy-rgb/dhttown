@@ -996,7 +996,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
             <p className="text-[11px] font-bold text-[#9A3412]">
               {config.hairStyle === 'kakashi_hair'
                 ? 'Tóc Kakashi giữ màu bạc & mặt nạ cố định, không đổi màu được.'
-                : 'Kiểu tóc nhân vật One Piece giữ màu nguyên bản cố định, không đổi màu được.'}
+                : 'Kiểu tóc này giữ màu nguyên bản cố định, không đổi màu được.'}
             </p>
           )}
 

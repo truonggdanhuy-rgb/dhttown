@@ -66,6 +66,10 @@ function notifyListeners(): void {
   });
 }
 
+export function triggerPackRefresh(): void {
+  notifyListeners();
+}
+
 export function subscribePackLoaded(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

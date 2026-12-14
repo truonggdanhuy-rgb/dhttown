@@ -11,20 +11,32 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FIXED_COLOR_HAIR_IDS,
   FashionSetBundle,
+  HairSalonItem,
+  NARUTO_ACCESSORY_ITEMS,
+  NARUTO_HAIR_ITEMS,
   NARUTO_SET_BUNDLES,
   ONE_PIECE_SET_BUNDLES,
+  ToyShopItem,
 } from '../data/catalog';
-import { HairStyleId, SetId } from '../types/avatar';
+import { HairStyleId, HeadwearId, SetId } from '../types/avatar';
 import { MannequinThumb } from './MannequinThumb';
 
 interface CollectionShopModalProps {
   coins: number;
   ownedPresets: string[];
+  ownedHairs: HairStyleId[];
+  ownedHeadwear: HeadwearId[];
   currentSetId: SetId;
   currentHairStyle: HairStyleId;
+  currentHeadwearId: HeadwearId;
   onBuySetBundle: (bundle: FashionSetBundle) => void;
   onEquipSetBundle: (bundle: FashionSetBundle) => void;
+  onBuyHair: (item: HairSalonItem) => void;
+  onEquipHair: (hairId: HairStyleId) => void;
+  onBuyAccessory: (item: ToyShopItem) => void;
+  onEquipAccessory: (item: ToyShopItem) => void;
   onClose: () => void;
 }
 
@@ -200,10 +212,17 @@ const NarutoArtworkCover: React.FC<{ className?: string }> = ({
 export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
   coins,
   ownedPresets,
+  ownedHairs,
+  ownedHeadwear,
   currentSetId,
   currentHairStyle,
+  currentHeadwearId,
   onBuySetBundle,
   onEquipSetBundle,
+  onBuyHair,
+  onEquipHair,
+  onBuyAccessory,
+  onEquipAccessory,
   onClose,
 }) => {
   const [bookPhase, setBookPhase] = useState<BookPhase>('shelf');
@@ -225,6 +244,8 @@ export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
   };
 
   const ownedSet = new Set(ownedPresets);
+  const ownedHairSet = new Set<HairStyleId>(ownedHairs);
+  const ownedHeadwearSet = new Set<HeadwearId>(ownedHeadwear);
   const activeBookLabel =
     activeBook === 'naruto' ? 'Quyển Naruto' : 'Quyển One Piece';
   const activeBookBundles =
@@ -621,6 +642,181 @@ export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {activeBookBundles.map(renderBundleCard)}
                   </div>
+
+                  {activeBook === 'naruto' && (
+                    <div className="mt-4 pt-3.5 border-t-2 border-dashed border-[#FED7AA]">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <h3 className="text-xs sm:text-sm font-extrabold text-[#9A3412] inline-flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-[#EA580C]" />
+                          <span>Tóc & Phụ Kiện Ninja</span>
+                        </h3>
+                        <span className="text-[11px] font-semibold text-[#C2410C]">
+                          {NARUTO_HAIR_ITEMS.length + NARUTO_ACCESSORY_ITEMS.length} món
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        {NARUTO_HAIR_ITEMS.map((item) => {
+                          const isOwned = ownedHairSet.has(item.id);
+                          const isEquipped = isOwned && currentHairStyle === item.id;
+                          const canAfford = coins >= item.price;
+                          const genderLabel =
+                            item.gender === 'male'
+                              ? 'Nam'
+                              : item.gender === 'female'
+                                ? 'Nữ'
+                                : 'Unisex';
+
+                          return (
+                            <div
+                              key={item.id}
+                              className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
+                                isEquipped
+                                  ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
+                                  : isOwned
+                                    ? 'border-orange-300 bg-orange-50/45 shadow-sm'
+                                    : 'border-orange-200 bg-gradient-to-b from-orange-50/60 to-white shadow-sm'
+                              }`}
+                            >
+                              <div className="w-full aspect-[5/6] rounded-xl border border-orange-200 bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] relative flex items-center justify-center overflow-hidden">
+                                <MannequinThumb
+                                  patch={{ hairStyle: item.id }}
+                                  alt={item.label}
+                                  className="w-full h-full object-contain"
+                                />
+                                <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-rose-600/90 text-white text-[8px] font-extrabold leading-none">
+                                  Tóc
+                                </span>
+                                {isOwned && (
+                                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                                    <Check className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </div>
+
+                              <p
+                                title={item.label}
+                                className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[20px] text-center"
+                              >
+                                {item.label}
+                              </p>
+                              <p className="mb-1.5 text-[9px] font-semibold text-orange-800/75 text-center truncate">
+                                {FIXED_COLOR_HAIR_IDS.has(item.id)
+                                  ? `${genderLabel} · Màu cố định`
+                                  : genderLabel}
+                              </p>
+
+                              {isOwned ? (
+                                <button
+                                  type="button"
+                                  disabled={isEquipped}
+                                  onClick={() => onEquipHair(item.id)}
+                                  className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 cursor-pointer ${
+                                    isEquipped
+                                      ? 'bg-emerald-600 text-white cursor-default'
+                                      : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
+                                  }`}
+                                >
+                                  <Check className="w-3 h-3 shrink-0" />
+                                  <span>{isEquipped ? 'Đang để' : 'Đổi kiểu'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={!canAfford}
+                                  onClick={() => onBuyHair(item)}
+                                  className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+                                    canAfford
+                                      ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-sm cursor-pointer'
+                                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                  }`}
+                                >
+                                  <ShoppingBag className="w-3 h-3 shrink-0" />
+                                  <span>{item.price.toLocaleString()} Xu</span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {NARUTO_ACCESSORY_ITEMS.map((item) => {
+                          const headId = item.itemId as HeadwearId;
+                          const isOwned = ownedHeadwearSet.has(headId);
+                          const isEquipped = isOwned && currentHeadwearId === headId;
+                          const canAfford = coins >= item.price;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className={`flex flex-col rounded-2xl border-2 p-1.5 transition-all ${
+                                isEquipped
+                                  ? 'border-emerald-600 bg-emerald-50/80 shadow-md'
+                                  : isOwned
+                                    ? 'border-orange-300 bg-orange-50/45 shadow-sm'
+                                    : 'border-orange-200 bg-gradient-to-b from-orange-50/60 to-white shadow-sm'
+                              }`}
+                            >
+                              <div className="w-full aspect-[5/6] rounded-xl border border-orange-200 bg-gradient-to-b from-[#FFF7ED] to-[#FFEDD5] relative flex items-center justify-center overflow-hidden">
+                                <MannequinThumb
+                                  patch={{ headwearId: headId }}
+                                  alt={item.label}
+                                  className="w-full h-full object-contain"
+                                />
+                                <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-amber-600/90 text-white text-[8px] font-extrabold leading-none">
+                                  Đội đầu
+                                </span>
+                                {isOwned && (
+                                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                                    <Check className="w-2.5 h-2.5" />
+                                  </span>
+                                )}
+                              </div>
+
+                              <p
+                                title={item.label}
+                                className="mt-1.5 text-[10px] sm:text-[11px] leading-[1.2] font-extrabold text-slate-900 line-clamp-2 min-h-[20px] text-center"
+                              >
+                                {item.label}
+                              </p>
+                              <p className="mb-1.5 text-[9px] font-semibold text-orange-800/75 text-center truncate">
+                                Phụ kiện Làng Lá
+                              </p>
+
+                              {isOwned ? (
+                                <button
+                                  type="button"
+                                  disabled={isEquipped}
+                                  onClick={() => onEquipAccessory(item)}
+                                  className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 cursor-pointer ${
+                                    isEquipped
+                                      ? 'bg-emerald-600 text-white cursor-default'
+                                      : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'
+                                  }`}
+                                >
+                                  <Check className="w-3 h-3 shrink-0" />
+                                  <span>{isEquipped ? 'Đang đeo' : 'Đeo ngay'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={!canAfford}
+                                  onClick={() => onBuyAccessory(item)}
+                                  className={`mt-auto w-full py-1 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap tabular-nums transition-transform active:scale-95 ${
+                                    canAfford
+                                      ? 'bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-sm cursor-pointer'
+                                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                  }`}
+                                >
+                                  <ShoppingBag className="w-3 h-3 shrink-0" />
+                                  <span>{item.price.toLocaleString()} Xu</span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -215,6 +215,10 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'op_sanji_hair', label: 'Tóc Sanji' },
   { id: 'op_hancock_hair', label: 'Tóc Boa Hancock' },
   { id: 'op_shanks_hair', label: 'Tóc Shanks' },
+  { id: 'snowman_hair_female', label: 'Tóc Snowman (Nữ)' },
+  { id: 'snowman_hair_male', label: 'Tóc Snowman (Nam)' },
+  { id: 'snowman_v2_hair_male', label: 'Tóc Snowman v2 (Nam)' },
+  { id: 'snowman_v2_hair_female', label: 'Tóc Snowman v2 (Nữ)' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -229,6 +233,10 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'op_sanji_hair',
   'op_hancock_hair',
   'op_shanks_hair',
+  'snowman_hair_female',
+  'snowman_hair_male',
+  'snowman_v2_hair_male',
+  'snowman_v2_hair_female',
 ]);
 
 export const HAIR_COLORS = [
@@ -383,6 +391,10 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'op_sanji_top', label: 'Áo Sanji' },
   { id: 'op_hancock_top', label: 'Áo Boa Hancock' },
   { id: 'op_shanks_top', label: 'Áo choàng Shanks' },
+  { id: 'snowman_female_top', label: 'Áo len tuần lộc Snowman (Nữ)' },
+  { id: 'snowman_male_top', label: 'Áo len người tuyết Snowman (Nam)' },
+  { id: 'snowman_v2_male_top', label: 'Áo len Snowman v2 (Nam)' },
+  { id: 'snowman_v2_female_top', label: 'Áo len Snowman v2 (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -475,6 +487,10 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'op_sanji_bottom', label: 'Quần Tây Sanji' },
   { id: 'op_hancock_bottom', label: 'Váy Xẻ Boa Hancock' },
   { id: 'op_shanks_bottom', label: 'Quần Shanks' },
+  { id: 'snowman_female_bottom', label: 'Quần đỏ sọc trắng Snowman (Nữ)' },
+  { id: 'snowman_male_bottom', label: 'Quần xanh dây rút Snowman (Nam)' },
+  { id: 'snowman_v2_male_bottom', label: 'Quần đỏ Snowman v2 (Nam)' },
+  { id: 'snowman_v2_female_bottom', label: 'Váy & Tất nơ Snowman v2 (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1268,6 +1284,46 @@ export const SET_OPTIONS: {
       setId: 'op_shanks',
       topId: 'op_shanks_top',
       bottomId: 'op_shanks_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'snowman_female',
+    label: 'Snowman (Nữ)',
+    apply: {
+      setId: 'snowman_female',
+      topId: 'snowman_female_top',
+      bottomId: 'snowman_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'snowman_male',
+    label: 'Snowman (Nam)',
+    apply: {
+      setId: 'snowman_male',
+      topId: 'snowman_male_top',
+      bottomId: 'snowman_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'snowman_v2_male',
+    label: 'Snowman v2 (Nam)',
+    apply: {
+      setId: 'snowman_v2_male',
+      topId: 'snowman_v2_male_top',
+      bottomId: 'snowman_v2_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'snowman_v2_female',
+    label: 'Snowman v2 (Nữ)',
+    apply: {
+      setId: 'snowman_v2_female',
+      topId: 'snowman_v2_female_top',
+      bottomId: 'snowman_v2_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2483,6 +2539,70 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       handId: 'none',
     },
   },
+  {
+    id: 'preset_snowman_female',
+    label: 'Snowman (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'snowman_female',
+      topId: 'snowman_female_top',
+      bottomId: 'snowman_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'snowman_hair_female',
+      hairColor: '#6E504B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_snowman_male',
+    label: 'Snowman (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'snowman_male',
+      topId: 'snowman_male_top',
+      bottomId: 'snowman_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'snowman_hair_male',
+      hairColor: '#7A3E24',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_snowman_v2_male',
+    label: 'Snowman v2 (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'snowman_v2_male',
+      topId: 'snowman_v2_male_top',
+      bottomId: 'snowman_v2_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'snowman_v2_hair_male',
+      hairColor: '#5B3D38',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_snowman_v2_female',
+    label: 'Snowman v2 (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'snowman_v2_female',
+      topId: 'snowman_v2_female_top',
+      bottomId: 'snowman_v2_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'snowman_v2_hair_female',
+      hairColor: '#5C433F',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
@@ -3617,6 +3737,10 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'op_sanji',
   'op_hancock',
   'op_shanks',
+  'snowman_female',
+  'snowman_male',
+  'snowman_v2_male',
+  'snowman_v2_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -4099,6 +4223,38 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     subtitle: 'Kèm tóc IceWinter & Dạ hội băng tuyết',
     apply: PRESET_BY_ID['preset_icewinter'].apply,
   },
+  {
+    presetId: 'preset_snowman_female',
+    label: 'Snowman (Nữ)',
+    tier: 'premium',
+    price: 2200,
+    subtitle: 'Kèm tóc mũ len Snowman (Nữ)',
+    apply: PRESET_BY_ID['preset_snowman_female'].apply,
+  },
+  {
+    presetId: 'preset_snowman_male',
+    label: 'Snowman (Nam)',
+    tier: 'premium',
+    price: 2200,
+    subtitle: 'Kèm tóc bịt tai Snowman (Nam)',
+    apply: PRESET_BY_ID['preset_snowman_male'].apply,
+  },
+  {
+    presetId: 'preset_snowman_v2_male',
+    label: 'Snowman v2 (Nam)',
+    tier: 'premium',
+    price: 2400,
+    subtitle: 'Kèm tóc mũ len Snowman v2 (Nam)',
+    apply: PRESET_BY_ID['preset_snowman_v2_male'].apply,
+  },
+  {
+    presetId: 'preset_snowman_v2_female',
+    label: 'Snowman v2 (Nữ)',
+    tier: 'premium',
+    price: 2400,
+    subtitle: 'Kèm tóc mũ tuần lộc Snowman v2 (Nữ)',
+    apply: PRESET_BY_ID['preset_snowman_v2_female'].apply,
+  },
   // Supreme Sets
   {
     presetId: 'preset_thuong_quan',
@@ -4216,6 +4372,7 @@ export interface HairSalonItem {
   label: string;
   gender: 'male' | 'female' | 'unisex';
   price: number;
+  shop?: 'salon' | 'naruto';
 }
 
 export const HAIR_SALON_CATALOG: HairSalonItem[] = [
@@ -4270,9 +4427,9 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nh_tai_nghe_meo', label: 'Tai Nghe Mèo Trắng', gender: 'unisex', price: 1620 },
   { id: 'nh_sung_ac_ma_do', label: 'Sừng Tiểu Ác Ma Đỏ', gender: 'unisex', price: 1650 },
   { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)', gender: 'female', price: 980 },
-  { id: 'ninja_female_hair', label: 'Tóc Ninja nữ', gender: 'female', price: 1580 },
-  { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620 },
-  { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980 },
+  { id: 'ninja_female_hair', label: 'Tóc Ninja nữ', gender: 'female', price: 1580, shop: 'naruto' },
+  { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620, shop: 'naruto' },
+  { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980, shop: 'naruto' },
   { id: 'hao_khi_hair', label: 'Tóc Hào khí', gender: 'male', price: 1280 },
   { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)', gender: 'female', price: 1420 },
 ];
@@ -4289,7 +4446,7 @@ export interface ToyShopItem {
   category: ToyShopCategory;
   label: string;
   price: number;
-  shop?: 'town' | 'sanrio';
+  shop?: 'town' | 'sanrio' | 'naruto';
 }
 
 export const TOY_SHOP_CATALOG: ToyShopItem[] = [
@@ -4328,9 +4485,17 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'head:reindeer_antlers_bow', itemId: 'reindeer_antlers_bow', category: 'headwear', label: 'Sừng nơ đỏ', price: 320 },
   { id: 'head:santa_hat', itemId: 'santa_hat', category: 'headwear', label: 'Mũ Noel đỏ', price: 280 },
   { id: 'head:gold_crown', itemId: 'gold_crown', category: 'headwear', label: 'Vương miện', price: 520 },
-  { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420 },
-  { id: 'head:leaf_headband', itemId: 'leaf_headband', category: 'headwear', label: 'Băng trán làng Lá', price: 420 },
+  { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420, shop: 'sanrio' },
+  { id: 'head:leaf_headband', itemId: 'leaf_headband', category: 'headwear', label: 'Băng trán làng Lá', price: 420, shop: 'naruto' },
 ];
+
+export const NARUTO_HAIR_ITEMS: HairSalonItem[] = HAIR_SALON_CATALOG.filter(
+  (h) => h.shop === 'naruto'
+);
+
+export const NARUTO_ACCESSORY_ITEMS: ToyShopItem[] = TOY_SHOP_CATALOG.filter(
+  (i) => i.shop === 'naruto'
+);
 
 export function getUnlockedFashionParts(
   ownedPresets: string[],
