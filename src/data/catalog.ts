@@ -403,7 +403,7 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'snowman_v2_male_top', label: 'Áo len Snowman v2 (Nam)' },
   { id: 'snowman_v2_female_top', label: 'Áo len Snowman v2 (Nữ)' },
   { id: 'ong_trum_male_top', label: 'Áo Haori Con trai ông trùm' },
-  { id: 'ong_trum_female_top', label: 'Áo Yếm lụa Con gái ông trùm' },
+  { id: 'ong_trum_female_top', label: 'Áo Sườn xám Hongkong Con gái ông trùm' },
   { id: 'startea_male_top', label: 'Áo Khoác StarTea (Nam)' },
   { id: 'startea_female_top', label: 'Áo Bolero StarTea (Nữ)' },
 ];
@@ -503,7 +503,7 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'snowman_v2_male_bottom', label: 'Quần đỏ Snowman v2 (Nam)' },
   { id: 'snowman_v2_female_bottom', label: 'Váy & Tất nơ Snowman v2 (Nữ)' },
   { id: 'ong_trum_male_bottom', label: 'Quần & Sneaker Con trai ông trùm' },
-  { id: 'ong_trum_female_bottom', label: 'Váy xẻ hoa & Sandal Con gái ông trùm' },
+  { id: 'ong_trum_female_bottom', label: 'Váy Sườn xám & Cao gót Con gái ông trùm' },
   { id: 'startea_male_bottom', label: 'Quần Cargo & Sneaker StarTea (Nam)' },
   { id: 'startea_female_bottom', label: 'Váy Xếp Ly & Tất StarTea (Nữ)' },
 ];

@@ -30,6 +30,8 @@ import { AvatarCanvas } from './AvatarCanvas';
 
 interface LobbyAuthScreenProps {
   session: PlayerSession | null;
+  sessionNotice?: string | null;
+  onDismissSessionNotice?: () => void;
   previewAvatarConfig: AvatarConfig;
   onAuthenticated: (result: AuthResult) => void;
   onCharacterNamed: (characterName: string) => void;
@@ -38,6 +40,8 @@ interface LobbyAuthScreenProps {
 
 export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
   session,
+  sessionNotice = null,
+  onDismissSessionNotice,
   previewAvatarConfig,
   onAuthenticated,
   onCharacterNamed,
@@ -193,6 +197,23 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
         {/* Step 2: Set In-Game Character Name */}
         {session && session.needsCharacterName ? (
           <div className="p-5 space-y-4">
+            {sessionNotice && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 flex items-start justify-between gap-2"
+              >
+                <span>{sessionNotice}</span>
+                {onDismissSessionNotice && (
+                  <button
+                    type="button"
+                    onClick={onDismissSessionNotice}
+                    className="text-amber-700 hover:text-amber-950 font-black shrink-0"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-black text-[#3D2818]">
                 Đặt tên nhân vật
@@ -275,6 +296,23 @@ export const LobbyAuthScreen: React.FC<LobbyAuthScreenProps> = ({
         ) : (
           /* Step 1: Login / Register (No Gmail Needed) */
           <div className="p-5 space-y-4">
+            {sessionNotice && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 flex items-start justify-between gap-2"
+              >
+                <span>{sessionNotice}</span>
+                {onDismissSessionNotice && (
+                  <button
+                    type="button"
+                    onClick={onDismissSessionNotice}
+                    className="text-amber-700 hover:text-amber-950 font-black shrink-0"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFE4D2] border border-[#DFCEB2]">
               <button
                 type="button"

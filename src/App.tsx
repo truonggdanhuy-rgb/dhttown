@@ -28,12 +28,18 @@ import {
   ActionResult,
   AuthResult,
   changeAccountPassword,
+  clearPendingCloudBackup,
+  extractStateTimestamp,
   logoutPlayerAccount,
+  markPendingCloudBackup,
   PersistedGameState,
   PlayerSession,
+  readPendingCloudBackup,
   saveAccountGameState,
+  saveAccountGameStateKeepalive,
   updatePlayerCharacterName,
 } from './engine/authService';
+import { AccountSessionGuard } from './engine/sessionGuard';
 import {
   isSharedMultiplayerMap,
   MultiplayerRoomManager,
@@ -953,13 +959,35 @@ function parseSavedCoins(val: unknown): number {
   return 150;
 }
 
+function computePersistSignature(state: PersistedGameState): string {
+  const { clientSavedAt: _ignored, ...rest } = state;
+  return JSON.stringify(rest);
+}
+
 export default function App() {
   const [session, setSession] = useState<PlayerSession | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const [cloudSaveWarning, setCloudSaveWarning] = useState<string | null>(null);
   const sessionRef = useRef<PlayerSession | null>(session);
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
   const hydratedPublicIdRef = useRef<string | null>(null);
+  const sessionDisplacedRef = useRef<boolean>(false);
+  const sessionGuardRef = useRef<AccountSessionGuard | null>(null);
+  const saveDebounceTimerRef = useRef<number | null>(null);
+  const retrySaveTimerRef = useRef<number | null>(null);
+  const saveInFlightRef = useRef<boolean>(false);
+  const queuedSaveRef = useRef<{
+    session: PlayerSession;
+    state: PersistedGameState;
+  } | null>(null);
+  const lastConfirmedSigRef = useRef<string>('');
+  const hasDirtyUnsavedRef = useRef<boolean>(false);
+  const skipNextSnapshotSaveRef = useRef<boolean>(false);
+  const forceSyncOnHydrateRef = useRef<boolean>(false);
+  const lastKeepaliveSigRef = useRef<string>('');
+  const lastKeepaliveAtRef = useRef<number>(0);
 
   const roomManagerRef = useRef<MultiplayerRoomManager | null>(null);
   const [roomOnlineCount, setRoomOnlineCount] = useState<number>(1);
@@ -1117,6 +1145,29 @@ export default function App() {
     }
     if (levelsGained > 0) {
       showLevelUpNotice(nextState.level);
+    }
+
+    // Persist gift-code reward & redeemedCodes immediately so sudden exit never loses it
+    const immediateSnapshot: PersistedGameState = {
+      ...latestSnapshotRef.current,
+      clientSavedAt: Date.now(),
+      coins: coinsRef.current,
+      playerProgress: playerProgressRef.current,
+      mining: {
+        ...latestSnapshotRef.current.mining,
+        oreInventory: oreInventoryRef.current,
+      },
+    };
+    latestSnapshotRef.current = immediateSnapshot;
+    hasDirtyUnsavedRef.current = true;
+    const activeSession = sessionRef.current;
+    if (
+      activeSession &&
+      !activeSession.needsCharacterName &&
+      !sessionDisplacedRef.current &&
+      hydratedPublicIdRef.current === activeSession.publicId
+    ) {
+      flushCloudSaveRef.current(activeSession, immediateSnapshot);
     }
 
     return {
@@ -1459,6 +1510,7 @@ export default function App() {
       ownedHeadwear,
       ownedBacks,
       ownedHands,
+      ownedStickers,
       config,
       inventoryCounts,
       placedItems,
@@ -1478,50 +1530,331 @@ export default function App() {
     ]
   );
   const latestSnapshotRef = useRef<PersistedGameState>(latestSnapshot);
-  useEffect(() => {
-    latestSnapshotRef.current = latestSnapshot;
-  }, [latestSnapshot]);
 
-  // Debounced per-account cloud/local persistence
+  const handleSessionDisplacedRef = useRef<(reason: string) => void>(() => {});
+  handleSessionDisplacedRef.current = (reason: string) => {
+    if (sessionDisplacedRef.current) return;
+    sessionDisplacedRef.current = true;
+    const active = sessionRef.current;
+
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+      saveDebounceTimerRef.current = null;
+    }
+    if (retrySaveTimerRef.current !== null) {
+      window.clearTimeout(retrySaveTimerRef.current);
+      retrySaveTimerRef.current = null;
+    }
+    queuedSaveRef.current = null;
+    hasDirtyUnsavedRef.current = false;
+
+    if (active?.publicId) {
+      clearPendingCloudBackup(active.publicId);
+    }
+    sessionGuardRef.current?.destroy();
+    sessionGuardRef.current = null;
+    roomManagerRef.current?.destroy();
+    roomManagerRef.current = null;
+    hydratedPublicIdRef.current = null;
+    sessionRef.current = null;
+    setCloudSaveWarning(null);
+    setSessionNotice(reason);
+    applyPersistedAccountState(null, '');
+    setSession(null);
+  };
+
+  const runSerializedSaveRef = useRef<
+    (targetSession: PlayerSession, stateToSave: PersistedGameState) => Promise<void>
+  >(async () => {});
+  runSerializedSaveRef.current = async (
+    targetSession: PlayerSession,
+    stateToSave: PersistedGameState
+  ) => {
+    if (
+      sessionDisplacedRef.current ||
+      sessionRef.current?.sessionToken !== targetSession.sessionToken
+    ) {
+      saveInFlightRef.current = false;
+      queuedSaveRef.current = null;
+      return;
+    }
+
+    saveInFlightRef.current = true;
+    const savedSig = computePersistSignature(stateToSave);
+    const res = await saveAccountGameState(targetSession, stateToSave);
+    saveInFlightRef.current = false;
+
+    if (
+      sessionDisplacedRef.current ||
+      sessionRef.current?.sessionToken !== targetSession.sessionToken
+    ) {
+      queuedSaveRef.current = null;
+      return;
+    }
+
+    if (res.sessionExpired) {
+      handleSessionDisplacedRef.current(
+        res.error ||
+          'Tài khoản này đã được đăng nhập ở nơi khác hoặc phiên đăng nhập đã hết hạn.'
+      );
+      return;
+    }
+
+    if (res.ok) {
+      lastConfirmedSigRef.current = savedSig;
+      if (computePersistSignature(latestSnapshotRef.current) === savedSig) {
+        hasDirtyUnsavedRef.current = false;
+      }
+      setCloudSaveWarning(null);
+      if (retrySaveTimerRef.current !== null) {
+        window.clearTimeout(retrySaveTimerRef.current);
+        retrySaveTimerRef.current = null;
+      }
+    } else if (targetSession.mode === 'supabase') {
+      setCloudSaveWarning(
+        'Mạng chập chờn — tiến trình đã lưu tạm trên máy và sẽ tự đồng bộ lại.'
+      );
+      if (retrySaveTimerRef.current === null) {
+        retrySaveTimerRef.current = window.setTimeout(() => {
+          retrySaveTimerRef.current = null;
+          const cur = sessionRef.current;
+          if (
+            cur &&
+            !cur.needsCharacterName &&
+            !sessionDisplacedRef.current &&
+            hydratedPublicIdRef.current === cur.publicId &&
+            hasDirtyUnsavedRef.current
+          ) {
+            void runSerializedSaveRef.current(cur, {
+              ...latestSnapshotRef.current,
+              clientSavedAt: Date.now(),
+            });
+          }
+        }, 5000);
+      }
+    }
+
+    const nextQueued = queuedSaveRef.current;
+    queuedSaveRef.current = null;
+    if (
+      nextQueued &&
+      !sessionDisplacedRef.current &&
+      sessionRef.current?.sessionToken === nextQueued.session.sessionToken
+    ) {
+      void runSerializedSaveRef.current(nextQueued.session, nextQueued.state);
+    }
+  };
+
+  const flushCloudSaveRef = useRef<
+    (targetSession: PlayerSession, stateToSave: PersistedGameState) => void
+  >(() => {});
+  flushCloudSaveRef.current = (
+    targetSession: PlayerSession,
+    stateToSave: PersistedGameState
+  ) => {
+    if (
+      sessionDisplacedRef.current ||
+      !targetSession ||
+      targetSession.needsCharacterName ||
+      hydratedPublicIdRef.current !== targetSession.publicId
+    ) {
+      return;
+    }
+
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+      saveDebounceTimerRef.current = null;
+    }
+
+    const stamped: PersistedGameState = {
+      ...stateToSave,
+      clientSavedAt: Date.now(),
+    };
+    latestSnapshotRef.current = stamped;
+    hasDirtyUnsavedRef.current = true;
+
+    if (targetSession.mode === 'supabase') {
+      markPendingCloudBackup(targetSession.publicId, stamped);
+    }
+
+    if (saveInFlightRef.current) {
+      queuedSaveRef.current = { session: targetSession, state: stamped };
+      return;
+    }
+    void runSerializedSaveRef.current(targetSession, stamped);
+  };
+
+  // Synchronous local safety checkpoint + fast 220ms serialized cloud save on every tiny state change
   useEffect(() => {
     if (
       !session ||
       session.needsCharacterName ||
+      sessionDisplacedRef.current ||
       hydratedPublicIdRef.current !== session.publicId
     ) {
+      latestSnapshotRef.current = latestSnapshot;
       return;
     }
-    const timer = window.setTimeout(() => {
-      void saveAccountGameState(session, latestSnapshot);
-    }, 900);
-    return () => window.clearTimeout(timer);
+
+    const sig = computePersistSignature(latestSnapshot);
+    if (skipNextSnapshotSaveRef.current) {
+      skipNextSnapshotSaveRef.current = false;
+      latestSnapshotRef.current = latestSnapshot;
+      lastConfirmedSigRef.current = sig;
+      hasDirtyUnsavedRef.current = false;
+      return;
+    }
+
+    const stamped: PersistedGameState = {
+      ...latestSnapshot,
+      clientSavedAt: Date.now(),
+    };
+    latestSnapshotRef.current = stamped;
+
+    if (forceSyncOnHydrateRef.current) {
+      forceSyncOnHydrateRef.current = false;
+      flushCloudSaveRef.current(session, stamped);
+      return;
+    }
+
+    if (sig === lastConfirmedSigRef.current && !hasDirtyUnsavedRef.current) {
+      return;
+    }
+
+    hasDirtyUnsavedRef.current = true;
+    if (session.mode === 'supabase') {
+      markPendingCloudBackup(session.publicId, stamped);
+    } else {
+      void saveAccountGameState(session, stamped);
+      lastConfirmedSigRef.current = sig;
+      hasDirtyUnsavedRef.current = false;
+      return;
+    }
+
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+    }
+    const targetSession = session;
+    saveDebounceTimerRef.current = window.setTimeout(() => {
+      saveDebounceTimerRef.current = null;
+      if (
+        sessionDisplacedRef.current ||
+        sessionRef.current?.sessionToken !== targetSession.sessionToken
+      ) {
+        return;
+      }
+      flushCloudSaveRef.current(targetSession, latestSnapshotRef.current);
+    }, 220);
+
+    return () => {
+      if (saveDebounceTimerRef.current !== null) {
+        window.clearTimeout(saveDebounceTimerRef.current);
+        saveDebounceTimerRef.current = null;
+      }
+    };
   }, [session, latestSnapshot]);
 
-  // Flush state save on tab backgrounding or page close
+  // Crash-safe keepalive flush on sudden tab close, refresh, backgrounding, or reconnect
   useEffect(() => {
-    const flushSave = () => {
+    const flushOnExit = () => {
       const active = sessionRef.current;
       if (
+        sessionDisplacedRef.current ||
         !active ||
         active.needsCharacterName ||
         hydratedPublicIdRef.current !== active.publicId
       ) {
         return;
       }
-      void saveAccountGameState(active, latestSnapshotRef.current);
+      if (saveDebounceTimerRef.current !== null) {
+        window.clearTimeout(saveDebounceTimerRef.current);
+        saveDebounceTimerRef.current = null;
+      }
+      const sig = computePersistSignature(latestSnapshotRef.current);
+      if (
+        !hasDirtyUnsavedRef.current &&
+        !saveInFlightRef.current &&
+        sig === lastConfirmedSigRef.current
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (
+        sig === lastKeepaliveSigRef.current &&
+        now - lastKeepaliveAtRef.current < 800
+      ) {
+        return;
+      }
+      lastKeepaliveSigRef.current = sig;
+      lastKeepaliveAtRef.current = now;
+      saveAccountGameStateKeepalive(active, latestSnapshotRef.current, (res) => {
+        if (res.sessionExpired) {
+          handleSessionDisplacedRef.current(
+            res.error ||
+              'Tài khoản này đã được đăng nhập ở nơi khác hoặc phiên đăng nhập đã hết hạn.'
+          );
+        } else if (res.ok) {
+          lastConfirmedSigRef.current = sig;
+          hasDirtyUnsavedRef.current = false;
+        }
+      });
     };
+
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        flushSave();
+        flushOnExit();
       }
     };
-    window.addEventListener('pagehide', flushSave);
+
+    const onOnline = () => {
+      const active = sessionRef.current;
+      if (
+        !sessionDisplacedRef.current &&
+        active &&
+        !active.needsCharacterName &&
+        hydratedPublicIdRef.current === active.publicId &&
+        hasDirtyUnsavedRef.current
+      ) {
+        flushCloudSaveRef.current(active, latestSnapshotRef.current);
+      }
+    };
+
+    window.addEventListener('beforeunload', flushOnExit);
+    window.addEventListener('pagehide', flushOnExit);
+    window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('pagehide', flushSave);
+      window.removeEventListener('beforeunload', flushOnExit);
+      window.removeEventListener('pagehide', flushOnExit);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
+
+  // Live single-session enforcement across browser tabs & remote devices
+  const guardPublicId = session?.publicId ?? null;
+  const guardSessionToken = session?.sessionToken ?? null;
+  const guardMode = session?.mode ?? null;
+  useEffect(() => {
+    sessionGuardRef.current?.destroy();
+    sessionGuardRef.current = null;
+    if (!guardPublicId || !guardSessionToken || !guardMode) return;
+
+    const guard = new AccountSessionGuard(
+      guardPublicId,
+      guardMode,
+      (reason) => {
+        handleSessionDisplacedRef.current(reason);
+      }
+    );
+    sessionGuardRef.current = guard;
+    return () => {
+      guard.destroy();
+      if (sessionGuardRef.current === guard) {
+        sessionGuardRef.current = null;
+      }
+    };
+  }, [guardPublicId, guardSessionToken, guardMode]);
 
   // Shared multiplayer room sync (every map EXCEPT private solo maps 'house' & 'restaurant')
   const sessionPublicId = session?.publicId ?? null;
@@ -1554,29 +1887,60 @@ export default function App() {
 
   const handleAuthenticated = (res: AuthResult) => {
     if (!res.ok || !res.session) return;
-    applyPersistedAccountState(
-      res.initialState ?? null,
-      res.session.characterName
-    );
+    sessionDisplacedRef.current = false;
+    setSessionNotice(null);
+    setCloudSaveWarning(null);
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+      saveDebounceTimerRef.current = null;
+    }
+    if (retrySaveTimerRef.current !== null) {
+      window.clearTimeout(retrySaveTimerRef.current);
+      retrySaveTimerRef.current = null;
+    }
+    queuedSaveRef.current = null;
+
+    let stateToApply = res.initialState ?? null;
+    let recoveredUnsyncedBackup = false;
+
+    if (res.session.mode === 'supabase') {
+      const pending = readPendingCloudBackup(res.session.publicId);
+      if (pending) {
+        const cloudTs = extractStateTimestamp(res.initialState);
+        if (!res.initialState || pending.updatedAt > cloudTs) {
+          stateToApply = pending.state as unknown as Record<string, unknown>;
+          recoveredUnsyncedBackup = true;
+        } else {
+          clearPendingCloudBackup(res.session.publicId);
+        }
+      }
+    }
+
+    applyPersistedAccountState(stateToApply, res.session.characterName);
     hydratedPublicIdRef.current = res.session.publicId;
+    sessionRef.current = res.session;
+    skipNextSnapshotSaveRef.current = !recoveredUnsyncedBackup;
+    forceSyncOnHydrateRef.current = recoveredUnsyncedBackup;
+    hasDirtyUnsavedRef.current = recoveredUnsyncedBackup;
     setSession(res.session);
   };
 
   const handleCharacterNamed = (charName: string) => {
     const active = sessionRef.current;
-    if (!active) return;
+    if (!active || sessionDisplacedRef.current) return;
     const nextSession: PlayerSession = {
       ...active,
       characterName: charName,
       needsCharacterName: false,
     };
     hydratedPublicIdRef.current = nextSession.publicId;
+    sessionRef.current = nextSession;
     setConfig((prev) => ({ ...prev, name: charName }));
     setActiveMap('xom_cui');
-    setSession(nextSession);
 
     const immediateSnapshot: PersistedGameState = {
       ...latestSnapshotRef.current,
+      clientSavedAt: Date.now(),
       fashion: {
         ...latestSnapshotRef.current.fashion,
         avatarConfig: {
@@ -1585,13 +1949,21 @@ export default function App() {
         },
       },
     };
-    void saveAccountGameState(nextSession, immediateSnapshot);
+    latestSnapshotRef.current = immediateSnapshot;
+    skipNextSnapshotSaveRef.current = true;
+    setSession(nextSession);
+    flushCloudSaveRef.current(nextSession, immediateSnapshot);
   };
 
   const handleResetLobbySession = () => {
+    sessionGuardRef.current?.destroy();
+    sessionGuardRef.current = null;
     roomManagerRef.current?.destroy();
     roomManagerRef.current = null;
     hydratedPublicIdRef.current = null;
+    sessionRef.current = null;
+    sessionDisplacedRef.current = false;
+    setCloudSaveWarning(null);
     applyPersistedAccountState(null, '');
     setSession(null);
   };
@@ -1600,7 +1972,9 @@ export default function App() {
     nextName: string
   ): Promise<ActionResult> => {
     const active = sessionRef.current;
-    if (!active) return { ok: false, error: 'Chưa đăng nhập.' };
+    if (!active || sessionDisplacedRef.current) {
+      return { ok: false, error: 'Chưa đăng nhập.' };
+    }
     const blockedOnlineNames =
       roomManagerRef.current
         ?.getRemotePlayers()
@@ -1610,14 +1984,34 @@ export default function App() {
       nextName,
       blockedOnlineNames
     );
+    if (res.sessionExpired) {
+      handleSessionDisplacedRef.current(
+        res.error ||
+          'Tài khoản này đã được đăng nhập ở nơi khác hoặc phiên đăng nhập đã hết hạn.'
+      );
+      return res;
+    }
     if (res.ok && res.characterName) {
       const updated: PlayerSession = {
         ...active,
         characterName: res.characterName,
         needsCharacterName: false,
       };
+      sessionRef.current = updated;
       setSession(updated);
       setConfig((prev) => ({ ...prev, name: res.characterName! }));
+      const immediateSnapshot: PersistedGameState = {
+        ...latestSnapshotRef.current,
+        clientSavedAt: Date.now(),
+        fashion: {
+          ...latestSnapshotRef.current.fashion,
+          avatarConfig: {
+            ...latestSnapshotRef.current.fashion.avatarConfig,
+            name: res.characterName,
+          },
+        },
+      };
+      flushCloudSaveRef.current(updated, immediateSnapshot);
     }
     return res;
   };
@@ -1627,25 +2021,53 @@ export default function App() {
     newPw: string
   ): Promise<ActionResult> => {
     const active = sessionRef.current;
-    if (!active) return { ok: false, error: 'Chưa đăng nhập.' };
-    return changeAccountPassword(active, oldPw, newPw);
+    if (!active || sessionDisplacedRef.current) {
+      return { ok: false, error: 'Chưa đăng nhập.' };
+    }
+    const res = await changeAccountPassword(active, oldPw, newPw);
+    if (res.sessionExpired) {
+      handleSessionDisplacedRef.current(
+        res.error ||
+          'Tài khoản này đã được đăng nhập ở nơi khác hoặc phiên đăng nhập đã hết hạn.'
+      );
+    }
+    return res;
   };
 
   const handleLogout = async () => {
     const active = sessionRef.current;
+    if (saveDebounceTimerRef.current !== null) {
+      window.clearTimeout(saveDebounceTimerRef.current);
+      saveDebounceTimerRef.current = null;
+    }
+    if (retrySaveTimerRef.current !== null) {
+      window.clearTimeout(retrySaveTimerRef.current);
+      retrySaveTimerRef.current = null;
+    }
     if (
       active &&
+      !sessionDisplacedRef.current &&
       !active.needsCharacterName &&
       hydratedPublicIdRef.current === active.publicId
     ) {
-      await saveAccountGameState(active, latestSnapshotRef.current);
+      await saveAccountGameState(active, {
+        ...latestSnapshotRef.current,
+        clientSavedAt: Date.now(),
+      });
     }
     if (active) {
       await logoutPlayerAccount(active);
+      clearPendingCloudBackup(active.publicId);
     }
+    sessionGuardRef.current?.destroy();
+    sessionGuardRef.current = null;
     roomManagerRef.current?.destroy();
     roomManagerRef.current = null;
     hydratedPublicIdRef.current = null;
+    sessionRef.current = null;
+    sessionDisplacedRef.current = false;
+    setCloudSaveWarning(null);
+    setSessionNotice(null);
     applyPersistedAccountState(null, '');
     setSession(null);
   };
@@ -1716,6 +2138,16 @@ export default function App() {
   ) => {
     setMapMenuOpen(false);
     if (nextMap === activeMap) return;
+    const active = sessionRef.current;
+    if (
+      active &&
+      !sessionDisplacedRef.current &&
+      !active.needsCharacterName &&
+      hydratedPublicIdRef.current === active.publicId &&
+      hasDirtyUnsavedRef.current
+    ) {
+      flushCloudSaveRef.current(active, latestSnapshotRef.current);
+    }
     if (
       nextMap === 'xom_cui' &&
       activeMap !== 'sanrio_store' &&
@@ -3262,6 +3694,8 @@ export default function App() {
     return (
       <LobbyAuthScreen
         session={session}
+        sessionNotice={sessionNotice}
+        onDismissSessionNotice={() => setSessionNotice(null)}
         previewAvatarConfig={effectiveConfig}
         onAuthenticated={handleAuthenticated}
         onCharacterNamed={handleCharacterNamed}
@@ -4185,6 +4619,15 @@ export default function App() {
         <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 pointer-events-none max-w-[92vw]">
           <div className="px-3.5 py-2 rounded-2xl bg-slate-900/95 text-white border border-slate-600 shadow-2xl text-xs font-bold text-center">
             {fullscreenNotice}
+          </div>
+        </div>
+      )}
+
+      {/* Temporary Cloud Sync Retry Banner (only shown on network hiccup) */}
+      {cloudSaveWarning && (
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none max-w-[92vw]">
+          <div className="px-3.5 py-1.5 rounded-xl bg-amber-900/90 text-amber-50 border border-amber-400/60 shadow-lg text-[11px] font-bold text-center">
+            {cloudSaveWarning}
           </div>
         </div>
       )}

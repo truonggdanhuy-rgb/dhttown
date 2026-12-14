@@ -64,8 +64,11 @@ import {
   drawUnifiedHair,
   drawUnifiedHairBehind,
   drawUnifiedHeadwear,
+  drawUnifiedHiResOutfit,
   drawUnifiedTop,
   getUnifiedTopRenderOptions,
+  hasLoadedUnifiedHiResBoots,
+  hasLoadedUnifiedHiResOutfit,
   hasUnifiedBoots,
   hasUnifiedBottomSkirt,
   hasUnifiedTop,
@@ -7132,14 +7135,17 @@ export function renderBase2ToCanvas(
   );
 
   const imageHairEntry = getImageHairEntry(effectiveConfig.hairStyle);
-  if (imageHairEntry) {
+  const hasHiResOutfit = hasLoadedUnifiedHiResOutfit(effectiveConfig);
+  if (imageHairEntry || hasHiResOutfit) {
     targetCanvas.width = BASE2_WIDTH * scale;
     targetCanvas.height = BASE2_HEIGHT * scale;
     const ctx = targetCanvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
 
-    const sheetImg = getLoadedHairSheetImage(imageHairEntry.sheetUrl);
+    const sheetImg = imageHairEntry
+      ? getLoadedHairSheetImage(imageHairEntry.sheetUrl)
+      : null;
     const blitPixelBuf = () => {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(
@@ -7173,20 +7179,30 @@ export function renderBase2ToCanvas(
       ctx.restore();
     };
 
-    // Phase 1: shadow + behind-back accessory + frontBehind hair
+    const hairWriter = createHairMaskedPixelWriter(
+      buf,
+      effectiveConfig.headwearId,
+      anim.headY
+    );
+
+    // Phase 1: shadow + behind-back accessory + behind-body hair
     if (!options.hideShadow) {
       drawShadow(buf, action, anim.bodyY, anim.mount);
     }
     drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
+    if (!imageHairEntry) {
+      drawHairBehind(hairWriter, effectiveConfig, anim);
+    }
     blitPixelBuf();
-    if (effectiveConfig.view !== 'back') {
+    if (imageHairEntry && effectiveConfig.view !== 'back') {
       drawImageHairPart(imageHairEntry.frontBehind);
     }
 
-    // Phase 2: mount + body + arms + behind-hair headwear + head/face + main hair
+    // Phase 2: mount + body + arms + behind-hair headwear + head/face + hi-res outfit + main hair
+    const isSitPose = action === 'sit';
+    const hasHiResBoots = hasHiResOutfit && hasLoadedUnifiedHiResBoots(effectiveConfig);
     buf.reset();
     if (anim.mount.active) {
-      const isSitPose = action === 'sit';
       const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
       const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
       const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
@@ -7205,8 +7221,7 @@ export function renderBase2ToCanvas(
       );
     }
     drawBodyAndArms(buf, effectiveConfig, anim, action);
-    if (anim.mount.active) {
-      const isSitPose = action === 'sit';
+    if (anim.mount.active && !hasHiResBoots) {
       const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
       const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
       const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
@@ -7233,13 +7248,76 @@ export function renderBase2ToCanvas(
       buf.rect(42, neckY, 12, 2, '#451A03');
       buf.rect(43, neckY, 10, 1, '#B45309');
     }
-    drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
+    if (!hasHiResOutfit) {
+      drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
+    }
     drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
     drawHeadAndFace(buf, effectiveConfig, anim, action);
     blitPixelBuf();
-    drawImageHairPart(
-      effectiveConfig.view === 'back' ? imageHairEntry.back : imageHairEntry.front
-    );
+
+    if (hasHiResOutfit) {
+      const lDx = isSitPose ? 0 : anim.mount.leftLegDx;
+      const rDx = isSitPose ? 0 : anim.mount.rightLegDx;
+      const sxL = (isSitPose ? 38 : 39) + lDx;
+      const sxR = (isSitPose ? 50 : 49) + rDx;
+      const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
+      const rLegBottom = 97 + anim.bodyY + anim.rightLegDy;
+      drawUnifiedHiResOutfit(
+        ctx,
+        effectiveConfig,
+        scale,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.bodyY,
+        effectiveConfig.view === 'back',
+        isSitPose,
+        sxL,
+        sxR,
+        lLegBottom,
+        rLegBottom,
+        38.5,
+        56.5,
+        55.5 + anim.bodyY,
+        anim.leftHandX,
+        anim.leftHandY,
+        anim.rightHandX,
+        anim.rightHandY
+      );
+      if (anim.mount.active && hasHiResBoots) {
+        const lLegX = (isSitPose ? 41.5 : 42.5) + lDx;
+        const rLegX = (isSitPose ? 53.5 : 52.5) + rDx;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.scale(scale, scale);
+        drawMountOverRider(
+          ctx,
+          BASE2_SIDE_PAD,
+          BASE2_TOP_PAD,
+          anim.mount,
+          lLegX,
+          rLegX,
+          lLegBottom,
+          rLegBottom,
+          effectiveConfig.view === 'back'
+        );
+        ctx.restore();
+      }
+      if (effectiveConfig.backId !== 'none') {
+        buf.reset();
+        drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
+        blitPixelBuf();
+      }
+    }
+
+    if (imageHairEntry) {
+      drawImageHairPart(
+        effectiveConfig.view === 'back' ? imageHairEntry.back : imageHairEntry.front
+      );
+    } else {
+      buf.reset();
+      drawHair(hairWriter, effectiveConfig, anim);
+      blitPixelBuf();
+    }
 
     // Phase 3: overHair headwear + mascot + handheld + premium effects
     buf.reset();

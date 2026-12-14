@@ -174,12 +174,44 @@ export interface ArmBandSpec {
   variant?: 'cuff' | 'doubleStripe';
 }
 
+export interface HiResRectSpec {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+export interface UnifiedOutfitHiResSpec {
+  sheetUrl: string;
+  top?: {
+    front?: HiResRectSpec;
+    back?: HiResRectSpec;
+    armBandsHiRes?: boolean;
+  };
+  bottomSkirt?: {
+    front?: HiResRectSpec;
+    back?: HiResRectSpec;
+    frontSit?: HiResRectSpec;
+    backSit?: HiResRectSpec;
+  };
+  boots?: {
+    front?: HiResRectSpec;
+    back?: HiResRectSpec;
+  };
+}
+
 export interface UnifiedOutfitDefinition {
   id: string;
   setId?: string;
   topId?: string;
   bottomId?: string;
   hairStyle?: string;
+  /** Optional high-definition PNG sprite sheet overrides (e.g. 4x pixel art for sườn xám). */
+  hiRes?: UnifiedOutfitHiResSpec;
   /** Hair & headpiece layers */
   hair?: {
     frontBehind?: BitmapLayerSpec[];
@@ -278,6 +310,27 @@ const defsByTopId = new Map<string, UnifiedOutfitDefinition>();
 const defsByBottomId = new Map<string, UnifiedOutfitDefinition>();
 const defsByHairId = new Map<string, UnifiedOutfitDefinition>();
 const headwearDefsById = new Map<string, UnifiedHeadwearDefinition>();
+
+const outfitSheetCache = new Map<string, HTMLImageElement>();
+let outfitImageRefreshHook: (() => void) | null = null;
+
+export function registerOutfitImageRefreshHook(hook: () => void): void {
+  outfitImageRefreshHook = hook;
+}
+
+export function getLoadedOutfitSheetImage(url: string): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  let img = outfitSheetCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.onload = () => {
+      outfitImageRefreshHook?.();
+    };
+    img.src = url;
+    outfitSheetCache.set(url, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
 
 const expandedRowsCache = new WeakMap<object, string[]>();
 
@@ -386,6 +439,9 @@ export function registerUnifiedOutfit(def: UnifiedOutfitDefinition): void {
   if (def.topId) defsByTopId.set(def.topId, def);
   if (def.bottomId) defsByBottomId.set(def.bottomId, def);
   if (def.hairStyle) defsByHairId.set(def.hairStyle, def);
+  if (def.hiRes?.sheetUrl && typeof window !== 'undefined') {
+    getLoadedOutfitSheetImage(def.hiRes.sheetUrl);
+  }
 }
 
 export function registerUnifiedHeadwear(def: UnifiedHeadwearDefinition): void {
@@ -577,6 +633,33 @@ export function hasUnifiedBottomSkirt(bottomId: string): boolean {
   return Boolean(defsByBottomId.get(bottomId)?.bottomSkirt);
 }
 
+export function hasLoadedUnifiedHiResTop(config: AvatarConfig): boolean {
+  const def = defsByTopId.get(config.topId);
+  if (!def?.hiRes?.top) return false;
+  return Boolean(getLoadedOutfitSheetImage(def.hiRes.sheetUrl));
+}
+
+export function hasLoadedUnifiedHiResBottomSkirt(config: AvatarConfig): boolean {
+  const def = defsByBottomId.get(config.bottomId);
+  if (!def?.hiRes?.bottomSkirt) return false;
+  return Boolean(getLoadedOutfitSheetImage(def.hiRes.sheetUrl));
+}
+
+export function hasLoadedUnifiedHiResBoots(config: AvatarConfig): boolean {
+  if (config.shoesId !== 'none') return false;
+  const def = defsByBottomId.get(config.bottomId);
+  if (!def?.hiRes?.boots) return false;
+  return Boolean(getLoadedOutfitSheetImage(def.hiRes.sheetUrl));
+}
+
+export function hasLoadedUnifiedHiResOutfit(config: AvatarConfig): boolean {
+  return (
+    hasLoadedUnifiedHiResTop(config) ||
+    hasLoadedUnifiedHiResBottomSkirt(config) ||
+    hasLoadedUnifiedHiResBoots(config)
+  );
+}
+
 export function getUnifiedTopRenderOptions(topId: string): {
   torsoSideBottom?: number;
   skipSideOutline?: boolean;
@@ -691,6 +774,7 @@ export function drawUnifiedBoots(
 ): boolean {
   const def = defsByBottomId.get(config.bottomId);
   if (!def?.boots) return false;
+  if (hasLoadedUnifiedHiResBoots(config)) return true;
 
   const ops = def.boots.ops;
   for (const [sx, legB, isRightLeg] of [
@@ -874,8 +958,12 @@ export function drawUnifiedTop(
     }
   }
 
+  const hasHiResTop = hasLoadedUnifiedHiResTop(config);
+  const topHiResSpec = isBack ? def.hiRes?.top?.back : def.hiRes?.top?.front;
+  const skipHiResArmBands = Boolean(hasHiResTop && def.hiRes?.top?.armBandsHiRes);
+
   const armBands = def.top.armBands;
-  if (armBands) {
+  if (armBands && !skipHiResArmBands) {
     for (let i = 0; i < armBands.length; i++) {
       const band = armBands[i];
       const outCol = band.outlineColor ?? UNIFIED_OUTLINE;
@@ -955,7 +1043,9 @@ export function drawUnifiedTop(
     }
   }
 
-  drawBitmapLayers(b, isBack ? def.top.back : def.top.front, by);
+  if (!(hasHiResTop && topHiResSpec)) {
+    drawBitmapLayers(b, isBack ? def.top.back : def.top.front, by);
+  }
   return true;
 }
 
@@ -967,7 +1057,7 @@ export function drawUnifiedBottomOverlay(
   isSit: boolean
 ): void {
   const bottomDef = defsByBottomId.get(config.bottomId);
-  if (bottomDef?.bottomSkirt) {
+  if (bottomDef?.bottomSkirt && !hasLoadedUnifiedHiResBottomSkirt(config)) {
     const sk = bottomDef.bottomSkirt;
     const layers = isBack
       ? isSit
@@ -1055,4 +1145,139 @@ export function getUnifiedActiveVfxSpecs(config: AvatarConfig): UnifiedOutfitVfx
     }
   }
   return specs;
+}
+
+export function drawUnifiedHiResOutfit(
+  ctx: CanvasRenderingContext2D,
+  config: AvatarConfig,
+  scale: number,
+  sidePad: number,
+  topPad: number,
+  by: number,
+  isBack: boolean,
+  isSit: boolean,
+  sxL: number,
+  sxR: number,
+  lLegBottom: number,
+  rLegBottom: number,
+  lShoulderX: number,
+  rShoulderX: number,
+  shoulderY: number,
+  leftHandX: number,
+  leftHandY: number,
+  rightHandX: number,
+  rightHandY: number
+): void {
+  const drawRectSpec = (
+    img: HTMLImageElement,
+    spec: HiResRectSpec,
+    offsetX: number,
+    offsetY: number
+  ) => {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+      img,
+      spec.sx,
+      spec.sy,
+      spec.sw,
+      spec.sh,
+      (sidePad + offsetX + spec.dx) * scale,
+      (topPad + offsetY + spec.dy) * scale,
+      spec.dw * scale,
+      spec.dh * scale
+    );
+    ctx.restore();
+  };
+
+  // 1. Boots / Sandals (per-leg)
+  if (config.shoesId === 'none') {
+    const bottomDef = defsByBottomId.get(config.bottomId);
+    const bootHi = bottomDef?.hiRes?.boots;
+    if (bootHi && bottomDef?.hiRes?.sheetUrl) {
+      const img = getLoadedOutfitSheetImage(bottomDef.hiRes.sheetUrl);
+      const spec = isBack ? bootHi.back : bootHi.front;
+      if (img && spec) {
+        drawRectSpec(img, spec, sxL, lLegBottom);
+        drawRectSpec(img, spec, sxR, rLegBottom);
+      }
+    }
+  }
+
+  // 2. Bottom skirt
+  {
+    const bottomDef = defsByBottomId.get(config.bottomId);
+    const skHi = bottomDef?.hiRes?.bottomSkirt;
+    if (skHi && bottomDef?.hiRes?.sheetUrl) {
+      const img = getLoadedOutfitSheetImage(bottomDef.hiRes.sheetUrl);
+      const spec = isBack
+        ? isSit
+          ? skHi.backSit ?? skHi.back
+          : skHi.back
+        : isSit
+          ? skHi.frontSit ?? skHi.front
+          : skHi.front;
+      if (img && spec) {
+        drawRectSpec(img, spec, 0, by);
+      }
+    }
+  }
+
+  // 3. Top bodice + HD bicep arm bands
+  {
+    const topDef = defsByTopId.get(config.topId);
+    const topHi = topDef?.hiRes?.top;
+    if (topHi && topDef?.hiRes?.sheetUrl) {
+      const img = getLoadedOutfitSheetImage(topDef.hiRes.sheetUrl);
+      const spec = isBack ? topHi.back : topHi.front;
+      if (img && spec) {
+        drawRectSpec(img, spec, 0, by);
+      }
+      if (topHi.armBandsHiRes && topDef.top?.armBands) {
+        for (let i = 0; i < topDef.top.armBands.length; i++) {
+          const band = topDef.top.armBands[i];
+          const outCol = band.outlineColor ?? UNIFIED_OUTLINE;
+          const trim = band.trimColor ?? '#FFFFFF';
+          const arms: Array<readonly [number, number, number, number, boolean]> = [
+            [lShoulderX, shoulderY, leftHandX, leftHandY, false],
+            [rShoulderX, shoulderY, rightHandX, rightHandY, true],
+          ];
+          for (const [shX, shY, haX, haY, isRight] of arms) {
+            const matchesSide =
+              !band.onlySide ||
+              (band.onlySide === 'right' && (isBack ? !isRight : isRight)) ||
+              (band.onlySide === 'left' && (isBack ? isRight : !isRight));
+            if (!matchesSide) continue;
+            const cx = shX + (haX - shX) * band.ratio;
+            const cy = shY + (haY - shY) * band.ratio;
+            const boneAngle = Math.atan2(haY - shY, haX - shX);
+
+            ctx.save();
+            ctx.translate((sidePad + cx) * scale, (topPad + cy) * scale);
+            ctx.rotate(boneAngle - Math.PI / 2);
+            const bw = 5.0 * scale;
+            const bh = 3.1 * scale;
+            const x0 = -bw * 0.5;
+            const y0 = -bh * 0.5;
+            ctx.fillStyle = outCol;
+            ctx.fillRect(x0 - 0.5 * scale, y0 - 0.5 * scale, bw + 1.0 * scale, bh + 1.0 * scale);
+            // Top crimson stripe
+            ctx.fillStyle = band.color;
+            ctx.fillRect(x0, y0, bw, bh * 0.36);
+            // Crisp white center stripe
+            ctx.fillStyle = trim;
+            ctx.fillRect(x0, y0 + bh * 0.36, bw, bh * 0.28);
+            // Bottom crimson stripe
+            ctx.fillStyle = band.color;
+            ctx.fillRect(x0, y0 + bh * 0.64, bw, bh * 0.36);
+            // Subtle silk highlight
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            ctx.fillRect(x0 + bw * 0.2, y0 + 0.15 * scale, bw * 0.3, bh * 0.22);
+            ctx.restore();
+          }
+        }
+      }
+    }
+  }
 }

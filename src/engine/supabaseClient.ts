@@ -17,6 +17,14 @@ export function isSupabaseConfigured(): boolean {
   return hasValidUrl && hasValidKey;
 }
 
+export function getSupabaseRestConfig(): { url: string; anonKey: string } | null {
+  if (!isSupabaseConfigured()) return null;
+  return {
+    url: rawUrl.replace(/\/+$/, ''),
+    anonKey: rawAnonKey,
+  };
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (!cachedClient) {

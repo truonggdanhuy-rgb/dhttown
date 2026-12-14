@@ -1,5 +1,6 @@
 import { AvatarConfig, HairStyleId } from '../types/avatar';
 import {
+  registerOutfitImageRefreshHook,
   registerUnifiedOutfitPack,
   UnifiedOutfitDefinition,
 } from './unifiedOutfitEngine';
@@ -69,6 +70,8 @@ function notifyListeners(): void {
 export function triggerPackRefresh(): void {
   notifyListeners();
 }
+
+registerOutfitImageRefreshHook(triggerPackRefresh);
 
 export function subscribePackLoaded(listener: () => void): () => void {
   listeners.add(listener);

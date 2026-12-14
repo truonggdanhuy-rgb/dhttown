@@ -18,7 +18,11 @@ import { PlayerPetsState } from '../data/petCatalog';
 import { PlayerMountsState } from '../data/mountCatalog';
 import { DailyVillageOrderState, OxcartOrdersState } from '../data/xomCuiOrders';
 import { RestaurantSavedState } from '../data/restaurantCatalog';
-import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
+import {
+  getSupabaseClient,
+  getSupabaseRestConfig,
+  isSupabaseConfigured,
+} from './supabaseClient';
 
 export interface PlayerSession {
   mode: 'supabase' | 'local';
@@ -31,6 +35,7 @@ export interface PlayerSession {
 
 export interface PersistedGameState {
   version: number;
+  clientSavedAt?: number;
   coins: number;
   playerProgress: PlayerProgressState;
   fashion: {
@@ -80,7 +85,14 @@ export interface AuthResult {
 export interface ActionResult {
   ok: boolean;
   error?: string;
+  sessionExpired?: boolean;
   characterName?: string;
+}
+
+export interface SaveStateResult {
+  ok: boolean;
+  sessionExpired?: boolean;
+  error?: string;
 }
 
 interface LocalAccountRecord {
@@ -92,9 +104,88 @@ interface LocalAccountRecord {
   createdAt: number;
 }
 
+export interface PendingCloudBackupRecord {
+  updatedAt: number;
+  state: PersistedGameState;
+}
+
 const LOCAL_ACCOUNTS_KEY = 'dhttown_local_accounts_v1';
 const LOCAL_STATE_PREFIX = 'dhttown_account_state_v1:';
+const PENDING_CLOUD_SYNC_PREFIX = 'dhttown_pending_cloud_sync_v1:';
 const LOCAL_LEGACY_MIGRATED_KEY = 'dhttown_legacy_migrated_v1';
+
+const SESSION_INVALID_REGEX =
+  /session|token|expired|invalid|unauthorized|hết hạn|nơi khác|thiết bị khác|đăng nhập lại|phiên/i;
+
+function isSessionInvalidError(message: string, code?: string): boolean {
+  if (code === '42501') return true;
+  return SESSION_INVALID_REGEX.test(message);
+}
+
+export function extractStateTimestamp(raw: unknown): number {
+  if (!raw || typeof raw !== 'object') return 0;
+  const val = (raw as Record<string, unknown>).clientSavedAt;
+  return typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : 0;
+}
+
+export function markPendingCloudBackup(
+  publicId: string,
+  state: PersistedGameState
+): void {
+  if (!publicId) return;
+  try {
+    // Only store game progress JSON (never store auth/session tokens in Web Storage)
+    const updatedAt =
+      typeof state.clientSavedAt === 'number' && state.clientSavedAt > 0
+        ? state.clientSavedAt
+        : Date.now();
+    const record: PendingCloudBackupRecord = {
+      updatedAt,
+      state: { ...state, clientSavedAt: updatedAt },
+    };
+    localStorage.setItem(
+      `${PENDING_CLOUD_SYNC_PREFIX}${publicId}`,
+      JSON.stringify(record)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function readPendingCloudBackup(
+  publicId: string
+): PendingCloudBackupRecord | null {
+  if (!publicId) return null;
+  try {
+    const raw = localStorage.getItem(`${PENDING_CLOUD_SYNC_PREFIX}${publicId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingCloudBackupRecord> | null;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.updatedAt !== 'number' ||
+      !parsed.state ||
+      typeof parsed.state !== 'object'
+    ) {
+      return null;
+    }
+    return {
+      updatedAt: parsed.updatedAt,
+      state: parsed.state as PersistedGameState,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingCloudBackup(publicId: string): void {
+  if (!publicId) return;
+  try {
+    localStorage.removeItem(`${PENDING_CLOUD_SYNC_PREFIX}${publicId}`);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
 
@@ -536,7 +627,11 @@ export async function updatePlayerCharacterName(
             error: 'Tên nhân vật này đã có người khác sử dụng.',
           };
         }
-        return { ok: false, error: msg || 'Lỗi lưu tên nhân vật.' };
+        return {
+          ok: false,
+          sessionExpired: isSessionInvalidError(msg, error.code),
+          error: msg || 'Lỗi lưu tên nhân vật.',
+        };
       }
       const res = data as Record<string, unknown> | null;
       if (!res || res.ok !== true) {
@@ -552,6 +647,7 @@ export async function updatePlayerCharacterName(
         }
         return {
           ok: false,
+          sessionExpired: isSessionInvalidError(errMsg),
           error: errMsg,
         };
       }
@@ -605,16 +701,23 @@ export async function changeAccountPassword(
         p_new_password: newPassword,
       });
       if (error) {
-        return { ok: false, error: error.message || 'Đổi mật khẩu thất bại.' };
+        const msg = error.message || '';
+        return {
+          ok: false,
+          sessionExpired: isSessionInvalidError(msg, error.code),
+          error: msg || 'Đổi mật khẩu thất bại.',
+        };
       }
       const res = data as Record<string, unknown> | null;
       if (!res || res.ok !== true) {
+        const errMsg =
+          typeof res?.error === 'string'
+            ? res.error
+            : 'Đổi mật khẩu thất bại.';
         return {
           ok: false,
-          error:
-            typeof res?.error === 'string'
-              ? res.error
-              : 'Đổi mật khẩu thất bại.',
+          sessionExpired: isSessionInvalidError(errMsg),
+          error: errMsg,
         };
       }
       return { ok: true };
@@ -647,28 +750,186 @@ export async function changeAccountPassword(
 export async function saveAccountGameState(
   session: PlayerSession,
   state: PersistedGameState
-): Promise<void> {
+): Promise<SaveStateResult> {
+  const stampedState: PersistedGameState = {
+    ...state,
+    clientSavedAt:
+      typeof state.clientSavedAt === 'number' && state.clientSavedAt > 0
+        ? state.clientSavedAt
+        : Date.now(),
+  };
+
   if (session.mode === 'supabase') {
+    markPendingCloudBackup(session.publicId, stampedState);
     const supabase = getSupabaseClient();
-    if (!supabase || !session.sessionToken) return;
-    try {
-      await supabase.rpc('save_player_state', {
-        p_session_token: session.sessionToken,
-        p_state: state,
-      });
-    } catch {
-      // Ignore transient network save error; next change or flush retries
+    if (!supabase || !session.sessionToken) {
+      return {
+        ok: false,
+        sessionExpired: !session.sessionToken,
+        error: 'Chưa kết nối máy chủ Supabase.',
+      };
     }
-    return;
+    try {
+      const { data, error } = await supabase.rpc('save_player_state', {
+        p_session_token: session.sessionToken,
+        p_state: stampedState,
+      });
+
+      if (error) {
+        const msg = error.message || 'Lỗi lưu tiến trình lên máy chủ.';
+        const expired = isSessionInvalidError(msg, error.code);
+        if (expired) {
+          clearPendingCloudBackup(session.publicId);
+        }
+        return { ok: false, sessionExpired: expired, error: msg };
+      }
+
+      if (data === false) {
+        clearPendingCloudBackup(session.publicId);
+        return {
+          ok: false,
+          sessionExpired: true,
+          error: 'Phiên đăng nhập đã hết hạn hoặc được mở ở thiết bị khác.',
+        };
+      }
+
+      if (data && typeof data === 'object') {
+        const res = data as Record<string, unknown>;
+        if (res.ok === false) {
+          const msg =
+            typeof res.error === 'string' && res.error.trim()
+              ? res.error
+              : 'Phiên đăng nhập đã hết hạn hoặc được mở ở thiết bị khác.';
+          clearPendingCloudBackup(session.publicId);
+          return {
+            ok: false,
+            sessionExpired: true,
+            error: msg,
+          };
+        }
+      }
+
+      clearPendingCloudBackup(session.publicId);
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        sessionExpired: false,
+        error: 'Mất kết nối mạng khi lưu tiến trình.',
+      };
+    }
   }
 
   try {
     localStorage.setItem(
       `${LOCAL_STATE_PREFIX}${session.publicId}`,
-      JSON.stringify(state)
+      JSON.stringify(stampedState)
     );
+    clearPendingCloudBackup(session.publicId);
+    return { ok: true };
   } catch {
-    // Ignore storage quota errors
+    return {
+      ok: false,
+      sessionExpired: false,
+      error: 'Không đủ bộ nhớ trình duyệt để lưu tiến trình.',
+    };
+  }
+}
+
+export function saveAccountGameStateKeepalive(
+  session: PlayerSession,
+  state: PersistedGameState,
+  onResult?: (res: SaveStateResult) => void
+): void {
+  const stampedState: PersistedGameState = {
+    ...state,
+    clientSavedAt: Date.now(),
+  };
+
+  if (session.mode !== 'supabase') {
+    try {
+      localStorage.setItem(
+        `${LOCAL_STATE_PREFIX}${session.publicId}`,
+        JSON.stringify(stampedState)
+      );
+      onResult?.({ ok: true });
+    } catch {
+      onResult?.({
+        ok: false,
+        error: 'Không đủ bộ nhớ trình duyệt để lưu tiến trình.',
+      });
+    }
+    return;
+  }
+
+  markPendingCloudBackup(session.publicId, stampedState);
+  const rest = getSupabaseRestConfig();
+  if (!rest || !session.sessionToken || typeof fetch === 'undefined') {
+    return;
+  }
+
+  const bodyStr = JSON.stringify({
+    p_session_token: session.sessionToken,
+    p_state: stampedState,
+  });
+
+  // Browsers enforce ~64KB cap on fetch keepalive; fallback to normal RPC if larger
+  if (bodyStr.length > 60_000) {
+    void saveAccountGameState(session, stampedState).then((res) => {
+      onResult?.(res);
+    });
+    return;
+  }
+
+  try {
+    void fetch(`${rest.url}/rest/v1/rpc/save_player_state`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: rest.anonKey,
+        Authorization: `Bearer ${rest.anonKey}`,
+      },
+      body: bodyStr,
+    })
+      .then(async (resp) => {
+        if (!resp.ok) {
+          onResult?.({
+            ok: false,
+            sessionExpired: resp.status === 401 || resp.status === 403,
+            error: `HTTP ${resp.status}`,
+          });
+          return;
+        }
+        try {
+          const parsed = (await resp.json()) as unknown;
+          if (
+            parsed === false ||
+            (parsed &&
+              typeof parsed === 'object' &&
+              (parsed as Record<string, unknown>).ok === false)
+          ) {
+            clearPendingCloudBackup(session.publicId);
+            onResult?.({
+              ok: false,
+              sessionExpired: true,
+              error: 'Phiên đăng nhập đã hết hạn hoặc được mở ở thiết bị khác.',
+            });
+            return;
+          }
+        } catch {
+          // Empty or void RPC response still succeeded with HTTP 2xx
+        }
+        clearPendingCloudBackup(session.publicId);
+        onResult?.({ ok: true });
+      })
+      .catch(() => {
+        // Pending backup remains in localStorage for automatic recovery
+      });
+  } catch {
+    void saveAccountGameState(session, stampedState).then((res) => {
+      onResult?.(res);
+    });
   }
 }
 
