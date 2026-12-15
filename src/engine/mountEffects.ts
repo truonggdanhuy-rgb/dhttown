@@ -52,10 +52,54 @@ export function createMountVfxController(): MountVfxController {
     lastX: 0,
     lastY: 0,
     initialized: false,
-    swordFan: 0,
+    swordFan: 1,
     swordTravelDist: 0,
     swordBurst: 0,
     swordIdleSettleMs: 0,
+  };
+}
+
+const SWORD_IDLE_CYCLE_TOTAL_MS = 4450;
+
+function computeSwordIdleCycleState(cycleMs: number): {
+  fan: number;
+  burst: number;
+} {
+  const t = ((cycleMs % SWORD_IDLE_CYCLE_TOTAL_MS) + SWORD_IDLE_CYCLE_TOTAL_MS) % SWORD_IDLE_CYCLE_TOTAL_MS;
+  if (t < 3000) {
+    return { fan: 1, burst: 0 };
+  }
+  if (t < 3460) {
+    // Smoothly gather all 7 swords inward
+    const p = (t - 3000) / 460;
+    const ease = p * p * (3 - 2 * p);
+    return {
+      fan: Math.max(0, 1 - ease),
+      burst: 0.08 * ease,
+    };
+  }
+  if (t < 3640) {
+    // Brief concentrated charge pause before explosive burst
+    const p = (t - 3460) / 180;
+    return {
+      fan: 0,
+      burst: 0.12 + 0.24 * p,
+    };
+  }
+  if (t < 3880) {
+    // Fast explosive snap-open + intense flash
+    const p = (t - 3640) / 240;
+    const snapFan = 1 - Math.pow(1 - p, 3.2);
+    const burst = Math.max(0, 1 - (t - 3640) / 780);
+    return {
+      fan: Math.min(1.04, snapFan),
+      burst,
+    };
+  }
+  // Smooth flash fade-out after burst
+  return {
+    fan: 1,
+    burst: Math.max(0, 1 - (t - 3640) / 780),
   };
 }
 
@@ -442,33 +486,76 @@ export function updateMountVfxController(
   }
 
   if (mountId === 'cuu_kiem_hoang_kim') {
-    // Luôn mở đủ 7 thanh Thất Kiếm Hoàng Kim sau lưng (không thu lại khi đứng yên)
-    ctrl.swordFan = 1;
-    ctrl.swordBurst = 0;
-    ctrl.swordTravelDist = 0;
-    ctrl.swordIdleSettleMs = 0;
+    const isActuallyMoving = isMoving || moveDist > 0.45;
+    const backY = emitterY + metrics.bodyYOffset - 40;
 
-    const interval = isMoving ? 36 : 110;
-    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 60) {
+    if (isActuallyMoving) {
+      ctrl.swordIdleSettleMs = 0;
+      ctrl.swordFan = Math.min(1, ctrl.swordFan + dt * 7);
+      ctrl.swordBurst = Math.max(0, ctrl.swordBurst - dt * 3.2);
+    } else {
+      const prevIdleMs = ctrl.swordIdleSettleMs;
+      let nextIdleMs = prevIdleMs + dt * 1000;
+
+      // Trigger radial golden burst sparks right when the 7 swords snap open at 3.64s!
+      if (prevIdleMs < 3640 && nextIdleMs >= 3640 && ctrl.particles.length < 72) {
+        const burstAnglesDeg = [0, 48, -48, 94, -94, 138, -138];
+        for (let i = 0; i < burstAnglesDeg.length; i++) {
+          const rad = ((burstAnglesDeg[i] - 90) * Math.PI) / 180;
+          const cosA = Math.cos(rad);
+          const sinA = Math.sin(rad);
+          ctrl.particles.push({
+            x: emitterX + cosA * 18,
+            y: backY + sinA * 18,
+            vx: cosA * 74,
+            vy: sinA * 74,
+            life: 0,
+            maxLife: 0.34,
+            kind: 'gold_streak',
+            size: 6,
+          });
+          ctrl.particles.push({
+            x: emitterX + cosA * 24,
+            y: backY + sinA * 24,
+            vx: cosA * 48,
+            vy: sinA * 48 - 6,
+            life: 0,
+            maxLife: 0.48,
+            kind: 'gold_spark',
+            size: 3,
+          });
+        }
+      }
+
+      if (nextIdleMs >= SWORD_IDLE_CYCLE_TOTAL_MS) {
+        nextIdleMs = nextIdleMs % SWORD_IDLE_CYCLE_TOTAL_MS;
+      }
+      ctrl.swordIdleSettleMs = nextIdleMs;
+      const cycle = computeSwordIdleCycleState(nextIdleMs);
+      ctrl.swordFan = cycle.fan;
+      ctrl.swordBurst = cycle.burst;
+    }
+
+    const interval = isActuallyMoving ? 36 : 95;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 64) {
       ctrl.emitAccumMs = 0;
       const len = Math.hypot(dirX, dirY) || 1;
       const bx = -(dirX / len);
       const by = -(dirY / len);
       const jitter = Math.sin(tick * 0.047);
-      const backY = emitterY + metrics.bodyYOffset - 42;
 
       ctrl.particles.push({
-        x: emitterX + jitter * 38,
-        y: backY + Math.cos(tick * 0.037) * 32,
-        vx: isMoving ? bx * (30 + moveDist * 1.4) + jitter * 8 : jitter * 6,
-        vy: isMoving ? by * 16 - 4 : -8,
+        x: emitterX + jitter * 38 * Math.max(0.25, ctrl.swordFan),
+        y: backY + Math.cos(tick * 0.037) * 32 * Math.max(0.25, ctrl.swordFan),
+        vx: isActuallyMoving ? bx * (30 + moveDist * 1.4) + jitter * 8 : jitter * 6,
+        vy: isActuallyMoving ? by * 16 - 4 : -8,
         life: 0,
-        maxLife: isMoving ? 0.5 : 0.72,
+        maxLife: isActuallyMoving ? 0.5 : 0.72,
         kind: 'gold_spark',
         size: 2,
       });
 
-      if (isMoving) {
+      if (isActuallyMoving) {
         ctrl.particles.push({
           x: emitterX + bx * 12 + jitter * 20,
           y: backY + Math.cos(tick * 0.05) * 24,
@@ -588,7 +675,15 @@ export function drawMountGroundVfx(
         ctx.rotate(lean);
         ctx.translate(-clusterX, -pivotY);
       }
-      drawCuuKiemHoangKimCluster(ctx, clusterX, clusterY, 1, 1, 0, tick);
+      drawCuuKiemHoangKimCluster(
+        ctx,
+        clusterX,
+        clusterY,
+        ctrl.swordFan,
+        1,
+        ctrl.swordBurst,
+        tick
+      );
       ctx.restore();
     }
   }
@@ -894,13 +989,25 @@ export function drawMountPreviewEffects(
       ctx.fillRect(Math.round(cx + 20 * scale), Math.round(boardY + 2 * scale), Math.round(3 * scale), Math.max(1, Math.round(scale)));
     }
   } else if (mountId === 'cuu_kiem_hoang_kim') {
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const previewCycle =
+      action === 'idle'
+        ? computeSwordIdleCycleState(tick)
+        : { fan: 1, burst: 0 };
     if (config.view === 'back') {
       const backClusterY = groundY + (metrics.bodyYOffset - 40) * scale;
-      drawCuuKiemHoangKimCluster(ctx, cx, backClusterY, 1, scale * 0.42, 0.12, tick);
+      drawCuuKiemHoangKimCluster(
+        ctx,
+        cx,
+        backClusterY,
+        previewCycle.fan,
+        scale * 0.42,
+        previewCycle.burst,
+        tick
+      );
     }
 
     // Subtle front-layer golden sword-qi sparks around character in UI preview
-    const isMoving = action === 'walk' || action === 'serve_cloche';
     const pxUnit = Math.max(1, Math.round(scale));
     const sparkSpots = [
       { x: -24, y: -62, phase: 0 },
@@ -958,8 +1065,20 @@ export function drawMountPreviewBackEffects(
   const cx = originX + (BASE2_CENTER_X + mt.offsetX) * scale;
   const groundY = originY + (98 + BASE2_TOP_PAD + mt.offsetY) * scale;
   const clusterY = groundY + (metrics.bodyYOffset - 40) * scale;
+  const previewCycle =
+    action === 'idle'
+      ? computeSwordIdleCycleState(tick)
+      : { fan: 1, burst: 0 };
 
-  drawCuuKiemHoangKimCluster(ctx, cx, clusterY, 1, scale * 0.42, 0.12, tick);
+  drawCuuKiemHoangKimCluster(
+    ctx,
+    cx,
+    clusterY,
+    previewCycle.fan,
+    scale * 0.42,
+    previewCycle.burst,
+    tick
+  );
 }
 
 /**
@@ -970,7 +1089,8 @@ export function drawMountBackViewEffects(
   ctx: CanvasRenderingContext2D,
   config: AvatarConfig,
   tick: number,
-  action: CharacterAction
+  action: CharacterAction,
+  mountVfx?: MountVfxController
 ): void {
   const mountId = config.mountId;
   if (
@@ -982,5 +1102,15 @@ export function drawMountBackViewEffects(
   }
 
   const metrics = getMountMotionMetrics(mountId, action, tick);
-  drawCuuKiemHoangKimCluster(ctx, 48, 58 + metrics.bodyYOffset, 1, 1, 0, tick);
+  const fan = mountVfx ? mountVfx.swordFan : 1;
+  const burst = mountVfx ? mountVfx.swordBurst : 0;
+  drawCuuKiemHoangKimCluster(
+    ctx,
+    48,
+    58 + metrics.bodyYOffset,
+    fan,
+    1,
+    burst,
+    tick
+  );
 }

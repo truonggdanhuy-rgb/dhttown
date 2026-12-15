@@ -80,11 +80,13 @@ export interface LocalPlayerBroadcastInput {
   liftY: number;
   config: AvatarConfig;
   characterName: string;
+  createdAt?: number;
 }
 
 export interface PlayerStatePacket {
   pid: string; // Public UUID ONLY (never private account username)
   name: string;
+  cat?: number; // Account createdAt epoch ms
   map: SharedMapId;
   seq: number;
   t: number;
@@ -100,9 +102,27 @@ export interface PlayerStatePacket {
   cfg: CompactAvatarAppearance;
 }
 
+export interface CoinGiftPacket {
+  giftId: string;
+  fromPid: string;
+  fromName: string;
+  toPid: string;
+  amount: number;
+  sentAt: number;
+}
+
+export interface CoinGiftAckPacket {
+  giftId: string;
+  fromPid: string;
+  toPid: string;
+  toName: string;
+  amount: number;
+}
+
 export interface RemotePlayerEntity {
   pid: string;
   characterName: string;
+  createdAt?: number;
   appearance: CompactAvatarAppearance;
   appearanceKey: string;
   x: number;
@@ -213,6 +233,75 @@ function roundVel(n: number): number {
 const ACTIVE_MOVE_INTERVAL_MS = 50; // 20Hz precision stream while moving/acting
 const IDLE_HEARTBEAT_MS = 1400; // Heartbeat keeps late joiners synced cleanly
 const STALE_PEER_MS = 6000;
+const RECEIVED_GIFT_CACHE_KEY = 'dhttown_received_gift_ids_v1';
+
+export const REMOTE_INTERACT_RADIUS = 115;
+export const REMOTE_CLOSE_RADIUS = 155;
+
+export function findRemotePlayerAtPoint(
+  remotes: RemotePlayerEntity[],
+  wx: number,
+  wy: number
+): RemotePlayerEntity | null {
+  let best: RemotePlayerEntity | null = null;
+  let bestDist = Infinity;
+  for (const rp of remotes) {
+    const halfW = 30;
+    const topY = rp.y - 112 - rp.liftY;
+    const bottomY = rp.y + 16;
+    if (Math.abs(wx - rp.x) <= halfW && wy >= topY && wy <= bottomY) {
+      const d = Math.hypot(wx - rp.x, wy - (rp.y - 46 - rp.liftY));
+      if (d < bestDist) {
+        bestDist = d;
+        best = rp;
+      }
+    }
+  }
+  return best;
+}
+
+export function computeRemoteFanScreenPos(
+  rp: RemotePlayerEntity,
+  cam: { camX: number; camY: number; viewW: number; viewH: number },
+  canvas: HTMLCanvasElement | null
+): { x: number; y: number } | null {
+  if (!canvas) return null;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0 || cam.viewW <= 0 || cam.viewH <= 0) {
+    return null;
+  }
+  const worldAnchorX = rp.x;
+  const worldAnchorY = rp.y - 68 - rp.liftY;
+  const rawX = rect.left + ((worldAnchorX - cam.camX) / cam.viewW) * rect.width;
+  const rawY = rect.top + ((worldAnchorY - cam.camY) / cam.viewH) * rect.height;
+  return {
+    x: Math.max(66, Math.min(window.innerWidth - 66, rawX)),
+    y: Math.max(82, Math.min(window.innerHeight - 36, rawY)),
+  };
+}
+
+function loadProcessedGiftIds(): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(RECEIVED_GIFT_CACHE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr)
+      ? new Set(arr.filter((v): v is string => typeof v === 'string'))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveProcessedGiftId(id: string, cache: Set<string>): void {
+  cache.add(id);
+  try {
+    const arr = Array.from(cache).slice(-120);
+    sessionStorage.setItem(RECEIVED_GIFT_CACHE_KEY, JSON.stringify(arr));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export class MultiplayerRoomManager {
   private readonly publicId: string;
@@ -229,6 +318,9 @@ export class MultiplayerRoomManager {
   private remotes = new Map<string, RemotePlayerEntity>();
   private onPeerCountChange?: (totalInRoom: number) => void;
   private lastReportedCount = -1;
+  private receivedGiftIds = loadProcessedGiftIds();
+  private onReceiveCoinGift?: (gift: CoinGiftPacket) => void;
+  private onCoinGiftAck?: (ack: CoinGiftAckPacket) => void;
 
   constructor(
     publicId: string,
@@ -239,6 +331,14 @@ export class MultiplayerRoomManager {
     this.mapId = mapId;
     this.onPeerCountChange = onPeerCountChange;
     this.connect();
+  }
+
+  public setCoinGiftHandlers(
+    onReceive?: (gift: CoinGiftPacket) => void,
+    onAck?: (ack: CoinGiftAckPacket) => void
+  ): void {
+    this.onReceiveCoinGift = onReceive;
+    this.onCoinGiftAck = onAck;
   }
 
   private connect(): void {
@@ -259,6 +359,23 @@ export class MultiplayerRoomManager {
     channel.on('broadcast', { event: 'state' }, ({ payload }) => {
       if (this.destroyed || !payload || typeof payload !== 'object') return;
       this.handleIncomingPacket(payload as PlayerStatePacket);
+    });
+
+    channel.on('broadcast', { event: 'coin_gift' }, ({ payload }) => {
+      if (this.destroyed || !payload || typeof payload !== 'object') return;
+      this.handleIncomingCoinGift(payload as CoinGiftPacket);
+    });
+
+    channel.on('broadcast', { event: 'coin_gift_ack' }, ({ payload }) => {
+      if (this.destroyed || !payload || typeof payload !== 'object') return;
+      const ack = payload as CoinGiftAckPacket;
+      if (
+        ack.fromPid === this.publicId &&
+        typeof ack.giftId === 'string' &&
+        ack.giftId
+      ) {
+        this.onCoinGiftAck?.(ack);
+      }
     });
 
     channel.on('presence', { event: 'sync' }, () => {
@@ -352,6 +469,10 @@ export class MultiplayerRoomManager {
     const dirX = Math.abs(vx) > 2 ? (vx >= 0 ? 1 : -1) : 1;
     const view: ViewDirection = pkt.v === 'back' ? 'back' : 'front';
     const liftY = typeof pkt.lift === 'number' && Number.isFinite(pkt.lift) ? pkt.lift : 0;
+    const createdAt =
+      typeof pkt.cat === 'number' && Number.isFinite(pkt.cat) && pkt.cat > 0
+        ? pkt.cat
+        : undefined;
     const existing = this.remotes.get(pkt.pid);
 
     if (!existing) {
@@ -359,6 +480,7 @@ export class MultiplayerRoomManager {
       this.remotes.set(pkt.pid, {
         pid: pkt.pid,
         characterName: cleanName,
+        createdAt,
         appearance,
         appearanceKey,
         x: pkt.x,
@@ -401,6 +523,9 @@ export class MultiplayerRoomManager {
     }
 
     existing.characterName = cleanName;
+    if (createdAt) {
+      existing.createdAt = createdAt;
+    }
     existing.appearance = appearance;
     existing.appearanceKey = appearanceKey;
     existing.targetX = pkt.x;
@@ -416,6 +541,72 @@ export class MultiplayerRoomManager {
     existing.lastSeq = pkt.seq ?? existing.lastSeq + 1;
     existing.lastPacketLocalAt = now;
     existing.lastSenderTs = pkt.t ?? now;
+  }
+
+  private handleIncomingCoinGift(gift: CoinGiftPacket): void {
+    if (
+      !gift ||
+      gift.toPid !== this.publicId ||
+      typeof gift.giftId !== 'string' ||
+      !gift.giftId ||
+      typeof gift.fromPid !== 'string' ||
+      gift.fromPid === this.publicId ||
+      typeof gift.amount !== 'number' ||
+      !Number.isFinite(gift.amount)
+    ) {
+      return;
+    }
+
+    const amount = Math.floor(gift.amount);
+    if (amount <= 0) return;
+
+    const myName = this.lastSnapshot?.characterName || 'Người chơi';
+    const sendAck = () => {
+      if (!this.channel || !this.isSubscribed || this.destroyed) return;
+      const ack: CoinGiftAckPacket = {
+        giftId: gift.giftId,
+        fromPid: gift.fromPid,
+        toPid: this.publicId,
+        toName: myName,
+        amount,
+      };
+      void this.channel.send({
+        type: 'broadcast',
+        event: 'coin_gift_ack',
+        payload: ack,
+      });
+    };
+
+    if (this.receivedGiftIds.has(gift.giftId)) {
+      // Already processed — resend ACK so sender clears pending check
+      sendAck();
+      return;
+    }
+
+    saveProcessedGiftId(gift.giftId, this.receivedGiftIds);
+    this.onReceiveCoinGift?.({
+      ...gift,
+      amount,
+      fromName:
+        typeof gift.fromName === 'string' && gift.fromName.trim()
+          ? gift.fromName.trim().slice(0, 12)
+          : 'Người chơi',
+    });
+    sendAck();
+  }
+
+  public isPeerOnline(pid: string): boolean {
+    return this.remotes.has(pid) || this.presentIds.has(pid);
+  }
+
+  public sendCoinGiftPacket(packet: CoinGiftPacket): boolean {
+    if (!this.channel || !this.isSubscribed || this.destroyed) return false;
+    void this.channel.send({
+      type: 'broadcast',
+      event: 'coin_gift',
+      payload: packet,
+    });
+    return true;
   }
 
   public publishLocalSnapshot(
@@ -459,6 +650,7 @@ export class MultiplayerRoomManager {
     const packet: PlayerStatePacket = {
       pid: this.publicId,
       name: input.characterName || 'Người chơi',
+      cat: input.createdAt,
       map: this.mapId,
       seq: this.seq,
       t: Math.round(now),

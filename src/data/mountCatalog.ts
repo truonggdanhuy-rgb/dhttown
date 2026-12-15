@@ -83,7 +83,7 @@ export const MOUNT_SLOTS: MountMeta[] = [
     mountId: 'cuu_kiem_hoang_kim',
     name: 'Thất Kiếm Hoàng Kim',
     rank: 'S+',
-    priceCoins: 30000,
+    priceCoins: 20000,
     speedMultiplier: MOUNT_SPEED_BY_RANK['S+'],
     speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S+'],
     comingSoon: false,

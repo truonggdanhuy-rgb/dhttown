@@ -1347,7 +1347,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             tick,
             1,
             activeAction,
-            effectCastElapsedNow
+            effectCastElapsedNow,
+            false,
+            mountVfxRef.current
           );
           if (flightLean !== 0) {
             wCtx.restore();

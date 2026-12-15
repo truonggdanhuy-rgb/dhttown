@@ -124,9 +124,14 @@ import {
 } from '../engine/ritaEscanorVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
+  computeRemoteFanScreenPos,
+  findRemotePlayerAtPoint,
   MultiplayerRoomManager,
+  REMOTE_CLOSE_RADIUS,
+  REMOTE_INTERACT_RADIUS,
   RemotePlayerEntity,
 } from '../engine/multiplayerClient';
+import { SelectedRemotePlayer } from './PlayerInteractOverlay';
 import {
   drawAllOverheadNameplatesOnScreen,
   drawRemoteMultiplayerPlayer,
@@ -164,7 +169,16 @@ interface DesertCanvasProps {
   ritaEscanorCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   equippedPetId?: PetId | null;
   characterName?: string;
+  accountCreatedAt?: number;
   multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
+  selectedRemotePid?: string | null;
+  onSelectRemotePlayer?: (
+    target: SelectedRemotePlayer | null,
+    screenPos?: { x: number; y: number } | null
+  ) => void;
+  onUpdateSelectedRemoteScreenPos?: (
+    pos: { x: number; y: number } | null
+  ) => void;
 }
 
 interface MineSpark {
@@ -203,10 +217,23 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   ritaEscanorCastTrigger = null,
   equippedPetId = null,
   characterName = '',
+  accountCreatedAt,
   multiplayerRoomRef,
+  selectedRemotePid = null,
+  onSelectRemotePlayer,
+  onUpdateSelectedRemoteScreenPos,
 }) => {
   const characterNameRef = useRef(characterName);
   characterNameRef.current = characterName;
+  const accountCreatedAtRef = useRef(accountCreatedAt);
+  accountCreatedAtRef.current = accountCreatedAt;
+  const selectedRemotePidRef = useRef<string | null>(selectedRemotePid);
+  selectedRemotePidRef.current = selectedRemotePid;
+  const onSelectRemotePlayerRef = useRef(onSelectRemotePlayer);
+  onSelectRemotePlayerRef.current = onSelectRemotePlayer;
+  const onUpdateSelectedRemoteScreenPosRef = useRef(onUpdateSelectedRemoteScreenPos);
+  onUpdateSelectedRemoteScreenPosRef.current = onUpdateSelectedRemoteScreenPos;
+  const pendingInteractRemotePidRef = useRef<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
   const upBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -1081,6 +1108,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             liftY: flyRes.liftY,
             config: configRef.current,
             characterName: characterNameRef.current,
+            createdAt: accountCreatedAtRef.current,
           },
           now
         );
@@ -1114,6 +1142,48 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       cam.camY = Math.max(0, Math.min(DESERT_H - cam.viewH, cam.focusY - cam.viewH / 2));
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
+
+      if (mpRoom) {
+        const remotesNow = mpRoom.getRemotePlayers();
+        if (pendingInteractRemotePidRef.current) {
+          const targetRp = remotesNow.find(
+            (r) => r.pid === pendingInteractRemotePidRef.current
+          );
+          if (!targetRp) {
+            pendingInteractRemotePidRef.current = null;
+          } else if (
+            Math.hypot(s.x - targetRp.x, s.y - targetRp.y) <=
+            REMOTE_INTERACT_RADIUS - 6
+          ) {
+            s.waypoints = [];
+            pendingInteractRemotePidRef.current = null;
+            onSelectRemotePlayerRef.current?.(
+              {
+                pid: targetRp.pid,
+                characterName: targetRp.characterName,
+                createdAt: targetRp.createdAt,
+                appearance: targetRp.appearance,
+              },
+              computeRemoteFanScreenPos(targetRp, cam, canvas)
+            );
+          }
+        }
+        if (selectedRemotePidRef.current) {
+          const activeRp = remotesNow.find(
+            (r) => r.pid === selectedRemotePidRef.current
+          );
+          if (
+            !activeRp ||
+            Math.hypot(s.x - activeRp.x, s.y - activeRp.y) > REMOTE_CLOSE_RADIUS
+          ) {
+            onSelectRemotePlayerRef.current?.(null, null);
+          } else {
+            onUpdateSelectedRemoteScreenPosRef.current?.(
+              computeRemoteFanScreenPos(activeRp, cam, canvas)
+            );
+          }
+        }
+      }
 
       const bufW = Math.max(1, Math.ceil(cam.viewW) + 2);
       const bufH = Math.max(1, Math.ceil(cam.viewH) + 2);
@@ -1379,7 +1449,9 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
             tick,
             1,
             activeAction,
-            effectCastElapsedNow
+            effectCastElapsedNow,
+            false,
+            mountVfxRef.current
           );
           if (flightLean !== 0) {
             vCtx.restore();
@@ -1549,7 +1621,14 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
             drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
           } else if (entry.kind === 'remote_player') {
-            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
+            drawRemoteMultiplayerPlayer(
+              vCtx,
+              entry.rp,
+              now,
+              tick,
+              nameplates,
+              entry.rp.pid === selectedRemotePidRef.current
+            );
           } else {
             drawCharacter();
           }
@@ -1695,6 +1774,59 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
       setIsMiningUi(false);
     }
 
+    const mpRoomNow = multiplayerRoomRef?.current;
+    if (mpRoomNow) {
+      const hitRemote = findRemotePlayerAtPoint(
+        mpRoomNow.getRemotePlayers(),
+        wx,
+        wy
+      );
+      if (hitRemote) {
+        pendingTargetNodeRef.current = null;
+        const dist = Math.hypot(s.x - hitRemote.x, s.y - hitRemote.y);
+        if (dist <= REMOTE_INTERACT_RADIUS) {
+          s.waypoints = [];
+          pendingInteractRemotePidRef.current = null;
+          if (selectedRemotePidRef.current === hitRemote.pid) {
+            onSelectRemotePlayerRef.current?.(null, null);
+          } else {
+            onSelectRemotePlayerRef.current?.(
+              {
+                pid: hitRemote.pid,
+                characterName: hitRemote.characterName,
+                createdAt: hitRemote.createdAt,
+                appearance: hitRemote.appearance,
+              },
+              computeRemoteFanScreenPos(hitRemote, camRef.current, canvas)
+            );
+          }
+        } else {
+          onSelectRemotePlayerRef.current?.(null, null);
+          pendingInteractRemotePidRef.current = hitRemote.pid;
+          const standX = hitRemote.x + (s.x >= hitRemote.x ? 42 : -42);
+          const standY = hitRemote.y + 4;
+          const { target, waypoints } = findDesertPath(
+            s.x,
+            s.y,
+            standX,
+            standY
+          );
+          s.waypoints = waypoints;
+          s.clickMarker = {
+            x: target.x,
+            y: target.y,
+            until: performance.now() + 800,
+          };
+        }
+        if (manualActionRef.current) onClearActionRef.current();
+        return;
+      }
+    }
+    pendingInteractRemotePidRef.current = null;
+    if (selectedRemotePidRef.current) {
+      onSelectRemotePlayerRef.current?.(null, null);
+    }
+
     const hitNode = findHitOreNode(wx, wy);
     if (hitNode) {
       const respawnAt = respawnMapRef.current.get(hitNode.id) ?? 0;
@@ -1780,8 +1912,16 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
     if (canvas) {
       const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
       const hitNode = findHitOreNode(wx, wy);
+      const overRemotePlayer = Boolean(
+        multiplayerRoomRef?.current &&
+          findRemotePlayerAtPoint(
+            multiplayerRoomRef.current.getRemotePlayers(),
+            wx,
+            wy
+          )
+      );
       hoveredNodeIdRef.current = hitNode?.id ?? null;
-      canvas.style.cursor = hitNode ? 'pointer' : 'default';
+      canvas.style.cursor = hitNode || overRemotePlayer ? 'pointer' : 'default';
     }
   };
 

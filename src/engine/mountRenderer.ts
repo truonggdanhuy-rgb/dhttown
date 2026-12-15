@@ -1129,14 +1129,14 @@ export function drawMountTopLayer(
 let goldenSwordMasterCache: HTMLCanvasElement | null = null;
 
 /**
- * Draws ONE huge, sleek ornate celestial golden sword (pointing straight UP, pommel at bottom)
- * matching the SVIP reference design, then caches it so all 7 swords render identically & fast.
+ * Draws ONE sleek, imperial high-detail celestial golden greatsword (pointing UP, pommel at bottom)
+ * with barbed ricasso shoulders, etched spirit-rune fuller, winged baroque crossguard, and jade-gold core.
  */
 export function getGoldenSwordMasterCanvas(): HTMLCanvasElement {
   if (goldenSwordMasterCache) return goldenSwordMasterCache;
 
-  const w = 96;
-  const h = 264;
+  const w = 112;
+  const h = 280;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -1146,239 +1146,270 @@ export function getGoldenSwordMasterCanvas(): HTMLCanvasElement {
     return c;
   }
 
-  const cx = w / 2; // 48
+  const cx = w / 2; // 56
 
-  // 1. Soft golden radiant halo aura behind guard & vertical blade beam
-  const auraGrad = ctx.createRadialGradient(cx, 192, 4, cx, 190, 44);
-  auraGrad.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
-  auraGrad.addColorStop(0.45, 'rgba(245, 158, 11, 0.34)');
+  // 1. Radiant golden halo glow & vertical sword-qi spire behind blade
+  const auraGrad = ctx.createRadialGradient(cx, 198, 4, cx, 196, 48);
+  auraGrad.addColorStop(0, 'rgba(255, 251, 235, 0.85)');
+  auraGrad.addColorStop(0.38, 'rgba(253, 224, 71, 0.45)');
+  auraGrad.addColorStop(0.75, 'rgba(245, 158, 11, 0.16)');
   auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
   ctx.fillStyle = auraGrad;
   ctx.beginPath();
-  ctx.ellipse(cx, 188, 42, 48, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, 194, 46, 54, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const beamGrad = ctx.createLinearGradient(cx - 18, 0, cx + 18, 0);
+  const beamGrad = ctx.createLinearGradient(cx - 20, 0, cx + 20, 0);
   beamGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
-  beamGrad.addColorStop(0.3, 'rgba(251, 146, 60, 0.34)');
-  beamGrad.addColorStop(0.5, 'rgba(254, 249, 195, 0.65)');
-  beamGrad.addColorStop(0.7, 'rgba(251, 146, 60, 0.34)');
+  beamGrad.addColorStop(0.28, 'rgba(251, 191, 36, 0.30)');
+  beamGrad.addColorStop(0.5, 'rgba(255, 251, 235, 0.72)');
+  beamGrad.addColorStop(0.72, 'rgba(251, 191, 36, 0.30)');
   beamGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
   ctx.moveTo(cx, 2);
-  ctx.lineTo(cx + 18, 188);
-  ctx.lineTo(cx - 18, 188);
+  ctx.lineTo(cx + 20, 194);
+  ctx.lineTo(cx - 20, 194);
   ctx.closePath();
   ctx.fill();
 
-  // 2. Massive Sleek Celestial Blade (tip at y=5 -> hilt collar at y=188)
-  ctx.fillStyle = '#9A3412';
+  // 2. Sculpted Celestial Blade with twin ricasso wing-fangs (tip y=4 -> hilt collar y=194)
+  ctx.fillStyle = '#7C2D12';
   ctx.beginPath();
   ctx.moveTo(cx, 4);
-  ctx.lineTo(cx + 10.5, 42);
-  ctx.lineTo(cx + 13.0, 166);
-  ctx.lineTo(cx + 15.0, 182);
-  ctx.lineTo(cx, 190);
-  ctx.lineTo(cx - 15.0, 182);
-  ctx.lineTo(cx - 13.0, 166);
-  ctx.lineTo(cx - 10.5, 42);
+  ctx.lineTo(cx + 9.2, 36);
+  ctx.lineTo(cx + 12.6, 128);
+  ctx.lineTo(cx + 16.4, 144); // subtle upper blade barb flare
+  ctx.lineTo(cx + 12.8, 154);
+  ctx.lineTo(cx + 17.5, 178); // ricasso wing-shoulder
+  ctx.lineTo(cx + 13.5, 190);
+  ctx.lineTo(cx, 196);
+  ctx.lineTo(cx - 13.5, 190);
+  ctx.lineTo(cx - 17.5, 178);
+  ctx.lineTo(cx - 12.8, 154);
+  ctx.lineTo(cx - 16.4, 144);
+  ctx.lineTo(cx - 12.6, 128);
+  ctx.lineTo(cx - 9.2, 36);
   ctx.closePath();
   ctx.fill();
 
   // Left bright sunlit gold bevel
-  const leftBevel = ctx.createLinearGradient(cx - 14, 10, cx, 186);
-  leftBevel.addColorStop(0, '#FEF08A');
-  leftBevel.addColorStop(0.45, '#FACC15');
+  const leftBevel = ctx.createLinearGradient(cx - 16, 8, cx, 194);
+  leftBevel.addColorStop(0, '#FFFBEB');
+  leftBevel.addColorStop(0.25, '#FEF08A');
+  leftBevel.addColorStop(0.68, '#FACC15');
   leftBevel.addColorStop(1, '#F59E0B');
   ctx.fillStyle = leftBevel;
   ctx.beginPath();
-  ctx.moveTo(cx, 6);
-  ctx.lineTo(cx, 188);
-  ctx.lineTo(cx - 12.8, 180);
-  ctx.lineTo(cx - 10.8, 164);
-  ctx.lineTo(cx - 8.6, 44);
+  ctx.moveTo(cx, 7);
+  ctx.lineTo(cx, 194);
+  ctx.lineTo(cx - 11.8, 188);
+  ctx.lineTo(cx - 15.0, 177);
+  ctx.lineTo(cx - 10.6, 153);
+  ctx.lineTo(cx - 13.8, 143);
+  ctx.lineTo(cx - 10.4, 127);
+  ctx.lineTo(cx - 7.4, 38);
   ctx.closePath();
   ctx.fill();
 
-  // Right rich amber-gold bevel
-  const rightBevel = ctx.createLinearGradient(cx, 10, cx + 14, 186);
-  rightBevel.addColorStop(0, '#FDE047');
-  rightBevel.addColorStop(0.55, '#EAB308');
-  rightBevel.addColorStop(1, '#D97706');
+  // Right rich imperial amber-gold bevel
+  const rightBevel = ctx.createLinearGradient(cx, 8, cx + 16, 194);
+  rightBevel.addColorStop(0, '#FEF08A');
+  rightBevel.addColorStop(0.45, '#EAB308');
+  rightBevel.addColorStop(0.85, '#D97706');
+  rightBevel.addColorStop(1, '#92400E');
   ctx.fillStyle = rightBevel;
   ctx.beginPath();
-  ctx.moveTo(cx, 6);
-  ctx.lineTo(cx + 8.6, 44);
-  ctx.lineTo(cx + 10.8, 164);
-  ctx.lineTo(cx + 12.8, 180);
-  ctx.lineTo(cx, 188);
+  ctx.moveTo(cx, 7);
+  ctx.lineTo(cx + 7.4, 38);
+  ctx.lineTo(cx + 10.4, 127);
+  ctx.lineTo(cx + 13.8, 143);
+  ctx.lineTo(cx + 10.6, 153);
+  ctx.lineTo(cx + 15.0, 177);
+  ctx.lineTo(cx + 11.8, 188);
+  ctx.lineTo(cx, 194);
   ctx.closePath();
   ctx.fill();
 
-  // Inner luminous white-gold central blade ridge
-  const ridgeGrad = ctx.createLinearGradient(cx, 8, cx, 184);
+  // Inner luminous white-gold diamond ridge
+  const ridgeGrad = ctx.createLinearGradient(cx, 9, cx, 188);
   ridgeGrad.addColorStop(0, '#FFFFFF');
-  ridgeGrad.addColorStop(0.75, '#FEF9C3');
+  ridgeGrad.addColorStop(0.65, '#FEF9C3');
   ridgeGrad.addColorStop(1, '#FDE047');
   ctx.fillStyle = ridgeGrad;
   ctx.beginPath();
-  ctx.moveTo(cx, 8);
-  ctx.lineTo(cx + 4.4, 46);
-  ctx.lineTo(cx + 5.2, 174);
-  ctx.lineTo(cx, 184);
-  ctx.lineTo(cx - 5.2, 174);
-  ctx.lineTo(cx - 4.4, 46);
+  ctx.moveTo(cx, 9);
+  ctx.lineTo(cx + 4.4, 42);
+  ctx.lineTo(cx + 5.6, 174);
+  ctx.lineTo(cx, 186);
+  ctx.lineTo(cx - 5.6, 174);
+  ctx.lineTo(cx - 4.4, 42);
   ctx.closePath();
   ctx.fill();
 
-  // Fuller runes & razor white center line
-  ctx.fillStyle = '#D97706';
-  ctx.fillRect(cx - 1.4, 146, 2.8, 28);
+  // Glowing imperial spirit-rune fuller channel down blade core
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(cx - 2.0, 120, 4.0, 56);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(cx - 1.1, 122, 2.2, 52);
+  for (const ry of [130, 146, 162]) {
+    ctx.fillStyle = '#ECFCCB';
+    ctx.beginPath();
+    ctx.moveTo(cx, ry - 3.2);
+    ctx.lineTo(cx + 2.4, ry);
+    ctx.lineTo(cx, ry + 3.2);
+    ctx.lineTo(cx - 2.4, ry);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Razor white center edge
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(cx - 0.8, 10, 1.6, 128);
+  ctx.fillRect(cx - 0.9, 10, 1.8, 108);
 
-  // 3. Long Slender Fluted Golden Grip (y=200..242) + Glowing Pommel Orb (y=250)
+  // 3. Fluted Imperial Golden Grip (y=208..252) + Sun-Orb Pommel (y=261)
   ctx.fillStyle = '#78350F';
-  ctx.fillRect(cx - 4.2, 200, 8.4, 42);
-  const gripGrad = ctx.createLinearGradient(cx - 3.5, 200, cx + 3.5, 200);
+  ctx.fillRect(cx - 4.4, 208, 8.8, 44);
+  const gripGrad = ctx.createLinearGradient(cx - 3.5, 208, cx + 3.5, 208);
   gripGrad.addColorStop(0, '#CA8A04');
-  gripGrad.addColorStop(0.42, '#FEF08A');
+  gripGrad.addColorStop(0.4, '#FEF9C3');
   gripGrad.addColorStop(0.72, '#F59E0B');
   gripGrad.addColorStop(1, '#92400E');
   ctx.fillStyle = gripGrad;
-  ctx.fillRect(cx - 3.0, 201, 6.0, 40);
+  ctx.fillRect(cx - 3.1, 209, 6.2, 42);
   ctx.fillStyle = '#92400E';
-  for (const gy of [209, 217, 225, 233]) {
-    ctx.fillRect(cx - 3.0, gy, 6.0, 1.5);
+  for (const gy of [216, 224, 232, 240, 247]) {
+    ctx.fillRect(cx - 3.1, gy, 6.2, 1.5);
   }
 
-  // Golden collar above pommel
+  // Winged Collar above Pommel
   ctx.fillStyle = '#78350F';
   ctx.beginPath();
-  ctx.ellipse(cx, 242, 7.6, 3.2, 0, 0, Math.PI * 2);
+  ctx.moveTo(cx - 10, 251);
+  ctx.lineTo(cx + 10, 251);
+  ctx.lineTo(cx + 6.5, 256);
+  ctx.lineTo(cx - 6.5, 256);
+  ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#FDE047';
   ctx.beginPath();
-  ctx.ellipse(cx, 242, 6.0, 2.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, 252.5, 7.2, 2.2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Golden Pommel Orb
+  // Radiant Pommel Crown Orb
   ctx.fillStyle = '#78350F';
   ctx.beginPath();
-  ctx.arc(cx, 250.5, 7.6, 0, Math.PI * 2);
+  ctx.arc(cx, 261.5, 8.2, 0, Math.PI * 2);
   ctx.fill();
-  const pommelGrad = ctx.createRadialGradient(cx - 2.2, 248, 1, cx, 250.5, 6.6);
+  const pommelGrad = ctx.createRadialGradient(cx - 2.2, 259, 1, cx, 261.5, 7.0);
   pommelGrad.addColorStop(0, '#FFFFFF');
-  pommelGrad.addColorStop(0.35, '#FEF08A');
-  pommelGrad.addColorStop(0.75, '#F59E0B');
+  pommelGrad.addColorStop(0.32, '#FEF08A');
+  pommelGrad.addColorStop(0.74, '#F59E0B');
   pommelGrad.addColorStop(1, '#B45309');
   ctx.fillStyle = pommelGrad;
   ctx.beginPath();
-  ctx.arc(cx, 250.5, 6.2, 0, Math.PI * 2);
+  ctx.arc(cx, 261.5, 6.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // 4. Ornate Winged Celestial Crossguard (symmetrical baroque gold wings)
+  // 4. Razor-Winged Celestial Crossguard (multi-plume swept golden phoenix wings)
   for (const side of [-1, 1]) {
     ctx.save();
-    ctx.translate(cx, 192);
+    ctx.translate(cx, 198);
     ctx.scale(side, 1);
 
     ctx.fillStyle = '#78350F';
     ctx.beginPath();
-    ctx.moveTo(0, -13);
-    ctx.quadraticCurveTo(11, -18, 17, -34);
-    ctx.quadraticCurveTo(21, -21, 16, -12);
-    ctx.quadraticCurveTo(27, -18, 34, -30);
-    ctx.quadraticCurveTo(32, -13, 21, -4);
-    ctx.quadraticCurveTo(33, -4, 39, -13);
-    ctx.quadraticCurveTo(31, 4, 19, 6);
-    ctx.quadraticCurveTo(27, 13, 30, 21);
-    ctx.quadraticCurveTo(18, 17, 11, 9);
-    ctx.quadraticCurveTo(14, 21, 10, 26);
-    ctx.quadraticCurveTo(5, 17, 3, 10);
-    ctx.lineTo(0, 11);
+    ctx.moveTo(0, -14);
+    ctx.quadraticCurveTo(12, -20, 19, -40);
+    ctx.quadraticCurveTo(23, -24, 17, -13);
+    ctx.quadraticCurveTo(29, -21, 39, -35);
+    ctx.quadraticCurveTo(36, -15, 23, -4);
+    ctx.quadraticCurveTo(37, -5, 45, -15);
+    ctx.quadraticCurveTo(34, 4, 21, 6.5);
+    ctx.quadraticCurveTo(30, 14, 34, 23);
+    ctx.quadraticCurveTo(20, 18, 12, 9.5);
+    ctx.quadraticCurveTo(16, 22, 11, 28);
+    ctx.quadraticCurveTo(5.5, 18, 3.2, 10.5);
+    ctx.lineTo(0, 11.5);
     ctx.closePath();
     ctx.fill();
 
-    const wingGrad = ctx.createLinearGradient(2, -30, 36, 20);
+    const wingGrad = ctx.createLinearGradient(2, -36, 42, 22);
     wingGrad.addColorStop(0, '#FFFBEB');
     wingGrad.addColorStop(0.28, '#FDE047');
     wingGrad.addColorStop(0.65, '#F59E0B');
-    wingGrad.addColorStop(1, '#CA8A04');
+    wingGrad.addColorStop(1, '#B45309');
     ctx.fillStyle = wingGrad;
     ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.quadraticCurveTo(10.5, -16, 15.8, -29.5);
-    ctx.quadraticCurveTo(18.5, -18, 14.2, -10);
-    ctx.quadraticCurveTo(25, -15, 31, -26);
-    ctx.quadraticCurveTo(28.5, -11, 19, -2.5);
-    ctx.quadraticCurveTo(30, -2.5, 35.5, -10);
-    ctx.quadraticCurveTo(28, 3, 17, 4.2);
-    ctx.quadraticCurveTo(24, 10.5, 26.5, 17.5);
-    ctx.quadraticCurveTo(16, 14.2, 9.8, 7.2);
-    ctx.quadraticCurveTo(12, 17.5, 9, 21.5);
-    ctx.quadraticCurveTo(4.8, 14.5, 2.8, 8.8);
-    ctx.lineTo(0, 9.5);
+    ctx.moveTo(0, -12);
+    ctx.quadraticCurveTo(11, -18, 17.6, -34.5);
+    ctx.quadraticCurveTo(20.5, -21, 15.2, -10.5);
+    ctx.quadraticCurveTo(27, -18, 35.5, -30);
+    ctx.quadraticCurveTo(32, -12.5, 20.5, -2.5);
+    ctx.quadraticCurveTo(33.5, -2.5, 40.5, -11.5);
+    ctx.quadraticCurveTo(30.5, 3, 18.5, 4.6);
+    ctx.quadraticCurveTo(26.5, 11.5, 29.5, 19);
+    ctx.quadraticCurveTo(17.5, 15, 10.5, 7.6);
+    ctx.quadraticCurveTo(13, 18.5, 9.8, 23.2);
+    ctx.quadraticCurveTo(5, 15.5, 3, 9.2);
+    ctx.lineTo(0, 10);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#FEF9C3';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = 1.65;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(6, -8);
-    ctx.quadraticCurveTo(12, -14, 15.2, -25.5);
-    ctx.moveTo(10, -2.5);
-    ctx.quadraticCurveTo(21, -10, 28.5, -22);
-    ctx.moveTo(10, 2);
-    ctx.quadraticCurveTo(22, 0, 32, -7);
+    ctx.moveTo(6.5, -9);
+    ctx.quadraticCurveTo(13, -16, 16.8, -30);
+    ctx.moveTo(10.5, -2.8);
+    ctx.quadraticCurveTo(23.5, -11, 32.5, -25.5);
+    ctx.moveTo(11, 2.2);
+    ctx.quadraticCurveTo(24.5, 0, 36.5, -8.2);
     ctx.stroke();
 
     ctx.restore();
   }
 
-  // Central gold shield collar + glowing Lime-Emerald Gem Core
+  // Central octagonal gold collar bezel + glowing Emerald-Jade Core Gem
   ctx.fillStyle = '#78350F';
   ctx.beginPath();
-  ctx.moveTo(cx, 175);
-  ctx.lineTo(cx + 10.5, 189);
-  ctx.lineTo(cx + 8, 202);
-  ctx.lineTo(cx, 207);
-  ctx.lineTo(cx - 8, 202);
-  ctx.lineTo(cx - 10.5, 189);
+  ctx.moveTo(cx, 179);
+  ctx.lineTo(cx + 11.8, 194);
+  ctx.lineTo(cx + 8.8, 209);
+  ctx.lineTo(cx, 214.5);
+  ctx.lineTo(cx - 8.8, 209);
+  ctx.lineTo(cx - 11.8, 194);
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#FACC15';
+  ctx.fillStyle = '#FDE047';
   ctx.beginPath();
-  ctx.moveTo(cx, 177.5);
-  ctx.lineTo(cx + 8.6, 189);
-  ctx.lineTo(cx + 6.4, 200);
-  ctx.lineTo(cx, 204.5);
-  ctx.lineTo(cx - 6.4, 200);
-  ctx.lineTo(cx - 8.6, 189);
+  ctx.moveTo(cx, 181.8);
+  ctx.lineTo(cx + 9.6, 194.5);
+  ctx.lineTo(cx + 7.0, 207);
+  ctx.lineTo(cx, 211.5);
+  ctx.lineTo(cx - 7.0, 207);
+  ctx.lineTo(cx - 9.6, 194.5);
   ctx.closePath();
   ctx.fill();
 
-  // Emerald / Lime center gem
   ctx.fillStyle = '#365314';
   ctx.beginPath();
-  ctx.ellipse(cx, 191, 5.6, 8.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, 196.5, 6.2, 9.0, 0, 0, Math.PI * 2);
   ctx.fill();
-  const gemGrad = ctx.createRadialGradient(cx - 1.4, 188, 0.8, cx, 191, 7.2);
+  const gemGrad = ctx.createRadialGradient(cx - 1.6, 193, 0.8, cx, 196.5, 8.2);
   gemGrad.addColorStop(0, '#FFFFFF');
   gemGrad.addColorStop(0.28, '#ECFCCB');
   gemGrad.addColorStop(0.62, '#A3E635');
   gemGrad.addColorStop(1, '#4D7C0F');
   ctx.fillStyle = gemGrad;
   ctx.beginPath();
-  ctx.ellipse(cx, 191, 4.5, 6.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, 196.5, 5.0, 7.6, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(cx - 1.4, 187.8, 1.4, 0, Math.PI * 2);
+  ctx.arc(cx - 1.5, 193, 1.5, 0, Math.PI * 2);
   ctx.fill();
 
   goldenSwordMasterCache = c;
@@ -1386,66 +1417,343 @@ export function getGoldenSwordMasterCanvas(): HTMLCanvasElement {
 }
 
 /**
- * Stamps 7 MASSIVE, wide-spaced copies of the cached master golden sword symmetrically around (cx, cy).
- * Always fully open (1 top + 3 left + 3 right) so every blade & winged guard shines cleanly without clumping.
+ * Draws a crisp, razor-thin jagged golden electric lightning bolt between two points.
+ */
+function drawThinGoldLightningBolt(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  seed: number,
+  scale: number,
+  alpha: number,
+  jitterAmp = 5.5,
+  segs = 5
+): void {
+  if (alpha <= 0.04) return;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  const pts: Array<{ x: number; y: number }> = [{ x: x1, y: y1 }];
+  for (let s = 1; s < segs; s++) {
+    const t = s / segs;
+    const h = Math.sin(seed * 12.9898 + s * 78.233) * 43758.5453;
+    const frac = h - Math.floor(h);
+    const offset = (frac - 0.5) * 2 * jitterAmp * scale;
+    pts.push({
+      x: x1 + dx * t + nx * offset,
+      y: y1 + dy * t + ny * offset,
+    });
+  }
+  pts.push({ x: x2, y: y2 });
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Outer golden electric glow
+  ctx.globalAlpha = Math.min(1, alpha * 0.72);
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = Math.max(1.05, 1.85 * scale);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i].x, pts[i].y);
+  }
+  ctx.stroke();
+
+  // Razor-thin white-gold electric core
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.strokeStyle = '#FFFFF0';
+  ctx.lineWidth = Math.max(0.55, 0.85 * scale);
+  ctx.stroke();
+
+  // Tiny electric micro-fork branch off midpoint
+  if (pts.length >= 4) {
+    const mid = pts[Math.floor(pts.length / 2)];
+    const forkSign = seed % 2 === 0 ? 1 : -1;
+    ctx.globalAlpha = Math.min(1, alpha * 0.85);
+    ctx.strokeStyle = '#FEF08A';
+    ctx.lineWidth = Math.max(0.5, 0.7 * scale);
+    ctx.beginPath();
+    ctx.moveTo(mid.x, mid.y);
+    ctx.lineTo(
+      mid.x + nx * forkSign * 4.5 * scale + dx * 0.08,
+      mid.y + ny * forkSign * 4.5 * scale + dy * 0.08
+    );
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Stamps 7 MASSIVE, wide-spaced copies of the master celestial golden sword around (cx, cy).
+ * Features rotating sacred formation halo, thin crackling golden lightning arcs on blades,
+ * smooth gather contraction (`fan` 1 -> 0), and explosive burst flash (`burst` 1 -> 0).
  */
 export function drawCuuKiemHoangKimCluster(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  _fan: number,
+  fan = 1,
   scale = 1,
   burst = 0,
   tick = 0
 ): void {
   const sword = getGoldenSwordMasterCanvas();
-  const swordW = 34 * scale;
-  const swordH = 92 * scale;
+  const safeFan = Math.max(0, Math.min(1.15, fan));
+  const safeBurst = Math.max(0, Math.min(1.2, burst));
+  const swordW = 36 * scale;
+  const swordH = 96 * scale;
   const pivotXRatio = 0.5;
-  const pivotYRatio = 250 / 264;
+  const pivotYRatio = 261 / 280;
 
-  // 7 symmetrical celestial swords: 1 straight up + 3 pairs fanning wide without overlapping guards
+  // 7 symmetrical celestial swords: 1 top + 3 left + 3 right
   const targetAnglesDeg = [0, 48, -48, 94, -94, 138, -138];
-  const ringRadius = 21 * scale;
-  const pulse = (Math.sin((tick / 420) * Math.PI) + 1) * 0.5;
+  const baseRingRadius = 21 * scale;
+  const burstRecoil =
+    safeBurst > 0.45 ? Math.sin(((safeBurst - 0.45) / 0.55) * Math.PI) * 7 * scale : 0;
+  const ringRadius = baseRingRadius * (0.14 + 0.86 * Math.min(1, safeFan)) + burstRecoil;
+  const pulse = (Math.sin((tick / 380) * Math.PI) + 1) * 0.5;
+  const lightningTick = Math.floor(tick / 55);
 
   ctx.save();
 
-  // Golden radial halo ring behind the 7 swords
-  const haloAlpha = 0.24 + burst * 0.35 + pulse * 0.08;
-  const ringR = (38 + burst * 18) * scale;
-  const haloGrad = ctx.createRadialGradient(cx, cy, 4 * scale, cx, cy, ringR + 36 * scale);
-  haloGrad.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.55, haloAlpha)})`);
-  haloGrad.addColorStop(0.55, `rgba(245, 158, 11, ${haloAlpha * 0.48})`);
+  // 1. Imperial Golden Radial Halo & Sacred Magic Formation ("Pháp trận Hoàng Kim")
+  const haloAlpha = 0.25 + safeBurst * 0.48 + pulse * 0.09;
+  const haloR = (38 + safeBurst * 26) * scale;
+  const haloGrad = ctx.createRadialGradient(cx, cy, 3 * scale, cx, cy, haloR + 38 * scale);
+  haloGrad.addColorStop(0, `rgba(255, 251, 235, ${Math.min(0.88, haloAlpha + safeBurst * 0.35)})`);
+  haloGrad.addColorStop(0.45, `rgba(253, 224, 71, ${Math.min(0.6, haloAlpha * 0.85)})`);
+  haloGrad.addColorStop(0.78, `rgba(245, 158, 11, ${haloAlpha * 0.36})`);
   haloGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
   ctx.fillStyle = haloGrad;
   ctx.beginPath();
-  ctx.arc(cx, cy, ringR + 36 * scale, 0, Math.PI * 2);
+  ctx.arc(cx, cy, haloR + 38 * scale, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = `rgba(253, 224, 71, ${0.32 + pulse * 0.16})`;
-  ctx.lineWidth = Math.max(1, 1.4 * scale);
+  // Double concentric rotating sacred rune rings (scale smoothly with fan!)
+  const ringScale = 0.38 + 0.62 * Math.min(1, safeFan);
+  const innerCircleR = 22 * scale * ringScale;
+  const outerCircleR = 31 * scale * ringScale;
+  const rotAngle = tick * 0.0012;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rotAngle);
+  ctx.strokeStyle = `rgba(253, 224, 71, ${0.38 + pulse * 0.18 + safeBurst * 0.32})`;
+  ctx.lineWidth = Math.max(1, 1.45 * scale);
   ctx.beginPath();
-  ctx.arc(cx, cy, 24 * scale, 0, Math.PI * 2);
+  ctx.arc(0, 0, innerCircleR, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Stamp all 7 identical giant swords cleanly around the halo
+  if (safeFan > 0.22) {
+    ctx.setLineDash([4.5 * scale, 4 * scale]);
+    ctx.strokeStyle = `rgba(254, 249, 195, ${(0.28 + pulse * 0.15) * Math.min(1, safeFan)})`;
+    ctx.lineWidth = Math.max(0.85, 1.15 * scale);
+    ctx.beginPath();
+    ctx.arc(0, 0, outerCircleR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  // Tightening golden charge vortex ring when swords gather (`fan < 0.78`)
+  if (safeFan < 0.78) {
+    const chargeStrength = 1 - safeFan / 0.78;
+    const chargeR = (10 + safeFan * 36) * scale;
+    ctx.strokeStyle = `rgba(255, 255, 240, ${0.45 + chargeStrength * 0.45})`;
+    ctx.lineWidth = Math.max(1.1, 2.0 * scale);
+    ctx.beginPath();
+    ctx.arc(cx, cy, chargeR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 2. Thin electric arcs jumping between adjacent sword guards on the halo ring
+  if (safeFan > 0.5) {
+    const arcRingR = ringRadius + 18 * scale;
+    for (let i = 0; i < targetAnglesDeg.length; i++) {
+      const activeArc =
+        safeBurst > 0.12 || ((lightningTick + i * 3) % 7 === 0);
+      if (!activeArc) continue;
+      const nextIdx = (i + 1) % targetAnglesDeg.length;
+      const a1 = ((targetAnglesDeg[i] * safeFan - 90) * Math.PI) / 180;
+      const a2 = ((targetAnglesDeg[nextIdx] * safeFan - 90) * Math.PI) / 180;
+      if (Math.abs(targetAnglesDeg[i] - targetAnglesDeg[nextIdx]) > 95) continue;
+      drawThinGoldLightningBolt(
+        ctx,
+        cx + Math.cos(a1) * arcRingR,
+        cy + Math.sin(a1) * arcRingR,
+        cx + Math.cos(a2) * arcRingR,
+        cy + Math.sin(a2) * arcRingR,
+        lightningTick + i * 17,
+        scale,
+        safeBurst > 0.12 ? 0.92 : 0.72,
+        4.2,
+        4
+      );
+    }
+  }
+
+  // 3. Stamp all 7 identical giant swords + thin golden lightning crackling along the blades!
   for (let i = targetAnglesDeg.length - 1; i >= 0; i--) {
-    const angRad = (targetAnglesDeg[i] * Math.PI) / 180;
-    const breathR = ringRadius + Math.sin(tick * 0.0045 + i * 0.9) * 1.1 * scale;
+    const angRad = ((targetAnglesDeg[i] * safeFan) * Math.PI) / 180;
+    const breathR =
+      ringRadius + Math.sin(tick * 0.0045 + i * 0.9) * 1.15 * scale * Math.min(1, safeFan);
+    const swordScaleBoost =
+      i === 0 && safeFan < 0.35 ? 1 + (0.35 - safeFan) * 0.48 : 1;
+    const drawW = swordW * swordScaleBoost;
+    const drawH = swordH * swordScaleBoost;
+    const bladeAlpha =
+      i === 0 ? 1 : Math.min(1, 0.25 + safeFan * 0.95) * (0.97 + pulse * 0.03);
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angRad);
     ctx.translate(0, -breathR);
-    ctx.globalAlpha = 0.97 + pulse * 0.03;
+    ctx.globalAlpha = bladeAlpha;
     ctx.drawImage(
       sword,
-      -swordW * pivotXRatio,
-      -swordH * pivotYRatio,
-      swordW,
-      swordH
+      -drawW * pivotXRatio,
+      -drawH * pivotYRatio,
+      drawW,
+      drawH
     );
+
+    // Thin golden electric lightning crackling along the blade!
+    const hasBladeLightning =
+      safeBurst > 0.08 ||
+      safeFan < 0.35 ||
+      ((lightningTick + i * 2) % 3 === 0);
+    if (hasBladeLightning && (i === 0 || safeFan > 0.18)) {
+      const boltSeed = lightningTick * 13 + i * 31;
+      const sideSign = (lightningTick + i) % 2 === 0 ? 1 : -1;
+      const hiltGemY = -drawH * (pivotYRatio - 196 / 280);
+      const bladeTipY = -drawH * (pivotYRatio - 10 / 280);
+      const boltIntensity =
+        safeBurst > 0.08
+          ? 0.98
+          : safeFan < 0.35
+            ? 0.94
+            : 0.84;
+
+      drawThinGoldLightningBolt(
+        ctx,
+        sideSign * 2.2 * scale,
+        hiltGemY - 2 * scale,
+        sideSign * 0.6 * scale,
+        bladeTipY + 4 * scale,
+        boltSeed,
+        scale,
+        boltIntensity,
+        3.6,
+        5
+      );
+
+      // Extra twin counter-bolt during gather charge or explosive burst
+      if (safeBurst > 0.16 || safeFan < 0.25) {
+        drawThinGoldLightningBolt(
+          ctx,
+          -sideSign * 2.4 * scale,
+          hiltGemY - 4 * scale,
+          -sideSign * 0.5 * scale,
+          bladeTipY + 10 * scale,
+          boltSeed + 97,
+          scale,
+          boltIntensity * 0.88,
+          4.2,
+          5
+        );
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // 4. Explosive Burst Flash ("Lóe sáng khi bung ra") + Expanding Shockwave Ring + Star Flare
+  if (safeBurst > 0.03) {
+    const progress = Math.max(0, Math.min(1, 1 - safeBurst));
+    const shockR = (18 + progress * 66) * scale;
+
+    // Blinding central flash glow
+    const flashGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, (48 + progress * 24) * scale);
+    flashGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.98, safeBurst * 1.15)})`);
+    flashGrad.addColorStop(0.32, `rgba(254, 240, 138, ${Math.min(0.82, safeBurst * 0.95)})`);
+    flashGrad.addColorStop(0.68, `rgba(245, 158, 11, ${safeBurst * 0.42})`);
+    flashGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = flashGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, (48 + progress * 24) * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expanding golden-white shockwave ring
+    ctx.strokeStyle = `rgba(255, 251, 235, ${safeBurst * 0.92})`;
+    ctx.lineWidth = Math.max(1.2, (3.2 * safeBurst + 0.8) * scale);
+    ctx.beginPath();
+    ctx.arc(cx, cy, shockR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(250, 204, 21, ${safeBurst * 0.65})`;
+    ctx.lineWidth = Math.max(1, 1.8 * scale);
+    ctx.beginPath();
+    ctx.arc(cx, cy, shockR * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Sharp 4-point + diagonal celestial star lens flare
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(progress * 0.35);
+    const rayLen = (34 + safeBurst * 30) * scale;
+    const rayThick = Math.max(1.5, 4.2 * safeBurst * scale);
+    ctx.globalAlpha = Math.min(1, safeBurst * 1.1);
+    ctx.fillStyle = '#FFFFFF';
+    for (const rot of [0, Math.PI / 2]) {
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -rayLen);
+      ctx.lineTo(rayThick, 0);
+      ctx.lineTo(0, rayLen);
+      ctx.lineTo(-rayThick, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = Math.min(1, safeBurst * 0.8);
+    ctx.fillStyle = '#FEF08A';
+    for (const rot of [Math.PI / 4, (Math.PI * 3) / 4]) {
+      ctx.save();
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -rayLen * 0.68);
+      ctx.lineTo(rayThick * 0.72, 0);
+      ctx.lineTo(0, rayLen * 0.68);
+      ctx.lineTo(-rayThick * 0.72, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 7 outward radial light rays shooting along the 7 swords
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, safeBurst * 0.85);
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = Math.max(1, 1.5 * scale);
+    for (const deg of targetAnglesDeg) {
+      const a = ((deg - 90) * Math.PI) / 180;
+      const r1 = (24 + progress * 22) * scale;
+      const r2 = r1 + (22 + safeBurst * 18) * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1461,7 +1769,7 @@ const thumbCache = new Map<string, string>();
 function drawCuuKiemHoangKimThumb(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const cx = w / 2;
   const cy = h * 0.57;
-  drawCuuKiemHoangKimCluster(ctx, cx, cy, 1, 0.64, 0.2, 180);
+  drawCuuKiemHoangKimCluster(ctx, cx, cy, 1, 0.64, 0.38, 165);
 
   // Crisp golden imperial sparkles around the 7-sword wheel
   const sparks = [

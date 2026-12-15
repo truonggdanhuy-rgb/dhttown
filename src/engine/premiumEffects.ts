@@ -9,7 +9,10 @@ import {
   getMountMotionMetrics,
   isActionSuspendingHandItem,
 } from './mountRenderer';
-import { drawMountBackViewEffects } from './mountEffects';
+import {
+  drawMountBackViewEffects,
+  MountVfxController,
+} from './mountEffects';
 import {
   getHoaThanCastPoseMetrics,
   getHoaThanLevelFromHandId,
@@ -584,7 +587,8 @@ export function drawPremiumAvatarEffects(
   scale = 1,
   action: CharacterAction = 'idle',
   castElapsedMs?: number,
-  isPreview = false
+  isPreview = false,
+  mountVfx?: MountVfxController
 ): void {
   if (!hasPremiumVisualEffect(config)) return;
 
@@ -695,7 +699,7 @@ export function drawPremiumAvatarEffects(
     config.view === 'back' &&
     effectiveMountId === 'cuu_kiem_hoang_kim'
   ) {
-    drawMountBackViewEffects(ctx, config, tick, action);
+    drawMountBackViewEffects(ctx, config, tick, action, mountVfx);
   }
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)

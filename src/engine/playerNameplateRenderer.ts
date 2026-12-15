@@ -319,7 +319,8 @@ export function drawRemoteMultiplayerPlayer(
   remote: RemotePlayerEntity,
   now: number,
   tick: number,
-  nameplates: NameplateDrawItem[]
+  nameplates: NameplateDrawItem[],
+  isSelected = false
 ): void {
   const liveCfg = toRemoteAvatarConfig(
     remote.appearance,
@@ -426,6 +427,17 @@ export function drawRemoteMultiplayerPlayer(
   }
 
   const scepterLv: 2 | 3 = liveCfg.handId === 'hoa_than_lv3' ? 3 : 2;
+  if (isSelected) {
+    const pulse = (Math.sin((tick / 260) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.55 + pulse * 0.3;
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(remote.x, remote.y + 1, 18 + pulse * 2, 7 + pulse * 0.8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (remote.hoaThanIdleAura.alpha > 0.03) {
     drawHoaThanLv3GroundCircle(
       ctx,
@@ -519,7 +531,9 @@ export function drawRemoteMultiplayerPlayer(
     tick,
     1,
     act,
-    castElapsed
+    castElapsed,
+    false,
+    remote.mountVfx
   );
   if (flightLean !== 0) {
     ctx.restore();

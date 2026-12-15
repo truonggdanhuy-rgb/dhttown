@@ -41,6 +41,8 @@ import {
 } from './engine/authService';
 import { AccountSessionGuard } from './engine/sessionGuard';
 import {
+  CoinGiftAckPacket,
+  CoinGiftPacket,
   isSharedMultiplayerMap,
   MultiplayerRoomManager,
 } from './engine/multiplayerClient';
@@ -59,6 +61,11 @@ import { HairSalonModal } from './components/HairSalonModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
 import { OxcartOrderModal } from './components/OxcartOrderModal';
 import { CodeRedeemResult, PhoneOverlay } from './components/PhoneOverlay';
+import {
+  PlayerInteractOverlay,
+  PlayerNoticeToast,
+  SelectedRemotePlayer,
+} from './components/PlayerInteractOverlay';
 import { RestaurantCanvas } from './components/RestaurantCanvas';
 import { RestaurantDecorModal } from './components/RestaurantDecorModal';
 import { BoutiqueShopModal } from './components/BoutiqueShopModal';
@@ -1006,6 +1013,64 @@ export default function App() {
 
   const roomManagerRef = useRef<MultiplayerRoomManager | null>(null);
   const [roomOnlineCount, setRoomOnlineCount] = useState<number>(1);
+  const [accountCreatedAt, setAccountCreatedAt] = useState<number | undefined>(
+    undefined
+  );
+  const [selectedRemotePlayer, setSelectedRemotePlayer] =
+    useState<SelectedRemotePlayer | null>(null);
+  const [selectedRemoteScreenPos, setSelectedRemoteScreenPos] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const fanAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [isSendingCoinGift, setIsSendingCoinGift] = useState(false);
+  const [playerInteractNotice, setPlayerInteractNotice] =
+    useState<PlayerNoticeToast | null>(null);
+  const pendingGiftMapRef = useRef<
+    Map<
+      string,
+      {
+        amount: number;
+        toName: string;
+        retryTimer: number;
+        timeoutTimer: number;
+      }
+    >
+  >(new Map());
+
+  const showPlayerInteractNotice = (
+    kind: PlayerNoticeToast['kind'],
+    message: string
+  ) => {
+    setPlayerInteractNotice({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      kind,
+      message,
+    });
+  };
+
+  const handleSelectRemotePlayer = (
+    target: SelectedRemotePlayer | null,
+    screenPos?: { x: number; y: number } | null
+  ) => {
+    setSelectedRemotePlayer(target);
+    const nextPos = target ? (screenPos ?? null) : null;
+    setSelectedRemoteScreenPos(nextPos);
+    if (fanAnchorRef.current) {
+      fanAnchorRef.current.style.transform = nextPos
+        ? `translate3d(${Math.round(nextPos.x)}px, ${Math.round(nextPos.y)}px, 0)`
+        : 'translate3d(-9999px, -9999px, 0)';
+    }
+  };
+
+  const handleUpdateSelectedRemoteScreenPos = (
+    pos: { x: number; y: number } | null
+  ) => {
+    if (!fanAnchorRef.current) return;
+    fanAnchorRef.current.style.transform = pos
+      ? `translate3d(${Math.round(pos.x)}px, ${Math.round(pos.y)}px, 0)`
+      : 'translate3d(-9999px, -9999px, 0)';
+  };
 
   const initialFashion = useMemo(() => parseSavedFashionState(null), []);
 
@@ -1375,8 +1440,21 @@ export default function App() {
 
   const applyPersistedAccountState = (
     rawBlob: Record<string, unknown> | null,
-    charName: string
+    charName: string,
+    sessionCreatedAt?: number
   ) => {
+    const rawCreatedAt =
+      typeof rawBlob?.accountCreatedAt === 'number' &&
+      Number.isFinite(rawBlob.accountCreatedAt) &&
+      rawBlob.accountCreatedAt > 0
+        ? rawBlob.accountCreatedAt
+        : undefined;
+    const resolvedCreatedAt =
+      rawCreatedAt && sessionCreatedAt
+        ? Math.min(rawCreatedAt, sessionCreatedAt)
+        : (rawCreatedAt ?? sessionCreatedAt);
+    setAccountCreatedAt(resolvedCreatedAt);
+
     const fashion = parseSavedFashionState(rawBlob?.fashion ?? null);
     fashion.avatarConfig = {
       ...fashion.avatarConfig,
@@ -1474,6 +1552,8 @@ export default function App() {
     setSelectedInstanceId(null);
     setSittingInstanceId(null);
     setManualAction(null);
+    setSelectedRemotePlayer(null);
+    setSelectedRemoteScreenPos(null);
     setHoaThanCastTrigger(null);
     setHoaThanSpiritFlyTrigger(null);
     setThuongQuanCastTrigger(null);
@@ -1483,6 +1563,7 @@ export default function App() {
   const latestSnapshot = useMemo<PersistedGameState>(
     () => ({
       version: 1,
+      accountCreatedAt,
       coins,
       playerProgress,
       fashion: {
@@ -1522,6 +1603,7 @@ export default function App() {
       },
     }),
     [
+      accountCreatedAt,
       coins,
       playerProgress,
       ownedPresets,
@@ -1881,6 +1963,15 @@ export default function App() {
   const sessionPublicId = session?.publicId ?? null;
   const sessionNeedsName = session?.needsCharacterName ?? true;
   useEffect(() => {
+    for (const entry of pendingGiftMapRef.current.values()) {
+      window.clearTimeout(entry.retryTimer);
+      window.clearTimeout(entry.timeoutTimer);
+    }
+    pendingGiftMapRef.current.clear();
+    setIsSendingCoinGift(false);
+    setSelectedRemotePlayer(null);
+    setSelectedRemoteScreenPos(null);
+
     roomManagerRef.current?.destroy();
     roomManagerRef.current = null;
     clearRemotePlayerSpriteCache();
@@ -1890,21 +1981,177 @@ export default function App() {
       !sessionNeedsName &&
       isSharedMultiplayerMap(activeMap)
     ) {
-      roomManagerRef.current = new MultiplayerRoomManager(
+      const room = new MultiplayerRoomManager(
         sessionPublicId,
         activeMap,
         setRoomOnlineCount
       );
+      room.setCoinGiftHandlers(
+        (gift: CoinGiftPacket) => {
+          const active = sessionRef.current;
+          if (
+            !active ||
+            active.needsCharacterName ||
+            sessionDisplacedRef.current ||
+            hydratedPublicIdRef.current !== active.publicId
+          ) {
+            return;
+          }
+          addCoins(gift.amount);
+          const immediateSnapshot: PersistedGameState = {
+            ...latestSnapshotRef.current,
+            clientSavedAt: Date.now(),
+            coins: coinsRef.current,
+          };
+          latestSnapshotRef.current = immediateSnapshot;
+          flushCloudSaveRef.current(active, immediateSnapshot);
+          showPlayerInteractNotice(
+            'gift_received',
+            `Bạn vừa nhận +${gift.amount.toLocaleString()} Xu lì xì từ ${gift.fromName}!`
+          );
+        },
+        (ack: CoinGiftAckPacket) => {
+          const pending = pendingGiftMapRef.current.get(ack.giftId);
+          if (!pending) return;
+          window.clearTimeout(pending.retryTimer);
+          window.clearTimeout(pending.timeoutTimer);
+          pendingGiftMapRef.current.delete(ack.giftId);
+          setIsSendingCoinGift(pendingGiftMapRef.current.size > 0);
+          showPlayerInteractNotice(
+            'gift_sent',
+            `Đã lì xì ${ack.amount.toLocaleString()} Xu cho ${ack.toName || pending.toName}!`
+          );
+        }
+      );
+      roomManagerRef.current = room;
     } else {
       setRoomOnlineCount(1);
     }
 
     return () => {
+      for (const entry of pendingGiftMapRef.current.values()) {
+        window.clearTimeout(entry.retryTimer);
+        window.clearTimeout(entry.timeoutTimer);
+      }
+      pendingGiftMapRef.current.clear();
+      setIsSendingCoinGift(false);
       roomManagerRef.current?.destroy();
       roomManagerRef.current = null;
       clearRemotePlayerSpriteCache();
     };
   }, [sessionPublicId, sessionNeedsName, activeMap]);
+
+  const handleSendCoinGift = (
+    target: SelectedRemotePlayer,
+    rawAmount: number
+  ) => {
+    const active = sessionRef.current;
+    const room = roomManagerRef.current;
+    if (
+      !active ||
+      active.needsCharacterName ||
+      sessionDisplacedRef.current ||
+      hydratedPublicIdRef.current !== active.publicId
+    ) {
+      showPlayerInteractNotice('error', 'Phiên đăng nhập chưa sẵn sàng.');
+      return;
+    }
+    if (!room || !room.isPeerOnline(target.pid)) {
+      showPlayerInteractNotice(
+        'error',
+        `${target.characterName} đã rời khỏi khu vực hoặc mất kết nối.`
+      );
+      return;
+    }
+
+    const amount = Math.floor(rawAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showPlayerInteractNotice('error', 'Số Xu tặng phải lớn hơn 0.');
+      return;
+    }
+    if (!spendCoins(amount)) {
+      showCoinWarning('Không đủ Xu để lì xì!');
+      return;
+    }
+
+    const afterSpendSnapshot: PersistedGameState = {
+      ...latestSnapshotRef.current,
+      clientSavedAt: Date.now(),
+      coins: coinsRef.current,
+    };
+    latestSnapshotRef.current = afterSpendSnapshot;
+    flushCloudSaveRef.current(active, afterSpendSnapshot);
+
+    const giftId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `gift_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+    const packet: CoinGiftPacket = {
+      giftId,
+      fromPid: active.publicId,
+      fromName: active.characterName || 'Người chơi',
+      toPid: target.pid,
+      amount,
+      sentAt: Date.now(),
+    };
+
+    if (!room.sendCoinGiftPacket(packet)) {
+      addCoins(amount);
+      const rollbackSnapshot: PersistedGameState = {
+        ...latestSnapshotRef.current,
+        clientSavedAt: Date.now(),
+        coins: coinsRef.current,
+      };
+      latestSnapshotRef.current = rollbackSnapshot;
+      flushCloudSaveRef.current(active, rollbackSnapshot);
+      showPlayerInteractNotice(
+        'error',
+        'Kênh trực tuyến đang kết nối lại, đã hoàn lại Xu.'
+      );
+      return;
+    }
+
+    setIsSendingCoinGift(true);
+    const retryTimer = window.setTimeout(() => {
+      if (pendingGiftMapRef.current.has(giftId)) {
+        roomManagerRef.current?.sendCoinGiftPacket(packet);
+      }
+    }, 1100);
+
+    const timeoutTimer = window.setTimeout(() => {
+      const pending = pendingGiftMapRef.current.get(giftId);
+      if (!pending) return;
+      pendingGiftMapRef.current.delete(giftId);
+      setIsSendingCoinGift(pendingGiftMapRef.current.size > 0);
+      addCoins(pending.amount);
+      const currentSession = sessionRef.current;
+      if (
+        currentSession &&
+        !sessionDisplacedRef.current &&
+        hydratedPublicIdRef.current === currentSession.publicId
+      ) {
+        const refundSnapshot: PersistedGameState = {
+          ...latestSnapshotRef.current,
+          clientSavedAt: Date.now(),
+          coins: coinsRef.current,
+        };
+        latestSnapshotRef.current = refundSnapshot;
+        flushCloudSaveRef.current(currentSession, refundSnapshot);
+      }
+      showPlayerInteractNotice(
+        'error',
+        `${pending.toName} không phản hồi, đã hoàn lại ${pending.amount.toLocaleString()} Xu.`
+      );
+    }, 3600);
+
+    pendingGiftMapRef.current.set(giftId, {
+      amount,
+      toName: target.characterName,
+      retryTimer,
+      timeoutTimer,
+    });
+  };
 
   const handleAuthenticated = (res: AuthResult) => {
     if (!res.ok || !res.session) return;
@@ -1937,7 +2184,11 @@ export default function App() {
       }
     }
 
-    applyPersistedAccountState(stateToApply, res.session.characterName);
+    applyPersistedAccountState(
+      stateToApply,
+      res.session.characterName,
+      res.session.createdAt
+    );
     hydratedPublicIdRef.current = res.session.publicId;
     sessionRef.current = res.session;
     skipNextSnapshotSaveRef.current = !recoveredUnsyncedBackup;
@@ -2202,6 +2453,8 @@ export default function App() {
     setSelectedInstanceId(null);
     setSittingInstanceId(null);
     setManualAction(null);
+    setSelectedRemotePlayer(null);
+    setSelectedRemoteScreenPos(null);
     setHoaThanCastTrigger(null);
     setHoaThanSpiritFlyTrigger(null);
     setThuongQuanCastTrigger(null);
@@ -3872,7 +4125,11 @@ export default function App() {
         <XomCuiCanvas
           config={effectiveConfig}
           characterName={session.characterName}
+          accountCreatedAt={accountCreatedAt ?? session.createdAt}
           multiplayerRoomRef={roomManagerRef}
+          selectedRemotePid={selectedRemotePlayer?.pid ?? null}
+          onSelectRemotePlayer={handleSelectRemotePlayer}
+          onUpdateSelectedRemoteScreenPos={handleUpdateSelectedRemoteScreenPos}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
@@ -4148,7 +4405,11 @@ export default function App() {
         <DesertCanvas
           config={effectiveConfig}
           characterName={session.characterName}
+          accountCreatedAt={accountCreatedAt ?? session.createdAt}
           multiplayerRoomRef={roomManagerRef}
+          selectedRemotePid={selectedRemotePlayer?.pid ?? null}
+          onSelectRemotePlayer={handleSelectRemotePlayer}
+          onUpdateSelectedRemoteScreenPos={handleUpdateSelectedRemoteScreenPos}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           hoaThanCastTrigger={hoaThanCastTrigger}
@@ -4172,7 +4433,11 @@ export default function App() {
         <SanrioStoreCanvas
           config={effectiveConfig}
           characterName={session.characterName}
+          accountCreatedAt={accountCreatedAt ?? session.createdAt}
           multiplayerRoomRef={roomManagerRef}
+          selectedRemotePid={selectedRemotePlayer?.pid ?? null}
+          onSelectRemotePlayer={handleSelectRemotePlayer}
+          onUpdateSelectedRemoteScreenPos={handleUpdateSelectedRemoteScreenPos}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
           zoom={zoom}
@@ -4760,6 +5025,19 @@ export default function App() {
           onClose={() => setPhoneOpen(false)}
         />
       )}
+
+      {/* Player-to-Player Radial Fan Menu, Lì Xì Coin Gift & Info Modals */}
+      <PlayerInteractOverlay
+        selectedPlayer={selectedRemotePlayer}
+        fanAnchorRef={fanAnchorRef}
+        initialScreenPos={selectedRemoteScreenPos}
+        coins={coins}
+        isSendingGift={isSendingCoinGift}
+        notice={playerInteractNotice}
+        onDismissNotice={() => setPlayerInteractNotice(null)}
+        onCloseFan={() => handleSelectRemotePlayer(null, null)}
+        onSendCoinGift={handleSendCoinGift}
+      />
 
       {/* Level-Up Toast Banner */}
       {levelUpNotice && (

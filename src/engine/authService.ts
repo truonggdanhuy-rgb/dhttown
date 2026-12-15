@@ -31,11 +31,13 @@ export interface PlayerSession {
   username: string; // Private login credential: only display to owner in Hồ sơ
   characterName: string;
   needsCharacterName: boolean;
+  createdAt: number;
 }
 
 export interface PersistedGameState {
   version: number;
   clientSavedAt?: number;
+  accountCreatedAt?: number;
   coins: number;
   playerProgress: PlayerProgressState;
   fashion: {
@@ -113,6 +115,7 @@ const LOCAL_ACCOUNTS_KEY = 'dhttown_local_accounts_v1';
 const LOCAL_STATE_PREFIX = 'dhttown_account_state_v1:';
 const PENDING_CLOUD_SYNC_PREFIX = 'dhttown_pending_cloud_sync_v1:';
 const LOCAL_LEGACY_MIGRATED_KEY = 'dhttown_legacy_migrated_v1';
+const ACCOUNT_CREATED_AT_CACHE_PREFIX = 'dhttown_account_created_at_v1:';
 
 const SESSION_INVALID_REGEX =
   /session|token|expired|invalid|unauthorized|hết hạn|nơi khác|thiết bị khác|đăng nhập lại|phiên/i;
@@ -120,6 +123,74 @@ const SESSION_INVALID_REGEX =
 function isSessionInvalidError(message: string, code?: string): boolean {
   if (code === '42501') return true;
   return SESSION_INVALID_REGEX.test(message);
+}
+
+export function parseAccountCreatedAtMs(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return raw > 1e12 ? Math.round(raw) : Math.round(raw * 1000);
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    const asNum = Number(raw);
+    if (Number.isFinite(asNum) && asNum > 0) {
+      return asNum > 1e12 ? Math.round(asNum) : Math.round(asNum * 1000);
+    }
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+function resolveAccountCreatedAt(
+  publicId: string,
+  rpcCreatedAt: unknown,
+  rawState: Record<string, unknown> | null
+): number {
+  const fromRpc = parseAccountCreatedAtMs(rpcCreatedAt);
+  if (fromRpc) {
+    try {
+      if (publicId) {
+        localStorage.setItem(`${ACCOUNT_CREATED_AT_CACHE_PREFIX}${publicId}`, String(fromRpc));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return fromRpc;
+  }
+
+  const fromState = parseAccountCreatedAtMs(rawState?.accountCreatedAt);
+  if (fromState) {
+    try {
+      if (publicId) {
+        localStorage.setItem(`${ACCOUNT_CREATED_AT_CACHE_PREFIX}${publicId}`, String(fromState));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return fromState;
+  }
+
+  if (publicId) {
+    try {
+      const cached = parseAccountCreatedAtMs(
+        localStorage.getItem(`${ACCOUNT_CREATED_AT_CACHE_PREFIX}${publicId}`)
+      );
+      if (cached) return cached;
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const now = Date.now();
+  if (publicId) {
+    try {
+      localStorage.setItem(`${ACCOUNT_CREATED_AT_CACHE_PREFIX}${publicId}`, String(now));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return now;
 }
 
 export function extractStateTimestamp(raw: unknown): number {
@@ -418,15 +489,22 @@ export async function registerPlayerAccount(
         res.state && typeof res.state === 'object'
           ? (res.state as Record<string, unknown>)
           : null;
+      const publicId = String(res.publicId ?? '');
+      const createdAt = resolveAccountCreatedAt(
+        publicId,
+        res.createdAt ?? res.created_at,
+        rawState
+      );
       return {
         ok: true,
         session: {
           mode: 'supabase',
           sessionToken: String(res.sessionToken ?? ''),
-          publicId: String(res.publicId ?? ''),
+          publicId,
           username: String(res.username ?? username),
           characterName: charName,
           needsCharacterName: charName.length === 0,
+          createdAt,
         },
         initialState:
           rawState && Object.keys(rawState).length > 0 ? rawState : null,
@@ -450,6 +528,7 @@ export async function registerPlayerAccount(
   const publicId = generateUuid();
   const isFirstAccount = accounts.length === 0;
   const legacyState = isFirstAccount ? loadLegacyGameBlobOnce() : null;
+  const createdAt = Date.now();
 
   accounts.push({
     publicId,
@@ -457,7 +536,7 @@ export async function registerPlayerAccount(
     saltHex,
     passwordHashHex,
     characterName: null,
-    createdAt: Date.now(),
+    createdAt,
   });
   writeLocalAccounts(accounts);
   if (legacyState) {
@@ -480,6 +559,7 @@ export async function registerPlayerAccount(
       username,
       characterName: '',
       needsCharacterName: true,
+      createdAt,
     },
     initialState: legacyState,
   };
@@ -528,15 +608,22 @@ export async function loginPlayerAccount(
         res.state && typeof res.state === 'object'
           ? (res.state as Record<string, unknown>)
           : null;
+      const publicId = String(res.publicId ?? '');
+      const createdAt = resolveAccountCreatedAt(
+        publicId,
+        res.createdAt ?? res.created_at,
+        rawState
+      );
       return {
         ok: true,
         session: {
           mode: 'supabase',
           sessionToken: String(res.sessionToken ?? ''),
-          publicId: String(res.publicId ?? ''),
+          publicId,
           username: String(res.username ?? username),
           characterName: charName,
           needsCharacterName: charName.length === 0,
+          createdAt,
         },
         initialState:
           rawState && Object.keys(rawState).length > 0 ? rawState : null,
@@ -582,6 +669,10 @@ export async function loginPlayerAccount(
       username: acc.username,
       characterName: charName,
       needsCharacterName: charName.length === 0,
+      createdAt:
+        typeof acc.createdAt === 'number' && acc.createdAt > 0
+          ? acc.createdAt
+          : Date.now(),
     },
     initialState,
   };

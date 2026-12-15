@@ -2148,7 +2148,9 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 tick,
                 1,
                 activeAction,
-                effectCastElapsedNow
+                effectCastElapsedNow,
+                false,
+                mountVfxRef.current
               );
             }
             if (flightLean !== 0) {

@@ -125,9 +125,14 @@ import {
 } from '../engine/ritaEscanorVfx';
 import { Point2D } from '../engine/xomCuiWorld';
 import {
+  computeRemoteFanScreenPos,
+  findRemotePlayerAtPoint,
   MultiplayerRoomManager,
+  REMOTE_CLOSE_RADIUS,
+  REMOTE_INTERACT_RADIUS,
   RemotePlayerEntity,
 } from '../engine/multiplayerClient';
+import { SelectedRemotePlayer } from './PlayerInteractOverlay';
 import {
   drawAllOverheadNameplatesOnScreen,
   drawRemoteMultiplayerPlayer,
@@ -152,7 +157,16 @@ interface SanrioStoreCanvasProps {
   akatsukiCastTrigger?: { seq: number } | null;
   ritaEscanorCastTrigger?: { seq: number; tier: 1 | 2 | 3 } | null;
   characterName?: string;
+  accountCreatedAt?: number;
   multiplayerRoomRef?: React.MutableRefObject<MultiplayerRoomManager | null>;
+  selectedRemotePid?: string | null;
+  onSelectRemotePlayer?: (
+    target: SelectedRemotePlayer | null,
+    screenPos?: { x: number; y: number } | null
+  ) => void;
+  onUpdateSelectedRemoteScreenPos?: (
+    pos: { x: number; y: number } | null
+  ) => void;
 }
 
 type InteriorPopup =
@@ -232,7 +246,11 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   akatsukiCastTrigger = null,
   ritaEscanorCastTrigger = null,
   characterName = 'Nhân vật',
+  accountCreatedAt,
   multiplayerRoomRef,
+  selectedRemotePid = null,
+  onSelectRemotePlayer,
+  onUpdateSelectedRemoteScreenPos,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewBufRef = useRef<HTMLCanvasElement | null>(null);
@@ -247,6 +265,15 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   configRef.current = config;
   const characterNameRef = useRef(characterName);
   characterNameRef.current = characterName;
+  const accountCreatedAtRef = useRef(accountCreatedAt);
+  accountCreatedAtRef.current = accountCreatedAt;
+  const selectedRemotePidRef = useRef<string | null>(selectedRemotePid);
+  selectedRemotePidRef.current = selectedRemotePid;
+  const onSelectRemotePlayerRef = useRef(onSelectRemotePlayer);
+  onSelectRemotePlayerRef.current = onSelectRemotePlayer;
+  const onUpdateSelectedRemoteScreenPosRef = useRef(onUpdateSelectedRemoteScreenPos);
+  onUpdateSelectedRemoteScreenPosRef.current = onUpdateSelectedRemoteScreenPos;
+  const pendingInteractRemotePidRef = useRef<string | null>(null);
   const manualActionRef = useRef(manualAction);
   manualActionRef.current = manualAction;
   const onClearActionRef = useRef(onClearManualAction);
@@ -955,6 +982,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             liftY: flyRes.liftY,
             config: configRef.current,
             characterName: characterNameRef.current,
+            createdAt: accountCreatedAtRef.current,
           },
           now
         );
@@ -992,6 +1020,48 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       );
       cam.focusX = cam.camX + cam.viewW / 2;
       cam.focusY = cam.camY + cam.viewH / 2;
+
+      if (mpRoom) {
+        const remotesNow = mpRoom.getRemotePlayers();
+        if (pendingInteractRemotePidRef.current) {
+          const targetRp = remotesNow.find(
+            (r) => r.pid === pendingInteractRemotePidRef.current
+          );
+          if (!targetRp) {
+            pendingInteractRemotePidRef.current = null;
+          } else if (
+            Math.hypot(s.x - targetRp.x, s.y - targetRp.y) <=
+            REMOTE_INTERACT_RADIUS - 6
+          ) {
+            s.waypoints = [];
+            pendingInteractRemotePidRef.current = null;
+            onSelectRemotePlayerRef.current?.(
+              {
+                pid: targetRp.pid,
+                characterName: targetRp.characterName,
+                createdAt: targetRp.createdAt,
+                appearance: targetRp.appearance,
+              },
+              computeRemoteFanScreenPos(targetRp, cam, canvas)
+            );
+          }
+        }
+        if (selectedRemotePidRef.current) {
+          const activeRp = remotesNow.find(
+            (r) => r.pid === selectedRemotePidRef.current
+          );
+          if (
+            !activeRp ||
+            Math.hypot(s.x - activeRp.x, s.y - activeRp.y) > REMOTE_CLOSE_RADIUS
+          ) {
+            onSelectRemotePlayerRef.current?.(null, null);
+          } else {
+            onUpdateSelectedRemoteScreenPosRef.current?.(
+              computeRemoteFanScreenPos(activeRp, cam, canvas)
+            );
+          }
+        }
+      }
 
       const dispCtx = canvas.getContext('2d');
       const ix0 = Math.max(0, Math.floor(cam.camX));
@@ -1253,7 +1323,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             tick,
             1,
             activeAction,
-            effectCastElapsedNow
+            effectCastElapsedNow,
+            false,
+            mountVfxRef.current
           );
           if (flightLean !== 0) {
             vCtx.restore();
@@ -1421,7 +1493,14 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           } else if (entry.kind === 'remote_pet' && entry.rp.petId) {
             drawPetFollower(vCtx, entry.rp.petId, entry.rp.petState, tick);
           } else if (entry.kind === 'remote_player') {
-            drawRemoteMultiplayerPlayer(vCtx, entry.rp, now, tick, nameplates);
+            drawRemoteMultiplayerPlayer(
+              vCtx,
+              entry.rp,
+              now,
+              tick,
+              nameplates,
+              entry.rp.pid === selectedRemotePidRef.current
+            );
           } else {
             drawCharacter();
           }
@@ -1558,6 +1637,64 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
 
     const s = stateRef.current;
     const { wx, wy } = pointerToWorld(e.clientX, e.clientY);
+
+    // 0. Click on nearby remote player (or walk over to interact)
+    const mpRoomNow = multiplayerRoomRef?.current;
+    if (mpRoomNow) {
+      const hitRemote = findRemotePlayerAtPoint(
+        mpRoomNow.getRemotePlayers(),
+        wx,
+        wy
+      );
+      if (hitRemote) {
+        setPopup(null);
+        standUpFromSeat();
+        pendingSeatRef.current = null;
+        const dist = Math.hypot(s.x - hitRemote.x, s.y - hitRemote.y);
+        if (dist <= REMOTE_INTERACT_RADIUS) {
+          s.waypoints = [];
+          pendingInteractRemotePidRef.current = null;
+          if (selectedRemotePidRef.current === hitRemote.pid) {
+            onSelectRemotePlayerRef.current?.(null, null);
+          } else {
+            onSelectRemotePlayerRef.current?.(
+              {
+                pid: hitRemote.pid,
+                characterName: hitRemote.characterName,
+                createdAt: hitRemote.createdAt,
+                appearance: hitRemote.appearance,
+              },
+              computeRemoteFanScreenPos(hitRemote, camRef.current, canvas)
+            );
+          }
+        } else {
+          onSelectRemotePlayerRef.current?.(null, null);
+          pendingInteractRemotePidRef.current = hitRemote.pid;
+          const standX = hitRemote.x + (s.x >= hitRemote.x ? 42 : -42);
+          const standY = hitRemote.y + 4;
+          const { target, waypoints } = findSanrioInteriorPath(
+            s.x,
+            s.y,
+            standX,
+            standY
+          );
+          s.waypoints = waypoints;
+          s.clickMarker = {
+            x: target.x,
+            y: target.y,
+            until: performance.now() + 800,
+          };
+        }
+        if (manualActionRef.current) {
+          onClearActionRef.current();
+        }
+        return;
+      }
+    }
+    pendingInteractRemotePidRef.current = null;
+    if (selectedRemotePidRef.current) {
+      onSelectRemotePlayerRef.current?.(null, null);
+    }
 
     // 1. Click on Exit Glass Doors -> walk straight onto the "Lối ra" threshold
     const ed = SANRIO_EXIT_DOOR.hitRect;
@@ -1732,8 +1869,18 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           wy >= d.hitRect.y1 &&
           wy <= d.hitRect.y2
       );
+      const overRemotePlayer = Boolean(
+        multiplayerRoomRef?.current &&
+          findRemotePlayerAtPoint(
+            multiplayerRoomRef.current.getRemotePlayers(),
+            wx,
+            wy
+          )
+      );
       canvas.style.cursor =
-        overExit || overKitty || hoveredCounter || overDecor ? 'pointer' : 'default';
+        overRemotePlayer || overExit || overKitty || hoveredCounter || overDecor
+          ? 'pointer'
+          : 'default';
     }
   };
 
