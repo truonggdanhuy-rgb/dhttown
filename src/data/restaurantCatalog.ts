@@ -277,7 +277,42 @@ export interface RestaurantSavedState {
   totalServed: number;
   coinsEarned: number;
   pantryZeroStarted?: boolean;
+  staffHiredUntil?: number;
+  staffShiftMinutes?: 15 | 30;
 }
+
+export interface RestaurantStaffShiftOption {
+  minutes: 15 | 30;
+  label: string;
+  cost: number;
+  workSec: number;
+  restSec: number;
+}
+
+export const RESTAURANT_STAFF_SHIFT_OPTIONS: RestaurantStaffShiftOption[] = [
+  {
+    minutes: 15,
+    label: 'Ca 15 phút',
+    cost: 280,
+    workSec: 45,
+    restSec: 15,
+  },
+  {
+    minutes: 30,
+    label: 'Ca 30 phút',
+    cost: 520,
+    workSec: 45,
+    restSec: 15,
+  },
+];
+
+export const RESTAURANT_STAFF_BY_MINUTES: Record<
+  15 | 30,
+  RestaurantStaffShiftOption
+> = {
+  15: RESTAURANT_STAFF_SHIFT_OPTIONS[0],
+  30: RESTAURANT_STAFF_SHIFT_OPTIONS[1],
+};
 
 export const VESSEL_CATALOG: VesselMeta[] = [
   // Food vessels (4)
@@ -2423,7 +2458,7 @@ export function createStarterPlacedDecor(): PlacedRestaurantDecorItem[] {
     { instanceId: 'decor_shelf_1', itemId: 'wall_shelf', x: 882, y: 62 },
     { instanceId: 'decor_win_3', itemId: 'bistro_window', x: 994, y: 24 },
     { instanceId: 'decor_win_4', itemId: 'bistro_window', x: 1136, y: 24 },
-    { instanceId: 'decor_plant_sw', itemId: 'plant_leafy_pot', x: 34, y: 586 },
+    { instanceId: 'decor_plant_sw', itemId: 'plant_leafy_pot', x: 34, y: 434 },
     { instanceId: 'decor_plant_se', itemId: 'plant_leafy_pot', x: 1158, y: 586 },
   ];
 }
@@ -2446,6 +2481,8 @@ export function createDefaultRestaurantState(): RestaurantSavedState {
     totalServed: 0,
     coinsEarned: 0,
     pantryZeroStarted: true,
+    staffHiredUntil: 0,
+    staffShiftMinutes: 15,
   };
 }
 

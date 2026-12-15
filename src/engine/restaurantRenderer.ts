@@ -17,6 +17,7 @@ import {
   RESTAURANT_H,
   RESTAURANT_KITCHEN,
   RESTAURANT_TABLES,
+  RESTAURANT_TAKEAWAY_TABLE,
   RESTAURANT_W,
   RestaurantTableSpec,
 } from './restaurantWorld';
@@ -44,6 +45,13 @@ export interface RestaurantCustomerRenderSpec {
   avatarConfig: AvatarConfig;
   state: 'walking_in' | 'ordering' | 'waiting_food' | 'eating' | 'leaving';
   dishId: DishId;
+}
+
+export interface RestaurantStaffRenderSpec {
+  x: number;
+  y: number;
+  view: ViewDirection;
+  mode: 'working_walk' | 'cooking' | 'delivering' | 'resting';
 }
 
 function createCanvas(w: number, h: number): HTMLCanvasElement {
@@ -1300,6 +1308,160 @@ function buildModernTableProp(table: RestaurantTableSpec): RestaurantProp {
   };
 }
 
+/**
+ * Bottom-left Take-away Corner: 2 Cozy Wooden Chairs with Mint Cushions
+ */
+function buildTakeawayCornerChairsProp(table: RestaurantTableSpec): RestaurantProp {
+  const c = createCanvas(table.w, 34);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  for (const cx of [34, 82]) {
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(cx - 14, 26, 28, 6);
+    drawOutlineRect(ctx, cx - 12, 18, 4, 12, '#78350F', '#18181B');
+    drawOutlineRect(ctx, cx + 8, 18, 4, 12, '#78350F', '#18181B');
+    // Curved natural wood backrest
+    drawOutlineRect(ctx, cx - 15, 2, 30, 17, '#92400E', '#18181B');
+    drawOutlineRect(ctx, cx - 12, 4, 24, 12, '#B45309', '#78350F');
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(cx - 10, 5, 20, 3);
+    // Mint green velvet cushion
+    drawOutlineRect(ctx, cx - 13, 17, 26, 9, '#34D399', '#065F46');
+    ctx.fillStyle = '#A7F3D0';
+    ctx.fillRect(cx - 10, 18, 20, 3);
+  }
+
+  return {
+    id: `${table.id}_chairs`,
+    x: table.x,
+    y: table.chairTopY,
+    groundY: table.chairGroundY,
+    canvas: c,
+  };
+}
+
+/**
+ * Bottom-left Take-away Corner Table featuring Teapot + Teacups & Flower Vase
+ */
+function buildTakeawayCornerTableProp(table: RestaurantTableSpec): RestaurantProp {
+  const c = createCanvas(table.w, table.h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+
+  // Floor shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(10, 58, table.w - 20, 11);
+
+  // Turned wooden legs & stretcher bar
+  drawOutlineRect(ctx, 18, 42, 10, 24, '#5C2C1D', '#18181B');
+  drawOutlineRect(ctx, table.w - 28, 42, 10, 24, '#5C2C1D', '#18181B');
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(20, 44, 4, 19);
+  ctx.fillRect(table.w - 26, 44, 4, 19);
+  drawOutlineRect(ctx, 24, 52, table.w - 48, 5, '#451A03', '#18181B');
+
+  // Warm oak tabletop apron & beveled wood surface
+  drawOutlineRect(ctx, 6, 12, table.w - 12, 36, '#78350F', '#18181B');
+  ctx.fillStyle = '#92400E';
+  ctx.fillRect(8, 40, table.w - 16, 6);
+
+  drawOutlineRect(ctx, 6, 8, table.w - 12, 32, '#D97706', '#27272A');
+  ctx.fillStyle = '#EAB308';
+  ctx.fillRect(8, 10, table.w - 16, 26);
+  // Warm wood grain planks
+  ctx.fillStyle = '#CA8A04';
+  ctx.fillRect(8, 17, table.w - 16, 2);
+  ctx.fillRect(8, 26, table.w - 16, 2);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(10, 11, table.w - 20, 2);
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(8, 36, table.w - 16, 3);
+
+  // Woven linen tea runner down the center
+  drawOutlineRect(ctx, 20, 13, 74, 20, '#FFFBEB', '#D97706');
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(22, 15, 70, 16);
+
+  // 1) Lacquer Tea Tray + Ceramic Teapot & 2 Teacups (left side of table)
+  drawOutlineRect(ctx, 23, 16, 36, 15, '#92400E', '#451A03');
+  ctx.fillStyle = '#B45309';
+  ctx.fillRect(24, 17, 34, 13);
+  // Teapot (porcelain cream/sky with lid & spout) + 2 tiny teacups
+  drawPixelGrid(
+    ctx,
+    25,
+    10,
+    2,
+    [
+      '....KK.....',
+      '...WWWW....',
+      '..WBBBBW...',
+      '.WWBWWBWH..',
+      '.WWWWWWWW..',
+      '..WCCCCW...',
+      '...WWWW..CC',
+      '.........SS',
+    ],
+    {
+      K: '#D97706',
+      W: '#FFFFFF',
+      B: '#38BDF8',
+      H: '#94A3B8',
+      C: '#E2E8F0',
+      S: '#CBD5E1',
+    }
+  );
+  // Second teacup
+  drawPixelGrid(
+    ctx,
+    50,
+    20,
+    2,
+    ['WW', 'CC', 'SS'],
+    { W: '#FFFFFF', C: '#7DD3FC', S: '#94A3B8' }
+  );
+
+  // 2) Ceramic Flower Vase with Blooming Pink/Yellow Blossoms & Leaves (right side)
+  drawPixelGrid(
+    ctx,
+    68,
+    4,
+    2,
+    [
+      '..PP..YY...',
+      '.PRRPYYOY..',
+      '..PP.G.PP..',
+      '..G.GGG.G..',
+      '...G.G.G...',
+      '...BBBBB...',
+      '..BWWWWWB..',
+      '..BWCCWWB..',
+      '..BBBBBBB..',
+      '...DDDDD...',
+    ],
+    {
+      P: '#F472B6',
+      R: '#FB7185',
+      Y: '#FACC15',
+      O: '#F59E0B',
+      G: '#22C55E',
+      B: '#0284C7',
+      W: '#F0F9FF',
+      C: '#BAE6FD',
+      D: '#075985',
+    }
+  );
+
+  return {
+    id: table.id,
+    x: table.x,
+    y: table.y,
+    groundY: table.groundY,
+    canvas: c,
+  };
+}
+
 export function buildRestaurantWorld(
   wallId: RestaurantWallId,
   floorId: RestaurantFloorId
@@ -1311,6 +1473,8 @@ export function buildRestaurantWorld(
       buildRearChairsProp(t),
       buildModernTableProp(t),
     ]),
+    buildTakeawayCornerChairsProp(RESTAURANT_TAKEAWAY_TABLE),
+    buildTakeawayCornerTableProp(RESTAURANT_TAKEAWAY_TABLE),
   ];
   return { floorAndWalls, props };
 }
@@ -1344,7 +1508,7 @@ function getCustomerQuantizedFrame(
   action: CharacterAction,
   tick: number
 ): { frameIdx: number; sampleTick: number } {
-  if (action === 'walk') {
+  if (action === 'walk' || action === 'serve_cloche') {
     const idx = Math.floor(((tick % 640) / 640) * 6);
     return { frameIdx: idx, sampleTick: idx * 107 + 30 };
   }
@@ -1366,36 +1530,79 @@ export function drawRestaurantCustomerNpc(
     npc.state === 'waiting_food' ||
     npc.state === 'eating';
 
+  const isEating = npc.state === 'eating';
   const action: CharacterAction =
     npc.state === 'walking_in' || npc.state === 'leaving' ? 'walk' : 'sit';
 
   const view: ViewDirection = isSeated ? 'front' : npc.view;
   const { frameIdx, sampleTick } = getCustomerQuantizedFrame(action, tick);
 
-  const cfgKey = `${npc.avatarConfig.skinTone}|${npc.avatarConfig.hairStyle}|${npc.avatarConfig.hairColor}|${npc.avatarConfig.eyeStyle}|${npc.avatarConfig.topId}|${npc.avatarConfig.bottomId}|${npc.avatarConfig.shoesId}`;
+  const chewStep = isEating ? Math.floor(tick / 340) % 2 : 0;
+  const effectiveCfg: AvatarConfig = isEating
+    ? {
+        ...npc.avatarConfig,
+        view,
+        eyeStyle: 'happy_wink',
+        mouthStyle: chewStep === 0 ? 'open_happy' : 'gentle_smile',
+        blush: true,
+      }
+    : { ...npc.avatarConfig, view };
+
+  const cfgKey = `${effectiveCfg.skinTone}|${effectiveCfg.hairStyle}|${effectiveCfg.hairColor}|${effectiveCfg.eyeStyle}|${effectiveCfg.mouthStyle}|${effectiveCfg.blush ? 1 : 0}|${effectiveCfg.topId}|${effectiveCfg.bottomId}|${effectiveCfg.shoesId}`;
   const cacheKey = `${cfgKey}|${view}|${action}|${frameIdx}|${isSeated ? 1 : 0}`;
 
   let sprite = customerSpriteCache.get(cacheKey);
   if (!sprite) {
     sprite = document.createElement('canvas');
-    renderBase2ToCanvas(sprite, { ...npc.avatarConfig, view }, 1, {
+    renderBase2ToCanvas(sprite, effectiveCfg, 1, {
       action,
       tick: sampleTick,
       skipEffects: true,
       hideShadow: isSeated,
     });
-    const maxCustCache = isConstrainedPerfMode() ? 120 : 360;
+    const maxCustCache = isConstrainedPerfMode() ? 140 : 420;
     if (customerSpriteCache.size > maxCustCache) {
       clearRestaurantCustomerCache();
     }
     customerSpriteCache.set(cacheKey, sprite);
   }
 
-  const eatingBob =
-    npc.state === 'eating' ? Math.round(Math.sin(tick * 0.012) * 1.2) : 0;
+  const eatingBob = isEating
+    ? Math.round(Math.abs(Math.sin(tick * 0.0085)) * 2.2)
+    : 0;
   const drawX = Math.round(npc.x - BASE2_CENTER_X);
   const drawY = Math.round(npc.y - eatingBob - (98 + BASE2_TOP_PAD));
   ctx.drawImage(sprite, drawX, drawY);
+
+  // Cute animated Pixel HD floating hearts & golden sparkles while happily eating
+  if (isEating) {
+    const phase = (tick % 1600) / 1600;
+    const floatY = Math.round(phase * 14);
+    const swayX = Math.round(Math.sin(tick * 0.006) * 3);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.25, 1 - Math.abs(phase - 0.5) * 1.4);
+    // Tiny pink pixel heart
+    drawPixelGrid(
+      ctx,
+      Math.round(npc.x + 14 + swayX),
+      Math.round(npc.y - 78 - floatY),
+      2,
+      ['.PP.PP.', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...'],
+      { P: '#FB7185' }
+    );
+    // Tiny golden happy sparkle
+    const sparkPhase = ((tick + 800) % 1600) / 1600;
+    ctx.globalAlpha = Math.max(0.2, 1 - Math.abs(sparkPhase - 0.5) * 1.5);
+    drawPixelGrid(
+      ctx,
+      Math.round(npc.x - 24 - swayX),
+      Math.round(npc.y - 74 - Math.round(sparkPhase * 12)),
+      2,
+      ['.Y.', 'YYY', '.Y.'],
+      { Y: '#FACC15' }
+    );
+    ctx.restore();
+  }
 }
 
 export function drawServedDishOnTable(
@@ -1409,4 +1616,140 @@ export function drawServedDishOnTable(
   const x = Math.round(px - drawSize / 2);
   const y = Math.round(py - drawSize / 2);
   ctx.drawImage(dishCanvas, x, y, drawSize, drawSize);
+}
+
+/**
+ * Draws a cute kraft take-away paper bag + cup carrier on the bottom-left table as items are fulfilled.
+ */
+export function drawTakeawayBundleOnTable(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  count: number
+) {
+  if (count <= 0) return;
+  drawPixelGrid(
+    ctx,
+    Math.round(px - 10),
+    Math.round(py - 12),
+    2,
+    [
+      '...HHHH...',
+      '..KLLLLK..',
+      '.KKKKKKKK.',
+      '.KKRRRRKK.',
+      '.KKKKKKKK.',
+      '.KDDDDDDK.',
+      '..DDDDDD..',
+    ],
+    {
+      H: '#78350F',
+      K: '#D97706',
+      L: '#FDE68A',
+      R: '#EF4444',
+      D: '#92400E',
+    }
+  );
+  if (count >= 2) {
+    drawPixelGrid(
+      ctx,
+      Math.round(px + 8),
+      Math.round(py - 8),
+      2,
+      ['.SS.', 'WWWW', 'BBBB', '.BB.'],
+      { S: '#EF4444', W: '#FFFFFF', B: '#38BDF8' }
+    );
+  }
+}
+
+const STAFF_AVATAR_CONFIG: AvatarConfig = {
+  name: 'Nhân viên',
+  view: 'front',
+  skinTone: 'peach',
+  headwearId: 'none',
+  hairStyle: 'm_neat_part',
+  hairColor: '#2D241E',
+  eyeStyle: 'round_shine',
+  eyeColor: '#1E1B18',
+  mouthStyle: 'gentle_smile',
+  blush: false,
+  topId: 'shirt_white_black_btn',
+  bottomId: 'sweatpants_black',
+  setId: 'none',
+  mascotId: 'none',
+  shoesId: 'brown_loafers',
+  handId: 'none',
+  backId: 'none',
+};
+
+export function drawRestaurantStaffNpc(
+  ctx: CanvasRenderingContext2D,
+  staff: RestaurantStaffRenderSpec,
+  tick: number
+) {
+  const isResting = staff.mode === 'resting';
+  const action: CharacterAction =
+    staff.mode === 'delivering'
+      ? 'serve_cloche'
+      : staff.mode === 'working_walk'
+        ? 'walk'
+        : 'idle';
+
+  const view: ViewDirection = isResting ? 'front' : staff.view;
+  const { frameIdx, sampleTick } = getCustomerQuantizedFrame(action, tick);
+  const effectiveCfg: AvatarConfig = isResting
+    ? { ...STAFF_AVATAR_CONFIG, view, eyeStyle: 'calm', mouthStyle: 'neutral' }
+    : { ...STAFF_AVATAR_CONFIG, view };
+
+  const cacheKey = `STAFF|${effectiveCfg.eyeStyle}|${view}|${action}|${frameIdx}`;
+  let sprite = customerSpriteCache.get(cacheKey);
+  if (!sprite) {
+    sprite = document.createElement('canvas');
+    renderBase2ToCanvas(sprite, effectiveCfg, 1, {
+      action,
+      tick: sampleTick,
+      skipEffects: true,
+      hideShadow: false,
+    });
+    const maxCustCache = isConstrainedPerfMode() ? 140 : 420;
+    if (customerSpriteCache.size > maxCustCache) {
+      clearRestaurantCustomerCache();
+    }
+    customerSpriteCache.set(cacheKey, sprite);
+  }
+
+  const drawX = Math.round(staff.x - BASE2_CENTER_X);
+  const drawY = Math.round(staff.y - (98 + BASE2_TOP_PAD));
+  ctx.drawImage(sprite, drawX, drawY);
+
+  // Cute bistro apron accent on front view
+  if (view === 'front') {
+    ctx.fillStyle = '#0F766E';
+    ctx.fillRect(Math.round(staff.x - 6), Math.round(staff.y - 24), 12, 11);
+    ctx.fillStyle = '#14B8A6';
+    ctx.fillRect(Math.round(staff.x - 5), Math.round(staff.y - 23), 10, 2);
+  }
+
+  // Subtle status cue above head: Rest cup/Zzz when resting, tiny chef hat / cooking steam when preparing
+  if (isResting) {
+    const bob = Math.round(Math.sin(tick * 0.005) * 1.5);
+    drawPixelGrid(
+      ctx,
+      Math.round(staff.x + 12),
+      Math.round(staff.y - 72 + bob),
+      2,
+      ['.W..W.', '..WW..', 'CCCCCC', 'CWWWWC', '.CCCC.'],
+      { W: '#E0F2FE', C: '#78350F' }
+    );
+  } else if (staff.mode === 'cooking') {
+    const bob = Math.round(Math.sin(tick * 0.014) * 1.5);
+    drawPixelGrid(
+      ctx,
+      Math.round(staff.x - 6),
+      Math.round(staff.y - 82 + bob),
+      2,
+      ['.WWWW.', 'WWWWWW', '.CCCC.'],
+      { W: '#FFFFFF', C: '#F59E0B' }
+    );
+  }
 }

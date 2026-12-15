@@ -108,9 +108,44 @@ export const RESTAURANT_TABLES: RestaurantTableSpec[] = [
   makeFixedTable('table_4', 'Bàn 4', 920, 446),
 ];
 
+// Bottom-left take-away tea table & chair set (teapot + flower vase)
+export const RESTAURANT_TAKEAWAY_TABLE: RestaurantTableSpec = {
+  id: 'takeaway_corner',
+  label: 'Mang đi',
+  x: 64,
+  y: 598,
+  w: 116,
+  h: 72,
+  chairTopY: 576,
+  chairGroundY: 606,
+  groundY: 662,
+  seatPositions: [
+    { x: 98, y: 614 },
+    { x: 146, y: 614 },
+  ],
+  platePositions: [
+    { x: 96, y: 622 },
+    { x: 146, y: 622 },
+  ],
+  serveSpot: { x: 122, y: 688 },
+  hitRect: { x1: 60, y1: 574, x2: 184, y2: 672 },
+  collisionRect: { x1: 68, y1: 588, x2: 176, y2: 660 },
+};
+
+export const RESTAURANT_ALL_TABLES: RestaurantTableSpec[] = [
+  ...RESTAURANT_TABLES,
+  RESTAURANT_TAKEAWAY_TABLE,
+];
+
+export const RESTAURANT_STAFF_REST_SPOT: Point2D = {
+  x: 496,
+  y: 176,
+};
+
 export const RESTAURANT_OBSTACLES: WorldRect[] = [
   ...RESTAURANT_KITCHEN.collisionRects,
   ...RESTAURANT_TABLES.map((t) => t.collisionRect),
+  RESTAURANT_TAKEAWAY_TABLE.collisionRect,
 ];
 
 export function getFloorDecorObstacles(

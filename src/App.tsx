@@ -86,6 +86,7 @@ import {
   RESTAURANT_DECOR_BY_ID,
   RESTAURANT_DECOR_CATALOG,
   RESTAURANT_FLOOR_THEMES,
+  RESTAURANT_STAFF_BY_MINUTES,
   RESTAURANT_WALL_THEMES,
   RestaurantDecorItemId,
   RestaurantFloorId,
@@ -358,6 +359,12 @@ function parseSavedRestaurantState(parsed: any): RestaurantSavedState {
         usedCounts[id]++;
         return true;
       });
+      // Nudge legacy starter bottom-left plant out of the take-away tea table corner
+      placedDecor = placedDecor.map((it) =>
+        it.instanceId === 'decor_plant_sw' && it.x < 185 && it.y > 530
+          ? { ...it, x: 34, y: 434 }
+          : it
+      );
       if (!hadPlantKey) {
         const starterPlants = createStarterPlacedDecor().filter(
           (d) => RESTAURANT_DECOR_BY_ID[d.itemId]?.placement === 'floor'
@@ -388,6 +395,13 @@ function parseSavedRestaurantState(parsed: any): RestaurantSavedState {
           ? Math.floor(parsed.coinsEarned)
           : 0,
       pantryZeroStarted: true,
+      staffHiredUntil:
+        typeof parsed?.staffHiredUntil === 'number' &&
+        Number.isFinite(parsed.staffHiredUntil) &&
+        parsed.staffHiredUntil >= 0
+          ? parsed.staffHiredUntil
+          : 0,
+      staffShiftMinutes: parsed?.staffShiftMinutes === 30 ? 30 : 15,
     };
   } catch {
     return fallback;
@@ -3298,6 +3312,15 @@ export default function App() {
     );
   };
 
+  const handleAcceptRestaurantOrderBatch = (orders: ActiveRestaurantOrder[]) => {
+    if (orders.length === 0) return;
+    setAcceptedRestaurantOrders((prev) => {
+      const existing = new Set(prev.map((o) => o.orderId));
+      const additions = orders.filter((o) => !existing.has(o.orderId));
+      return additions.length > 0 ? [...prev, ...additions] : prev;
+    });
+  };
+
   const handleConsumeRestaurantIngredient = (ingId: IngredientId): boolean => {
     const cur = restaurantStateRef.current;
     const stock = cur.pantryStock[ingId] ?? 0;
@@ -3385,12 +3408,14 @@ export default function App() {
 
   const handleCompleteRestaurantDelivery = (
     order: ActiveRestaurantOrder,
-    tipBonus: number
+    tipBonus: number,
+    silentBonus = 0
   ) => {
     setDeliveringRestaurantOrder(null);
     const dish = DISH_BY_ID[order.dishId];
     if (!dish) return;
-    const gain = dish.sellPrice + Math.max(0, tipBonus);
+    const gain =
+      dish.sellPrice + Math.max(0, tipBonus) + Math.max(0, silentBonus);
     addCoins(gain);
 
     const cur = restaurantStateRef.current;
@@ -3407,6 +3432,67 @@ export default function App() {
     };
     restaurantStateRef.current = nextState;
     setRestaurantState(nextState);
+  };
+
+  const handleHireRestaurantStaff = (minutes: 15 | 30): boolean => {
+    const cur = restaurantStateRef.current;
+    const now = Date.now();
+    if ((cur.staffHiredUntil ?? 0) > now) {
+      return false;
+    }
+    const opt = RESTAURANT_STAFF_BY_MINUTES[minutes];
+    if (!opt) return false;
+    if (!spendCoins(opt.cost)) {
+      showCoinWarning(
+        `Hết xu! Cần ${opt.cost} Xu để thuê nhân viên ${opt.minutes} phút.`
+      );
+      return false;
+    }
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      staffHiredUntil: now + opt.minutes * 60_000,
+      staffShiftMinutes: opt.minutes,
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+    return true;
+  };
+
+  const handleStaffServeDish = (dishId: DishId): number => {
+    const dish = DISH_BY_ID[dishId];
+    if (!dish) return 0;
+    const cur = restaurantStateRef.current;
+    const nextStock = { ...cur.pantryStock };
+    let missingIngCost = 0;
+
+    for (const ingId of getAllDishIngredients(dish)) {
+      const avail = nextStock[ingId] ?? 0;
+      if (avail > 0) {
+        nextStock[ingId] = avail - 1;
+      } else {
+        missingIngCost += INGREDIENT_BY_ID[ingId]?.unitPrice ?? 0;
+      }
+    }
+
+    // Balanced payout: staff consumes real ingredients (or deducts missing unit cost) + 6 Xu service cut, no tips
+    const payout = Math.max(6, dish.sellPrice - 6 - missingIngCost);
+    addCoins(payout);
+
+    const nextTotalServed = cur.totalServed + 1;
+    if (nextTotalServed % 3 === 0) {
+      gainExp(1);
+    }
+
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      pantryStock: nextStock,
+      totalServed: nextTotalServed,
+      coinsEarned: cur.coinsEarned + payout,
+      pantryZeroStarted: true,
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+    return payout;
   };
 
   const handleBuyRestaurantWall = (id: RestaurantWallId) => {
@@ -3942,6 +4028,7 @@ export default function App() {
       ) : activeMap === 'restaurant' ? (
         <RestaurantCanvas
           config={effectiveConfig}
+          coins={coins}
           characterName={session.characterName}
           manualAction={manualAction}
           onClearManualAction={() => setManualAction(null)}
@@ -3962,7 +4049,12 @@ export default function App() {
           acceptedOrders={acceptedRestaurantOrders}
           deliveringOrder={deliveringRestaurantOrder}
           totalServedCount={restaurantState.totalServed}
+          staffHiredUntil={restaurantState.staffHiredUntil ?? 0}
+          staffShiftMinutes={restaurantState.staffShiftMinutes ?? 15}
           onAcceptOrder={handleAcceptRestaurantOrder}
+          onAcceptOrderBatch={handleAcceptRestaurantOrderBatch}
+          onHireStaff={handleHireRestaurantStaff}
+          onStaffServeDish={handleStaffServeDish}
           onOpenCookingPanel={(preferredOrderId) => {
             setPhoneOpen(false);
             setActionMenuOpen(false);
