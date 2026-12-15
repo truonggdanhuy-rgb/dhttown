@@ -95,7 +95,9 @@ export const PetStationModal: React.FC<PetStationModalProps> = ({
 
   const ownedSet = new Set<PetId>(ownedPets);
   const townPets = PET_CATALOG.filter((p) => p.shop !== 'sanrio');
-  const groundPets = townPets.filter((p) => p.category === 'ground');
+  const groundPets = [
+    ...townPets.filter((p) => p.category === 'ground'),
+  ].reverse();
 
   return (
     <div

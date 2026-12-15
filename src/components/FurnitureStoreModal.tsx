@@ -54,9 +54,14 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
   const [houseCat, setHouseCat] = useState<FurnitureCategory>('wall');
   const [restaurantTab, setRestaurantTab] = useState<RestaurantTab>('decor');
 
-  const houseItems = FURNITURE_CATALOG.filter(
-    (item) => item.shop !== 'sanrio' && item.category === houseCat
-  );
+  const houseItems = [
+    ...FURNITURE_CATALOG.filter(
+      (item) => item.shop !== 'sanrio' && item.category === houseCat
+    ),
+  ].reverse();
+  const restaurantDecorList = [...RESTAURANT_DECOR_CATALOG].reverse();
+  const restaurantWallList = [...RESTAURANT_WALL_THEMES].reverse();
+  const restaurantFloorList = [...RESTAURANT_FLOOR_THEMES].reverse();
 
   return (
     <div
@@ -250,7 +255,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                   );
                 })
               : restaurantTab === 'decor'
-                ? RESTAURANT_DECOR_CATALOG.map((item) => {
+                ? restaurantDecorList.map((item) => {
                     const owned = restaurantDecorInventory[item.id] ?? 0;
                     const canAfford = coins >= item.price;
 
@@ -293,7 +298,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                     );
                   })
                 : restaurantTab === 'wall'
-                  ? RESTAURANT_WALL_THEMES.map((theme) => {
+                  ? restaurantWallList.map((theme) => {
                       const owned = unlockedRestaurantWalls.includes(theme.id);
                       const canAfford = coins >= theme.price;
 
@@ -351,7 +356,7 @@ export const FurnitureStoreModal: React.FC<FurnitureStoreModalProps> = ({
                         </div>
                       );
                     })
-                  : RESTAURANT_FLOOR_THEMES.map((theme) => {
+                  : restaurantFloorList.map((theme) => {
                       const owned = unlockedRestaurantFloors.includes(theme.id);
                       const canAfford = coins >= theme.price;
 

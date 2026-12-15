@@ -1570,8 +1570,14 @@ function drawHandItem(
         b.px(gx, gy, col);
       }
     });
-  } else if (config.handId === 'hellokitty_balloon') {
-    // Crisp Full-HD Giant Hello Kitty foil balloon (~5x larger) floating on curved string from hand
+  } else if (
+    config.handId === 'hellokitty_balloon' ||
+    config.handId === 'pompompurin_balloon' ||
+    config.handId === 'melody_balloon' ||
+    config.handId === 'kuromi_balloon' ||
+    config.handId === 'cinnamoroll_balloon'
+  ) {
+    // Crisp Full-HD Giant Sanrio character foil balloons floating on curved string from hand
     const floatBob = action === 'idle' || action === 'sit' ? Math.round(Math.sin(tick / 420) * 1) : 0;
     const p0x = hx;
     const p0y = hy;
@@ -1590,75 +1596,341 @@ function drawHandItem(
       b.px(sx + dir, sy, '#78350F');
     }
 
-    const HK_PAL: Record<string, string> = {
-      o: '#1B120E', // Crisp ink outline & glossy oval eyes
-      k: '#1E293B', // Crisp dark slate whiskers
-      w: '#FFFFFF', // Pure pearl-white foil balloon surface
-      f: '#F8FAFC', // Porcelain bright face tone
-      l: '#E2E8F0', // Soft cool Mylar midtone
-      s: '#CBD5E1', // Foil underside shadow curve
-      p: '#FBCFE8', // Soft sakura-pink inner ear & blush cheeks
-      m: '#F9A8D4', // Richer pink blush center
-      r: '#E11D48', // Signature cherry-red Hello Kitty bow
-      b: '#FB7185', // Red bow glossy highlight
-      d: '#9F1239', // Deep crimson bow crease
-      y: '#FACC15', // Golden Kitty oval nose
-      g: '#FEF08A', // Nose specular highlight
-      n: '#F472B6', // Pink balloon neck ribbon
-      z: '#DB2777', // Ribbon fold shadow
-    };
-    const hkRows = [
-      '......oooo.............................oooo.....',
-      '.....owwwwo...........................obbbro....',
-      '....owwwffwo.........................obbrrrro...',
-      '...owwpwwwfwo.............ooooo.....obbrrbbbro..',
-      '...owpppwwwfwo...........obbrrro...obrrrbbrrrdo.',
-      '..owwppppwwwfwoooooooo..obrrrrrro.obrrrrrrddddo.',
-      '..owwppppwwwwwwwwwwwwwroobrrbbrrooorrrrrrddrddo.',
-      '..owppwwwwwwwwwffffffwroorrrbbbrrroorrrrddrrddo.',
-      '..owwwwwwwwwwwffffffffwrooorbbbrbrrorrrdddrddoo.',
-      '..owwwwwwwwffffffffffwwrroorrbbbbrrorrddddddoo..',
-      '.oowwwwwwwfffffwwwwwwwffroorrrrrrrooorrdddooo...',
-      '.owwwwffffffffwwwwwwwwwwfoorrrddroorrrdddo......',
-      '.owwwfffffwwwwwwwwwwwwwwfooorrrroorrrdddo.......',
-      '.owwwfffwwwwwwwwwwwwwwwwffooorrooorrrddo........',
-      'oowwwffwwwwwwwwwwwwwwwwwwwffoooooorrrddo........',
-      'owwwwwwwwwwwwwwwwwwwwwwwwwwwwfffffooooo.........',
-      'owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwffwwo..........',
-      'owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwffwwo.........',
-      'owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwffwo.........',
-      'kkkwwwwwwoooowwwwwwwwwwwwwwwwwwooowwkkko........',
-      '.kkkowwwooooowwwwwwwwwwwwwwwwwooooowkkk.........',
-      '..oowwwwooooowwwwwwwwwwwwwwwwwooooowwwo.........',
-      '..oowwwwooooowwwwwwwwwwwwwwwwwooooowwwo.........',
-      'kkkkowwwwsooowwwwwwoooowwwwwwoooswwwwokkkk......',
-      '.kkkowwwpppmwwwwwwoggyyowwwwwwmpppwwwokkk.......',
-      '..oowwwwpppmwwwwwwyyyyyowwwwwwmpppwwwwoo........',
-      'kkkkowwwllppppwwwwwooowwwwwwpppplllwookkkk......',
-      '.kkkowwwllllllllwwwwwwwwwwwwllllllllwookkk......',
-      '..oowwwllllllllllwwwwwwwwwwllllllllllwoo........',
-      '...oowwllsssssssssllllllllsssssssssllwoo........',
-      '....oowllssssssssssssssssssssssssssllwo.........',
-      '.....ooollsssssssssssssssssssssssslloo..........',
-      '.......oooolllsssssssssssssssslllooo............',
-      '.........oooooollllllllllllllooooo..............',
-      '..............oooooooooooooooo..................',
-      '..................oowwwwoo......................',
-      '..................owllllwo......................',
-      '.................oonnzznnoo.....................',
-      '................onnnbbzznnno....................',
-      '................onzznnoonnno....................',
-      '.................ooo..onznnno...................',
-      '......................onnoono...................',
-      '......................ooo..oo...................',
-    ];
-    drawOrientedSprite(b, p2x, p2y, hkRows, HK_PAL, dir, 22, 41);
+    let glintCols: [string, string, string, string] = ['#FFFFFF', '#FBCFE8', '#FEF08A', '#FFFFFF'];
+
+    if (config.handId === 'hellokitty_balloon') {
+      const HK_PAL: Record<string, string> = {
+        o: '#1B120E', // Crisp ink outline & glossy symmetric oval eyes
+        k: '#1E293B', // Crisp dark slate whiskers
+        w: '#FFFFFF', // Pure pearl-white foil balloon surface
+        f: '#F8FAFC', // Porcelain bright face tone
+        l: '#E2E8F0', // Soft cool Mylar midtone
+        s: '#CBD5E1', // Foil underside shadow curve
+        p: '#FBCFE8', // Soft sakura-pink inner ear & blush cheeks
+        m: '#F9A8D4', // Richer pink blush center
+        r: '#E11D48', // Signature cherry-red Hello Kitty bow
+        b: '#FB7185', // Red bow glossy highlight
+        d: '#9F1239', // Deep crimson bow crease
+        y: '#FACC15', // Golden Kitty oval nose
+        g: '#FEF08A', // Nose specular highlight
+        n: '#F472B6', // Pink balloon neck ribbon
+        z: '#DB2777', // Ribbon fold shadow
+      };
+      const hkRows = [
+        '...............................................',
+        '...............................................',
+        '..........oooo...................oooo..........',
+        '.........owwwwo.................owwwwo.........',
+        '.........owwwwo............oooo.owwwwooooo.....',
+        '........owwwwwwo..........obbbrrowwwwobbbro....',
+        '........owwppwwo.........obrrrrrroooobrrrro....',
+        '.......owwppppwwo........obrrrdrrobborrbrro....',
+        '.......owwppppwwo........orrrddrrorrrorrdro....',
+        '......owwppppppwwo...ooooorrrddroddrorrdddo....',
+        '......owwppppppwwoooowwwwworrddrooooorrddo.....',
+        '.....owwwwwwwwwwwwwwwwwwwwwoooowwwwwwooooo.....',
+        '.....owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwo.....',
+        '......oooooowwwwfffffffwwwwwwwwwwwwoooooo......',
+        '..........owwwfffffffffwwwwwwwwwwwwwo..........',
+        '.........owwwwfffffffffwwwwwwwwwwwwwwo.........',
+        '........owwwwwfffffffffwwwwwwwwwwwwwwwo........',
+        '...kk...owwwwwfffffffffwwwwwwwwwwwwwwwo...kk...',
+        '.....kkowwwwwwowwwwwwwwwwwwwwwwwowwwwwwokk.....',
+        '.......owwwwwooowwwwwwwwwwwwwwwooowwwwwo.......',
+        '.......owwwwwooowwwwwwwwwwwwwwwooowwwwwo.......',
+        '...kkkkowwwwwwowwwwwwwwwwwwwwwwwowwwwwwokkkk...',
+        '.......owwppwwwwwwwwwwooowwwwwwwwwwppwwo.......',
+        '.......owpmmpwwwwwwwwogyyowwwwwwwwpmmpwo.......',
+        '.....kkowwwwwwwwwwwwwwooowwwwwwwwwwwwwwokk.....',
+        '...kk...owwwwwwwwwwwwwwwwwwwwwwwwwwwwwo...kk...',
+        '........owwwwwwwwwwwwwwwwwwwwwwwwwwwwwo........',
+        '.........osssswwwwwwwwwwwwwwwwwwwsssso.........',
+        '..........ossslllllllllllllllllllssso..........',
+        '...........osslllllllllllllllllllsso...........',
+        '............oosssssssssssssssssssoo............',
+        '..............oosssssssssssssssoo..............',
+        '................ooooosssssooooo................',
+        '....................ooooooo....................',
+        '....................owwllso....................',
+        '.....................olsso.....................',
+        '.....................ooooo.....................',
+        '.....................onnzo.....................',
+        '....................onzonzo....................',
+        '...................onzo.onzo...................',
+        '...................ozo...ozo...................',
+        '....................o.....o....................',
+        '...............................................',
+        '...............................................',
+      ];
+      drawOrientedSprite(b, p2x, p2y, hkRows, HK_PAL, dir, 23, 41);
+    } else if (config.handId === 'pompompurin_balloon') {
+      glintCols = ['#FEF08A', '#FDE68A', '#FDBA74', '#FFFFFF'];
+      const POM_PAL: Record<string, string> = {
+        o: '#2E1608', // Warm dark cocoa outline
+        w: '#FFFFFF', // Glossy foil highlight & knot specular
+        f: '#FEF9C3', // Buttercream forehead highlight
+        y: '#FDE047', // Custard-yellow pudding puppy surface
+        k: '#FACC15', // Golden pudding mid-shade
+        a: '#F59E0B', // Warm amber ear & underside shade
+        c: '#78350F', // Signature chocolate-brown beret
+        h: '#92400E', // Beret warm caramel highlight
+        d: '#451A03', // Deep espresso beret rim shade
+        b: '#3B1D0A', // Cute brown eyes, nose & mouth
+        p: '#FDBA74', // Soft peachy blush
+        m: '#FB923C', // Peach blush center
+        l: '#E2E8F0', // Foil neck silver midtone
+        s: '#CBD5E1', // Foil neck shadow
+        n: '#F59E0B', // Caramel-gold ribbon
+        z: '#D97706', // Ribbon fold shadow
+      };
+      const pomRows = [
+        '.......................o.......................',
+        '......................oco......................',
+        '.....................occco.....................',
+        '......................ooo......................',
+        '.................oooooohoooooo.................',
+        '...............oohhhhhhhccccccoo...............',
+        '..............occccccccccccccccco..............',
+        '.............occccccccccccccccccco.............',
+        '.............occccccccccccccccccco.............',
+        '..............occccccccccccccccco..............',
+        '...............odddddddddddddddo...............',
+        '........oooo...ooooodddddddooooo...oooo........',
+        '.......oyyyyoofwwwffffyyyyyyyyyyyooyyyyo.......',
+        '.....ooyyyyyyfwwffffffyyyyyyyyyyyyyyyyyyoo.....',
+        '....oyyyyyyyyfffffffffyyyyyyyyyyyyyyyyyyyyo....',
+        '....oyyyyyyyyfffffffffyyyyyyyyyyyyyyyyyyyyo....',
+        '...oyyyyyyyyyfffffffffyyyyyyyyyyyyyyyyyyyyyo...',
+        '...oyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyo...',
+        '...oyyyyyyyyyyybbyyyyyyyyyyyyybbyyyyyyyyyyyo...',
+        '..oyyyyyyyyyyyybbyyyyyyyyyyyyybbyyyyyyyyyyyyo..',
+        '..oyyyyyyyyyyyyyyyyyyybbbyyyyyyyyyyyyyyyyyyyo..',
+        '..oyyyyyyyyppyyyyyyyyyybyyyyyyyyyyppyyyyyyyyo..',
+        '...oyyyyyypmmpyyyyyybyybyybyyyyyypmmpyyyyyyo...',
+        '...oyyyyyyoyyyyyyyyyybbybbyyyyyyyyyyoyyyyyyo...',
+        '...oaaaaaaoyyyyyyyyyyyyyyyyyyyyyyyyyoaaaaaao...',
+        '....oaaaaaoyyyyyyyyyyyyyyyyyyyyyyyyyoaaaaao....',
+        '.....oaaaooyyyyyyyyyyyyyyyyyyyyyyyyyooaaao.....',
+        '......ooo.okkkkkkkkkkkkkkkkkkkkkkkkko.ooo......',
+        '...........okkkkkkkkkkkkkkkkkkkkkkko...........',
+        '............oaaaaaaaaaaaaaaaaaaaaao............',
+        '.............ooaaaaaaaaaaaaaaaaaoo.............',
+        '...............ooaaaaaaaaaaaaaoo...............',
+        '.................oooaaaaaaaooo.................',
+        '....................ooooooo....................',
+        '....................owwllso....................',
+        '.....................olsso.....................',
+        '.....................ooooo.....................',
+        '.....................onnzo.....................',
+        '....................onzonzo....................',
+        '...................onzo.onzo...................',
+        '...................ozo...ozo...................',
+        '....................o.....o....................',
+        '...............................................',
+        '...............................................',
+      ];
+      drawOrientedSprite(b, p2x, p2y, pomRows, POM_PAL, dir, 23, 41);
+    } else if (config.handId === 'melody_balloon') {
+      glintCols = ['#FFFFFF', '#F9A8D4', '#FEF08A', '#FBCFE8'];
+      const MEL_PAL: Record<string, string> = {
+        o: '#3D0E24', // Deep berry-plum ink outline
+        w: '#FFFFFF', // Pure white flower petals, face & gloss
+        c: '#FCE7F3', // Soft cream-pink lower face tone
+        p: '#F472B6', // Signature pastel rose-pink bunny hood
+        h: '#F9A8D4', // Soft pastel highlight & cheeks
+        k: '#EC4899', // Rosy pink hood mid-shade
+        d: '#DB2777', // Deep berry hood bottom shadow
+        y: '#FACC15', // Golden flower center & nose
+        g: '#FEF08A', // Golden specular highlight
+        e: '#2D161E', // Dark espresso oval eyes & smile
+        l: '#E2E8F0', // Foil neck silver midtone
+        s: '#CBD5E1', // Foil neck shadow
+        n: '#F472B6', // Pink ribbon tie
+        z: '#BE185D', // Ribbon fold shadow
+      };
+      const melRows = [
+        '..............oo...............................',
+        '.............oppo..............................',
+        '............oppppo.............................',
+        '............opwppo...........oooo..............',
+        '...........opphhppo.........oppppoooooo........',
+        '...........opphhppo........opppppppppppo.......',
+        '...........opphhppo........oppppppppppppo......',
+        '..........oppohhpppo.......oppppppppppppo......',
+        '..........opowohpppo.......opppppppppppppo.....',
+        '..........oowwwooppo.......opppppppppppppo.....',
+        '.........owowwwowopo.......oppppppoopppppo.....',
+        '........owwwogowwwo........oppppppo.oppppo.....',
+        '........owwwyyywwwo.ooooooooppppppo..oppo......',
+        '.........owwyyywwooopppppppoppppppo...oo.......',
+        '.........owwwowwwopppppppppppppppo.............',
+        '.........owwwowwwohhhhhpppppppppoo.............',
+        '..........owopowohhhhhhpppppppppppo............',
+        '...........opphohhhooooooooopppppppo...........',
+        '..........oppphhhoowwwwwwwwwooppppppo..........',
+        '.........opppphhowwwwwwwwwwwwwoppppppo.........',
+        '.........opppppowwwwwwwwwwwwwwwopppppo.........',
+        '........opppppowwwwwwwwwwwwwwwwwopppppo........',
+        '........oppppowwwewwwwwwwwwwwewwwoppppo........',
+        '........opppowwweeewwwwwwwwweeewwwopppo........',
+        '........opppowwweeewwwwwwwwweeewwwopppo........',
+        '........opppowwwwewwwwygywwwwewwwwopppo........',
+        '........opppowhphwwwwwyyywwwwwhphwopppo........',
+        '........opppowhphwwwwwwwwwwwwwhphwopppo........',
+        '.........opppowwwwwwwweeewwwwwwwwopppo.........',
+        '.........okkkkocccccccccccccccccokkkko.........',
+        '..........okkkkocccccccccccccccokkkko..........',
+        '...........oddddocccccccccccccoddddo...........',
+        '............oddddoocccccccccooddddo............',
+        '.............ooddddoooooooooddddoo.............',
+        '...............odddddddddddddddo...............',
+        '................ooooooooooooooo................',
+        '....................owwllso....................',
+        '.....................olsso.....................',
+        '.....................ooooo.....................',
+        '.....................onnzo.....................',
+        '....................onzonzo....................',
+        '...................onzo.onzo...................',
+        '...................ozo...ozo...................',
+        '....................o.....o....................',
+        '...............................................',
+        '...............................................',
+      ];
+      drawOrientedSprite(b, p2x, p2y, melRows, MEL_PAL, dir, 23, 44);
+    } else if (config.handId === 'kuromi_balloon') {
+      glintCols = ['#FBCFE8', '#C4B5FD', '#FFFFFF', '#F472B6'];
+      const KUR_PAL: Record<string, string> = {
+        o: '#0F0D18', // Crisp midnight ink outline & cheeky eyes
+        b: '#1E1B2E', // Sleek obsidian-violet jester hood
+        v: '#3B3355', // Glossy dark-violet hood highlight
+        w: '#FFFFFF', // Pearl-white face window & gloss
+        l: '#E2E8F0', // Cool Mylar & face bottom midtone
+        s: '#CBD5E1', // Foil knot shadow
+        p: '#F472B6', // Iconic pastel-pink skull, pom-poms & button nose
+        h: '#FBCFE8', // Soft sakura highlight & cheeks
+        d: '#DB2777', // Deep rose nose shade
+        n: '#EC4899', // Hot-pink Kuromi ribbon
+        z: '#9D174D', // Dark berry ribbon shadow
+      };
+      const kurRows = [
+        '.......ooo.............................ooo.......',
+        '......ohhho...........................ohhho......',
+        '.....ohhhhho.........................ohhhhho.....',
+        '.....ohhhhho.........................ohhhhho.....',
+        '.....opppppo.........................opppppo.....',
+        '......opppvvo.......................ovvpppo......',
+        '.......ovvvvvo......................ovvvvo.......',
+        '........ovvvvo.....................ovvvvo........',
+        '........ovvvvvo...................ovvvvvo........',
+        '.........ovvvvvo.................ovvvvvo.........',
+        '.........ovvvvvvo...............ovvvvvvo.........',
+        '.........ovvvvvvbo....hhppp....obvvvvvvo.........',
+        '..........ovvvvvbbo..ppppppp..obbvvvvvo..........',
+        '..........ovvvvvbbboopoopoopoobbbvvvvvo..........',
+        '...........obbbbbbbbbbpppppbbbbbbbbbbo...........',
+        '...........obvvvvvvvbbpbpbpbbbbbbbbbbo...........',
+        '............ovvvvvvvbbbbbbbbbbbbbbbbo............',
+        '............ovvvvvvvbbbbbbbbbbbbbbbbo............',
+        '...........obbbbbbbbbbbbbbbbbbbbbbbbbo...........',
+        '..........obbbbbbbbwwwwwbwwwwwbbbbbbbbo..........',
+        '.........obbbbbbbwwwwwwwwwwwwwwwbbbbbbbo.........',
+        '.........obbbbbbwwwwwwwwwwwwwwwwwbbbbbbo.........',
+        '.........obbbbbwoowwwwwwwwwwwwwoowbbbbbo.........',
+        '.........obbbbbwwooowwwwwwwwwooowwbbbbbo.........',
+        '........obbbbbwwwooowwwwwwwwwooowwwbbbbbo........',
+        '.........obbbbwwwwowwwwphpwwwwowwwwbbbbo.........',
+        '........obbbbbwhphwwwwwdpdwwwwwhphwbbbbbo........',
+        '.......obbbbbbwwwwwwwwwwwwowwwwwwwwbbbbbbo.......',
+        '.......obbbbbbbwwwwwwwoooowwwwwwwwbbbbbbbo.......',
+        '.......obbbbbbbwwwwwwwwwwwwwwwwwwwbbbbbbbo.......',
+        '.......obbbbbbbbwwwwwwwwwwwwwwwwwbbbbbbbbo.......',
+        '.......obbbbbbbbblllllllllllllllbbbbbbbbbo.......',
+        '........obbbbbbbbbblllllllllllbbbbbbbbbbo........',
+        '.........oobboobbbbbbbbblbbbbbbbbboobboo.........',
+        '...........oo..oobbbbbbbbbbbbbbboo..oo...........',
+        '.................ooooooooooooooo.................',
+        '.....................owwllso.....................',
+        '......................olsso......................',
+        '......................ooooo......................',
+        '......................onnzo......................',
+        '.....................onzonzo.....................',
+        '....................onzo.onzo....................',
+        '....................ozo...ozo....................',
+        '.....................o.....o.....................',
+        '.................................................',
+        '.................................................',
+      ];
+      drawOrientedSprite(b, p2x, p2y, kurRows, KUR_PAL, dir, 24, 44);
+    } else if (config.handId === 'cinnamoroll_balloon') {
+      glintCols = ['#FFFFFF', '#BAE6FD', '#FBCFE8', '#7DD3FC'];
+      const CIN_PAL: Record<string, string> = {
+        o: '#334155', // Soft slate-blue outline & tiny 'w' mouth
+        w: '#FFFFFF', // Fluffy cloud-white head & floppy ears
+        f: '#F8FAFC', // Bright porcelain highlight
+        l: '#E0F2FE', // Soft pastel sky-blue ear/foil midtone
+        s: '#BAE6FD', // Sky-blue underside shading
+        u: '#0284C7', // Bright sky-blue outer eye iris
+        b: '#38BDF8', // Luminous azure eye center
+        c: '#7DD3FC', // Sparkling sky-blue eye catchlight
+        p: '#FBCFE8', // Sakura-pink cheek blush
+        m: '#F9A8D4', // Rosy pink blush center
+        n: '#38BDF8', // Sky-blue Cinnamoroll ribbon
+        z: '#0284C7', // Azure ribbon fold shadow
+      };
+      const cinRows = [
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+        '......................ooooooooo......................',
+        '...................ooowwwwwwwwwooo...................',
+        '..................ofwwwfffwwwwwwwwo..................',
+        '................oofwwfffffwwwwwwwwwoo................',
+        '...............owfffffffffwwwwwwwwwwwo...............',
+        '..............owwfffffffffwwwwwwwwwwwwo..............',
+        '......ooooooooowwwwwwwwwwwwwwwwwwwwwwwooooooooo......',
+        '.....owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwo.....',
+        '....owwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwo....',
+        '...owwwwwwwwwwwwwwwuwwwwwwwwwwwwwuwwwwwwwwwwwwwwwo...',
+        '..owwwwwwwwwwwwwwwubuwwwwwwwwwwwubuwwwwwwwwwwwwwwwo..',
+        '.owwwwwwwwwwwwwwwwbcbwwwwwwwwwwwbcbwwwwwwwwwwwwwwwwo.',
+        '.owwwwwwwwwwwwwppwwbwwwwowowowwwwbwwppwwwwwwwwwwwwwo.',
+        '.ollllllllllllpmmpwwwwwwwowowwwwwwwpmmpllllllllllllo.',
+        '.ossssssssssssswwwwwwwwwwwwwwwwwwwwwwwssssssssssssso.',
+        '.ossssssssssssswwwwwwwwwwwwwwwwwwwwwwwssssssssssssso.',
+        '..ossssssssssoowwwwwwwwwwwwwwwwwwwwwwwoosssssssssso..',
+        '...oooooooooo.olllllllllllllllllllllllo.oooooooooo...',
+        '...............olllllllllllllllllllllo...............',
+        '................oosssssssssssssssssoo................',
+        '..................ossssssssssssssso..................',
+        '...................ooosssssssssooo...................',
+        '......................ooooooooo......................',
+        '.......................owwllso.......................',
+        '........................olsso........................',
+        '........................ooooo........................',
+        '........................onnzo........................',
+        '.......................onzonzo.......................',
+        '......................onzo.onzo......................',
+        '......................ozo...ozo......................',
+        '.......................o.....o.......................',
+        '.....................................................',
+        '.....................................................',
+        '.....................................................',
+      ];
+      drawOrientedSprite(b, p2x, p2y, cinRows, CIN_PAL, dir, 26, 41);
+    }
 
     const glints: [number, number, string][] = [
-      [p2x + dir * 18, p2y - 31, '#FFFFFF'],
-      [p2x - dir * 18, p2y - 29, '#FBCFE8'],
-      [p2x + dir * 20, p2y - 12, '#FEF08A'],
-      [p2x - dir * 17, p2y - 10, '#FFFFFF'],
+      [p2x + dir * 18, p2y - 31, glintCols[0]],
+      [p2x - dir * 18, p2y - 29, glintCols[1]],
+      [p2x + dir * 20, p2y - 12, glintCols[2]],
+      [p2x - dir * 17, p2y - 10, glintCols[3]],
     ];
     const phase = Math.floor(tick / 300) % 2;
     glints.forEach(([gx, gy, col], idx) => {
@@ -7716,6 +7988,17 @@ export function renderMannequinPreview(
       outCtx.scale(2, 2);
       drawPhucThanIdleGoldIngot(outCtx, 13, 63, 0);
       outCtx.restore();
+    }
+    if (previewConfig.hairStyle === 'thien_menh_hair') {
+      drawPremiumAvatarEffects(
+        outCtx,
+        previewConfig,
+        -cropLeftPx,
+        -cropTopPx,
+        220,
+        2,
+        'idle'
+      );
     }
   }
   const dataUrl = outCanvas.toDataURL('image/png');

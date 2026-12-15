@@ -564,6 +564,7 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.handId === 'hoa_than_lv2' ||
     config.handId === 'hoa_than_lv3' ||
     config.handId === 'retro_camera' ||
+    config.hairStyle === 'thien_menh_hair' ||
     getUnifiedActiveVfxSpecs(config).length > 0
   );
 }
@@ -1077,6 +1078,286 @@ export function drawPremiumAvatarEffects(
         sp.phase,
         sp.tone
       );
+    }
+  }
+
+  // 4e-bis. Thiên Mệnh Hair: Flickering & Crackling Electric Lightning Arcs ("ẩn hiện các tia điện rất ngầu")
+  if (config.hairStyle === 'thien_menh_hair') {
+    const isBack = config.view === 'back';
+    // 6 independent staggered lightning bolts that crackle into view, fork, and vanish organically
+    const bolts: ReadonlyArray<{
+      period: number;
+      offset: number;
+      activeMs: number;
+      tone: 'cyan' | 'gold';
+      pts: ReadonlyArray<readonly [number, number]>;
+      branch?: ReadonlyArray<readonly [number, number]>;
+    }> = isBack
+      ? [
+          {
+            period: 1080,
+            offset: 90,
+            activeMs: 470,
+            tone: 'cyan',
+            pts: [
+              [26, 22],
+              [21, 17],
+              [24, 12],
+              [19, 7],
+            ],
+            branch: [
+              [21, 17],
+              [17, 20],
+            ],
+          },
+          {
+            period: 1290,
+            offset: 40,
+            activeMs: 450,
+            tone: 'gold',
+            pts: [
+              [69, 21],
+              [74, 16],
+              [71, 11],
+              [76, 6],
+            ],
+            branch: [
+              [74, 16],
+              [78, 19],
+            ],
+          },
+          {
+            period: 940,
+            offset: 120,
+            activeMs: 420,
+            tone: 'cyan',
+            pts: [
+              [36, 9],
+              [40, 4],
+              [37, 0],
+              [41, -4],
+            ],
+            branch: [
+              [40, 4],
+              [44, 2],
+            ],
+          },
+          {
+            period: 1420,
+            offset: 760,
+            activeMs: 460,
+            tone: 'gold',
+            pts: [
+              [57, 9],
+              [61, 4],
+              [58, 0],
+              [63, -4],
+            ],
+          },
+          {
+            period: 1580,
+            offset: 980,
+            activeMs: 440,
+            tone: 'cyan',
+            pts: [
+              [25, 33],
+              [19, 30],
+              [22, 26],
+              [17, 23],
+            ],
+          },
+          {
+            period: 1360,
+            offset: 510,
+            activeMs: 430,
+            tone: 'cyan',
+            pts: [
+              [70, 33],
+              [75, 29],
+              [72, 25],
+              [77, 21],
+            ],
+          },
+        ]
+      : [
+          {
+            period: 1120,
+            offset: 110,
+            activeMs: 480,
+            tone: 'gold',
+            pts: [
+              [25, 28],
+              [19, 24],
+              [22, 18],
+              [17, 13],
+            ],
+            branch: [
+              [19, 24],
+              [15, 27],
+            ],
+          },
+          {
+            period: 1280,
+            offset: 20,
+            activeMs: 470,
+            tone: 'cyan',
+            pts: [
+              [70, 27],
+              [75, 21],
+              [72, 15],
+              [77, 9],
+            ],
+            branch: [
+              [75, 21],
+              [79, 24],
+            ],
+          },
+          {
+            period: 940,
+            offset: 80,
+            activeMs: 430,
+            tone: 'cyan',
+            pts: [
+              [35, 9],
+              [31, 4],
+              [35, 0],
+              [30, -4],
+            ],
+            branch: [
+              [31, 4],
+              [27, 3],
+            ],
+          },
+          {
+            period: 1460,
+            offset: 740,
+            activeMs: 470,
+            tone: 'gold',
+            pts: [
+              [60, 10],
+              [64, 5],
+              [61, 0],
+              [66, -4],
+            ],
+            branch: [
+              [64, 5],
+              [69, 6],
+            ],
+          },
+          {
+            period: 1580,
+            offset: 980,
+            activeMs: 450,
+            tone: 'cyan',
+            pts: [
+              [70, 34],
+              [76, 31],
+              [73, 27],
+              [79, 23],
+            ],
+          },
+          {
+            period: 1340,
+            offset: 480,
+            activeMs: 440,
+            tone: 'cyan',
+            pts: [
+              [24, 18],
+              [19, 13],
+              [22, 8],
+              [18, 3],
+            ],
+          },
+        ];
+
+    const drawPixelSeg = (
+      x0: number,
+      y0: number,
+      x1: number,
+      y1: number,
+      color: string,
+      thickness = 1
+    ) => {
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      ctx.fillStyle = color;
+      for (let s = 0; s <= steps; s++) {
+        const px = Math.round(x0 + ((x1 - x0) * s) / steps);
+        const py = Math.round(y0 + ((y1 - y0) * s) / steps);
+        ctx.fillRect(px, py, thickness, thickness);
+      }
+    };
+
+    for (let i = 0; i < bolts.length; i++) {
+      const b = bolts[i];
+      const cyc = (((tick + b.offset) % b.period) + b.period) % b.period;
+      if (cyc >= b.activeMs) continue;
+      const p = cyc / b.activeMs;
+      // Sharp crackle flicker modulation so bolt pulses & hides/reappears organically
+      const flicker = Math.floor(cyc / 42) % 3 === 1 ? 0.62 : 1.0;
+      const alpha = Math.min(1, Math.sin(p * Math.PI) * 1.15 * flicker);
+      if (alpha <= 0.14) continue;
+
+      const jitterX = (Math.floor(cyc / 58) + i) % 2 === 0 ? 0 : (i % 2 === 0 ? -1 : 1);
+      const boltColor = b.tone === 'cyan' ? '#38BDF8' : '#FACC15';
+      const tipColor = b.tone === 'cyan' ? '#E0F2FE' : '#FEF9C3';
+
+      // Strictly 1px razor-thin lightning filament
+      ctx.globalAlpha = Math.min(1, alpha * 0.96);
+      for (let k = 0; k < b.pts.length - 1; k++) {
+        drawPixelSeg(
+          b.pts[k][0] + (k > 0 ? jitterX : 0),
+          b.pts[k][1] + headY,
+          b.pts[k + 1][0] + jitterX,
+          b.pts[k + 1][1] + headY,
+          k === b.pts.length - 2 ? tipColor : boltColor,
+          1
+        );
+      }
+      if (b.branch) {
+        ctx.globalAlpha = alpha * 0.8;
+        drawPixelSeg(
+          b.branch[0][0] + jitterX,
+          b.branch[0][1] + headY,
+          b.branch[1][0] + jitterX,
+          b.branch[1][1] + headY,
+          tipColor,
+          1
+        );
+      }
+      // Crisp 1x1 white-hot electric crackle pinpoints at bends
+      ctx.globalAlpha = Math.min(1, alpha * 1.0);
+      ctx.fillStyle = '#FFFFFF';
+      for (let k = 1; k < b.pts.length; k++) {
+        if ((k + Math.floor(cyc / 50)) % 2 === 0) {
+          ctx.fillRect(b.pts[k][0] + jitterX, b.pts[k][1] + headY, 1, 1);
+        }
+      }
+    }
+
+    // Subtle hidden/reappearing 1px electric micro-sparks around the hair tips
+    const elecSparks = [
+      { x: 26, y: 17, period: 1250, phase: 0.14, color: '#7DD3FC' },
+      { x: 70, y: 16, period: 1380, phase: 0.49, color: '#FEF08A' },
+      { x: 48, y: -1, period: 1180, phase: 0.72, color: '#38BDF8' },
+      { x: 21, y: 31, period: 1440, phase: 0.33, color: '#FDE047' },
+      { x: 75, y: 30, period: 1510, phase: 0.85, color: '#7DD3FC' },
+      { x: 39, y: 1, period: 1310, phase: 0.24, color: '#FEF08A' },
+      { x: 57, y: 0, period: 1410, phase: 0.61, color: '#7DD3FC' },
+    ];
+    for (let i = 0; i < elecSparks.length; i++) {
+      const sp = elecSparks[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      if (p > 0.38) continue;
+      const g = Math.sin((p / 0.38) * Math.PI);
+      if (g <= 0.16) continue;
+      const sy = sp.y + headY;
+      ctx.globalAlpha = g * 0.88;
+      ctx.fillStyle = sp.color;
+      ctx.fillRect(sp.x, sy, 1, 1);
+      if (g > 0.68) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(sp.x, sy, 1, 1);
+      }
     }
   }
 

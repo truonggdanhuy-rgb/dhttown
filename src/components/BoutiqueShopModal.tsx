@@ -68,16 +68,18 @@ export const BoutiqueShopModal: React.FC<BoutiqueShopModalProps> = ({
   const allBundles = getAllFashionSetBundles().filter(
     (b) => b.shop !== 'sanrio'
   );
-  const casualTops = CASUAL_TOP_CATALOG.filter((t) => t.shop !== 'sanrio');
-  const casualBottoms = CASUAL_BOTTOM_CATALOG.filter(
-    (b) => b.shop !== 'sanrio'
-  );
+  const casualTops = [
+    ...CASUAL_TOP_CATALOG.filter((t) => t.shop !== 'sanrio'),
+  ].reverse();
+  const casualBottoms = [
+    ...CASUAL_BOTTOM_CATALOG.filter((b) => b.shop !== 'sanrio'),
+  ].reverse();
   const ownedSet = new Set(ownedPresets);
   const ownedTopSet = new Set(ownedTops);
   const ownedBottomSet = new Set(ownedBottoms);
-  const basicBundles = allBundles.filter((b) => b.tier === 'basic');
-  const premiumBundles = allBundles.filter((b) => b.tier === 'premium');
-  const supremeBundles = allBundles.filter((b) => b.tier === 'supreme');
+  const basicBundles = allBundles.filter((b) => b.tier === 'basic').reverse();
+  const premiumBundles = allBundles.filter((b) => b.tier === 'premium').reverse();
+  const supremeBundles = allBundles.filter((b) => b.tier === 'supreme').reverse();
   const casualTotal = casualTops.length + casualBottoms.length;
 
   const renderCasualTopCard = (item: BoutiqueSingleTopItem) => {

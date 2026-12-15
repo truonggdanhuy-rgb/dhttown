@@ -159,7 +159,11 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
     setSelectedQty({});
   };
 
-  const ownedJewelryList = JEWELRY_CATALOG.filter(
+  const jewelryCatalogReversed = useMemo(
+    () => [...JEWELRY_CATALOG].reverse(),
+    []
+  );
+  const ownedJewelryList = jewelryCatalogReversed.filter(
     (j) => (jewelryInventory[j.id] ?? 0) > 0
   );
 
@@ -345,7 +349,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
             )}
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-              {JEWELRY_CATALOG.map((item) => {
+              {jewelryCatalogReversed.map((item) => {
                 const craftable = canForgeJewelry(item, oreInventory);
                 const owned = jewelryInventory[item.id] ?? 0;
                 const isDiamond = item.tier === 'diamond';

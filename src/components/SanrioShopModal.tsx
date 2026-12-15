@@ -167,7 +167,7 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
 
   // Compact Pet Counter (No Vet tab, bright fresh pastel pink + mint theme!)
   if (counterId === 'pet') {
-    const sanrioPets = PET_CATALOG.filter((p) => p.shop === 'sanrio');
+    const sanrioPets = [...PET_CATALOG.filter((p) => p.shop === 'sanrio')].reverse();
     const ownedPetSet = new Set<PetId>(ownedPets);
 
     return (
@@ -314,14 +314,12 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
   }
 
   // Data preparation for Clothing, Furniture, Accessories
-  const sanrioTops = CASUAL_TOP_CATALOG.filter((t) => t.shop === 'sanrio');
-  const sanrioBottoms = CASUAL_BOTTOM_CATALOG.filter((b) => b.shop === 'sanrio');
-  const sanrioBundles = getAllFashionSetBundles().filter(
-    (b) => b.shop === 'sanrio'
-  );
+  const sanrioTops = [...CASUAL_TOP_CATALOG.filter((t) => t.shop === 'sanrio')].reverse();
+  const sanrioBottoms = [...CASUAL_BOTTOM_CATALOG.filter((b) => b.shop === 'sanrio')].reverse();
+  const sanrioBundles = [...getAllFashionSetBundles().filter((b) => b.shop === 'sanrio')].reverse();
   const melodyTotal = sanrioTops.length + sanrioBottoms.length;
 
-  const sanrioFurniture = FURNITURE_CATALOG.filter((f) => f.shop === 'sanrio');
+  const sanrioFurniture = [...FURNITURE_CATALOG.filter((f) => f.shop === 'sanrio')].reverse();
   const filteredFurniture = sanrioFurniture.filter((item) => {
     if (furnitureTab === 'seat_table') {
       return item.category === 'floor';
@@ -335,9 +333,9 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
     return true;
   });
 
-  const sanrioAccessories = TOY_SHOP_CATALOG.filter(
-    (a) => a.shop === 'sanrio'
-  );
+  const sanrioAccessories = [
+    ...TOY_SHOP_CATALOG.filter((a) => a.shop === 'sanrio'),
+  ].reverse();
 
   const ownedSetIds = new Set(ownedPresets);
   const ownedTopSet = new Set(ownedTops);

@@ -20,6 +20,11 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
   onToggleEquipMount,
   onClose,
 }) => {
+  const orderedMountSlots = [
+    ...MOUNT_SLOTS.filter((m) => !m.comingSoon).reverse(),
+    ...MOUNT_SLOTS.filter((m) => m.comingSoon),
+  ];
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-2 sm:p-4"
@@ -59,7 +64,7 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
         {/* Single Horizontal Row of 6 Mount Cards */}
         <div className="p-2.5 sm:p-4 overflow-x-auto">
           <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5 min-w-[600px]">
-            {MOUNT_SLOTS.map((slot) => {
+            {orderedMountSlots.map((slot) => {
               const liveId = slot.mountId;
               const isOwned = liveId ? ownedMounts.includes(liveId) : false;
               const isEquipped = liveId ? equippedMountId === liveId : false;

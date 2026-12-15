@@ -248,8 +248,11 @@ export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
   const ownedHeadwearSet = new Set<HeadwearId>(ownedHeadwear);
   const activeBookLabel =
     activeBook === 'naruto' ? 'Quyển Naruto' : 'Quyển One Piece';
-  const activeBookBundles =
-    activeBook === 'naruto' ? NARUTO_SET_BUNDLES : ONE_PIECE_SET_BUNDLES;
+  const activeBookBundles = [
+    ...(activeBook === 'naruto' ? NARUTO_SET_BUNDLES : ONE_PIECE_SET_BUNDLES),
+  ].reverse();
+  const narutoHairItems = [...NARUTO_HAIR_ITEMS].reverse();
+  const narutoAccessoryItems = [...NARUTO_ACCESSORY_ITEMS].reverse();
 
   const renderBundleCard = (bundle: FashionSetBundle) => {
     const isOwned = ownedSet.has(bundle.presetId);
@@ -656,7 +659,7 @@ export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                        {NARUTO_HAIR_ITEMS.map((item) => {
+                        {narutoHairItems.map((item) => {
                           const isOwned = ownedHairSet.has(item.id);
                           const isEquipped = isOwned && currentHairStyle === item.id;
                           const canAfford = coins >= item.price;
@@ -739,7 +742,7 @@ export const CollectionShopModal: React.FC<CollectionShopModalProps> = ({
                           );
                         })}
 
-                        {NARUTO_ACCESSORY_ITEMS.map((item) => {
+                        {narutoAccessoryItems.map((item) => {
                           const headId = item.itemId as HeadwearId;
                           const isOwned = ownedHeadwearSet.has(headId);
                           const isEquipped = isOwned && currentHeadwearId === headId;

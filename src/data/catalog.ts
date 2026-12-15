@@ -226,6 +226,11 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'nau_ngot_ngao_v2_hair', label: 'Nâu ngọt ngào v2' },
   { id: 'giai_nhan_v1_hair', label: 'Giai nhân v1' },
   { id: 'giai_nhan_v2_hair', label: 'Giai nhân v2' },
+  { id: 'thanh_am_bao_to_hair', label: 'Thanh âm bão tố' },
+  { id: 'tiep_vien_hair', label: 'Tiếp viên hàng không' },
+  { id: 'mu_len_chum_kin_hair', label: 'Mũ len chùm kín' },
+  { id: 'cao_boi_hair', label: 'Cao bồi' },
+  { id: 'thien_menh_hair', label: 'Thiên mệnh' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -252,6 +257,11 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'nau_ngot_ngao_v2_hair',
   'giai_nhan_v1_hair',
   'giai_nhan_v2_hair',
+  'thien_menh_hair',
+  'cao_boi_hair',
+  'mu_len_chum_kin_hair',
+  'tiep_vien_hair',
+  'thanh_am_bao_to_hair',
 ]);
 
 export const HAIR_COLORS = [
@@ -2759,6 +2769,10 @@ export const HAND_OPTIONS: { id: HandId; label: string }[] = [
   { id: 'sakura_parasol', label: 'Dù anh đào' },
   { id: 'crystal_scepter', label: 'Trượng pha lê' },
   { id: 'hellokitty_balloon', label: 'Bóng bay Hello Kitty' },
+  { id: 'pompompurin_balloon', label: 'Bóng bay Pompompurin' },
+  { id: 'melody_balloon', label: 'Bóng bay Melody' },
+  { id: 'kuromi_balloon', label: 'Bóng bay Kuromi' },
+  { id: 'cinnamoroll_balloon', label: 'Bóng bay Cinnamoroll' },
 ];
 
 export const BACK_OPTIONS: { id: BackId; label: string }[] = [
@@ -4599,6 +4613,12 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nau_ngot_ngao_v2_hair', label: 'Nâu ngọt ngào v2', gender: 'female', price: 1560 },
   { id: 'giai_nhan_v1_hair', label: 'Giai nhân v1', gender: 'female', price: 1650 },
   { id: 'giai_nhan_v2_hair', label: 'Giai nhân v2', gender: 'female', price: 1680 },
+  // 5 Kiểu tóc mới (cố định màu, Thiên mệnh có hiệu ứng tia điện ẩn hiện nên giá cao hơn)
+  { id: 'thanh_am_bao_to_hair', label: 'Thanh âm bão tố', gender: 'male', price: 1680 },
+  { id: 'tiep_vien_hair', label: 'Tiếp viên hàng không', gender: 'female', price: 1780 },
+  { id: 'mu_len_chum_kin_hair', label: 'Mũ len chùm kín', gender: 'unisex', price: 1620 },
+  { id: 'cao_boi_hair', label: 'Cao bồi', gender: 'female', price: 1750 },
+  { id: 'thien_menh_hair', label: 'Thiên mệnh', gender: 'male', price: 3200 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
@@ -4631,6 +4651,10 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'hand:sakura_parasol', itemId: 'sakura_parasol', category: 'hand', label: 'Dù anh đào', price: 1000 },
   { id: 'hand:crystal_scepter', itemId: 'crystal_scepter', category: 'hand', label: 'Trượng pha lê', price: 420 },
   { id: 'hand:hellokitty_balloon', itemId: 'hellokitty_balloon', category: 'hand', label: 'Bóng bay Hello Kitty', price: 480, shop: 'sanrio' },
+  { id: 'hand:pompompurin_balloon', itemId: 'pompompurin_balloon', category: 'hand', label: 'Bóng bay Pompompurin', price: 500, shop: 'sanrio' },
+  { id: 'hand:melody_balloon', itemId: 'melody_balloon', category: 'hand', label: 'Bóng bay Melody', price: 500, shop: 'sanrio' },
+  { id: 'hand:kuromi_balloon', itemId: 'kuromi_balloon', category: 'hand', label: 'Bóng bay Kuromi', price: 520, shop: 'sanrio' },
+  { id: 'hand:cinnamoroll_balloon', itemId: 'cinnamoroll_balloon', category: 'hand', label: 'Bóng bay Cinnamoroll', price: 520, shop: 'sanrio' },
   // Phụ kiện lưng (Back)
   { id: 'back:mini_backpack', itemId: 'mini_backpack', category: 'back', label: 'Ba lô nâu', price: 280 },
   { id: 'back:academy_backpack', itemId: 'academy_backpack', category: 'back', label: 'Balo học viện', price: 340 },

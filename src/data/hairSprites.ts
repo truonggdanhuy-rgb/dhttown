@@ -1,6 +1,7 @@
 // Consolidated Hair Sprites (Sheet, New Salon 20, Bunny Salon, Cropped Male & Traditional Hairs)
 import snowmanHairsSheetUrl from '../assets/snowman_hairs_sheet.png';
 import femaleSalonHairsSheetUrl from '../assets/female_salon_hairs_sheet.png';
+import fiveNewHairsSheetUrl from '../assets/five_new_hairs_sheet.png';
 import { triggerPackRefresh } from '../engine/packLoader';
 
 export interface HairBitmapSprite {
@@ -12619,7 +12620,12 @@ export type ImageHairStyleId =
   | 'nau_ngot_ngao_v1_hair'
   | 'nau_ngot_ngao_v2_hair'
   | 'giai_nhan_v1_hair'
-  | 'giai_nhan_v2_hair';
+  | 'giai_nhan_v2_hair'
+  | 'thien_menh_hair'
+  | 'cao_boi_hair'
+  | 'mu_len_chum_kin_hair'
+  | 'tiep_vien_hair'
+  | 'thanh_am_bao_to_hair';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -12933,6 +12939,121 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dh: 85.5,
     },
   },
+  thien_menh_hair: {
+    sheetUrl: fiveNewHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 8,
+      sw: 347,
+      sh: 258,
+      dx: 18.5,
+      dy: -2.0,
+      dw: 59.0,
+      dh: 44.0,
+    },
+    back: {
+      sx: 371,
+      sy: 8,
+      sw: 287,
+      sh: 285,
+      dx: 19.5,
+      dy: -2.0,
+      dw: 57.0,
+      dh: 52.0,
+    },
+  },
+  cao_boi_hair: {
+    sheetUrl: fiveNewHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 309,
+      sw: 353,
+      sh: 350,
+      dx: 18.0,
+      dy: -5.5,
+      dw: 60.0,
+      dh: 59.5,
+    },
+    back: {
+      sx: 377,
+      sy: 309,
+      sw: 313,
+      sh: 346,
+      dx: 20.5,
+      dy: -6.0,
+      dw: 55.0,
+      dh: 60.5,
+    },
+  },
+  mu_len_chum_kin_hair: {
+    sheetUrl: fiveNewHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 675,
+      sw: 290,
+      sh: 248,
+      dx: 23.0,
+      dy: -2.0,
+      dw: 50.0,
+      dh: 43.0,
+    },
+    back: {
+      sx: 314,
+      sy: 675,
+      sw: 272,
+      sh: 293,
+      dx: 21.5,
+      dy: -1.5,
+      dw: 53.0,
+      dh: 52.0,
+    },
+  },
+  tiep_vien_hair: {
+    sheetUrl: fiveNewHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 984,
+      sw: 343,
+      sh: 342,
+      dx: 19.0,
+      dy: -1.0,
+      dw: 58.0,
+      dh: 58.0,
+    },
+    back: {
+      sx: 367,
+      sy: 984,
+      sw: 325,
+      sh: 335,
+      dx: 20.0,
+      dy: -1.5,
+      dw: 56.0,
+      dh: 57.5,
+    },
+  },
+  thanh_am_bao_to_hair: {
+    sheetUrl: fiveNewHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 1342,
+      sw: 318,
+      sh: 258,
+      dx: 20.0,
+      dy: -0.5,
+      dw: 56.0,
+      dh: 45.5,
+    },
+    back: {
+      sx: 342,
+      sy: 1342,
+      sw: 302,
+      sh: 279,
+      dx: 18.5,
+      dy: -0.5,
+      dw: 59.0,
+      dh: 51.5,
+    },
+  },
 };
 
 const imageHairCache = new Map<string, HTMLImageElement>();
@@ -12958,5 +13079,6 @@ export function getLoadedHairSheetImage(url: string): HTMLImageElement | null {
 if (typeof window !== 'undefined') {
   getLoadedHairSheetImage(snowmanHairsSheetUrl);
   getLoadedHairSheetImage(femaleSalonHairsSheetUrl);
+  getLoadedHairSheetImage(fiveNewHairsSheetUrl);
 }
 

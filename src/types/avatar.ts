@@ -121,6 +121,11 @@ export type HairStyleId =
   | 'nau_ngot_ngao_v2_hair'
   | 'giai_nhan_v1_hair'
   | 'giai_nhan_v2_hair'
+  | 'thien_menh_hair'
+  | 'cao_boi_hair'
+  | 'mu_len_chum_kin_hair'
+  | 'tiep_vien_hair'
+  | 'thanh_am_bao_to_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -503,7 +508,11 @@ export type HandId =
   | 'rita_escanor_lv1'
   | 'rita_escanor_lv2'
   | 'rita_escanor_lv3'
-  | 'hellokitty_balloon';
+  | 'hellokitty_balloon'
+  | 'pompompurin_balloon'
+  | 'melody_balloon'
+  | 'kuromi_balloon'
+  | 'cinnamoroll_balloon';
 
 export type BackId =
   | 'none'
