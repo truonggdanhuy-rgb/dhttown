@@ -18,6 +18,7 @@ export interface MountMotionMetrics {
   useDandelionGripPose: boolean;
   useSeatedMountPose: boolean;
   useBroomGripPose: boolean;
+  useSwordMasterIdlePose: boolean;
 }
 
 const INACTIVE_METRICS: MountMotionMetrics = {
@@ -38,6 +39,7 @@ const INACTIVE_METRICS: MountMotionMetrics = {
   useDandelionGripPose: false,
   useSeatedMountPose: false,
   useBroomGripPose: false,
+  useSwordMasterIdlePose: false,
 };
 
 export function isActionSuspendingMount(action: CharacterAction): boolean {
@@ -104,6 +106,7 @@ export function getMountMotionMetrics(
         useDandelionGripPose: false,
         useSeatedMountPose: false,
         useBroomGripPose: false,
+        useSwordMasterIdlePose: false,
       };
     }
 
@@ -125,6 +128,7 @@ export function getMountMotionMetrics(
       useDandelionGripPose: false,
       useSeatedMountPose: false,
       useBroomGripPose: false,
+      useSwordMasterIdlePose: false,
     };
   }
 
@@ -160,6 +164,7 @@ export function getMountMotionMetrics(
         useDandelionGripPose: true,
         useSeatedMountPose: false,
         useBroomGripPose: false,
+        useSwordMasterIdlePose: false,
       };
     }
 
@@ -182,6 +187,7 @@ export function getMountMotionMetrics(
       useDandelionGripPose: true,
       useSeatedMountPose: false,
       useBroomGripPose: false,
+      useSwordMasterIdlePose: false,
     };
   }
 
@@ -216,6 +222,65 @@ export function getMountMotionMetrics(
       useDandelionGripPose: false,
       useSeatedMountPose: true,
       useBroomGripPose: true,
+      useSwordMasterIdlePose: false,
+    };
+  }
+
+  if (mountId === 'cuu_kiem_hoang_kim') {
+    // Thất Kiếm Hoàng Kim (Rank S+) — bay cao lơ lửng (~22-24px), 7 thanh đại kiếm luôn hiện rõ sau lưng
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const periodMs = isMoving ? 560 : 1100;
+    const phase = (tick % periodMs) / periodMs;
+    const angle = phase * Math.PI * 2;
+    const floatWave = Math.sin(angle);
+    const bodyLift = isMoving
+      ? Math.round(24 + floatWave * 1.2)
+      : Math.round(22 + floatWave * 1.3);
+
+    if (isMoving) {
+      const kickA = Math.round(floatWave * 1.0);
+      const kickB = Math.round(-floatWave * 0.8);
+      return {
+        active: true,
+        mountId,
+        bodyYOffset: -bodyLift,
+        headYOffset: -bodyLift + 1,
+        leftLegDx: -2,
+        rightLegDx: 1,
+        leftLegDyOverride: -5 + kickA,
+        rightLegDyOverride: -2 + kickB,
+        boardLiftPx: bodyLift,
+        boardTiltPx: Math.round(floatWave * 1.0),
+        wheelFrame: Math.floor(phase * 4) % 4,
+        pulsePhase: phase,
+        useHoverStanceArms: true,
+        useSkatingStanceArms: false,
+        useDandelionGripPose: false,
+        useSeatedMountPose: false,
+        useBroomGripPose: false,
+        useSwordMasterIdlePose: false,
+      };
+    }
+
+    return {
+      active: true,
+      mountId,
+      bodyYOffset: -bodyLift,
+      headYOffset: -bodyLift,
+      leftLegDx: -1,
+      rightLegDx: 1,
+      leftLegDyOverride: -4 + Math.round(floatWave * 0.5),
+      rightLegDyOverride: 0,
+      boardLiftPx: bodyLift,
+      boardTiltPx: Math.round(floatWave * 0.6),
+      wheelFrame: Math.floor(phase * 4) % 4,
+      pulsePhase: phase,
+      useHoverStanceArms: false,
+      useSkatingStanceArms: false,
+      useDandelionGripPose: false,
+      useSeatedMountPose: false,
+      useBroomGripPose: false,
+      useSwordMasterIdlePose: action === 'idle',
     };
   }
 
@@ -253,6 +318,7 @@ export function getMountMotionMetrics(
     useDandelionGripPose: false,
     useSeatedMountPose: false,
     useBroomGripPose: false,
+    useSwordMasterIdlePose: false,
   };
 }
 
@@ -1057,10 +1123,362 @@ export function drawMountTopLayer(
 }
 
 // ============================================================================
-// CRISP PIXEL HD SHOP & PHONE THUMBNAILS (6 SLOTS)
+// THẤT KIẾM HOÀNG KIM (RANK S+) — 1 MASTER SWORD TEMPLATE + 7x MASSIVE HALO
+// ============================================================================
+
+let goldenSwordMasterCache: HTMLCanvasElement | null = null;
+
+/**
+ * Draws ONE huge, sleek ornate celestial golden sword (pointing straight UP, pommel at bottom)
+ * matching the SVIP reference design, then caches it so all 7 swords render identically & fast.
+ */
+export function getGoldenSwordMasterCanvas(): HTMLCanvasElement {
+  if (goldenSwordMasterCache) return goldenSwordMasterCache;
+
+  const w = 96;
+  const h = 264;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) {
+    goldenSwordMasterCache = c;
+    return c;
+  }
+
+  const cx = w / 2; // 48
+
+  // 1. Soft golden radiant halo aura behind guard & vertical blade beam
+  const auraGrad = ctx.createRadialGradient(cx, 192, 4, cx, 190, 44);
+  auraGrad.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
+  auraGrad.addColorStop(0.45, 'rgba(245, 158, 11, 0.34)');
+  auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = auraGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, 188, 42, 48, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const beamGrad = ctx.createLinearGradient(cx - 18, 0, cx + 18, 0);
+  beamGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
+  beamGrad.addColorStop(0.3, 'rgba(251, 146, 60, 0.34)');
+  beamGrad.addColorStop(0.5, 'rgba(254, 249, 195, 0.65)');
+  beamGrad.addColorStop(0.7, 'rgba(251, 146, 60, 0.34)');
+  beamGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx, 2);
+  ctx.lineTo(cx + 18, 188);
+  ctx.lineTo(cx - 18, 188);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. Massive Sleek Celestial Blade (tip at y=5 -> hilt collar at y=188)
+  ctx.fillStyle = '#9A3412';
+  ctx.beginPath();
+  ctx.moveTo(cx, 4);
+  ctx.lineTo(cx + 10.5, 42);
+  ctx.lineTo(cx + 13.0, 166);
+  ctx.lineTo(cx + 15.0, 182);
+  ctx.lineTo(cx, 190);
+  ctx.lineTo(cx - 15.0, 182);
+  ctx.lineTo(cx - 13.0, 166);
+  ctx.lineTo(cx - 10.5, 42);
+  ctx.closePath();
+  ctx.fill();
+
+  // Left bright sunlit gold bevel
+  const leftBevel = ctx.createLinearGradient(cx - 14, 10, cx, 186);
+  leftBevel.addColorStop(0, '#FEF08A');
+  leftBevel.addColorStop(0.45, '#FACC15');
+  leftBevel.addColorStop(1, '#F59E0B');
+  ctx.fillStyle = leftBevel;
+  ctx.beginPath();
+  ctx.moveTo(cx, 6);
+  ctx.lineTo(cx, 188);
+  ctx.lineTo(cx - 12.8, 180);
+  ctx.lineTo(cx - 10.8, 164);
+  ctx.lineTo(cx - 8.6, 44);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right rich amber-gold bevel
+  const rightBevel = ctx.createLinearGradient(cx, 10, cx + 14, 186);
+  rightBevel.addColorStop(0, '#FDE047');
+  rightBevel.addColorStop(0.55, '#EAB308');
+  rightBevel.addColorStop(1, '#D97706');
+  ctx.fillStyle = rightBevel;
+  ctx.beginPath();
+  ctx.moveTo(cx, 6);
+  ctx.lineTo(cx + 8.6, 44);
+  ctx.lineTo(cx + 10.8, 164);
+  ctx.lineTo(cx + 12.8, 180);
+  ctx.lineTo(cx, 188);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner luminous white-gold central blade ridge
+  const ridgeGrad = ctx.createLinearGradient(cx, 8, cx, 184);
+  ridgeGrad.addColorStop(0, '#FFFFFF');
+  ridgeGrad.addColorStop(0.75, '#FEF9C3');
+  ridgeGrad.addColorStop(1, '#FDE047');
+  ctx.fillStyle = ridgeGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx, 8);
+  ctx.lineTo(cx + 4.4, 46);
+  ctx.lineTo(cx + 5.2, 174);
+  ctx.lineTo(cx, 184);
+  ctx.lineTo(cx - 5.2, 174);
+  ctx.lineTo(cx - 4.4, 46);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fuller runes & razor white center line
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(cx - 1.4, 146, 2.8, 28);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(cx - 0.8, 10, 1.6, 128);
+
+  // 3. Long Slender Fluted Golden Grip (y=200..242) + Glowing Pommel Orb (y=250)
+  ctx.fillStyle = '#78350F';
+  ctx.fillRect(cx - 4.2, 200, 8.4, 42);
+  const gripGrad = ctx.createLinearGradient(cx - 3.5, 200, cx + 3.5, 200);
+  gripGrad.addColorStop(0, '#CA8A04');
+  gripGrad.addColorStop(0.42, '#FEF08A');
+  gripGrad.addColorStop(0.72, '#F59E0B');
+  gripGrad.addColorStop(1, '#92400E');
+  ctx.fillStyle = gripGrad;
+  ctx.fillRect(cx - 3.0, 201, 6.0, 40);
+  ctx.fillStyle = '#92400E';
+  for (const gy of [209, 217, 225, 233]) {
+    ctx.fillRect(cx - 3.0, gy, 6.0, 1.5);
+  }
+
+  // Golden collar above pommel
+  ctx.fillStyle = '#78350F';
+  ctx.beginPath();
+  ctx.ellipse(cx, 242, 7.6, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.ellipse(cx, 242, 6.0, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden Pommel Orb
+  ctx.fillStyle = '#78350F';
+  ctx.beginPath();
+  ctx.arc(cx, 250.5, 7.6, 0, Math.PI * 2);
+  ctx.fill();
+  const pommelGrad = ctx.createRadialGradient(cx - 2.2, 248, 1, cx, 250.5, 6.6);
+  pommelGrad.addColorStop(0, '#FFFFFF');
+  pommelGrad.addColorStop(0.35, '#FEF08A');
+  pommelGrad.addColorStop(0.75, '#F59E0B');
+  pommelGrad.addColorStop(1, '#B45309');
+  ctx.fillStyle = pommelGrad;
+  ctx.beginPath();
+  ctx.arc(cx, 250.5, 6.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. Ornate Winged Celestial Crossguard (symmetrical baroque gold wings)
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(cx, 192);
+    ctx.scale(side, 1);
+
+    ctx.fillStyle = '#78350F';
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.quadraticCurveTo(11, -18, 17, -34);
+    ctx.quadraticCurveTo(21, -21, 16, -12);
+    ctx.quadraticCurveTo(27, -18, 34, -30);
+    ctx.quadraticCurveTo(32, -13, 21, -4);
+    ctx.quadraticCurveTo(33, -4, 39, -13);
+    ctx.quadraticCurveTo(31, 4, 19, 6);
+    ctx.quadraticCurveTo(27, 13, 30, 21);
+    ctx.quadraticCurveTo(18, 17, 11, 9);
+    ctx.quadraticCurveTo(14, 21, 10, 26);
+    ctx.quadraticCurveTo(5, 17, 3, 10);
+    ctx.lineTo(0, 11);
+    ctx.closePath();
+    ctx.fill();
+
+    const wingGrad = ctx.createLinearGradient(2, -30, 36, 20);
+    wingGrad.addColorStop(0, '#FFFBEB');
+    wingGrad.addColorStop(0.28, '#FDE047');
+    wingGrad.addColorStop(0.65, '#F59E0B');
+    wingGrad.addColorStop(1, '#CA8A04');
+    ctx.fillStyle = wingGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.quadraticCurveTo(10.5, -16, 15.8, -29.5);
+    ctx.quadraticCurveTo(18.5, -18, 14.2, -10);
+    ctx.quadraticCurveTo(25, -15, 31, -26);
+    ctx.quadraticCurveTo(28.5, -11, 19, -2.5);
+    ctx.quadraticCurveTo(30, -2.5, 35.5, -10);
+    ctx.quadraticCurveTo(28, 3, 17, 4.2);
+    ctx.quadraticCurveTo(24, 10.5, 26.5, 17.5);
+    ctx.quadraticCurveTo(16, 14.2, 9.8, 7.2);
+    ctx.quadraticCurveTo(12, 17.5, 9, 21.5);
+    ctx.quadraticCurveTo(4.8, 14.5, 2.8, 8.8);
+    ctx.lineTo(0, 9.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#FEF9C3';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(6, -8);
+    ctx.quadraticCurveTo(12, -14, 15.2, -25.5);
+    ctx.moveTo(10, -2.5);
+    ctx.quadraticCurveTo(21, -10, 28.5, -22);
+    ctx.moveTo(10, 2);
+    ctx.quadraticCurveTo(22, 0, 32, -7);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Central gold shield collar + glowing Lime-Emerald Gem Core
+  ctx.fillStyle = '#78350F';
+  ctx.beginPath();
+  ctx.moveTo(cx, 175);
+  ctx.lineTo(cx + 10.5, 189);
+  ctx.lineTo(cx + 8, 202);
+  ctx.lineTo(cx, 207);
+  ctx.lineTo(cx - 8, 202);
+  ctx.lineTo(cx - 10.5, 189);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#FACC15';
+  ctx.beginPath();
+  ctx.moveTo(cx, 177.5);
+  ctx.lineTo(cx + 8.6, 189);
+  ctx.lineTo(cx + 6.4, 200);
+  ctx.lineTo(cx, 204.5);
+  ctx.lineTo(cx - 6.4, 200);
+  ctx.lineTo(cx - 8.6, 189);
+  ctx.closePath();
+  ctx.fill();
+
+  // Emerald / Lime center gem
+  ctx.fillStyle = '#365314';
+  ctx.beginPath();
+  ctx.ellipse(cx, 191, 5.6, 8.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const gemGrad = ctx.createRadialGradient(cx - 1.4, 188, 0.8, cx, 191, 7.2);
+  gemGrad.addColorStop(0, '#FFFFFF');
+  gemGrad.addColorStop(0.28, '#ECFCCB');
+  gemGrad.addColorStop(0.62, '#A3E635');
+  gemGrad.addColorStop(1, '#4D7C0F');
+  ctx.fillStyle = gemGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, 191, 4.5, 6.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(cx - 1.4, 187.8, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  goldenSwordMasterCache = c;
+  return c;
+}
+
+/**
+ * Stamps 7 MASSIVE, wide-spaced copies of the cached master golden sword symmetrically around (cx, cy).
+ * Always fully open (1 top + 3 left + 3 right) so every blade & winged guard shines cleanly without clumping.
+ */
+export function drawCuuKiemHoangKimCluster(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  _fan: number,
+  scale = 1,
+  burst = 0,
+  tick = 0
+): void {
+  const sword = getGoldenSwordMasterCanvas();
+  const swordW = 34 * scale;
+  const swordH = 92 * scale;
+  const pivotXRatio = 0.5;
+  const pivotYRatio = 250 / 264;
+
+  // 7 symmetrical celestial swords: 1 straight up + 3 pairs fanning wide without overlapping guards
+  const targetAnglesDeg = [0, 48, -48, 94, -94, 138, -138];
+  const ringRadius = 21 * scale;
+  const pulse = (Math.sin((tick / 420) * Math.PI) + 1) * 0.5;
+
+  ctx.save();
+
+  // Golden radial halo ring behind the 7 swords
+  const haloAlpha = 0.24 + burst * 0.35 + pulse * 0.08;
+  const ringR = (38 + burst * 18) * scale;
+  const haloGrad = ctx.createRadialGradient(cx, cy, 4 * scale, cx, cy, ringR + 36 * scale);
+  haloGrad.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.55, haloAlpha)})`);
+  haloGrad.addColorStop(0.55, `rgba(245, 158, 11, ${haloAlpha * 0.48})`);
+  haloGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, ringR + 36 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = `rgba(253, 224, 71, ${0.32 + pulse * 0.16})`;
+  ctx.lineWidth = Math.max(1, 1.4 * scale);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 24 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Stamp all 7 identical giant swords cleanly around the halo
+  for (let i = targetAnglesDeg.length - 1; i >= 0; i--) {
+    const angRad = (targetAnglesDeg[i] * Math.PI) / 180;
+    const breathR = ringRadius + Math.sin(tick * 0.0045 + i * 0.9) * 1.1 * scale;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angRad);
+    ctx.translate(0, -breathR);
+    ctx.globalAlpha = 0.97 + pulse * 0.03;
+    ctx.drawImage(
+      sword,
+      -swordW * pivotXRatio,
+      -swordH * pivotYRatio,
+      swordW,
+      swordH
+    );
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// ============================================================================
+// CRISP PIXEL HD & SHOWCASE THUMBNAILS
 // ============================================================================
 
 const thumbCache = new Map<string, string>();
+
+function drawCuuKiemHoangKimThumb(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const cx = w / 2;
+  const cy = h * 0.57;
+  drawCuuKiemHoangKimCluster(ctx, cx, cy, 1, 0.64, 0.2, 180);
+
+  // Crisp golden imperial sparkles around the 7-sword wheel
+  const sparks = [
+    [cx - 64, cy - 42],
+    [cx + 62, cy - 40],
+    [cx - 72, cy + 28],
+    [cx + 70, cy + 26],
+    [cx, cy - 66],
+  ];
+  for (const [sx, sy] of sparks) {
+    ctx.fillStyle = '#FDE047';
+    ctx.fillRect(Math.round(sx - 4), Math.round(sy - 1), 9, 2);
+    ctx.fillRect(Math.round(sx - 1), Math.round(sy - 4), 2, 9);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(Math.round(sx - 1), Math.round(sy - 1), 2, 2);
+  }
+}
 
 function drawRollerSkatesThumb(ctx: CanvasRenderingContext2D) {
   const px = (x: number, y: number, c: string) => {
@@ -1294,6 +1712,21 @@ function drawSpringBroomThumb(ctx: CanvasRenderingContext2D) {
 export function getMountThumbUrl(id: string): string {
   const cached = thumbCache.get(id);
   if (cached) return cached;
+
+  if (id === 'cuu_kiem_hoang_kim') {
+    const out = document.createElement('canvas');
+    out.width = 192;
+    out.height = 144;
+    const oCtx = out.getContext('2d');
+    if (oCtx) {
+      oCtx.imageSmoothingEnabled = true;
+      oCtx.imageSmoothingQuality = 'high';
+      drawCuuKiemHoangKimThumb(oCtx, out.width, out.height);
+    }
+    const url = out.toDataURL('image/png');
+    thumbCache.set(id, url);
+    return url;
+  }
 
   const isHiResBroom = id === 'spring_broom';
   const w = isHiResBroom ? 128 : 64;

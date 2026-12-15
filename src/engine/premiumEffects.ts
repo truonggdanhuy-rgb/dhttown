@@ -9,6 +9,7 @@ import {
   getMountMotionMetrics,
   isActionSuspendingHandItem,
 } from './mountRenderer';
+import { drawMountBackViewEffects } from './mountEffects';
 import {
   getHoaThanCastPoseMetrics,
   getHoaThanLevelFromHandId,
@@ -565,6 +566,7 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.handId === 'hoa_than_lv3' ||
     config.handId === 'retro_camera' ||
     config.hairStyle === 'thien_menh_hair' ||
+    config.mountId === 'cuu_kiem_hoang_kim' ||
     getUnifiedActiveVfxSpecs(config).length > 0
   );
 }
@@ -581,7 +583,8 @@ export function drawPremiumAvatarEffects(
   tick: number,
   scale = 1,
   action: CharacterAction = 'idle',
-  castElapsedMs?: number
+  castElapsedMs?: number,
+  isPreview = false
 ): void {
   if (!hasPremiumVisualEffect(config)) return;
 
@@ -685,6 +688,15 @@ export function drawPremiumAvatarEffects(
     ctx.scale(scale, scale);
   }
   ctx.translate(BASE2_SIDE_PAD, BASE2_TOP_PAD);
+
+  // Back-mounted Thất Kiếm Hoàng Kim: khi quay lưng lại (view === 'back'), vẽ phía trước lưng nhân vật
+  if (
+    !isPreview &&
+    config.view === 'back' &&
+    effectiveMountId === 'cuu_kiem_hoang_kim'
+  ) {
+    drawMountBackViewEffects(ctx, config, tick, action);
+  }
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)
   if (isWinterPremium) {

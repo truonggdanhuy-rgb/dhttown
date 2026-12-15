@@ -208,7 +208,7 @@ export const ForgeModal: React.FC<ForgeModalProps> = ({
                     alt="Cuốc gỗ"
                     className="w-4 h-4 object-contain [image-rendering:pixelated]"
                   />
-                  <span>+{WOODEN_PICKAXE_ITEM.price} Xu</span>
+                  <span>{WOODEN_PICKAXE_ITEM.price} Xu</span>
                 </button>
               ) : (
                 <>

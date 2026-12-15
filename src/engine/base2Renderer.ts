@@ -707,6 +707,19 @@ function getBase2Anim(
     leftHandY = 79 + bodyY + sway;
     rightHandX = 62;
     rightHandY = 79 + bodyY - sway;
+  } else if (
+    action === 'idle' &&
+    mount.active &&
+    mount.useSwordMasterIdlePose &&
+    !isCamera &&
+    !isParasol
+  ) {
+    // Tư thế thả lỏng lơ lửng ung dung, hai tay mở nhẹ bên hông luôn hiển thị rõ
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 0.8);
+    leftHandX = leftExtended ? 27 : 30;
+    leftHandY = 67 + bodyY + sway;
+    rightHandX = rightExtended ? 68 : 65;
+    rightHandY = 67 + bodyY - sway;
   }
 
   if (bailiffPose) {
@@ -2801,6 +2814,10 @@ function drawShadow(
   }
   if (mount?.active && mount.mountId === 'spring_broom') {
     b.fillEllipse(47.5, 99, 14.5, 2.6, 'rgba(15, 23, 42, 0.2)');
+    return;
+  }
+  if (mount?.active && mount.mountId === 'cuu_kiem_hoang_kim') {
+    b.fillEllipse(47.5, 99, 12.0, 2.3, 'rgba(15, 23, 42, 0.18)');
     return;
   }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;

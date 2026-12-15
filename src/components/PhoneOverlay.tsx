@@ -55,7 +55,7 @@ import {
   exitSafeFullscreen,
   isFullscreenActive,
 } from '../engine/fullscreenManager';
-import { LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
+import { LIVE_MOUNTS, LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
 import { getMountThumbUrl } from '../engine/mountRenderer';
 import { PET_BY_ID, PetId } from '../data/petCatalog';
 import { getPetThumbUrl } from '../engine/petRenderer';
@@ -3005,103 +3005,116 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     </span>
                   </div>
                   <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#6B4E35] text-[10px] font-extrabold tabular-nums">
-                    {ownedMounts.length}/2
+                    {ownedMounts.length}/{LIVE_MOUNTS.length}
                   </span>
                 </div>
 
-                {/* Single Horizontal Row of 6 Mount Slots */}
-                <div className="overflow-x-auto pb-1">
-                  <div className="grid grid-cols-6 gap-1.5 min-w-[520px]">
-                    {MOUNT_SLOTS.map((slot) => {
-                      const liveId = slot.mountId;
-                      const isOwned = liveId ? ownedMounts.includes(liveId) : false;
-                      const isEquipped = liveId ? equippedMountId === liveId : false;
-                      const isS = slot.rank === 'S';
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                  {[
+                    ...MOUNT_SLOTS.filter((m) => !m.comingSoon).reverse(),
+                    ...MOUNT_SLOTS.filter((m) => m.comingSoon),
+                  ].map((slot) => {
+                    const liveId = slot.mountId;
+                    const isOwned = liveId ? ownedMounts.includes(liveId) : false;
+                    const isEquipped = liveId ? equippedMountId === liveId : false;
+                    const isSPlus = slot.rank === 'S+';
+                    const isS = slot.rank === 'S';
 
-                      return (
-                        <div
-                          key={slot.id}
-                          className={`rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between gap-1 transition-all ${
-                            slot.comingSoon
-                              ? 'border-[#E6D6BC] bg-[#FAF4EA] opacity-70'
-                              : isEquipped
-                                ? 'border-cyan-500 bg-cyan-50/75 shadow-sm'
-                                : isOwned
-                                  ? 'border-emerald-500 bg-emerald-50/60'
+                    return (
+                      <div
+                        key={slot.id}
+                        className={`rounded-2xl border-2 p-1.5 flex flex-col items-center justify-between gap-1 transition-all ${
+                          slot.comingSoon
+                            ? 'border-[#E6D6BC] bg-[#FAF4EA] opacity-70'
+                            : isEquipped
+                              ? isSPlus
+                                ? 'border-amber-500 bg-amber-50/75 shadow-sm'
+                                : 'border-cyan-500 bg-cyan-50/75 shadow-sm'
+                              : isOwned
+                                ? 'border-emerald-500 bg-emerald-50/60'
+                                : isSPlus
+                                  ? 'border-amber-300 bg-[#FFFBF4]'
                                   : 'border-[#E6D6BC] bg-[#FFFBF4]'
-                          }`}
-                        >
-                          <div className="w-full">
-                            <div
-                              className={`w-full aspect-[4/3] rounded-xl border flex items-center justify-center p-1 relative overflow-hidden ${
-                                slot.comingSoon
-                                  ? 'bg-[#EFE7DA] border-[#DDD0BC]'
+                        }`}
+                      >
+                        <div className="w-full">
+                          <div
+                            className={`w-full aspect-[4/3] rounded-xl border flex items-center justify-center p-1 relative overflow-hidden ${
+                              slot.comingSoon
+                                ? 'bg-[#EFE7DA] border-[#DDD0BC]'
+                                : slot.id === 'cuu_kiem_hoang_kim'
+                                  ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
                                   : isS
                                     ? 'bg-slate-900 border-cyan-500/45'
                                     : 'bg-rose-50/75 border-rose-200'
+                            }`}
+                          >
+                            <img
+                              src={getMountThumbUrl(slot.id)}
+                              alt={slot.name}
+                              className={`w-full h-full object-contain ${
+                                slot.id === 'cuu_kiem_hoang_kim'
+                                  ? ''
+                                  : '[image-rendering:pixelated]'
+                              } ${!isOwned ? 'opacity-55 grayscale' : ''}`}
+                            />
+                            <span
+                              className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-black leading-none ${
+                                isSPlus
+                                  ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-slate-950'
+                                  : isS
+                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                                    : 'bg-gradient-to-r from-rose-500 to-orange-500 text-white'
                               }`}
                             >
-                              <img
-                                src={getMountThumbUrl(slot.id)}
-                                alt={slot.name}
-                                className={`w-full h-full object-contain [image-rendering:pixelated] ${
-                                  !isOwned ? 'opacity-55 grayscale' : ''
-                                }`}
-                              />
-                              <span
-                                className={`absolute top-1 left-1 px-1 py-0.5 rounded text-white text-[8px] font-black leading-none ${
-                                  isS
-                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600'
-                                    : 'bg-gradient-to-r from-rose-500 to-orange-500'
-                                }`}
-                              >
-                                {slot.rank}
-                              </span>
-                            </div>
+                              {slot.rank}
+                            </span>
+                          </div>
 
-                            <h3 className="mt-1 text-[10px] font-extrabold text-[#3D2818] text-center leading-[1.2] line-clamp-2 min-h-[24px] flex items-center justify-center">
-                              {slot.name}
-                            </h3>
-                            <div
-                              className={`text-[9px] font-bold text-center flex items-center justify-center gap-0.5 whitespace-nowrap ${
-                                slot.comingSoon
-                                  ? 'text-[#9C846B]'
+                          <h3 className="mt-1 text-[10px] font-extrabold text-[#3D2818] text-center leading-[1.2] line-clamp-2 min-h-[24px] flex items-center justify-center">
+                            {slot.name}
+                          </h3>
+                          <div
+                            className={`text-[9px] font-bold text-center flex items-center justify-center gap-0.5 whitespace-nowrap ${
+                              slot.comingSoon
+                                ? 'text-[#9C846B]'
+                                : isSPlus
+                                  ? 'text-amber-600'
                                   : isS
                                     ? 'text-cyan-700'
                                     : 'text-rose-600'
-                              }`}
-                            >
-                              {!slot.comingSoon && <Zap className="w-2.5 h-2.5 shrink-0" />}
-                              <span>{slot.speedBonusLabel}</span>
-                            </div>
+                            }`}
+                          >
+                            {!slot.comingSoon && <Zap className="w-2.5 h-2.5 shrink-0" />}
+                            <span>{slot.speedBonusLabel}</span>
                           </div>
-
-                          {slot.comingSoon || !liveId ? (
-                            <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#EFE4D2] text-[#8D7156] text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap">
-                              Sắp mở
-                            </span>
-                          ) : isOwned ? (
-                            <button
-                              type="button"
-                              onClick={() => onToggleEquipMount(liveId)}
-                              className={`w-full min-h-[26px] px-1 py-1 rounded-xl text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
-                                isEquipped
-                                  ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                                  : 'bg-[#0F766E] hover:bg-[#115E59] text-white'
-                              }`}
-                            >
-                              {isEquipped ? 'Đang cưỡi' : 'Cưỡi'}
-                            </button>
-                          ) : (
-                            <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#F3E4CC] text-[#7D5D40] text-[9px] font-extrabold inline-flex items-center justify-center gap-0.5 whitespace-nowrap">
-                              <Lock className="w-2.5 h-2.5 shrink-0" />
-                              <span>Showroom</span>
-                            </span>
-                          )}
                         </div>
-                      );
-                    })}
-                  </div>
+
+                        {slot.comingSoon || !liveId ? (
+                          <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#EFE4D2] text-[#8D7156] text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap">
+                            Sắp mở
+                          </span>
+                        ) : isOwned ? (
+                          <button
+                            type="button"
+                            onClick={() => onToggleEquipMount(liveId)}
+                            className={`w-full min-h-[26px] px-1 py-1 rounded-xl text-[9px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-transform active:scale-95 ${
+                              isEquipped
+                                ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                : 'bg-[#0F766E] hover:bg-[#115E59] text-white'
+                            }`}
+                          >
+                            {isEquipped ? 'Đang cưỡi' : 'Cưỡi'}
+                          </button>
+                        ) : (
+                          <span className="w-full min-h-[26px] px-1 py-1 rounded-xl bg-[#F3E4CC] text-[#7D5D40] text-[9px] font-extrabold inline-flex items-center justify-center gap-0.5 whitespace-nowrap">
+                            <Lock className="w-2.5 h-2.5 shrink-0" />
+                            <span>Showroom</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

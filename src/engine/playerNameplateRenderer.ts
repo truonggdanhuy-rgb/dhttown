@@ -153,6 +153,8 @@ export function getAvatarNameplateOffsetY(
       offset = Math.max(offset + 28, 146);
     } else if (config.mountId === 'spring_broom') {
       offset += 14;
+    } else if (config.mountId === 'cuu_kiem_hoang_kim') {
+      offset = Math.max(offset + 56, 188);
     }
   }
   if (
@@ -328,7 +330,8 @@ export function drawRemoteMultiplayerPlayer(
   const isMountHover =
     liveCfg.mountId === 'jet_hoverboard' ||
     liveCfg.mountId === 'dandelion_mount' ||
-    liveCfg.mountId === 'spring_broom';
+    liveCfg.mountId === 'spring_broom' ||
+    liveCfg.mountId === 'cuu_kiem_hoang_kim';
   const isMountSkate = liveCfg.mountId === 'roller_skates';
   const act = remote.action;
 

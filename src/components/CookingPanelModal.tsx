@@ -47,6 +47,7 @@ interface CookingPanelModalProps {
   initialOrderId?: string | null;
   pantryStock: Record<IngredientId, number>;
   onConsumeIngredient: (ingredientId: IngredientId) => boolean;
+  onRefundIngredients?: (ingredientIds: IngredientId[]) => void;
   onRestockIngredient: (ingredientId: IngredientId, qty: 1 | 5) => void;
   onRestockMissingForOrder: (dishId: DishId) => void;
   onServeFinishedDish: (order: ActiveRestaurantOrder) => void;
@@ -147,6 +148,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   initialOrderId = null,
   pantryStock,
   onConsumeIngredient,
+  onRefundIngredients,
   onRestockIngredient,
   onRestockMissingForOrder,
   onServeFinishedDish,
@@ -190,6 +192,17 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   dragGhostRef.current = dragGhost;
   const needleRatioRef = useRef<number>(0);
   needleRatioRef.current = needleRatio;
+  const uncommittedIngsRef = useRef<IngredientId[]>([]);
+  const lastAppliedInitialOrderIdRef = useRef<string | null>(initialOrderId);
+  const onRefundIngredientsRef = useRef(onRefundIngredients);
+  onRefundIngredientsRef.current = onRefundIngredients;
+
+  const refundUncommittedIngredients = useCallback(() => {
+    if (uncommittedIngsRef.current.length === 0) return;
+    const toRefund = uncommittedIngsRef.current;
+    uncommittedIngsRef.current = [];
+    onRefundIngredientsRef.current?.(toRefund);
+  }, []);
 
   const resetPrepState = useCallback(() => {
     setSelectedVessel(null);
@@ -203,14 +216,20 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!initialOrderId) return;
+    if (!initialOrderId) {
+      lastAppliedInitialOrderIdRef.current = null;
+      return;
+    }
+    if (lastAppliedInitialOrderIdRef.current === initialOrderId) return;
     const ord = acceptedOrders.find((o) => o.orderId === initialOrderId);
     if (!ord) return;
+    lastAppliedInitialOrderIdRef.current = initialOrderId;
+    refundUncommittedIngredients();
     setSelectedOrderId(ord.orderId);
     setStationMode(DISH_BY_ID[ord.dishId].station);
     resetPrepState();
     setStatusToast(null);
-  }, [initialOrderId, acceptedOrders, resetPrepState]);
+  }, [initialOrderId, acceptedOrders, resetPrepState, refundUncommittedIngredients]);
 
   useEffect(() => {
     if (
@@ -218,12 +237,19 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       !acceptedOrders.some((o) => o.orderId === selectedOrderId)
     ) {
       const nextOrd = acceptedOrders[0];
+      refundUncommittedIngredients();
       setSelectedOrderId(nextOrd.orderId);
       setStationMode(DISH_BY_ID[nextOrd.dishId].station);
       resetPrepState();
       setStatusToast(null);
     }
-  }, [acceptedOrders, selectedOrderId, resetPrepState]);
+  }, [acceptedOrders, selectedOrderId, resetPrepState, refundUncommittedIngredients]);
+
+  useEffect(() => {
+    return () => {
+      refundUncommittedIngredients();
+    };
+  }, [refundUncommittedIngredients]);
 
   const showQuickToast = useCallback(
     (text: string, tone: 'error' | 'success' = 'error') => {
@@ -250,10 +276,16 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     if (!nextOrd) return;
     setStationMode(DISH_BY_ID[nextOrd.dishId].station);
     if (nextId === selectedOrderId) return;
+    refundUncommittedIngredients();
     setSelectedOrderId(nextId);
     resetPrepState();
     setStatusToast(null);
   };
+
+  const handleSafeClose = useCallback(() => {
+    refundUncommittedIngredients();
+    onClose();
+  }, [refundUncommittedIngredients, onClose]);
 
   const vesselMatched = Boolean(activeDish && selectedVessel === activeDish.vesselId);
   const allMainsAdded = Boolean(
@@ -328,6 +360,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
 
     if (currentVal >= meta.targetMinTemp && currentVal <= meta.targetMaxTemp) {
       if (hasTwoStages && !stage1Done) {
+        uncommittedIngsRef.current = [];
         playCookingTickSound('stage1');
         setStage1Done(true);
         setActiveMethod(null);
@@ -337,11 +370,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           'success'
         );
       } else {
+        uncommittedIngsRef.current = [];
         playCookingTickSound('done');
         setDishCompleted(true);
         showQuickToast(`Chuẩn ${currentVal}${unit}! Hoàn thành món!`, 'success');
       }
     } else {
+      uncommittedIngsRef.current = [];
       playCookingTickSound('fail');
       if (hasTwoStages && stage1Done) {
         setAddedStage2([]);
@@ -447,6 +482,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         setRestockPickerIngId(ingId);
         return;
       }
+      uncommittedIngsRef.current.push(ingId);
       setAddedSeasonings((prev) => [...prev, ingId]);
       setStatusToast(null);
       playCookingTickSound('season');
@@ -464,6 +500,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         setRestockPickerIngId(ingId);
         return;
       }
+      uncommittedIngsRef.current.push(ingId);
       setAddedStage2((prev) => [...prev, ingId]);
       setStatusToast(null);
       playCookingTickSound('season');
@@ -491,6 +528,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       setRestockPickerIngId(ingId);
       return;
     }
+    uncommittedIngsRef.current.push(ingId);
     setAddedMains((prev) => [...prev, ingId]);
     setStatusToast(null);
     playCookingTickSound('drop');
@@ -820,7 +858,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/65 backdrop-blur-[2px] p-1 sm:p-2 select-none"
-      onClick={onClose}
+      onClick={handleSafeClose}
     >
       <div
         className={`w-[98vw] max-w-[1120px] h-[95dvh] max-h-[690px] rounded-2xl border-2 shadow-2xl flex flex-col overflow-hidden relative transition-colors ${
@@ -1023,7 +1061,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
             <button
               type="button"
               aria-label="Đóng"
-              onClick={onClose}
+              onClick={handleSafeClose}
               className="w-6.5 h-6.5 rounded-lg bg-white/10 hover:bg-rose-600 flex items-center justify-center transition-colors"
             >
               <X className="w-3.5 h-3.5" />

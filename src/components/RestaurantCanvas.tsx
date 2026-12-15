@@ -468,6 +468,10 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
   deliveringOrderRef.current = deliveringOrder;
   const totalServedRef = useRef(totalServedCount);
   totalServedRef.current = totalServedCount;
+  const syncedTotalServedRef = useRef(totalServedCount);
+  if (totalServedCount > syncedTotalServedRef.current) {
+    syncedTotalServedRef.current = totalServedCount;
+  }
   const staffHiredUntilRef = useRef(staffHiredUntil);
   staffHiredUntilRef.current = staffHiredUntil;
   const onStaffServeDishRef = useRef(onStaffServeDish);
@@ -1137,7 +1141,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         return false;
       }
 
-      const staffSpeed = 114;
+      const staffSpeed = 132;
       const moveStaffAlongWaypoints = () => {
         if (st.waypoints.length === 0) return true;
         const wp = st.waypoints[0];
@@ -1167,7 +1171,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         if (nowPerf >= st.phaseUntil) {
           st.workWindowMs = 0;
           st.phase = 'idle_work';
-          st.phaseUntil = nowPerf + 1200;
+          st.phaseUntil = nowPerf + 600;
         }
         return true;
       }
@@ -1195,6 +1199,13 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           return true;
         }
 
+        if (st.waypoints.length > 0) {
+          moveStaffAlongWaypoints();
+          if (st.waypoints.length === 0) {
+            st.view = 'front';
+          }
+        }
+
         if (nowPerf < st.phaseUntil) return true;
 
         const candidate = customersRef.current.find(
@@ -1220,6 +1231,21 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           );
           st.waypoints = waypoints;
           st.phase = 'to_kitchen';
+        } else if (
+          st.waypoints.length === 0 &&
+          Math.hypot(
+            st.x - RESTAURANT_STAFF_REST_SPOT.x,
+            st.y - RESTAURANT_STAFF_REST_SPOT.y
+          ) > 36
+        ) {
+          const { waypoints } = findRestaurantPath(
+            st.x,
+            st.y,
+            RESTAURANT_STAFF_REST_SPOT.x,
+            RESTAURANT_STAFF_REST_SPOT.y,
+            getFloorDecorObstacles(placedDecorRef.current)
+          );
+          st.waypoints = waypoints;
         }
         return true;
       }
@@ -1228,7 +1254,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         if (moveStaffAlongWaypoints()) {
           st.phase = 'cooking';
           st.view = 'back';
-          st.phaseUntil = nowPerf + 5600;
+          st.phaseUntil = nowPerf + 4200;
         }
         return true;
       }
@@ -1244,12 +1270,26 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             st.phase = 'idle_work';
             return true;
           }
+          const decorObs = getFloorDecorObstacles(placedDecorRef.current);
+          const s = stateRef.current;
+          const playerNearTable =
+            deliveringOrderRef.current?.tableId === table.id ||
+            Math.hypot(s.x - table.serveSpot.x, s.y - table.serveSpot.y) < 34;
+          let destX = table.serveSpot.x;
+          const destY = table.serveSpot.y;
+          if (playerNearTable) {
+            if (isRestaurantWalkable(table.serveSpot.x + 26, destY, decorObs)) {
+              destX = table.serveSpot.x + 26;
+            } else if (isRestaurantWalkable(table.serveSpot.x - 26, destY, decorObs)) {
+              destX = table.serveSpot.x - 26;
+            }
+          }
           const { waypoints } = findRestaurantPath(
             st.x,
             st.y,
-            table.serveSpot.x,
-            table.serveSpot.y,
-            getFloorDecorObstacles(placedDecorRef.current)
+            destX,
+            destY,
+            decorObs
           );
           st.waypoints = waypoints;
           st.phase = 'to_table';
@@ -1259,6 +1299,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
 
       if (st.phase === 'to_table') {
         if (moveStaffAlongWaypoints()) {
+          st.view = 'back';
           const targetCust = customersRef.current.find(
             (c) => c.id === st.targetCustId
           );
@@ -1269,20 +1310,23 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             targetCust.eatingUntil = nowPerf + DINE_IN_EATING_DURATION_MS;
             const gained =
               onStaffServeDishRef.current?.(st.targetDishId) ??
-              Math.max(8, DISH_BY_ID[st.targetDishId].sellPrice - 18);
+              Math.max(8, DISH_BY_ID[st.targetDishId].sellPrice - 16);
             coinPopupsRef.current.push({
               id: `staff_${st.targetCustId}_${nowPerf}`,
               text: `+${gained} Xu`,
-              worldX: table.x + table.w / 2,
-              worldY: table.y - 16,
+              worldX: table.x + table.w / 2 + 24,
+              worldY: table.y - 26,
               expiresAt: nowPerf + 2000,
             });
-            const nextServedCount = totalServedRef.current + 1;
-            if (nextServedCount % 3 === 0) {
+            syncedTotalServedRef.current = Math.max(
+              syncedTotalServedRef.current + 1,
+              totalServedRef.current + 1
+            );
+            if (syncedTotalServedRef.current % 3 === 0) {
               expStarPopupsRef.current.push({
                 id: `exp_staff_${st.targetCustId}_${nowPerf}`,
-                worldX: table.x + table.w / 2,
-                worldY: table.y - 34,
+                worldX: table.x + table.w / 2 + 24,
+                worldY: table.y - 44,
                 expiresAt: nowPerf + 1500,
               });
             }
@@ -1291,7 +1335,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
           st.targetDishId = null;
           st.targetTableId = null;
           st.phase = 'idle_work';
-          st.phaseUntil = nowPerf + 4600;
+          st.phaseUntil = nowPerf + 900;
         }
         return true;
       }
@@ -1391,8 +1435,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               worldY: targetTable.y - 16,
               expiresAt: now + 2200,
             });
-            const nextServedCount = totalServedRef.current + 1;
-            if (nextServedCount % 3 === 0) {
+            syncedTotalServedRef.current = Math.max(
+              syncedTotalServedRef.current + 1,
+              totalServedRef.current + 1
+            );
+            if (syncedTotalServedRef.current % 3 === 0) {
               expStarPopupsRef.current.push({
                 id: `exp_${curDeliver.orderId}_${now}`,
                 worldX: targetTable.x + targetTable.w / 2,
@@ -1795,7 +1842,8 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
         const isHoverMount =
           curMount === 'jet_hoverboard' ||
           curMount === 'dandelion_mount' ||
-          curMount === 'spring_broom';
+          curMount === 'spring_broom' ||
+          curMount === 'cuu_kiem_hoang_kim';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1897,7 +1945,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                   ? 'delivering'
                   : st.waypoints.length > 0
                     ? 'working_walk'
-                    : 'cooking';
+                    : 'idle';
           drawList.push({
             kind: 'staff',
             groundY: st.y,
@@ -2841,7 +2889,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
               ) : (
                 <>
                   <p className="text-xs font-medium text-slate-700 leading-relaxed">
-                    Nhân viên sẽ tự nhận khách ngồi tại bàn, nấu bằng nguyên liệu trong kho (hoặc trừ giá vốn nếu thiếu) và mang món ra bàn. Mỗi 45 giây làm việc nhân viên sẽ nghỉ giải lao 15 giây, hết ca cần thuê lại.
+                    Nhân viên sẽ tự nhận khách ngồi 4 bàn ăn tại chỗ, nấu bằng nguyên liệu trong kho (hoặc trừ giá vốn nếu thiếu) và mang món ra bàn — vẫn tiếp tục phục vụ quán ngay cả khi bạn ra ngoài câu cá hay đào quặng. Mỗi 45 giây làm việc nghỉ 15 giây, hết ca cần thuê lại.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

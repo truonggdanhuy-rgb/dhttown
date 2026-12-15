@@ -1,6 +1,18 @@
 import { MountId } from '../types/avatar';
 
-export type MountRank = 'A' | 'S';
+export type MountRank = 'A' | 'S' | 'S+';
+
+export const MOUNT_SPEED_BY_RANK: Record<MountRank, number> = {
+  A: 1.42,
+  S: 1.75, // Tốc độ gốc bậc S lấy chuẩn theo Bồ Công Anh
+  'S+': 2.2,
+};
+
+export const MOUNT_BONUS_LABEL_BY_RANK: Record<MountRank, string> = {
+  A: '+42% tốc độ',
+  S: '+75% tốc độ',
+  'S+': '+120% tốc độ',
+};
 
 export type LiveMountId = Exclude<MountId, 'none'>;
 
@@ -32,8 +44,8 @@ export const MOUNT_SLOTS: MountMeta[] = [
     name: 'Bánh Xe Patin',
     rank: 'A',
     priceCoins: 999,
-    speedMultiplier: 1.32,
-    speedBonusLabel: '+32% tốc độ',
+    speedMultiplier: MOUNT_SPEED_BY_RANK.A,
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK.A,
     comingSoon: false,
   },
   {
@@ -42,8 +54,8 @@ export const MOUNT_SLOTS: MountMeta[] = [
     name: 'Ván Phản Lực',
     rank: 'S',
     priceCoins: 3000,
-    speedMultiplier: 1.65,
-    speedBonusLabel: '+65% tốc độ',
+    speedMultiplier: MOUNT_SPEED_BY_RANK.S,
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK.S,
     comingSoon: false,
   },
   {
@@ -52,8 +64,8 @@ export const MOUNT_SLOTS: MountMeta[] = [
     name: 'Bồ Công Anh',
     rank: 'S',
     priceCoins: 3500,
-    speedMultiplier: 1.75,
-    speedBonusLabel: '+75% tốc độ',
+    speedMultiplier: MOUNT_SPEED_BY_RANK.S,
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK.S,
     comingSoon: false,
   },
   {
@@ -62,8 +74,18 @@ export const MOUNT_SLOTS: MountMeta[] = [
     name: 'Chổi Bay Mùa Xuân',
     rank: 'S',
     priceCoins: 3800,
-    speedMultiplier: 1.8,
-    speedBonusLabel: '+80% tốc độ',
+    speedMultiplier: MOUNT_SPEED_BY_RANK.S,
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK.S,
+    comingSoon: false,
+  },
+  {
+    id: 'cuu_kiem_hoang_kim',
+    mountId: 'cuu_kiem_hoang_kim',
+    name: 'Thất Kiếm Hoàng Kim',
+    rank: 'S+',
+    priceCoins: 30000,
+    speedMultiplier: MOUNT_SPEED_BY_RANK['S+'],
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S+'],
     comingSoon: false,
   },
   {

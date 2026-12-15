@@ -77,6 +77,7 @@ import {
   createStarterDecorInventory,
   createStarterPlacedDecor,
   DISH_BY_ID,
+  DISH_CATALOG,
   DishId,
   getAllDishIngredients,
   INGREDIENT_BY_ID,
@@ -1347,6 +1348,12 @@ export default function App() {
   const [acceptedRestaurantOrders, setAcceptedRestaurantOrders] = useState<
     ActiveRestaurantOrder[]
   >([]);
+  const acceptedRestaurantOrdersRef = useRef<ActiveRestaurantOrder[]>(
+    acceptedRestaurantOrders
+  );
+  useEffect(() => {
+    acceptedRestaurantOrdersRef.current = acceptedRestaurantOrders;
+  }, [acceptedRestaurantOrders]);
   const [deliveringRestaurantOrder, setDeliveringRestaurantOrder] =
     useState<ActiveRestaurantOrder | null>(null);
   const [cookingPanelOpen, setCookingPanelOpen] = useState(false);
@@ -2185,6 +2192,8 @@ export default function App() {
     setCollectionShopOpen(false);
     setSanrioCounterModal(null);
     setCookingPanelOpen(false);
+    setCookingPreferredOrderId(null);
+    setAcceptedRestaurantOrders([]);
     setRestaurantDecorOpen(false);
     setRestaurantDecorEditMode(false);
     setSelectedRestaurantDecorId(null);
@@ -3337,6 +3346,21 @@ export default function App() {
     return true;
   };
 
+  const handleRefundRestaurantIngredients = (ingIds: IngredientId[]) => {
+    if (ingIds.length === 0) return;
+    const cur = restaurantStateRef.current;
+    const nextStock = { ...cur.pantryStock };
+    for (const ingId of ingIds) {
+      nextStock[ingId] = (nextStock[ingId] ?? 0) + 1;
+    }
+    const nextState: RestaurantSavedState = {
+      ...cur,
+      pantryStock: nextStock,
+    };
+    restaurantStateRef.current = nextState;
+    setRestaurantState(nextState);
+  };
+
   const handleRestockRestaurantIngredient = (
     ingId: IngredientId,
     qty: 1 | 5 = 1
@@ -3465,17 +3489,28 @@ export default function App() {
     const nextStock = { ...cur.pantryStock };
     let missingIngCost = 0;
 
+    // Reserve ingredients needed by player's currently accepted orders so staff never steals the last item mid-cook
+    const reservedCounts: Partial<Record<IngredientId, number>> = {};
+    for (const ord of acceptedRestaurantOrdersRef.current) {
+      const ordDish = DISH_BY_ID[ord.dishId];
+      if (!ordDish) continue;
+      for (const reqId of getAllDishIngredients(ordDish)) {
+        reservedCounts[reqId] = (reservedCounts[reqId] ?? 0) + 1;
+      }
+    }
+
     for (const ingId of getAllDishIngredients(dish)) {
       const avail = nextStock[ingId] ?? 0;
-      if (avail > 0) {
+      const reserved = reservedCounts[ingId] ?? 0;
+      if (avail > reserved) {
         nextStock[ingId] = avail - 1;
       } else {
         missingIngCost += INGREDIENT_BY_ID[ingId]?.unitPrice ?? 0;
       }
     }
 
-    // Balanced payout: staff consumes real ingredients (or deducts missing unit cost) + 6 Xu service cut, no tips
-    const payout = Math.max(6, dish.sellPrice - 6 - missingIngCost);
+    // Balanced payout: staff consumes real ingredients (or deducts missing unit cost) + 5 Xu service cut, no tips
+    const payout = Math.max(8, dish.sellPrice - 5 - missingIngCost);
     addCoins(payout);
 
     const nextTotalServed = cur.totalServed + 1;
@@ -3494,6 +3529,30 @@ export default function App() {
     setRestaurantState(nextState);
     return payout;
   };
+
+  const staffAwayServeRef = useRef<() => void>(() => {});
+  staffAwayServeRef.current = () => {
+    const cur = restaurantStateRef.current;
+    if ((cur.staffHiredUntil ?? 0) <= Date.now()) return;
+    if (DISH_CATALOG.length === 0) return;
+    const randomDish =
+      DISH_CATALOG[Math.floor(Math.random() * DISH_CATALOG.length)];
+    handleStaffServeDish(randomDish.id);
+  };
+
+  // Keep hired restaurant staff serving while player visits other maps (fishing, mining, etc.)
+  useEffect(() => {
+    const until = restaurantState.staffHiredUntil ?? 0;
+    if (activeMap === 'restaurant' || until <= Date.now()) return;
+    const intervalId = window.setInterval(() => {
+      if ((restaurantStateRef.current.staffHiredUntil ?? 0) <= Date.now()) {
+        window.clearInterval(intervalId);
+        return;
+      }
+      staffAwayServeRef.current();
+    }, 20_000);
+    return () => window.clearInterval(intervalId);
+  }, [activeMap, restaurantState.staffHiredUntil]);
 
   const handleBuyRestaurantWall = (id: RestaurantWallId) => {
     const theme = RESTAURANT_WALL_THEMES.find((t) => t.id === id);
@@ -4534,6 +4593,7 @@ export default function App() {
           initialOrderId={cookingPreferredOrderId}
           pantryStock={restaurantState.pantryStock}
           onConsumeIngredient={handleConsumeRestaurantIngredient}
+          onRefundIngredients={handleRefundRestaurantIngredients}
           onRestockIngredient={handleRestockRestaurantIngredient}
           onRestockMissingForOrder={handleRestockMissingForOrder}
           onServeFinishedDish={handleServeFinishedDish}

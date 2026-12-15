@@ -1084,7 +1084,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         const isHoverMount =
           curMount === 'jet_hoverboard' ||
           curMount === 'dandelion_mount' ||
-          curMount === 'spring_broom';
+          curMount === 'spring_broom' ||
+          curMount === 'cuu_kiem_hoang_kim';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo

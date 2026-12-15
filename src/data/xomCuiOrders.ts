@@ -20,10 +20,10 @@ import {
 export type VillageOrderFishRarity = 'common' | 'medium';
 
 export const ORE_ORDER_BASE_VALUES: Record<OreId, number> = {
-  manh_dong: 6,
-  manh_vang: 14,
-  manh_thach_anh: 22,
-  manh_kim_cuong: 50,
+  manh_dong: 5,
+  manh_vang: 12,
+  manh_thach_anh: 20,
+  manh_kim_cuong: 46,
 };
 
 export type VillageOrderRequirement =

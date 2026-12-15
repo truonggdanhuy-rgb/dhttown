@@ -5,7 +5,11 @@ import {
   CharacterAction,
   MountId,
 } from '../types/avatar';
-import { getMountMotionMetrics, isMountVisibleForAction } from './mountRenderer';
+import {
+  drawCuuKiemHoangKimCluster,
+  getMountMotionMetrics,
+  isMountVisibleForAction,
+} from './mountRenderer';
 
 interface MountParticle {
   x: number;
@@ -23,7 +27,9 @@ interface MountParticle {
     | 'pollen'
     | 'wind_streak'
     | 'sakura_petal'
-    | 'pink_sparkle';
+    | 'pink_sparkle'
+    | 'gold_spark'
+    | 'gold_streak';
   size: number;
 }
 
@@ -33,6 +39,10 @@ export interface MountVfxController {
   lastX: number;
   lastY: number;
   initialized: boolean;
+  swordFan: number;
+  swordTravelDist: number;
+  swordBurst: number;
+  swordIdleSettleMs: number;
 }
 
 export function createMountVfxController(): MountVfxController {
@@ -42,6 +52,10 @@ export function createMountVfxController(): MountVfxController {
     lastX: 0,
     lastY: 0,
     initialized: false,
+    swordFan: 0,
+    swordTravelDist: 0,
+    swordBurst: 0,
+    swordIdleSettleMs: 0,
   };
 }
 
@@ -55,6 +69,7 @@ export interface MountWorldTransform {
  * - Bánh Xe Patin: completely steady when standing still; crisp integer carving during walk.
  * - Ván Phản Lực: gentle integer left-right hover glide when idle; steady forward cruise when moving.
  * - Bồ Công Anh: dreamy breeze micro-drift when floating idle.
+ * - Thất Kiếm Hoàng Kim: serene aerial sword-hover drift when idle.
  */
 export function getMountWorldTransform(
   mountId: MountId | undefined,
@@ -90,6 +105,14 @@ export function getMountWorldTransform(
     };
   }
 
+  if (mountId === 'cuu_kiem_hoang_kim' && action === 'idle') {
+    const ang = ((tick % 2400) / 2400) * Math.PI * 2;
+    return {
+      offsetX: Math.round(Math.sin(ang) * 1.5),
+      offsetY: 0,
+    };
+  }
+
   return { offsetX: 0, offsetY: 0 };
 }
 
@@ -103,9 +126,23 @@ export function getMountFlightLeanAngle(
   tick: number
 ): number {
   if (
-    (mountId !== 'dandelion_mount' && mountId !== 'spring_broom') ||
+    (mountId !== 'dandelion_mount' &&
+      mountId !== 'spring_broom' &&
+      mountId !== 'cuu_kiem_hoang_kim') ||
     !isMountVisibleForAction(mountId, action)
   ) {
+    return 0;
+  }
+  if (mountId === 'cuu_kiem_hoang_kim') {
+    if (action === 'walk' || action === 'serve_cloche') {
+      const wave = Math.sin(tick * 0.011) * 0.014;
+      if (dirX > 0.15) return 0.16 + wave;
+      if (dirX < -0.15) return -0.16 + wave;
+      return 0.08 + Math.sin(tick * 0.008) * 0.016;
+    }
+    if (action === 'idle') {
+      return Math.sin(((tick % 2400) / 2400) * Math.PI * 2) * 0.025;
+    }
     return 0;
   }
   if (mountId === 'spring_broom') {
@@ -171,11 +208,18 @@ export function updateMountVfxController(
       p.vy += Math.cos(p.life * 4.5) * 6 * dt;
     } else if (p.kind === 'pink_sparkle') {
       p.vy -= 5 * dt;
+    } else if (p.kind === 'gold_spark') {
+      p.vy -= 10 * dt;
+      p.vx *= 1 - 1.6 * dt;
+    } else if (p.kind === 'gold_streak') {
+      p.vx *= 1 - 2.2 * dt;
     }
   }
 
+  // Decay sword burst/fan cleanly if mount hidden or unequipped
   if (!isMountVisibleForAction(mountId, action) || liftYOffset > 1.5) {
     ctrl.initialized = false;
+    ctrl.swordBurst = Math.max(0, ctrl.swordBurst - dt * 3.5);
     return;
   }
 
@@ -394,6 +438,49 @@ export function updateMountVfxController(
         });
       }
     }
+    return;
+  }
+
+  if (mountId === 'cuu_kiem_hoang_kim') {
+    // Luôn mở đủ 7 thanh Thất Kiếm Hoàng Kim sau lưng (không thu lại khi đứng yên)
+    ctrl.swordFan = 1;
+    ctrl.swordBurst = 0;
+    ctrl.swordTravelDist = 0;
+    ctrl.swordIdleSettleMs = 0;
+
+    const interval = isMoving ? 36 : 110;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 60) {
+      ctrl.emitAccumMs = 0;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const bx = -(dirX / len);
+      const by = -(dirY / len);
+      const jitter = Math.sin(tick * 0.047);
+      const backY = emitterY + metrics.bodyYOffset - 42;
+
+      ctrl.particles.push({
+        x: emitterX + jitter * 38,
+        y: backY + Math.cos(tick * 0.037) * 32,
+        vx: isMoving ? bx * (30 + moveDist * 1.4) + jitter * 8 : jitter * 6,
+        vy: isMoving ? by * 16 - 4 : -8,
+        life: 0,
+        maxLife: isMoving ? 0.5 : 0.72,
+        kind: 'gold_spark',
+        size: 2,
+      });
+
+      if (isMoving) {
+        ctrl.particles.push({
+          x: emitterX + bx * 12 + jitter * 20,
+          y: backY + Math.cos(tick * 0.05) * 24,
+          vx: bx * 64,
+          vy: by * 28,
+          life: 0,
+          maxLife: 0.25,
+          kind: 'gold_streak',
+          size: 6,
+        });
+      }
+    }
   }
 }
 
@@ -468,6 +555,42 @@ export function drawMountGroundVfx(
     ctx.fillRect(px - 28, py + 1, 4, 1);
     ctx.fillRect(px + 24, py, 4, 1);
     ctx.restore();
+  } else if (mountId === 'cuu_kiem_hoang_kim') {
+    const px = Math.round(playerX + mt.offsetX);
+    const py = Math.round(playerY + 1);
+    const pulse = (Math.sin((tick / 240) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.22 + pulse * 0.08;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(px - 14, py, 28, 2);
+    ctx.fillRect(px - 10, py - 1, 20, 3);
+    ctx.globalAlpha = 0.45 + pulse * 0.16;
+    ctx.fillStyle = '#FDE047';
+    ctx.fillRect(px - 20, py + 1, 6, 1);
+    ctx.fillRect(px + 14, py + 1, 6, 1);
+    ctx.restore();
+
+    // Khi nhân vật quay mặt về trước: 7 kiếm nằm SAU lưng (vẽ trước nhân vật).
+    // Khi quay lưng lại (view === 'back'): 7 kiếm nằm SAU lưng = GẦN camera hơn thân người,
+    // nên sẽ được vẽ đè lên lưng ở drawPremiumAvatarEffects -> drawMountBackViewEffects.
+    if (config.view !== 'back') {
+      const clusterX = Math.round(playerX + mt.offsetX);
+      const clusterY = Math.round(playerY + mt.offsetY + metrics.bodyYOffset - 40);
+      const dirGuess =
+        ctrl.particles.length > 0 && Math.abs(ctrl.particles[0].vx) > 4
+          ? -Math.sign(ctrl.particles[0].vx)
+          : 0;
+      const lean = getMountFlightLeanAngle(mountId, action, dirGuess, tick) * 0.55;
+      ctx.save();
+      if (lean !== 0) {
+        const pivotY = Math.round(playerY + mt.offsetY - 36);
+        ctx.translate(clusterX, pivotY);
+        ctx.rotate(lean);
+        ctx.translate(-clusterX, -pivotY);
+      }
+      drawCuuKiemHoangKimCluster(ctx, clusterX, clusterY, 1, 1, 0, tick);
+      ctx.restore();
+    }
   }
 
   // 2. Render world-space particles
@@ -534,6 +657,17 @@ export function drawMountGroundVfx(
         ctx.fillRect(rx, ry - 1, 1, 3);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(rx, ry, 1, 1);
+      } else if (p.kind === 'gold_spark') {
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillStyle = t < 0.35 ? '#FFFFFF' : '#FDE047';
+        ctx.fillRect(rx - p.size, ry, p.size * 2 + 1, 1);
+        ctx.fillRect(rx, ry - p.size, 1, p.size * 2 + 1);
+      } else if (p.kind === 'gold_streak') {
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(rx - 2, ry, p.size, 1);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(rx - 1, ry + 1, Math.max(2, p.size - 2), 1);
       }
     }
     ctx.restore();
@@ -759,6 +893,94 @@ export function drawMountPreviewEffects(
       ctx.fillRect(Math.round(cx - 23 * scale), Math.round(boardY - 4 * scale), Math.round(3 * scale), Math.max(1, Math.round(scale)));
       ctx.fillRect(Math.round(cx + 20 * scale), Math.round(boardY + 2 * scale), Math.round(3 * scale), Math.max(1, Math.round(scale)));
     }
+  } else if (mountId === 'cuu_kiem_hoang_kim') {
+    if (config.view === 'back') {
+      const backClusterY = groundY + (metrics.bodyYOffset - 40) * scale;
+      drawCuuKiemHoangKimCluster(ctx, cx, backClusterY, 1, scale * 0.42, 0.12, tick);
+    }
+
+    // Subtle front-layer golden sword-qi sparks around character in UI preview
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const pxUnit = Math.max(1, Math.round(scale));
+    const sparkSpots = [
+      { x: -24, y: -62, phase: 0 },
+      { x: 24, y: -56, phase: 1 },
+      { x: -18, y: -28, phase: 2 },
+      { x: 20, y: -32, phase: 3 },
+    ];
+    for (const sp of sparkSpots) {
+      const blink = Math.floor(tick / 200 + sp.phase) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.9 : 0.35;
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(Math.round(cx + (sp.x - 1) * scale), Math.round(groundY + sp.y * scale), Math.round(3 * scale), pxUnit);
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 1) * scale), pxUnit, Math.round(3 * scale));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + sp.y * scale), pxUnit, pxUnit);
+    }
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const p = (((tick / 360) + i * 0.33) % 1 + 1) % 1;
+        const wx = cx + (-10 - p * 26) * scale;
+        const wy = groundY + (-34 - i * 15) * scale;
+        ctx.globalAlpha = (1 - p) * 0.8;
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(7 * scale), pxUnit);
+      }
+    }
   }
   ctx.restore();
+}
+
+/**
+ * Draws behind-character mount visuals in UI previews (AvatarCanvas) before blitting sprite.
+ * Skipped when view === 'back' because the swords sit on the character's back (facing camera).
+ */
+export function drawMountPreviewBackEffects(
+  ctx: CanvasRenderingContext2D,
+  config: AvatarConfig,
+  originX: number,
+  originY: number,
+  tick: number,
+  scale: number,
+  action: CharacterAction
+): void {
+  const mountId = config.mountId;
+  if (
+    mountId !== 'cuu_kiem_hoang_kim' ||
+    config.view === 'back' ||
+    !isMountVisibleForAction(mountId, action)
+  ) {
+    return;
+  }
+
+  const metrics = getMountMotionMetrics(mountId, action, tick);
+  const mt = getMountWorldTransform(mountId, action, tick);
+  const cx = originX + (BASE2_CENTER_X + mt.offsetX) * scale;
+  const groundY = originY + (98 + BASE2_TOP_PAD + mt.offsetY) * scale;
+  const clusterY = groundY + (metrics.bodyYOffset - 40) * scale;
+
+  drawCuuKiemHoangKimCluster(ctx, cx, clusterY, 1, scale * 0.42, 0.12, tick);
+}
+
+/**
+ * Draws back-mounted visual effects AFTER the player sprite when facing away (`view === 'back'`).
+ * Caller (drawPremiumAvatarEffects) is already inside BASE2 local space (+BASE2_SIDE_PAD, +BASE2_TOP_PAD).
+ */
+export function drawMountBackViewEffects(
+  ctx: CanvasRenderingContext2D,
+  config: AvatarConfig,
+  tick: number,
+  action: CharacterAction
+): void {
+  const mountId = config.mountId;
+  if (
+    mountId !== 'cuu_kiem_hoang_kim' ||
+    config.view !== 'back' ||
+    !isMountVisibleForAction(mountId, action)
+  ) {
+    return;
+  }
+
+  const metrics = getMountMotionMetrics(mountId, action, tick);
+  drawCuuKiemHoangKimCluster(ctx, 48, 58 + metrics.bodyYOffset, 1, 1, 0, tick);
 }

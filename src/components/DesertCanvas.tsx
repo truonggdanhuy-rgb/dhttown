@@ -179,7 +179,7 @@ interface MineSpark {
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 2.5;
-const MINING_DURATION_MS = 1320; // 3 full pickaxe strikes (440ms each)
+const MINING_DURATION_MS = 1500; // 3 full pickaxe strikes (500ms each)
 const ORE_RESPAWN_MS = 12_000;
 
 export const DesertCanvas: React.FC<DesertCanvasProps> = ({
@@ -1204,7 +1204,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
         const isHoverMount =
           curMount === 'jet_hoverboard' ||
           curMount === 'dandelion_mount' ||
-          curMount === 'spring_broom';
+          curMount === 'spring_broom' ||
+          curMount === 'cuu_kiem_hoang_kim';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo

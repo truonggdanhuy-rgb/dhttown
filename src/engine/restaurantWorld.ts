@@ -335,8 +335,25 @@ export function findRestaurantPath(
     }
   }
 
+  const exactReach = foundKey !== null;
   if (foundKey === null) {
-    return { target, waypoints: [target] };
+    // Target cell is blocked/isolated (e.g., surrounded by floor decor):
+    // pick the closest reachable cell in `closed` to `eCell` so actors never walk through walls/tables.
+    let bestClosedKey: number | null = null;
+    let bestDistSq = Infinity;
+    for (const ck of closed) {
+      const cgx = ck % cols;
+      const cgy = Math.floor(ck / cols);
+      const dSq = (eCell.gx - cgx) ** 2 + (eCell.gy - cgy) ** 2;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestClosedKey = ck;
+      }
+    }
+    if (bestClosedKey === null) {
+      return { target: start, waypoints: [] };
+    }
+    foundKey = bestClosedKey;
   }
 
   const rawPts: Point2D[] = [];
@@ -348,10 +365,17 @@ export function findRestaurantPath(
     trace = cameFrom.get(trace);
   }
   rawPts.reverse();
-  if (rawPts.length > 0) {
-    rawPts[rawPts.length - 1] = target;
+  let resolvedTarget = target;
+  if (exactReach) {
+    if (rawPts.length > 0) {
+      rawPts[rawPts.length - 1] = target;
+    } else {
+      rawPts.push(target);
+    }
+  } else if (rawPts.length > 0) {
+    resolvedTarget = rawPts[rawPts.length - 1];
   } else {
-    rawPts.push(target);
+    return { target: start, waypoints: [] };
   }
 
   // Path smoothing
@@ -371,5 +395,5 @@ export function findRestaurantPath(
     idx = farthest + 1;
   }
 
-  return { target, waypoints: smoothed };
+  return { target: resolvedTarget, waypoints: smoothed };
 }

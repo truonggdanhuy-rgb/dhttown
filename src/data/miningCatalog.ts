@@ -144,7 +144,7 @@ export interface JewelryMeta {
   description: string;
 }
 
-// Balanced against base ore values (Đồng=6, Vàng=14, Thạch Anh=22, Kim Cương=50) -> zero inflation!
+// Balanced against base ore values (Đồng=5, Vàng=12, Thạch Anh=20, Kim Cương=46) with ~17%-20% crafting profit
 export const JEWELRY_CATALOG: JewelryMeta[] = [
   {
     id: 'nhan_dong_co',
@@ -184,7 +184,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Ghim Hoa Cúc Đồng',
     tier: 'copper',
     tierLabel: 'Đồng',
-    sellPrice: 33,
+    sellPrice: 32,
     expReward: 1,
     accentHex: '#D97706',
     ingredients: [
@@ -240,7 +240,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Kim Bài Phi Long',
     tier: 'gold',
     tierLabel: 'Vàng',
-    sellPrice: 90,
+    sellPrice: 89,
     expReward: 2,
     accentHex: '#EAB308',
     ingredients: [
@@ -254,7 +254,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Hồ Ly Thạch Anh Tím',
     tier: 'quartz',
     tierLabel: 'Thạch Anh',
-    sellPrice: 86,
+    sellPrice: 88,
     expReward: 2,
     accentHex: '#A855F7',
     ingredients: [
@@ -269,7 +269,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Hoa Tai Thạch Anh',
     tier: 'quartz',
     tierLabel: 'Thạch Anh',
-    sellPrice: 96,
+    sellPrice: 99,
     expReward: 3,
     accentHex: '#9333EA',
     ingredients: [
@@ -283,7 +283,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Trâm Cài Thạch Anh',
     tier: 'quartz',
     tierLabel: 'Thạch Anh',
-    sellPrice: 144,
+    sellPrice: 149,
     expReward: 3,
     accentHex: '#7E22CE',
     ingredients: [
@@ -298,7 +298,7 @@ export const JEWELRY_CATALOG: JewelryMeta[] = [
     name: 'Nhẫn Kim Cương Victoria',
     tier: 'diamond',
     tierLabel: 'Kim Cương',
-    sellPrice: 380,
+    sellPrice: 400,
     expReward: 6,
     accentHex: '#0284C7',
     ingredients: [

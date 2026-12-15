@@ -31,7 +31,7 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[96vw] xl:max-w-[1220px] rounded-3xl border-4 border-[#134E4A] bg-[#F8FAFC] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[97vw] xl:max-w-[1320px] rounded-3xl border-4 border-[#134E4A] bg-[#F8FAFC] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Header */}
@@ -63,12 +63,13 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
 
         {/* Single Horizontal Row of Mount Cards */}
         <div className="p-2.5 sm:p-4 overflow-x-auto">
-          <div className="grid grid-cols-8 gap-1.5 sm:gap-2 min-w-[760px]">
+          <div className="grid grid-cols-9 gap-1.5 sm:gap-2 min-w-[855px]">
             {orderedMountSlots.map((slot) => {
               const liveId = slot.mountId;
               const isOwned = liveId ? ownedMounts.includes(liveId) : false;
               const isEquipped = liveId ? equippedMountId === liveId : false;
               const canAfford = coins >= slot.priceCoins;
+              const isSPlus = slot.rank === 'S+';
               const isS = slot.rank === 'S';
 
               return (
@@ -78,12 +79,16 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                     slot.comingSoon
                       ? 'border-slate-200 bg-slate-50/80 opacity-75'
                       : isEquipped
-                        ? 'border-cyan-500 bg-cyan-50/60 shadow-md'
+                        ? isSPlus
+                          ? 'border-amber-500 bg-amber-50/75 shadow-md'
+                          : 'border-cyan-500 bg-cyan-50/60 shadow-md'
                         : isOwned
                           ? 'border-emerald-400 bg-emerald-50/40'
-                          : isS
-                            ? 'border-sky-300 bg-white hover:border-cyan-500 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-teal-400 shadow-sm'
+                          : isSPlus
+                            ? 'border-amber-400 bg-gradient-to-b from-amber-50/70 to-white hover:border-amber-500 shadow-sm'
+                            : isS
+                              ? 'border-sky-300 bg-white hover:border-cyan-500 shadow-sm'
+                              : 'border-slate-200 bg-white hover:border-teal-400 shadow-sm'
                   }`}
                 >
                   <div>
@@ -92,27 +97,33 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                       className={`relative aspect-[4/3] rounded-xl border flex items-center justify-center p-1.5 overflow-hidden ${
                         slot.comingSoon
                           ? 'bg-slate-100 border-slate-200'
-                          : slot.id === 'spring_broom'
-                            ? 'bg-gradient-to-b from-[#4C1D95] via-[#9D174D] to-[#FCE7F3] border-pink-300'
-                            : slot.id === 'dandelion_mount'
-                              ? 'bg-gradient-to-b from-[#1D4ED8] via-[#38BDF8] to-[#E0F2FE] border-sky-300'
-                              : isS
-                                ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
-                                : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
+                          : slot.id === 'cuu_kiem_hoang_kim'
+                            ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
+                            : slot.id === 'spring_broom'
+                              ? 'bg-gradient-to-b from-[#4C1D95] via-[#9D174D] to-[#FCE7F3] border-pink-300'
+                              : slot.id === 'dandelion_mount'
+                                ? 'bg-gradient-to-b from-[#1D4ED8] via-[#38BDF8] to-[#E0F2FE] border-sky-300'
+                                : isS
+                                  ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
+                                  : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
                       }`}
                     >
                       <img
                         src={getMountThumbUrl(slot.id)}
                         alt={slot.name}
-                        className={`w-full h-full object-contain [image-rendering:pixelated] ${
-                          slot.comingSoon ? 'opacity-55 grayscale' : ''
-                        }`}
+                        className={`w-full h-full object-contain ${
+                          slot.id === 'cuu_kiem_hoang_kim'
+                            ? ''
+                            : '[image-rendering:pixelated]'
+                        } ${slot.comingSoon ? 'opacity-55 grayscale' : ''}`}
                       />
                       <span
-                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black leading-none text-white ${
-                          isS
-                            ? 'bg-gradient-to-r from-cyan-500 to-blue-600'
-                            : 'bg-gradient-to-r from-rose-500 to-orange-500'
+                        className={`absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black leading-none ${
+                          isSPlus
+                            ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-slate-950 shadow-sm'
+                            : isS
+                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                              : 'bg-gradient-to-r from-rose-500 to-orange-500 text-white'
                         }`}
                       >
                         {slot.rank}
@@ -130,9 +141,11 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                       className={`mt-0.5 text-[10px] font-bold text-center flex items-center justify-center gap-0.5 whitespace-nowrap ${
                         slot.comingSoon
                           ? 'text-slate-400'
-                          : isS
-                            ? 'text-cyan-700'
-                            : 'text-rose-600'
+                          : isSPlus
+                            ? 'text-amber-600'
+                            : isS
+                              ? 'text-cyan-700'
+                              : 'text-rose-600'
                       }`}
                     >
                       {!slot.comingSoon && <Zap className="w-3 h-3 shrink-0" />}
@@ -168,13 +181,15 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                         onClick={() => onBuyMount(liveId)}
                         className={`w-full min-h-[30px] px-1.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-transform active:scale-95 tabular-nums ${
                           canAfford
-                            ? isS
-                              ? 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-sm'
-                              : 'bg-[#0F766E] hover:bg-[#0D9488] text-white shadow-sm'
+                            ? isSPlus
+                              ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-sm'
+                              : isS
+                                ? 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-sm'
+                                : 'bg-[#0F766E] hover:bg-[#0D9488] text-white shadow-sm'
                             : 'bg-slate-200 hover:bg-slate-300 text-slate-600'
                         }`}
                       >
-                        <Coins className="w-3 h-3 text-yellow-300 shrink-0" />
+                        <Coins className={`w-3 h-3 shrink-0 ${canAfford && isSPlus ? 'text-amber-900' : 'text-yellow-300'}`} />
                         <span>{slot.priceCoins.toLocaleString()} Xu</span>
                       </button>
                     )}

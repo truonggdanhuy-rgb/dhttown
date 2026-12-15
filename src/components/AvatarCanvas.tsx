@@ -5,6 +5,7 @@ import {
   renderBase2ToCanvas,
 } from '../engine/base2Renderer';
 import {
+  drawMountPreviewBackEffects,
   drawMountPreviewEffects,
   getMountFlightLeanAngle,
   getMountWorldTransform,
@@ -92,7 +93,8 @@ function getPreviewQuantizedFrame(
   const isHoverMount =
     config.mountId === 'jet_hoverboard' ||
     config.mountId === 'dandelion_mount' ||
-    config.mountId === 'spring_broom';
+    config.mountId === 'spring_broom' ||
+    config.mountId === 'cuu_kiem_hoang_kim';
   const isSkateMount = config.mountId === 'roller_skates';
   if (action === 'walk' || action === 'serve_cloche') {
     if (isHoverMount) {
@@ -196,7 +198,12 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           ctx.imageSmoothingEnabled = false;
           ctx.clearRect(0, 0, outW, outH);
           const sxOff = config.mountId === 'dandelion_mount' ? 8 : 0;
-          const syTop = config.mountId === 'dandelion_mount' ? 42 : 32;
+          const syTop =
+            config.mountId === 'dandelion_mount'
+              ? 42
+              : config.mountId === 'cuu_kiem_hoang_kim'
+                ? 46
+                : 32;
           const sx = Math.round((BASE2_SIDE_PAD + sxOff) * scale);
           const sy = Math.round((BASE2_TOP_PAD - syTop) * scale);
           const mt = getMountWorldTransform(config.mountId, action, tick);
@@ -216,6 +223,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             ctx.rotate(flightLean);
             ctx.translate(-pivotX, -pivotY);
           }
+          drawMountPreviewBackEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
           ctx.drawImage(
             fullCanvas,
             sx,
@@ -235,12 +243,13 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             tick,
             scale,
             action,
-            castElapsed
+            castElapsed,
+            true
           );
+          drawMountPreviewEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
           if (flightLean !== 0) {
             ctx.restore();
           }
-          drawMountPreviewEffects(ctx, config, -sx, -sy, tick, scale, action);
         }
       }
       rafId = requestAnimationFrame(frame);

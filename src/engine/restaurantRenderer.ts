@@ -51,7 +51,7 @@ export interface RestaurantStaffRenderSpec {
   x: number;
   y: number;
   view: ViewDirection;
-  mode: 'working_walk' | 'cooking' | 'delivering' | 'resting';
+  mode: 'idle' | 'working_walk' | 'cooking' | 'delivering' | 'resting';
 }
 
 function createCanvas(w: number, h: number): HTMLCanvasElement {

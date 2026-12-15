@@ -482,7 +482,8 @@ export type MountId =
   | 'roller_skates'
   | 'jet_hoverboard'
   | 'dandelion_mount'
-  | 'spring_broom';
+  | 'spring_broom'
+  | 'cuu_kiem_hoang_kim';
 
 export type ShoesId =
   | 'none'
