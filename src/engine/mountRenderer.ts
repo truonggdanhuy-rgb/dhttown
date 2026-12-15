@@ -41,20 +41,7 @@ const INACTIVE_METRICS: MountMotionMetrics = {
 };
 
 export function isActionSuspendingMount(action: CharacterAction): boolean {
-  return (
-    action === 'jump' ||
-    action === 'cheer' ||
-    action === 'wave' ||
-    action === 'cry' ||
-    action === 'sit' ||
-    action === 'feed' ||
-    action === 'hoa_than_cast' ||
-    action === 'hoa_than_spirit_fly' ||
-    action === 'thuong_quan_cast' ||
-    action === 'phuc_than_cast' ||
-    action === 'akatsuki_cast' ||
-    action === 'rita_escanor_cast'
-  );
+  return action !== 'idle' && action !== 'walk';
 }
 
 export function isActionSuspendingHandItem(action: CharacterAction): boolean {
@@ -810,34 +797,30 @@ function drawSpringBroomPixelArt(
     ctx.fillStyle = c;
     ctx.fillRect(Math.round(x), Math.round(y), w, h);
   };
-  const drawBranchSeg = (
+
+  // Ultra-sleek, slender woody curve plotter (never bloats into thick outline blocks)
+  const plotSlimWood = (
     x0: number,
     y0: number,
     x1: number,
     y1: number,
-    widthPx: number,
-    outlineCol: string,
+    coreThick: 1 | 2,
+    shadeCol: string,
     midCol: string,
     hiCol?: string
   ) => {
-    const steps = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5));
-    const half = widthPx * 0.5;
+    const steps = Math.max(8, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.6));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const sx = x0 + (x1 - x0) * t;
-      const sy = y0 + (y1 - y0) * t;
-      ctx.fillStyle = outlineCol;
-      ctx.fillRect(Math.round(sx - half - 0.5), Math.round(sy - half - 0.5), Math.ceil(widthPx + 1), Math.ceil(widthPx + 1));
-    }
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const sx = x0 + (x1 - x0) * t;
-      const sy = y0 + (y1 - y0) * t;
-      ctx.fillStyle = midCol;
-      ctx.fillRect(Math.round(sx - half), Math.round(sy - half), Math.max(1, Math.round(widthPx)), Math.max(1, Math.round(widthPx)));
-      if (hiCol) {
-        ctx.fillStyle = hiCol;
-        ctx.fillRect(Math.round(sx - half), Math.round(sy - half), 1, 1);
+      const sx = Math.round(x0 + (x1 - x0) * t);
+      const sy = Math.round(y0 + (y1 - y0) * t);
+      if (coreThick === 2) {
+        px(sx, sy + 1, shadeCol);
+        px(sx, sy, midCol);
+        if (hiCol && i % 2 === 0) px(sx, sy - 1, hiCol);
+      } else {
+        px(sx, sy, midCol);
+        if (hiCol && i % 3 === 0) px(sx, sy - 1, hiCol);
       }
     }
   };
@@ -848,52 +831,55 @@ function drawSpringBroomPixelArt(
   const tasselSway = Math.round(breeze * 1.0);
   const ribbonWave = Math.sin(((tick % 960) / 960) * Math.PI * 2);
 
-  // 1. Translucent silky wind ribbons streaming beneath the broom tail
+  // 1. Flowing translucent white & pastel-blush wind ribbons beneath neck & straw tail
   ctx.save();
-  ctx.globalAlpha = 0.42;
-  for (let i = 0; i <= 26; i++) {
-    const t = i / 26;
-    const rx = cx + 14 + t * 28;
-    const ry = sy + 2 + Math.sin(t * 4.5 + ribbonWave) * 3 + t * 5;
+  ctx.globalAlpha = 0.45;
+  for (let i = 0; i <= 36; i++) {
+    const t = i / 36;
+    const rx = cx + 18 + t * 40;
+    const ry = sy + 3 + Math.sin(t * 5.0 + ribbonWave) * 3.5 + t * 6;
     rect(rx, ry, 2, 1, i % 3 === 0 ? '#FFFFFF' : '#FCE7F3');
-    rect(rx - 2, ry + 3, 2, 1, '#E0F2FE');
+    rect(rx - 3, ry + 3, 2, 1, '#F8FAFC');
   }
   ctx.restore();
 
-  // 2. Slender curved wooden broom shaft + dramatic spiral crook on LEFT ("cán chổi đẹp mảnh")
-  // Left curled spiral branch
-  drawBranchSeg(cx - 21, sy - 2, cx - 31, sy - 8, 1.8, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx - 31, sy - 8, cx - 42, sy - 16, 1.6, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx - 42, sy - 16, cx - 34, sy - 25, 1.5, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx - 34, sy - 25, cx - 26, sy - 21, 1.4, '#5C2E0E', '#D97706', '#FBBF24');
-  drawBranchSeg(cx - 26, sy - 21, cx - 28, sy - 15, 1.3, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx - 28, sy - 15, cx - 34, sy - 17, 1.2, '#5C2E0E', '#B45309', '#FBBF24');
-  drawBranchSeg(cx - 34, sy - 17, cx - 32, sy - 20, 1.0, '#78350F', '#D97706');
+  // 2. Long, Slender Wooden Branch + Wide Graceful Left Spiral Crook ("thân mảnh, dài ngang")
+  // Wide left spiral loop extending out to cx - 56
+  plotSlimWood(cx - 28, sy - 2, cx - 39, sy - 7, 2, '#5C2E0E', '#B45309', '#F59E0B');
+  plotSlimWood(cx - 39, sy - 7, cx - 49, sy - 12, 2, '#5C2E0E', '#B45309', '#F59E0B');
+  plotSlimWood(cx - 49, sy - 12, cx - 56, sy - 19, 1, '#78350F', '#B45309', '#F59E0B');
+  plotSlimWood(cx - 56, sy - 19, cx - 49, sy - 27, 1, '#78350F', '#D97706', '#FBBF24');
+  plotSlimWood(cx - 49, sy - 27, cx - 39, sy - 27, 1, '#78350F', '#D97706', '#FBBF24');
+  plotSlimWood(cx - 39, sy - 27, cx - 34, sy - 21, 1, '#78350F', '#B45309', '#F59E0B');
+  plotSlimWood(cx - 34, sy - 21, cx - 38, sy - 15, 1, '#78350F', '#D97706');
+  plotSlimWood(cx - 38, sy - 15, cx - 44, sy - 17, 1, '#78350F', '#D97706', '#FBBF24');
+  plotSlimWood(cx - 44, sy - 17, cx - 42, sy - 21, 1, '#78350F', '#F59E0B');
   // Delicate wispy top tendril sprout above spiral loop
-  drawBranchSeg(cx - 35, sy - 24, cx - 37, sy - 29, 0.8, '#5C2E0E', '#B45309');
-  px(cx - 36, sy - 30, '#D97706');
+  plotSlimWood(cx - 46, sy - 27, cx - 48, sy - 33, 1, '#78350F', '#B45309');
+  px(cx - 47, sy - 34, '#D97706');
 
-  // Main slender horizontal curved shaft under seated hips
-  drawBranchSeg(cx - 21, sy - 2, cx - 8, sy + 1, 1.9, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx - 8, sy + 1, cx + 6, sy + 1, 1.9, '#5C2E0E', '#B45309', '#F59E0B');
-  drawBranchSeg(cx + 6, sy + 1, cx + 18, sy - 1, 1.8, '#5C2E0E', '#B45309', '#F59E0B');
+  // Long slender main shaft spanning smoothly under seated rider out to right collar (cx + 26)
+  plotSlimWood(cx - 28, sy - 2, cx - 14, sy + 1, 2, '#5C2E0E', '#B45309', '#F59E0B');
+  plotSlimWood(cx - 14, sy + 1, cx + 2, sy + 1, 2, '#5C2E0E', '#B45309', '#F59E0B');
+  plotSlimWood(cx + 2, sy + 1, cx + 16, sy + 0, 2, '#5C2E0E', '#B45309', '#F59E0B');
+  plotSlimWood(cx + 16, sy + 0, cx + 26, sy - 1, 2, '#5C2E0E', '#B45309', '#F59E0B');
 
-  // Secondary thin intertwined vine curling gently along the branch
-  drawBranchSeg(cx - 25, sy - 4, cx - 15, sy + 2, 0.9, '#78350F', '#D97706');
-  drawBranchSeg(cx - 15, sy + 2, cx - 3, sy - 1, 0.9, '#78350F', '#D97706');
-  drawBranchSeg(cx - 3, sy - 1, cx + 9, sy + 2, 0.9, '#78350F', '#D97706');
-  drawBranchSeg(cx + 9, sy + 2, cx + 17, sy - 2, 0.9, '#78350F', '#D97706');
+  // Ultra-fine 1px intertwined spring vine weaving gently along the slender shaft
+  plotSlimWood(cx - 34, sy - 5, cx - 22, sy + 2, 1, '#92400E', '#F59E0B');
+  plotSlimWood(cx - 22, sy + 2, cx - 8, sy - 1, 1, '#92400E', '#D97706');
+  plotSlimWood(cx - 8, sy - 1, cx + 7, sy + 2, 1, '#92400E', '#F59E0B');
+  plotSlimWood(cx + 7, sy + 2, cx + 24, sy - 2, 1, '#92400E', '#D97706');
 
-  // 3. Double Pink Silk Tassels hanging beneath the left branch bend
-  const tx = cx - 30;
+  // 3. Double Pink Silk Tassels hanging cleanly beneath left bend (tx = cx - 40)
+  const tx = cx - 40;
   const ty = sy - 6;
   // Silk knot bead
   rect(tx - 1, ty + 1, 3, 3, '#BE185D');
   rect(tx, ty + 1, 2, 2, '#FBCFE8');
   px(tx, ty + 1, '#FFFFFF');
-  // Upper flared silk tassel cone (y = ty + 4 .. ty + 15)
-  for (let row = 0; row <= 10; row++) {
-    const halfSpan = Math.round(1 + row * 0.28);
+  // Upper flared silk tassel cone (12px tall with vertical satin pleats)
+  for (let row = 0; row <= 11; row++) {
+    const halfSpan = Math.round(1 + row * 0.27);
     const rowSway = row > 5 ? tasselSway : 0;
     const xStart = tx - halfSpan + rowSway;
     const width = halfSpan * 2 + 1;
@@ -903,41 +889,43 @@ function drawSpringBroomPixelArt(
     px(tx + rowSway, ty + 4 + row, '#FFFFFF');
     if (width >= 5) px(xStart + width - 1, ty + 4 + row, '#F472B6');
   }
-  // Soft fringed tassel hem + connector cord + smaller lower tier tassel
-  px(tx - 3 + tasselSway, ty + 15, '#F472B6');
-  px(tx - 1 + tasselSway, ty + 15, '#FCE7F3');
-  px(tx + 1 + tasselSway, ty + 15, '#F9A8D4');
-  px(tx + 3 + tasselSway, ty + 15, '#DB2777');
-  rect(tx + tasselSway, ty + 15, 1, 2, '#EC4899');
-  // Lower smaller pink silk teardrop tassel
-  rect(tx - 1 + tasselSway, ty + 17, 3, 2, '#F472B6');
-  rect(tx - 2 + tasselSway, ty + 19, 5, 3, '#FBCFE8');
-  rect(tx - 1 + tasselSway, ty + 19, 2, 3, '#FCE7F3');
-  px(tx + tasselSway, ty + 20, '#FFFFFF');
-  rect(tx - 1 + tasselSway, ty + 22, 3, 1, '#F472B6');
-  px(tx + tasselSway, ty + 23, '#DB2777');
+  // Fringed silk tips + cord + lower teardrop tassel
+  px(tx - 3 + tasselSway, ty + 16, '#F472B6');
+  px(tx - 1 + tasselSway, ty + 16, '#FCE7F3');
+  px(tx + 1 + tasselSway, ty + 16, '#F9A8D4');
+  px(tx + 3 + tasselSway, ty + 16, '#DB2777');
+  rect(tx + tasselSway, ty + 16, 1, 2, '#EC4899');
+  rect(tx - 1 + tasselSway, ty + 18, 3, 2, '#F472B6');
+  rect(tx - 2 + tasselSway, ty + 20, 5, 3, '#FBCFE8');
+  rect(tx - 1 + tasselSway, ty + 20, 2, 3, '#FCE7F3');
+  px(tx + tasselSway, ty + 21, '#FFFFFF');
+  rect(tx - 1 + tasselSway, ty + 23, 3, 1, '#F472B6');
+  px(tx + tasselSway, ty + 24, '#DB2777');
 
-  // 4. Realistic Flared Straw/Willow Broom Tail on RIGHT ("đuôi chổi giống thật")
-  const neckX = cx + 17;
+  // 4. Long, Realistic Flared Straw Broom Tail on RIGHT ("đuôi chổi giống thật")
+  const neckX = cx + 26;
   const neckY = sy - 1;
-  // Bound twig neck collar
+  // Sleek bound twig collar
   rect(neckX - 1, neckY - 3, 4, 6, '#5C2E0E');
   rect(neckX, neckY - 2, 3, 4, '#B45309');
   rect(neckX + 1, neckY - 2, 1, 4, '#F59E0B');
 
-  // Diverging natural straw/birch bristle strands fanning rightward (length ~27px, spreading to height ~19px)
+  // 15 individual diverging golden-wheat straw strands fanning 34px rightward
   const bristleSpecs = [
-    { dy0: -2, dy1: -10, len: 24, col: '#B45309', tip: '#D97706' },
-    { dy0: -2, dy1: -8, len: 27, col: '#D97706', tip: '#FBBF24' },
-    { dy0: -1, dy1: -6, len: 28, col: '#F59E0B', tip: '#FDE68A' },
-    { dy0: -1, dy1: -4, len: 26, col: '#FBBF24', tip: '#FEF3C7' },
-    { dy0: 0, dy1: -2, len: 29, col: '#FDE68A', tip: '#FFFBEB' },
-    { dy0: 0, dy1: 0, len: 27, col: '#F59E0B', tip: '#FDE68A' },
-    { dy0: 0, dy1: 2, len: 29, col: '#FBBF24', tip: '#FEF3C7' },
-    { dy0: 1, dy1: 4, len: 26, col: '#D97706', tip: '#FBBF24' },
-    { dy0: 1, dy1: 6, len: 28, col: '#F59E0B', tip: '#FDE68A' },
-    { dy0: 2, dy1: 8, len: 25, col: '#B45309', tip: '#D97706' },
-    { dy0: 2, dy1: 10, len: 22, col: '#78350F', tip: '#B45309' },
+    { dy0: -2, dy1: -12, len: 29, col: '#B45309', tip: '#D97706' },
+    { dy0: -2, dy1: -10, len: 32, col: '#D97706', tip: '#FBBF24' },
+    { dy0: -2, dy1: -8, len: 34, col: '#F59E0B', tip: '#FDE68A' },
+    { dy0: -1, dy1: -6, len: 32, col: '#FBBF24', tip: '#FEF3C7' },
+    { dy0: -1, dy1: -4, len: 35, col: '#FDE68A', tip: '#FFFBEB' },
+    { dy0: -1, dy1: -2, len: 33, col: '#F59E0B', tip: '#FDE68A' },
+    { dy0: 0, dy1: -1, len: 36, col: '#FBBF24', tip: '#FFFBEB' },
+    { dy0: 0, dy1: 0, len: 34, col: '#F59E0B', tip: '#FDE68A' },
+    { dy0: 0, dy1: 1, len: 36, col: '#FDE68A', tip: '#FFFBEB' },
+    { dy0: 0, dy1: 3, len: 33, col: '#FBBF24', tip: '#FEF3C7' },
+    { dy0: 1, dy1: 5, len: 35, col: '#D97706', tip: '#FBBF24' },
+    { dy0: 1, dy1: 7, len: 32, col: '#F59E0B', tip: '#FDE68A' },
+    { dy0: 2, dy1: 9, len: 30, col: '#B45309', tip: '#D97706' },
+    { dy0: 2, dy1: 11, len: 27, col: '#92400E', tip: '#B45309' },
   ];
   for (const b of bristleSpecs) {
     const x0 = neckX + 2;
@@ -949,24 +937,24 @@ function drawSpringBroomPixelArt(
       const t = i / steps;
       const bx = Math.round(x0 + (x1 - x0) * t);
       const by = Math.round(y0 + (y1 - y0) * t);
-      if (i > steps - 4 && i % 2 === 1 && b.len % 2 === 0) continue; // crisp separated ragged straw tips!
-      ctx.fillStyle = i < 4 ? '#92400E' : i > steps - 6 ? b.tip : b.col;
+      if (i > steps - 5 && i % 2 === 1 && b.len % 2 === 0) continue; // natural separated ragged tips
+      ctx.fillStyle = i < 5 ? '#92400E' : i > steps - 7 ? b.tip : b.col;
       ctx.fillRect(bx, by, 1, 1);
     }
   }
 
-  // 5. Exact 5-petal Cherry Blossoms & Buds along spiral, branch, neck & straw tail
-  drawSakuraBlossomPixel(ctx, cx - 41, sy - 16, 'md');
-  drawSakuraBlossomPixel(ctx, cx - 33, sy - 24, 'sm');
-  drawSakuraBlossomPixel(ctx, cx - 27, sy - 18, 'sm');
-  drawSakuraBlossomPixel(ctx, cx - 30, sy - 8, 'lg');
-  drawSakuraBlossomPixel(ctx, cx - 21, sy - 3, 'sm');
-  drawSakuraBlossomPixel(ctx, cx - 14, sy + 1, 'sm');
-  drawSakuraBlossomPixel(ctx, cx + 16, sy - 4, 'sm');
-  drawSakuraBlossomPixel(ctx, cx + 18, sy + 2, 'sm');
-  drawSakuraBlossomPixel(ctx, cx + 29, sy - 1, 'lg');
-  drawSakuraBlossomPixel(ctx, cx + 35, sy - 5, 'sm');
-  drawSakuraBlossomPixel(ctx, cx + 25, sy + 5, 'sm');
+  // 5. Crisp 5-Petal Cherry Blossoms & Buds along wide spiral, slender branch, collar & straw tail
+  drawSakuraBlossomPixel(ctx, cx - 54, sy - 17, 'md');
+  drawSakuraBlossomPixel(ctx, cx - 44, sy - 27, 'sm');
+  drawSakuraBlossomPixel(ctx, cx - 37, sy - 18, 'sm');
+  drawSakuraBlossomPixel(ctx, cx - 40, sy - 8, 'lg');
+  drawSakuraBlossomPixel(ctx, cx - 28, sy - 3, 'sm');
+  drawSakuraBlossomPixel(ctx, cx - 19, sy + 1, 'sm');
+  drawSakuraBlossomPixel(ctx, cx + 25, sy - 4, 'sm');
+  drawSakuraBlossomPixel(ctx, cx + 27, sy + 2, 'sm');
+  drawSakuraBlossomPixel(ctx, cx + 41, sy - 1, 'lg');
+  drawSakuraBlossomPixel(ctx, cx + 49, sy - 5, 'sm');
+  drawSakuraBlossomPixel(ctx, cx + 37, sy + 5, 'sm');
 }
 
 export function drawMountUnderRider(
@@ -1273,85 +1261,43 @@ function drawDandelionMountThumb(ctx: CanvasRenderingContext2D) {
 }
 
 function drawSpringBroomThumb(ctx: CanvasRenderingContext2D) {
-  const rect = (x: number, y: number, w: number, h: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x, y, w, h);
-  };
+  // High-detail 128x72 pixel showcase rendering of the long sleek Chổi Bay Mùa Xuân
+  drawSpringBroomPixelArt(ctx, 61, 41, 180, false);
+
+  // Floating sakura petals & lavender-pink sparkles matching Showroom card backdrop
   const px = (x: number, y: number, c: string) => {
     ctx.fillStyle = c;
     ctx.fillRect(x, y, 1, 1);
   };
-
-  // Scale-friendly 64x36 view of Chổi Bay Mùa Xuân
-  // 1. Silky white wind ribbons beneath broom tail
-  ctx.save();
-  ctx.globalAlpha = 0.45;
-  rect(36, 23, 18, 1, '#FFFFFF');
-  rect(40, 25, 16, 1, '#FCE7F3');
-  ctx.restore();
-
-  // 2. Slender wooden curved branch + left spiral crook
-  const seg = (x0: number, y0: number, x1: number, y1: number) => {
-    const steps = Math.max(6, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.4));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const sx = Math.round(x0 + (x1 - x0) * t);
-      const sy = Math.round(y0 + (y1 - y0) * t);
-      rect(sx, sy, 2, 2, '#5C2E0E');
-      px(sx, sy, '#D97706');
-    }
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
   };
-  seg(17, 18, 11, 13);
-  seg(11, 13, 7, 8);
-  seg(7, 8, 13, 4);
-  seg(13, 4, 18, 7);
-  seg(18, 7, 16, 11);
-  seg(16, 11, 12, 10);
-  seg(17, 18, 28, 20);
-  seg(28, 20, 41, 18);
-
-  // 3. Double pink silk tassel hanging left
-  rect(12, 18, 2, 2, '#BE185D');
-  rect(11, 20, 4, 3, '#F9A8D4');
-  rect(10, 23, 6, 4, '#FBCFE8');
-  rect(11, 23, 2, 4, '#FCE7F3');
-  rect(12, 27, 1, 2, '#EC4899');
-  rect(11, 29, 3, 3, '#FBCFE8');
-  px(12, 32, '#DB2777');
-
-  // 4. Flared golden-wheat straw broom tail on right
-  rect(40, 16, 3, 5, '#78350F');
-  for (let row = -5; row <= 5; row++) {
-    const len = 18 - Math.abs(row);
-    const yEnd = 18 + Math.round(row * 1.3);
-    for (let i = 0; i <= len; i++) {
-      const t = i / len;
-      const bx = Math.round(42 + i);
-      const by = Math.round(18 + (yEnd - 18) * t);
-      if (i > len - 3 && (i + row) % 2 === 0) continue;
-      px(bx, by, i < 3 ? '#B45309' : row % 2 === 0 ? '#FBBF24' : '#FDE68A');
-    }
+  rect(29, 7, 2, 1, '#FCE7F3');
+  px(30, 8, '#F472B6');
+  rect(74, 12, 2, 1, '#FBCFE8');
+  px(75, 13, '#F472B6');
+  rect(108, 15, 2, 1, '#FFFFFF');
+  px(109, 16, '#FBCFE8');
+  // Lavender-pink sparkles
+  for (const [sx, sy] of [
+    [18, 12],
+    [104, 34],
+    [54, 18],
+  ]) {
+    rect(sx - 1, sy, 3, 1, '#F0ABFC');
+    rect(sx, sy - 1, 1, 3, '#F0ABFC');
+    px(sx, sy, '#FFFFFF');
   }
-
-  // 5. Sakura cherry blossoms + floating petals
-  drawSakuraBlossomPixel(ctx, 8, 9, 'sm');
-  drawSakuraBlossomPixel(ctx, 13, 5, 'sm');
-  drawSakuraBlossomPixel(ctx, 13, 15, 'md');
-  drawSakuraBlossomPixel(ctx, 21, 18, 'sm');
-  drawSakuraBlossomPixel(ctx, 41, 16, 'sm');
-  drawSakuraBlossomPixel(ctx, 49, 17, 'md');
-  px(25, 7, '#FBCFE8');
-  px(54, 7, '#FCE7F3');
-  px(33, 10, '#F9A8D4');
-  px(57, 24, '#FFFFFF');
 }
 
 export function getMountThumbUrl(id: string): string {
   const cached = thumbCache.get(id);
   if (cached) return cached;
 
-  const w = 64;
-  const h = 36;
+  const isHiResBroom = id === 'spring_broom';
+  const w = isHiResBroom ? 128 : 64;
+  const h = isHiResBroom ? 72 : 36;
   const raw = document.createElement('canvas');
   raw.width = w;
   raw.height = h;
@@ -1371,7 +1317,7 @@ export function getMountThumbUrl(id: string): string {
     }
   }
 
-  const scale = 3;
+  const scale = isHiResBroom ? 2 : 3;
   const out = document.createElement('canvas');
   out.width = w * scale;
   out.height = h * scale;

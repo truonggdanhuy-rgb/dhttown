@@ -294,9 +294,9 @@ export function updateMountVfxController(
       const jitter = Math.sin(tick * 0.041);
       const broomY = emitterY - metrics.boardLiftPx - 16;
 
-      // Floating sakura cherry blossom petals drifting from spiral crook & broom tail
+      // Floating sakura cherry blossom petals drifting from wide spiral crook & broom tail
       ctrl.particles.push({
-        x: emitterX + (Math.floor(tick / 80) % 2 === 0 ? -30 : 28) + jitter * 8,
+        x: emitterX + (Math.floor(tick / 80) % 2 === 0 ? -42 : 40) + jitter * 8,
         y: broomY - 6 + Math.cos(tick * 0.029) * 12,
         vx: isMoving ? bx * (24 + moveDist * 1.3) + jitter * 10 : -7 + jitter * 12,
         vy: isMoving ? by * 14 + 11 : 12 + Math.abs(jitter) * 5,
@@ -309,7 +309,7 @@ export function updateMountVfxController(
       // Glowing lavender-pink spring sparkles matching reference art
       if (isMoving || Math.floor(tick / 110) % 2 === 0) {
         ctrl.particles.push({
-          x: emitterX + Math.sin(tick * 0.057) * 32,
+          x: emitterX + Math.sin(tick * 0.057) * 44,
           y: broomY - Math.abs(jitter) * 24,
           vx: isMoving ? bx * 16 : jitter * 5,
           vy: -7 + by * 6,
@@ -461,12 +461,12 @@ export function drawMountGroundVfx(
     ctx.save();
     ctx.globalAlpha = 0.22 + pulse * 0.08;
     ctx.fillStyle = '#0F172A';
-    ctx.fillRect(px - 15, py, 30, 2);
-    ctx.fillRect(px - 11, py - 1, 22, 3);
+    ctx.fillRect(px - 20, py, 40, 2);
+    ctx.fillRect(px - 14, py - 1, 28, 3);
     ctx.globalAlpha = 0.3 + pulse * 0.15;
     ctx.fillStyle = '#FBCFE8';
-    ctx.fillRect(px - 22, py + 1, 4, 1);
-    ctx.fillRect(px + 18, py, 4, 1);
+    ctx.fillRect(px - 28, py + 1, 4, 1);
+    ctx.fillRect(px + 24, py, 4, 1);
     ctx.restore();
   }
 
@@ -666,10 +666,10 @@ export function drawMountPreviewEffects(
     const isMoving = action === 'walk' || action === 'serve_cloche';
     const pxUnit = Math.max(1, Math.round(scale));
     const petalSpecs = [
-      { bx: -34, by: -46, driftX: -10, driftY: 22, period: 2100, phase: 0.08 },
-      { bx: 34, by: -36, driftX: -14, driftY: 20, period: 2400, phase: 0.39 },
-      { bx: -22, by: -58, driftX: -8, driftY: 24, period: 2250, phase: 0.66 },
-      { bx: 24, by: -24, driftX: -12, driftY: 18, period: 1950, phase: 0.91 },
+      { bx: -42, by: -46, driftX: -10, driftY: 22, period: 2100, phase: 0.08 },
+      { bx: 44, by: -36, driftX: -14, driftY: 20, period: 2400, phase: 0.39 },
+      { bx: -26, by: -58, driftX: -8, driftY: 24, period: 2250, phase: 0.66 },
+      { bx: 32, by: -24, driftX: -12, driftY: 18, period: 1950, phase: 0.91 },
     ];
     for (let i = 0; i < petalSpecs.length; i++) {
       const sp = petalSpecs[i];

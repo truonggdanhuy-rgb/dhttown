@@ -534,7 +534,12 @@ function buildMeadowAndRoadsLayer(): HTMLCanvasElement {
   mCtx.quadraticCurveTo(1880, 559, 2080, 555);
   mCtx.stroke();
 
-  // D. Central Avenue from the Northern East-West Road (clean grass at Cổng Làng threshold) down to Bến Đò
+  // D. Central Avenue from the Park Gate ("CÔNG VIÊN") threshold down through Bến Đò
+  mCtx.lineWidth = 28;
+  mCtx.beginPath();
+  mCtx.moveTo(1084, 174);
+  mCtx.lineTo(1084, 249);
+  mCtx.stroke();
   mCtx.lineWidth = 26;
   mCtx.beginPath();
   mCtx.moveTo(1084, 249);
@@ -752,7 +757,12 @@ function buildMeadowAndRoadsLayer(): HTMLCanvasElement {
     }
   };
 
-  // Central Avenue flagstones (Northern Lane -> Bến Đò, stopping short of Cổng Làng)
+  // Central Avenue flagstones (Park Gate threshold -> Bến Đò)
+  for (let sy = 186; sy < 248; sy += 10) {
+    const h = hash2d(1084, sy);
+    stampFlagstone(1073 + (h % 3), sy, 8, 4, h % 2 === 0);
+    stampFlagstone(1085 + ((h >> 2) % 3), sy + 2, 8, 4, (h >> 1) % 2 === 0);
+  }
   for (let sy = 252; sy < shoreY - 12; sy += 11) {
     const h = hash2d(1084, sy);
     const x1 = 1074 + (h % 4);
@@ -1403,7 +1413,7 @@ export function buildVietnameseHouseCanvas(spec: VillageHouseSpec): HTMLCanvasEl
 }
 
 // =========================================================================
-// CỔNG LÀNG "THỊ TRẤN" (Depth-split: Pillars at groundY=444, Roof & Signboard at 454)
+// CỔNG CÔNG VIÊN "CÔNG VIÊN" (Depth-split: Pillars at groundY=444, Arch & Sign at 456)
 // =========================================================================
 
 function buildCongLangPillar(side: 'left' | 'right'): HTMLCanvasElement {
@@ -1413,40 +1423,75 @@ function buildCongLangPillar(side: 'left' | 'right'): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // Soft shadow on ground
-  ctx.fillStyle = 'rgba(30, 42, 22, 0.25)';
-  ctx.fillRect(6, h - 12, w - 12, 12);
+  // Soft garden ground shadow
+  ctx.fillStyle = 'rgba(24, 48, 28, 0.24)';
+  ctx.fillRect(4, h - 12, w - 8, 12);
 
-  // Outer low wing wall with stone cap
+  // Outer low ornamental wrought-iron park fence & stone planter base
   const wingX = side === 'left' ? 4 : 48;
-  drawOutlineRect(ctx, wingX, 148, 62, 78, '#EFE6CE', '#5A4A38');
-  drawOutlineRect(ctx, wingX - 2, 142, 66, 10, '#C7BFAD', '#5A4A38');
-  drawOutlineRect(ctx, wingX, 194, 62, 32, '#B6B0A2', '#5A4A38');
-
-  // Main tall cream plaster gate pillar
-  const pilX = side === 'left' ? 54 : 10;
-  drawOutlineRect(ctx, pilX, 24, 50, 204, '#F5ECD4', '#5A4632');
-  // Base stone plinth
-  drawOutlineRect(ctx, pilX - 4, 184, 58, 44, '#B9B2A3', '#4E4438');
-  ctx.fillStyle = '#D4CEC0';
-  ctx.fillRect(pilX - 2, 186, 54, 6);
-
-  // Red vertical parallel couplet scroll ("Câu đối đỏ")
-  drawOutlineRect(ctx, pilX + 12, 54, 26, 108, '#9F2B23', '#421612');
-  ctx.fillStyle = '#FDE047';
-  for (let cy = 66; cy <= 142; cy += 18) {
-    ctx.fillRect(pilX + 19, cy, 12, 3);
-    ctx.fillRect(pilX + 23, cy - 3, 4, 10);
-    ctx.fillRect(pilX + 20, cy + 7, 10, 2);
+  drawOutlineRect(ctx, wingX, 186, 62, 40, '#B9C0B0', '#404A3D');
+  ctx.fillStyle = '#D5DCCB';
+  ctx.fillRect(wingX + 2, 188, 58, 6);
+  // Wrought-iron vertical fence bars & top rail
+  ctx.fillStyle = '#24342D';
+  ctx.fillRect(wingX, 148, 62, 4);
+  ctx.fillRect(wingX, 176, 62, 4);
+  for (let bx = wingX + 6; bx < wingX + 58; bx += 9) {
+    ctx.fillRect(bx, 144, 3, 42);
+    ctx.fillStyle = '#D9A441';
+    ctx.fillRect(bx, 141, 3, 3);
+    ctx.fillStyle = '#24342D';
+  }
+  // Lush flower box along wing fence
+  drawOutlineRect(ctx, wingX + 4, 172, 54, 14, '#3B7A47', '#1E4627');
+  ctx.fillStyle = '#5BB365';
+  ctx.fillRect(wingX + 6, 173, 50, 6);
+  const bloomCols = ['#F472B6', '#FDE047', '#FB7185', '#FFFFFF'];
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = bloomCols[(i + (side === 'right' ? 2 : 0)) % bloomCols.length];
+    ctx.fillRect(wingX + 8 + i * 8, 174 + (i % 2) * 3, 4, 4);
   }
 
-  // Warm paper lantern hanging on inner arch edge
-  const lanX = side === 'left' ? w - 14 : 2;
-  ctx.fillStyle = '#4A2B16';
-  ctx.fillRect(lanX + 5, 42, 2, 12);
-  drawOutlineRect(ctx, lanX, 54, 12, 16, '#EA580C', '#5C2208');
+  // Main ivory-travertine classical park pillar
+  const pilX = side === 'left' ? 54 : 10;
+  drawOutlineRect(ctx, pilX, 24, 50, 204, '#F7F1E3', '#495243');
+  // Carved recessed vertical panel
+  drawOutlineRect(ctx, pilX + 8, 44, 34, 134, '#EBE2CC', '#B7AE97');
+  ctx.fillStyle = '#FDFBF5';
+  ctx.fillRect(pilX + 4, 28, 4, 152);
+  // Molded capital & base plinth
+  drawOutlineRect(ctx, pilX - 4, 22, 58, 12, '#DCD4C0', '#495243');
+  drawOutlineRect(ctx, pilX - 4, 184, 58, 44, '#A9B09F', '#424A3E');
+  ctx.fillStyle = '#CFD6C5';
+  ctx.fillRect(pilX - 2, 186, 54, 6);
+
+  // Decorative climbing emerald ivy & blossoms on pillar
+  ctx.fillStyle = '#2F6F3E';
+  ctx.fillRect(pilX + 10, 48, 8, 22);
+  ctx.fillRect(pilX + 16, 62, 8, 36);
+  ctx.fillRect(pilX + 12, 92, 10, 28);
+  ctx.fillRect(pilX + 26, 114, 8, 34);
+  ctx.fillStyle = '#58B368';
+  ctx.fillRect(pilX + 12, 50, 6, 14);
+  ctx.fillRect(pilX + 18, 66, 6, 20);
+  ctx.fillRect(pilX + 28, 118, 5, 18);
+  ctx.fillStyle = '#F9A8D4';
+  ctx.fillRect(pilX + 13, 56, 4, 4);
+  ctx.fillRect(pilX + 19, 80, 4, 4);
+  ctx.fillRect(pilX + 28, 126, 4, 4);
   ctx.fillStyle = '#FEF08A';
-  ctx.fillRect(lanX + 3, 57, 6, 10);
+  ctx.fillRect(pilX + 15, 104, 4, 4);
+
+  // Ornate Park Lamp Globe on inner arch edge
+  const lanX = side === 'left' ? w - 16 : 2;
+  ctx.fillStyle = '#24342D';
+  ctx.fillRect(side === 'left' ? pilX + 48 : pilX - 10, 40, 12, 3);
+  ctx.fillRect(lanX + 5, 40, 3, 12);
+  drawOutlineRect(ctx, lanX, 52, 14, 18, '#F59E0B', '#24342D');
+  ctx.fillStyle = '#FEF9C3';
+  ctx.fillRect(lanX + 3, 55, 8, 12);
+  ctx.fillStyle = '#24342D';
+  ctx.fillRect(lanX + 2, 50, 10, 3);
 
   return c;
 }
@@ -1458,39 +1503,61 @@ function buildCongLangRoofAndSign(): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // Mahogany beam & crisp "THỊ TRẤN" signboard spanning between pillars
-  drawOutlineRect(ctx, 82, 124, 236, 48, '#EFE6CE', '#5A4632');
-  const bx = 94;
-  const by = 130;
-  const bw = 212;
-  const bh = 36;
-  drawOutlineRect(ctx, bx, by, bw, bh, '#6E3824', '#38180C');
-  ctx.fillStyle = 'rgba(148, 86, 56, 0.30)';
-  ctx.fillRect(bx + 10, by + 8, 84, 2);
-  ctx.fillRect(bx + 116, by + 24, 80, 2);
+  // Sunlit forest-green & brass Park Signboard spanning cleanly between pillars
+  drawOutlineRect(ctx, 78, 122, 244, 52, '#F7F1E3', '#495243');
+  const bx = 88;
+  const by = 128;
+  const bw = 224;
+  const bh = 40;
+  drawOutlineRect(ctx, bx, by, bw, bh, '#174B36', '#0E2E20');
+  ctx.strokeStyle = '#E5B94E';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
 
-  // Crisp serif "THỊ TRẤN" lettering
+  // Subtle decorative leaf sprigs flanking sign text
+  ctx.fillStyle = '#6EE7B7';
+  ctx.fillRect(bx + 12, by + 18, 10, 3);
+  ctx.fillRect(bx + 15, by + 15, 4, 9);
+  ctx.fillRect(bx + bw - 22, by + 18, 10, 3);
+  ctx.fillRect(bx + bw - 19, by + 15, 4, 9);
+
+  // Crisp serif "CÔNG VIÊN" lettering
   ctx.save();
-  ctx.font = 'bold 21px "Times New Roman", Georgia, "Noto Serif", serif';
+  ctx.font = 'bold 22px "Times New Roman", Georgia, "Noto Serif", serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#38180C';
-  ctx.fillText('THỊ TRẤN', bx + bw / 2 + 1, by + bh / 2 + 2);
-  ctx.fillStyle = '#FFF2C2';
-  ctx.fillText('THỊ TRẤN', bx + bw / 2, by + bh / 2 + 1);
+  ctx.fillStyle = '#092016';
+  ctx.fillText('CÔNG VIÊN', bx + bw / 2 + 1, by + bh / 2 + 2);
+  ctx.fillStyle = '#FFF7D1';
+  ctx.fillText('CÔNG VIÊN', bx + bw / 2, by + bh / 2 + 1);
   ctx.restore();
 
-  // Lower wide curved terracotta roof tier
-  drawTileRoof(ctx, 22, 68, 356, 62, '#C8563E');
-  // Upper smaller pavilion roof tier
-  drawTileRoof(ctx, 74, 20, 252, 54, '#CE5C44');
+  // Arched green park pergola canopy & shingled pavilion roof tiers
+  drawTileRoof(ctx, 22, 68, 356, 60, '#2B6E4E');
+  drawTileRoof(ctx, 76, 20, 248, 54, '#36825D');
 
-  // Traditional upturned eaves tips & ridge finials
-  ctx.fillStyle = '#E8DFC8';
-  ctx.fillRect(14, 120, 14, 8);
-  ctx.fillRect(w - 28, 120, 14, 8);
-  ctx.fillRect(66, 64, 12, 7);
-  ctx.fillRect(w - 78, 64, 12, 7);
+  // Ivory & golden park roof ridge finials
+  ctx.fillStyle = '#F4ECDA';
+  ctx.fillRect(14, 118, 14, 8);
+  ctx.fillRect(w - 28, 118, 14, 8);
+  ctx.fillRect(68, 64, 12, 7);
+  ctx.fillRect(w - 80, 64, 12, 7);
+  ctx.fillStyle = '#EAB308';
+  ctx.fillRect(w / 2 - 6, 12, 12, 10);
+  ctx.fillRect(w / 2 - 2, 6, 4, 8);
+
+  // Lush blooming cherry & vine garland across upper eaves
+  const garlandXs = [54, 92, 134, 176, 224, 266, 308, 346];
+  for (let i = 0; i < garlandXs.length; i++) {
+    const gx = garlandXs[i];
+    const gy = 114 + (i % 2) * 3;
+    ctx.fillStyle = '#2E6F3E';
+    ctx.fillRect(gx - 8, gy, 16, 7);
+    ctx.fillStyle = '#5CC271';
+    ctx.fillRect(gx - 6, gy + 1, 12, 4);
+    ctx.fillStyle = i % 2 === 0 ? '#F9A8D4' : '#FDE047';
+    ctx.fillRect(gx - 2, gy + 2, 5, 4);
+  }
 
   return c;
 }
@@ -2106,9 +2173,7 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'areca_mieu_r', x: 1568, y: 204, groundY: 456, canvas: areca },
     { id: 'village_well_mieu', x: 1858, y: 350, groundY: 454, canvas: stoneVillageWell },
 
-    // Nhà 3 ("Nhà Giữa Làng") — hibiscus & jars by left yard, porch jars, rose garden & front drying rice
-    { id: 'hibiscus_gate', x: 2246, y: 390, groundY: 444, canvas: hibiscusPeach },
-    { id: 'jars_h3', x: 2314, y: 398, groundY: 444, canvas: waterJars },
+    // Nhà 3 ("Nhà Giữa Làng") — porch jars, rose garden & front drying rice (kept clear of Park Gate!)
     { id: 'jars_h3_front', x: 2530, y: 398, groundY: 444, canvas: waterJars },
     { id: 'flower_patch_h3', x: 2672, y: 388, groundY: 446, canvas: flowerRoseGarden },
     { id: 'drying_rice_h3', x: 2760, y: 400, groundY: 446, canvas: dryingRice },
@@ -2298,11 +2363,10 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     { id: 'daisy_river_5', x: 3544, y: 1102, groundY: 1154, canvas: daisyFull }
   );
 
-  // Warm Countryside Lantern Posts (cleanly placed on street corners & built plots, clear of Lots 1..7 and North Road)
+  // Warm Countryside Lantern Posts (cleanly placed on street corners & built plots, clear of Lots 1..7 and Park Gate front)
   for (const [lx, ly] of [
     [442, 766],
     [1492, 766],
-    [2232, 466],
     [3218, 766],
     [100, 1084],
     [3710, 1084],
@@ -2316,10 +2380,9 @@ export function buildXomCuiWorld(): BakedXomCuiWorld {
     });
   }
 
-  // Rustic Wooden Utility/Lamp Poles along village lane intersections (strictly clear of Lots 1..7 & NS lanes)
+  // Rustic Wooden Utility/Lamp Poles along village lane intersections (strictly clear of Lots 1..7, NS lanes & Park Gate)
   for (const [px, py] of [
     [1056, 766],
-    [2098, 466],
     [2734, 766],
     [3644, 766],
     [396, 1094],

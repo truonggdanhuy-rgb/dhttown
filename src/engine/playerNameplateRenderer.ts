@@ -10,6 +10,7 @@ import {
   getMountFlightLeanAngle,
   getMountWorldTransform,
 } from './mountEffects';
+import { isActionSuspendingMount } from './mountRenderer';
 import { getPlayerSpriteCacheLimit, releaseCanvasMemory } from './performanceSettings';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
@@ -147,10 +148,12 @@ export function getAvatarNameplateOffsetY(
   } else if (TALL_HAIR.has(config.hairStyle)) {
     offset = 122;
   }
-  if (config.mountId === 'dandelion_mount') {
-    offset = Math.max(offset + 28, 146);
-  } else if (config.mountId === 'spring_broom') {
-    offset += 14;
+  if (!isActionSuspendingMount(action)) {
+    if (config.mountId === 'dandelion_mount') {
+      offset = Math.max(offset + 28, 146);
+    } else if (config.mountId === 'spring_broom') {
+      offset += 14;
+    }
   }
   if (
     action === 'phuc_than_cast' ||

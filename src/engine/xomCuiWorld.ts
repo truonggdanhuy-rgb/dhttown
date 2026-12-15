@@ -242,6 +242,12 @@ export const CONG_LANG_POS = {
   archRightX: 2256,
 };
 
+export const PARK_GATE_INTERACT = {
+  x: CONG_LANG_POS.cx,
+  y: 418,
+  triggerRadius: 165,
+};
+
 export const CAY_DA_POS = {
   cx: 1472,
   topY: 88,
@@ -628,7 +634,6 @@ export const XOM_CUI_OBSTACLES: WorldRect[] = [
   { x1: 1296, y1: 416, x2: 1378, y2: 454 }, // trellis_h2_gate
   { x1: 1618, y1: 428, x2: 1656, y2: 458 }, // areca_mieu_r
   { x1: 1866, y1: 420, x2: 1962, y2: 456 }, // village_well_mieu (Giếng Làng Đá Ong)
-  { x1: 2256, y1: 418, x2: 2368, y2: 446 }, // hibiscus_gate + jars_h3
   { x1: 2530, y1: 418, x2: 2584, y2: 446 }, // jars_h3_front
   { x1: 2682, y1: 416, x2: 2758, y2: 448 }, // flower_patch_h3
   { x1: 2762, y1: 420, x2: 2834, y2: 448 }, // drying_rice_h3

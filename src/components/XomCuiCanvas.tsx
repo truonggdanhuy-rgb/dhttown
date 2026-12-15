@@ -83,6 +83,7 @@ import {
   FURNITURE_STORE_STALL,
   HAIR_SALON_SEAT,
   isXomCuiWalkable,
+  PARK_GATE_INTERACT,
   Point2D,
   RESTAURANT_STALL,
   RIVER_TOP_Y,
@@ -544,6 +545,9 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
   const restaurantDoorOpenRef = useRef(0);
   const restaurantChimePlayedRef = useRef(false);
   const restaurantEnterTriggeredRef = useRef(false);
+  const nearParkGateRef = useRef(false);
+  const hoveringParkGateRef = useRef(false);
+  const [parkComingSoonOpen, setParkComingSoonOpen] = useState(false);
   const startSpawn = initialSpawn ?? XOM_CUI_SPAWN;
   const equippedPetIdRef = useRef<PetId | null>(equippedPetId);
   const lastPetIdRef = useRef<PetId | null>(equippedPetId);
@@ -905,6 +909,13 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         s.keys.clear();
         onEnterRestaurantRef.current?.();
       }
+
+      const distToParkGate = Math.hypot(
+        s.x - PARK_GATE_INTERACT.x,
+        s.y - PARK_GATE_INTERACT.y
+      );
+      nearParkGateRef.current =
+        distToParkGate <= PARK_GATE_INTERACT.triggerRadius;
 
       if (moving) {
         sittingTargetRef.current.active = false;
@@ -1800,6 +1811,66 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         // Draw active fishing rod bend, line, bobber, fish shadows & leaping catch
         drawActiveFishingWorld(vCtx, fishSess, s.x, s.y, s.view, now, tick);
 
+        // Interactive glowing triangle prompt in front of the "CÔNG VIÊN" gate when player approaches
+        if (nearParkGateRef.current) {
+          const tx = PARK_GATE_INTERACT.x;
+          const bob = Math.sin(tick * 0.0055) * 3.5;
+          const ty = PARK_GATE_INTERACT.y - 26 + bob;
+          const hoverScale = hoveringParkGateRef.current ? 1.12 : 1;
+
+          vCtx.save();
+          vCtx.translate(tx, ty);
+          vCtx.scale(hoverScale, hoverScale);
+
+          // Soft sunlit radial halo behind triangle
+          const aura = vCtx.createRadialGradient(0, 2, 2, 0, 2, 26);
+          aura.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
+          aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          vCtx.fillStyle = aura;
+          vCtx.beginPath();
+          vCtx.arc(0, 2, 26, 0, Math.PI * 2);
+          vCtx.fill();
+
+          // Compact readable label above triangle
+          vCtx.font = 'bold 11px system-ui, -apple-system, sans-serif';
+          vCtx.textAlign = 'center';
+          vCtx.textBaseline = 'middle';
+          const labelW = 68;
+          const labelH = 18;
+          vCtx.fillStyle = 'rgba(15, 52, 34, 0.92)';
+          vCtx.beginPath();
+          vCtx.roundRect(-labelW / 2, -29, labelW, labelH, 6);
+          vCtx.fill();
+          vCtx.strokeStyle = '#FACC15';
+          vCtx.lineWidth = 1.5;
+          vCtx.stroke();
+          vCtx.fillStyle = '#FEF9C3';
+          vCtx.fillText('Công viên', 0, -20);
+
+          // Golden interactive downward triangle button
+          vCtx.beginPath();
+          vCtx.moveTo(-14, -6);
+          vCtx.lineTo(14, -6);
+          vCtx.lineTo(0, 15);
+          vCtx.closePath();
+
+          const triGrad = vCtx.createLinearGradient(0, -6, 0, 15);
+          triGrad.addColorStop(0, '#FEF08A');
+          triGrad.addColorStop(0.55, '#FACC15');
+          triGrad.addColorStop(1, '#D97706');
+          vCtx.fillStyle = triGrad;
+          vCtx.fill();
+          vCtx.lineWidth = 2.4;
+          vCtx.strokeStyle = '#451A03';
+          vCtx.stroke();
+
+          // Crisp top specular highlight
+          vCtx.fillStyle = '#FFFFFF';
+          vCtx.fillRect(-8, -4, 16, 2);
+
+          vCtx.restore();
+        }
+
         vCtx.restore();
 
         // 6. Bandlimited anti-shimmer blit onto fullscreen display canvas
@@ -1927,6 +1998,22 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         handleCastFishing();
         return;
       }
+    }
+
+    // Clicking/tapping the golden triangle button in front of the "CÔNG VIÊN" gate
+    if (
+      nearParkGateRef.current &&
+      Math.abs(wx - PARK_GATE_INTERACT.x) <= 46 &&
+      wy >= PARK_GATE_INTERACT.y - 78 &&
+      wy <= PARK_GATE_INTERACT.y + 22
+    ) {
+      s.waypoints = [];
+      s.keys.clear();
+      if (manualActionRef.current) {
+        onClearActionRef.current();
+      }
+      setParkComingSoonOpen(true);
+      return;
     }
 
     // Clicking/tapping "Lò Rèn" opens the Forge Modal
@@ -2343,6 +2430,12 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
       const overLot6Harbor =
         (wx >= l6s.x1 && wx <= l6s.x2 && wy >= l6s.y1 && wy <= l6s.y2) ||
         (wx >= l6a.x1 && wx <= l6a.x2 && wy >= l6a.y1 && wy <= l6a.y2);
+      const overParkGate =
+        nearParkGateRef.current &&
+        Math.abs(wx - PARK_GATE_INTERACT.x) <= 46 &&
+        wy >= PARK_GATE_INTERACT.y - 78 &&
+        wy <= PARK_GATE_INTERACT.y + 22;
+      hoveringParkGateRef.current = overParkGate;
       hoveringLot6ShipRef.current = overLot6Harbor;
       canvas.style.cursor =
         overForgeStall ||
@@ -2359,7 +2452,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         overBoutiqueShop ||
         overPetStation ||
         overToyShop ||
-        overLot6Harbor
+        overLot6Harbor ||
+        overParkGate
           ? 'pointer'
           : 'default';
     }
@@ -2392,6 +2486,40 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         onCast={handleCastFishing}
         onPull={handlePullFishing}
       />
+
+      {parkComingSoonOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4 select-none"
+          onClick={() => setParkComingSoonOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border-2 border-emerald-700 bg-gradient-to-b from-[#F4FBF6] to-[#E2F5E9] p-5 shadow-2xl text-center flex flex-col items-center gap-3"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-amber-300 flex items-center justify-center shadow-inner border border-emerald-900">
+              <span className="text-xl font-black">▼</span>
+            </div>
+            <div>
+              <h3 className="text-lg font-extrabold text-emerald-950">
+                Công viên Thị Trấn
+              </h3>
+              <p className="text-xs font-bold text-emerald-700 mt-0.5">
+                Sắp ra mắt · Coming Soon
+              </p>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Bản đồ Công viên đang được xây dựng với vườn hoa, hồ nước và khu vui chơi mới. Hẹn gặp bạn ở bản cập nhật sắp tới!
+            </p>
+            <button
+              type="button"
+              onClick={() => setParkComingSoonOpen(false)}
+              className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-extrabold transition-all shadow"
+            >
+              Đã hiểu
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 };

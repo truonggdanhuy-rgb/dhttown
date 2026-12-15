@@ -3314,12 +3314,16 @@ export default function App() {
     return true;
   };
 
-  const handleRestockRestaurantIngredient = (ingId: IngredientId) => {
+  const handleRestockRestaurantIngredient = (
+    ingId: IngredientId,
+    qty: 1 | 5 = 1
+  ) => {
     const meta = INGREDIENT_BY_ID[ingId];
     if (!meta) return;
-    if (!spendCoins(meta.restockPackPrice)) {
+    const totalCost = meta.unitPrice * qty;
+    if (!spendCoins(totalCost)) {
       showCoinWarning(
-        `Hết xu! Cần ${meta.restockPackPrice} Xu để nhập thêm ${meta.name}.`
+        `Hết xu! Cần ${totalCost} Xu để nhập ${qty} ${meta.name}.`
       );
       return;
     }
@@ -3328,7 +3332,7 @@ export default function App() {
       ...cur,
       pantryStock: {
         ...cur.pantryStock,
-        [ingId]: (cur.pantryStock[ingId] ?? 0) + meta.restockQty,
+        [ingId]: (cur.pantryStock[ingId] ?? 0) + qty,
       },
       pantryZeroStarted: true,
     };

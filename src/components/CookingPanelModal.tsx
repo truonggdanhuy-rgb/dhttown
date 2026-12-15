@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
+  Coins,
   CupSoda,
   Flame,
   Gauge,
@@ -46,7 +47,7 @@ interface CookingPanelModalProps {
   initialOrderId?: string | null;
   pantryStock: Record<IngredientId, number>;
   onConsumeIngredient: (ingredientId: IngredientId) => boolean;
-  onRestockIngredient: (ingredientId: IngredientId) => void;
+  onRestockIngredient: (ingredientId: IngredientId, qty: 1 | 5) => void;
   onRestockMissingForOrder: (dishId: DishId) => void;
   onServeFinishedDish: (order: ActiveRestaurantOrder) => void;
   onClose: () => void;
@@ -180,6 +181,8 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     tone: 'error' | 'success';
   } | null>(null);
   const [dragGhost, setDragGhost] = useState<DragGhostState | null>(null);
+  const [restockPickerIngId, setRestockPickerIngId] =
+    useState<IngredientId | null>(null);
 
   const potDropRef = useRef<HTMLDivElement | null>(null);
   const vesselDropRef = useRef<HTMLDivElement | null>(null);
@@ -199,7 +202,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     setDishCompleted(false);
   }, []);
 
-  // Sync when modal opens with a specific initialOrderId
   useEffect(() => {
     if (!initialOrderId) return;
     const ord = acceptedOrders.find((o) => o.orderId === initialOrderId);
@@ -268,9 +270,9 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         ))
   );
 
-  // Current active stage for heat/barista gauge
   const inStage2Phase = Boolean(hasTwoStages && stage1Done);
-  const readyForStage1 = vesselMatched && allMainsAdded && allSeasoningsAdded && !stage1Done;
+  const readyForStage1 =
+    vesselMatched && allMainsAdded && allSeasoningsAdded && !stage1Done;
   const readyForStage2 = Boolean(inStage2Phase && allStage2Added);
   const readyForCurrentMethod = inStage2Phase ? readyForStage2 : readyForStage1;
   const currentTargetMethodId: CookingMethodId | null = activeDish
@@ -285,7 +287,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       activeMethod === currentTargetMethodId
   );
 
-  // Smooth ping-pong Gauge Needle when stove/barista machine is active
   useEffect(() => {
     if (!activeDish || !methodMatched || dishCompleted || !currentTargetMethodId) {
       return;
@@ -307,7 +308,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [activeDish, methodMatched, dishCompleted, currentTargetMethodId]);
 
-  // Auto-close panel & deliver dish right after completing the dish
   useEffect(() => {
     if (!dishCompleted || !activeOrder) return;
     const timer = window.setTimeout(() => {
@@ -344,7 +344,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     } else {
       playCookingTickSound('fail');
       if (hasTwoStages && stage1Done) {
-        // Fair Stage-2 failure: only reset Stage 2 toppings & method, keep Stage 1 base!
         setAddedStage2([]);
         setActiveMethod(null);
         setNeedleRatio(0);
@@ -374,9 +373,8 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     showQuickToast,
   ]);
 
-  // Spacebar shortcut for locking gauge
   useEffect(() => {
-    if (!methodMatched || dishCompleted) return;
+    if (!methodMatched || dishCompleted || restockPickerIngId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         e.preventDefault();
@@ -385,7 +383,18 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [methodMatched, dishCompleted, handleLockTemperature]);
+  }, [methodMatched, dishCompleted, restockPickerIngId, handleLockTemperature]);
+
+  useEffect(() => {
+    if (!restockPickerIngId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRestockPickerIngId(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [restockPickerIngId]);
 
   const handleSelectVessel = (vesselId: VesselId) => {
     if (!activeDish) {
@@ -412,7 +421,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
     if (!meta) return;
 
     if ((pantryStock[ingId] ?? 0) <= 0) {
-      onRestockIngredient(ingId);
+      setRestockPickerIngId(ingId);
       return;
     }
 
@@ -428,7 +437,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    // Food seasoning handling
     if (activeDish.station === 'food' && meta.category === 'seasoning') {
       if (!activeDish.seasonings.includes(ingId)) {
         showQuickToast(`Món này không cần ${meta.name}`);
@@ -436,7 +444,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       }
       if (addedSeasonings.includes(ingId)) return;
       if (!onConsumeIngredient(ingId)) {
-        showQuickToast(`Hết ${meta.name}!`);
+        setRestockPickerIngId(ingId);
         return;
       }
       setAddedSeasonings((prev) => [...prev, ingId]);
@@ -445,7 +453,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    // 2-stage Drink Stage 2 handling
     if (hasTwoStages && stage1Done) {
       const s2 = activeDish.stage2Ingredients ?? [];
       if (!s2.includes(ingId)) {
@@ -454,7 +461,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       }
       if (addedStage2.includes(ingId)) return;
       if (!onConsumeIngredient(ingId)) {
-        showQuickToast(`Hết ${meta.name}!`);
+        setRestockPickerIngId(ingId);
         return;
       }
       setAddedStage2((prev) => [...prev, ingId]);
@@ -463,7 +470,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    // If user taps a Stage 2 ingredient before Stage 1 is completed
     if (
       hasTwoStages &&
       !stage1Done &&
@@ -476,14 +482,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    // Stage 1 main ingredient
     if (!activeDish.mainIngredients.includes(ingId)) {
       showQuickToast(`Món này không cần ${meta.name}`);
       return;
     }
     if (addedMains.includes(ingId)) return;
     if (!onConsumeIngredient(ingId)) {
-      showQuickToast(`Hết ${meta.name}!`);
+      setRestockPickerIngId(ingId);
       return;
     }
     setAddedMains((prev) => [...prev, ingId]);
@@ -531,7 +536,6 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       return;
     }
 
-    // Stage 2 method
     if (!allStage2Added) {
       showQuickToast('Thêm đủ kem & topping Bước 2 trước!');
       return;
@@ -678,6 +682,23 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
   const stationMismatch = Boolean(activeDish && activeDish.station !== stationMode);
   const currentVessels = isDrinks ? DRINK_VESSELS : FOOD_VESSELS;
   const currentMethods = isDrinks ? DRINK_METHODS : FOOD_METHODS;
+  const pickerMeta = restockPickerIngId
+    ? INGREDIENT_BY_ID[restockPickerIngId] ?? null
+    : null;
+
+  const handleConfirmRestock = (ingId: IngredientId, qty: 1 | 5) => {
+    const meta = INGREDIENT_BY_ID[ingId];
+    if (!meta) return;
+    const cost = meta.unitPrice * qty;
+    if (coins < cost) {
+      showQuickToast(`Cần ${cost} Xu để mua ${qty} ${meta.name}!`, 'error');
+      return;
+    }
+    onRestockIngredient(ingId, qty);
+    setRestockPickerIngId(null);
+    playCookingTickSound('drop');
+    showQuickToast(`Đã nhập +${qty} ${meta.name}!`, 'success');
+  };
 
   const renderIngredientTile = (
     ing: (typeof INGREDIENT_CATALOG)[number],
@@ -706,14 +727,20 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         key={ing.id}
         className={`relative rounded-xl border flex flex-col items-center justify-center transition-all select-none overflow-hidden ${
           isAdded
-            ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
+            ? 'border-2 border-emerald-500 bg-emerald-50/90 opacity-70'
             : needed && stock > 0
-              ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
+              ? isDrinks
+                ? 'border-2 border-cyan-500 bg-cyan-50 ring-2 ring-cyan-300/60 shadow-sm'
+                : 'border-2 border-amber-500 bg-amber-50 ring-2 ring-amber-300/70 shadow-sm'
               : needed && stock <= 0
-                ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
+                ? 'border-2 border-rose-500 bg-rose-50/95 ring-1 ring-rose-300'
                 : stock <= 0
-                  ? 'border-slate-200 bg-slate-100/85'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
+                  ? isDrinks
+                    ? 'border-sky-200/80 bg-slate-100/80'
+                    : 'border-amber-900/15 bg-stone-100/85'
+                  : isDrinks
+                    ? 'border-sky-200 bg-white/95 hover:bg-sky-50 shadow-[0_2px_0_rgba(14,116,144,0.12)]'
+                    : 'border-amber-900/20 bg-[#FFFDF9] hover:bg-amber-50/80 shadow-[0_2px_0_rgba(120,53,15,0.12)]'
         }`}
       >
         <button
@@ -721,14 +748,14 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           draggable={false}
           title={
             stock <= 0
-              ? `Hết ${ing.name}! Bấm nút + để mua +${ing.restockQty} (${ing.restockPackPrice} Xu)`
+              ? `Hết ${ing.name}! Bấm + để mua thêm`
               : `${ing.name} (Còn: ${stock})`
           }
           onPointerDown={(e) => {
             if (dishCompleted) return;
             e.preventDefault();
             if (stock <= 0) {
-              showQuickToast(`Hết ${ing.name}! Bấm dấu + để mua thêm.`);
+              setRestockPickerIngId(ing.id);
               return;
             }
             setDragGhost({
@@ -742,10 +769,10 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
             });
           }}
           className={`w-full h-full flex flex-col items-center justify-center p-0.5 sm:p-1 touch-none ${
-            stock <= 0 && !needed && !isAdded ? 'opacity-60' : ''
+            stock <= 0 && !needed && !isAdded ? 'opacity-55' : ''
           }`}
         >
-          <IngredientIcon id={ing.id} size={opts?.compact ? 26 : 31} />
+          <IngredientIcon id={ing.id} size={opts?.compact ? 25 : 29} />
           <span className="text-[8.5px] sm:text-[9px] font-bold text-slate-800 leading-tight mt-0.5 truncate max-w-full px-0.5">
             {opts?.compact ? (ing.shortName ?? ing.name) : ing.name}
           </span>
@@ -754,22 +781,24 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
         {stock <= 0 ? (
           <button
             type="button"
-            title={`Mua +${ing.restockQty} ${ing.name} (${ing.restockPackPrice} Xu)`}
+            aria-label={`Mua thêm ${ing.name}`}
+            title={`Mua thêm ${ing.name}`}
             onClick={(e) => {
               e.stopPropagation();
-              onRestockIngredient(ing.id);
+              setRestockPickerIngId(ing.id);
             }}
-            className="absolute top-0.5 right-0.5 h-[19px] px-1.5 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[9px] font-extrabold inline-flex items-center gap-0.5 shadow"
+            className="absolute top-0.5 right-0.5 w-[20px] h-[20px] rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white inline-flex items-center justify-center shadow-sm"
           >
-            <Plus className="w-2.5 h-2.5" />
-            <span>{ing.restockPackPrice}</span>
+            <Plus className="w-3 h-3 stroke-[2.75]" />
           </button>
         ) : (
           <span
-            className={`absolute top-0.5 right-0.5 min-w-[16px] h-[15px] px-1 rounded-md text-[8.5px] font-extrabold tabular-nums inline-flex items-center justify-center pointer-events-none ${
+            className={`absolute top-0.5 right-0.5 min-w-[17px] h-[15px] px-1 rounded-md text-[8.5px] font-extrabold tabular-nums inline-flex items-center justify-center pointer-events-none ${
               stock <= 3
                 ? 'bg-amber-500 text-white'
-                : 'bg-slate-800/85 text-white'
+                : isDrinks
+                  ? 'bg-sky-900/85 text-white'
+                  : 'bg-[#4A2E1A]/90 text-[#FEF3C7]'
             }`}
           >
             {stock}
@@ -794,19 +823,53 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`w-[98vw] max-w-[1060px] h-[94dvh] max-h-[660px] rounded-2xl border-2 shadow-2xl flex flex-col overflow-hidden relative ${
+        className={`w-[98vw] max-w-[1120px] h-[95dvh] max-h-[690px] rounded-2xl border-2 shadow-2xl flex flex-col overflow-hidden relative transition-colors ${
           isDrinks
-            ? 'bg-[#E6F4FC] border-sky-900'
-            : 'bg-[#FBF1E4] border-amber-950'
+            ? 'bg-gradient-to-b from-[#DFEFFA] to-[#CDE4F4] border-[#164E63]'
+            : 'bg-gradient-to-b from-[#F5E6D3] to-[#E9D5BC] border-[#5C3A21]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Visual Order & Recipe Bar */}
-        <div className="h-11 px-2 sm:px-3 bg-slate-900 text-white border-b border-slate-700 flex items-center justify-between gap-2 shrink-0">
+        {/* Compact Top Header Bar (h-10 so counters & stove get generous space) */}
+        <div
+          className={`h-10 px-2 sm:px-3 text-white border-b flex items-center justify-between gap-2 shrink-0 ${
+            isDrinks
+              ? 'bg-[#0F2233] border-[#254A66]'
+              : 'bg-[#281A12] border-[#523524]'
+          }`}
+        >
           <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Compact Station Switcher */}
+            <div className="flex items-center p-0.5 rounded-lg bg-black/35 border border-white/10 shrink-0">
+              <button
+                type="button"
+                onClick={() => setStationMode('food')}
+                className={`h-6.5 px-2 rounded-md text-[10.5px] font-extrabold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                  !isDrinks
+                    ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-stone-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Utensils className="w-3 h-3" />
+                <span>Bếp Món Ăn</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStationMode('drinks')}
+                className={`h-6.5 px-2 rounded-md text-[10.5px] font-extrabold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                  isDrinks
+                    ? 'bg-gradient-to-b from-sky-300 to-cyan-400 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <CupSoda className="w-3 h-3" />
+                <span>Quầy Món Nước</span>
+              </button>
+            </div>
+
             {acceptedOrders.length === 0 ? (
-              <span className="text-[11px] font-bold text-amber-300 whitespace-nowrap px-1">
-                Chạm món trên đầu khách để nhận đơn · Tự mở Bếp hoặc Quầy Nước!
+              <span className="text-[10.5px] font-semibold text-amber-200/90 whitespace-nowrap px-1">
+                Chạm món trên đầu khách để nhận đơn!
               </span>
             ) : (
               acceptedOrders.map((ord) => {
@@ -818,33 +881,33 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                     key={ord.orderId}
                     type="button"
                     onClick={() => switchOrder(ord.orderId)}
-                    className={`h-7 px-2 rounded-lg text-[11px] font-extrabold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors shrink-0 ${
+                    className={`h-7 px-1.5 rounded-lg text-[10.5px] font-extrabold whitespace-nowrap inline-flex items-center gap-1 border transition-colors shrink-0 ${
                       isSel
                         ? ordIsDrink
-                          ? 'bg-sky-400 text-slate-950 border-sky-300'
-                          : 'bg-amber-400 text-slate-950 border-amber-300'
-                        : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                          ? 'bg-sky-400 text-slate-950 border-sky-200 shadow-sm'
+                          : 'bg-amber-400 text-stone-950 border-amber-200 shadow-sm'
+                        : 'bg-white/10 text-slate-100 border-white/15 hover:bg-white/15'
                     }`}
                   >
-                    <DishPlateArt dishId={ord.dishId} size={22} />
+                    <DishPlateArt dishId={ord.dishId} size={19} />
                     <span>{ord.tableLabel}</span>
                   </button>
                 );
               })
             )}
 
-            {/* Visual Recipe Strip (Food OR 1-Stage/2-Stage Drink) */}
+            {/* Compact Recipe Chain */}
             {activeDish && (
-              <div className="hidden sm:flex items-center gap-1 bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-0.5 ml-1 shrink-0">
+              <div className="hidden lg:flex items-center gap-1 bg-black/30 border border-white/10 rounded-lg px-1.5 py-0.5 shrink-0">
                 <div
                   title={VESSEL_BY_ID[activeDish.vesselId].name}
                   className={`relative p-0.5 rounded ${
                     vesselMatched ? 'bg-emerald-500/25 ring-1 ring-emerald-400' : ''
                   }`}
                 >
-                  <VesselIcon id={activeDish.vesselId} size={21} />
+                  <VesselIcon id={activeDish.vesselId} size={17} />
                 </div>
-                <span className="text-slate-500 text-[10px]">+</span>
+                <span className="text-slate-500 text-[9px]">+</span>
                 {activeDish.mainIngredients.map((id) => {
                   const done = addedMains.includes(id) || stage1Done;
                   return (
@@ -855,13 +918,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                         done ? 'bg-emerald-500/25 ring-1 ring-emerald-400 opacity-55' : ''
                       }`}
                     >
-                      <IngredientIcon id={id} size={19} />
+                      <IngredientIcon id={id} size={16} />
                     </div>
                   );
                 })}
                 {activeDish.seasonings.length > 0 && (
                   <>
-                    <span className="text-slate-500 text-[10px]">+</span>
+                    <span className="text-slate-500 text-[9px]">+</span>
                     {activeDish.seasonings.map((id) => {
                       const done = addedSeasonings.includes(id);
                       return (
@@ -874,20 +937,20 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                               : ''
                           }`}
                         >
-                          <IngredientIcon id={id} size={17} />
+                          <IngredientIcon id={id} size={15} />
                         </div>
                       );
                     })}
                   </>
                 )}
-                <span className="text-slate-500 text-[10px]">→</span>
+                <span className="text-slate-400 text-[9px]">→</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-0.5 ${
+                  className={`px-1 py-0.5 rounded text-[9.5px] font-bold ${
                     dishCompleted || stage1Done
                       ? 'bg-emerald-500 text-slate-950'
                       : methodMatched && !inStage2Phase
                         ? 'bg-amber-400 text-slate-950'
-                        : 'bg-orange-500/25 text-orange-200'
+                        : 'bg-white/10 text-amber-200'
                   }`}
                 >
                   {COOKING_METHOD_BY_ID[activeDish.cookingMethod].shortLabel}
@@ -895,7 +958,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
 
                 {hasTwoStages && activeDish.stage2Ingredients && activeDish.stage2Method && (
                   <>
-                    <span className="text-sky-400 text-[10px] font-bold px-0.5">
+                    <span className="text-sky-300 text-[9px] font-bold px-0.5">
                       | B2:
                     </span>
                     {activeDish.stage2Ingredients.map((id) => {
@@ -912,13 +975,13 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                                 : 'opacity-70'
                           }`}
                         >
-                          <IngredientIcon id={id} size={18} />
+                          <IngredientIcon id={id} size={15} />
                         </div>
                       );
                     })}
-                    <span className="text-slate-500 text-[10px]">→</span>
+                    <span className="text-slate-400 text-[9px]">→</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-0.5 ${
+                      className={`px-1 py-0.5 rounded text-[9.5px] font-bold ${
                         dishCompleted
                           ? 'bg-emerald-500 text-slate-950'
                           : methodMatched && inStage2Phase
@@ -935,71 +998,46 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1 h-6.5 px-2 rounded-lg bg-black/35 border border-white/10 text-amber-300 text-[10.5px] font-extrabold tabular-nums whitespace-nowrap">
+              <Coins className="w-3 h-3 text-amber-400" />
+              <span>{coins} Xu</span>
+            </span>
+
             {activeDish && missingCostForOrder > 0 && (
               <button
                 type="button"
                 disabled={coins < missingCostForOrder}
                 onClick={() => onRestockMissingForOrder(activeDish.id)}
-                title="Mua nhanh nguyên liệu đang hết (=0) cho món này"
-                className={`h-7 px-2 rounded-lg text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1 ${
+                title="Mua nhanh nguyên liệu đang thiếu cho đơn này"
+                className={`h-6.5 px-2 rounded-lg text-[10.5px] font-bold whitespace-nowrap inline-flex items-center gap-1 ${
                   coins >= missingCostForOrder
                     ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
                     : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                 }`}
               >
-                <PackagePlus className="w-3.5 h-3.5" />
-                <span>+{missingCostForOrder} Xu</span>
+                <PackagePlus className="w-3 h-3" />
+                <span>Đủ món</span>
               </button>
             )}
-
-            {/* Toggle Button between Food Kitchen & Drink Bar (always present!) */}
-            <button
-              type="button"
-              onClick={() =>
-                setStationMode((m) => (m === 'food' ? 'drinks' : 'food'))
-              }
-              title={
-                isDrinks
-                  ? 'Chuyển sang Bếp Món Ăn'
-                  : 'Chuyển sang Quầy Pha Chế & Bingsu'
-              }
-              className={`h-7 px-2.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                isDrinks
-                  ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                  : 'bg-sky-400 text-slate-950 hover:bg-sky-300'
-              }`}
-            >
-              {isDrinks ? (
-                <>
-                  <Utensils className="w-3.5 h-3.5" />
-                  <span>Bếp Ăn</span>
-                </>
-              ) : (
-                <>
-                  <CupSoda className="w-3.5 h-3.5" />
-                  <span>Quầy Nước</span>
-                </>
-              )}
-            </button>
 
             <button
               type="button"
               aria-label="Đóng"
               onClick={onClose}
-              className="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-600 flex items-center justify-center transition-colors"
+              className="w-6.5 h-6.5 rounded-lg bg-white/10 hover:bg-rose-600 flex items-center justify-center transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Mobile-only compact visual recipe bar */}
+        {/* Compact mobile & tablet recipe strip */}
         {activeDish && (
           <div
-            className={`sm:hidden h-8 px-2 border-b flex items-center justify-between gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] ${
-              activeDish.station === 'drinks'
-                ? 'bg-sky-50 border-sky-200'
-                : 'bg-amber-50 border-amber-200'
+            className={`lg:hidden h-7 px-2 border-b flex items-center justify-between gap-2 shrink-0 overflow-x-auto [scrollbar-width:none] ${
+              isDrinks
+                ? 'bg-[#EAF5FC] border-[#9EC8E2]'
+                : 'bg-[#FAF0E2] border-[#D4B38D]'
             }`}
           >
             <div className="flex items-center gap-1 shrink-0">
@@ -1008,7 +1046,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                   vesselMatched ? 'bg-emerald-100 ring-1 ring-emerald-500' : ''
                 }`}
               >
-                <VesselIcon id={activeDish.vesselId} size={18} />
+                <VesselIcon id={activeDish.vesselId} size={16} />
               </div>
               {activeDish.mainIngredients.map((id) => (
                 <div
@@ -1019,7 +1057,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                       : ''
                   }`}
                 >
-                  <IngredientIcon id={id} size={17} />
+                  <IngredientIcon id={id} size={15} />
                 </div>
               ))}
               {activeDish.seasonings.map((id) => (
@@ -1031,7 +1069,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                       : ''
                   }`}
                 >
-                  <IngredientIcon id={id} size={15} />
+                  <IngredientIcon id={id} size={14} />
                 </div>
               ))}
               <span
@@ -1055,7 +1093,7 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                           : ''
                       }`}
                     >
-                      <IngredientIcon id={id} size={16} />
+                      <IngredientIcon id={id} size={14} />
                     </div>
                   ))}
                   <span className="px-1 py-0.5 rounded text-[9px] font-extrabold bg-violet-100 text-violet-800">
@@ -1064,24 +1102,30 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                 </>
               )}
             </div>
-            <span className="text-[10px] font-bold text-slate-700 shrink-0">
+            <span className="text-[10px] font-bold text-slate-800 shrink-0">
               {activeDish.name}
             </span>
           </div>
         )}
 
-        {/* Main 12-Col Station Workspace (Zero-Scroll for iPad & Desktop) */}
+        {/* Main 12-Col Balanced Counter Workspace (6 cols left + 6 cols right so nothing truncates or clips) */}
         <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2 overflow-hidden">
-          {/* LEFT: Interactive Prep Station, Gauge, Machines & Trays (5 cols) */}
+          {/* LEFT WORKBENCH (6 cols) */}
           <div
-            className={`col-span-5 h-full min-h-0 rounded-xl border p-2 flex flex-col justify-between gap-1.5 shadow-sm overflow-hidden ${
+            className={`col-span-6 h-full min-h-0 rounded-xl border-2 p-1.5 flex flex-col gap-1.5 shadow-inner overflow-hidden ${
               isDrinks
-                ? 'bg-[#F4FAFF] border-sky-300/90'
-                : 'bg-[#FFFBF5] border-amber-300/90'
+                ? 'bg-gradient-to-b from-[#F4FAFF] via-[#EAF5FC] to-[#DCEEF9] border-[#6FAFD4]'
+                : 'bg-gradient-to-b from-[#FFFBF4] via-[#F7EBDC] to-[#EEDAC2] border-[#B88655]'
             }`}
           >
-            {/* Row 1: 4 Vessels + Staging Slot */}
-            <div className="grid grid-cols-12 gap-1.5 shrink-0">
+            {/* Row 1: Vessel Rack + Staging Mat */}
+            <div
+              className={`grid grid-cols-12 gap-1.5 p-1 rounded-xl border shrink-0 ${
+                isDrinks
+                  ? 'bg-[#D7ECF9]/85 border-[#8CC0DF]'
+                  : 'bg-[#E5CEB2]/85 border-[#C19363]'
+              }`}
+            >
               <div className="col-span-8 grid grid-cols-4 gap-1">
                 {currentVessels.map((v) => {
                   const isSel = selectedVessel === v.id;
@@ -1106,15 +1150,22 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                           dragging: false,
                         });
                       }}
-                      className={`rounded-lg border p-1 flex flex-col items-center justify-center transition-all touch-none cursor-grab active:cursor-grabbing ${
+                      className={`rounded-lg border px-0.5 py-0.5 flex flex-col items-center justify-center transition-all touch-none cursor-grab active:cursor-grabbing ${
                         isSel
-                          ? 'border-emerald-500 bg-emerald-100/80 ring-1 ring-emerald-400'
+                          ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-400 shadow-sm'
                           : isNeed
-                            ? 'border-2 border-amber-500 bg-amber-100'
-                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                            ? isDrinks
+                              ? 'border-2 border-cyan-500 bg-white shadow-sm'
+                              : 'border-2 border-amber-500 bg-white shadow-sm'
+                            : isDrinks
+                              ? 'border-sky-200 bg-white/95 hover:bg-white'
+                              : 'border-amber-900/20 bg-[#FFFDF8] hover:bg-white'
                       }`}
                     >
-                      <VesselIcon id={v.id} size={28} />
+                      <VesselIcon id={v.id} size={23} />
+                      <span className="text-[8px] font-bold text-slate-700 leading-tight mt-0.5 truncate max-w-full">
+                        {v.name}
+                      </span>
                     </button>
                   );
                 })}
@@ -1122,47 +1173,80 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
 
               <div
                 ref={vesselDropRef}
-                className={`col-span-4 rounded-lg border-2 border-dashed flex items-center justify-center transition-colors ${
+                className={`col-span-4 rounded-lg border-2 border-dashed flex flex-col items-center justify-center transition-colors px-1 py-0.5 ${
                   vesselMatched
-                    ? 'border-emerald-500 bg-emerald-50'
+                    ? 'border-emerald-500 bg-emerald-50/90'
                     : dragHoverTarget === 'vessel'
                       ? 'border-sky-500 bg-sky-100 ring-2 ring-sky-300'
                       : dragGhost?.kind === 'vessel' && dragGhost.dragging
                         ? 'border-sky-400 bg-sky-50'
-                        : 'border-slate-300 bg-slate-50'
+                        : isDrinks
+                          ? 'border-[#73B0D4] bg-[#F7FCFF]'
+                          : 'border-[#B8895B] bg-[#FFFDF9]'
                 }`}
               >
                 {dishCompleted && activeDish ? (
-                  <DishPlateArt dishId={activeDish.id} size={40} />
+                  <DishPlateArt dishId={activeDish.id} size={34} />
                 ) : selectedVessel ? (
-                  <VesselIcon id={selectedVessel} size={34} />
+                  <>
+                    <VesselIcon id={selectedVessel} size={26} />
+                    <span className="text-[8px] font-extrabold text-emerald-700 leading-none mt-0.5 truncate max-w-full">
+                      {VESSEL_BY_ID[selectedVessel].name}
+                    </span>
+                  </>
                 ) : (
-                  <span className="text-[9px] font-bold text-slate-400 text-center leading-tight px-1">
-                    {isDrinks ? 'Đặt Ly/Tô' : 'Kéo Tô/Dĩa'}
+                  <span
+                    className={`text-[9px] font-bold text-center leading-tight ${
+                      isDrinks ? 'text-sky-700/80' : 'text-amber-900/75'
+                    }`}
+                  >
+                    {isDrinks ? 'Đế Lót Ly' : 'Khay Bày'}
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Row 2: Cookware / Barista Shaker Station + Precision Gauge */}
+            {/* Row 2: Bright, Authentic Prep Counter (Tiled Backsplash + Stainless Stove / Marble Barista Deck) */}
             <div
               ref={potDropRef}
-              className={`relative flex-1 min-h-0 rounded-xl border-2 p-2 flex flex-col items-center justify-between overflow-hidden transition-colors ${
+              className={`relative flex-1 min-h-[106px] rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-colors ${
                 dishCompleted
-                  ? 'border-emerald-500 bg-emerald-50'
+                  ? 'border-emerald-500 bg-gradient-to-b from-emerald-50 to-emerald-100'
                   : dragHoverTarget === 'pot'
-                    ? 'border-amber-400 bg-amber-950/90 ring-2 ring-amber-300'
-                    : methodMatched
-                      ? isDrinks
-                        ? 'border-sky-400 bg-slate-900'
-                        : 'border-orange-500 bg-stone-900'
-                      : isDrinks
-                        ? 'border-sky-700/80 bg-slate-900'
-                        : 'border-amber-900/75 bg-stone-900'
+                    ? isDrinks
+                      ? 'border-sky-500 bg-sky-50 ring-2 ring-sky-300'
+                      : 'border-amber-500 bg-amber-50 ring-2 ring-amber-300'
+                    : isDrinks
+                      ? 'border-[#7CB7D8] bg-[#F3FAFF]'
+                      : 'border-[#C69363] bg-[#FFF9F0]'
               }`}
             >
+              {/* Realistic Kitchen Backsplash Tiles (upper 52%) + Stainless / Marble Countertop Deck (lower 48%) */}
+              {!dishCompleted && (
+                <>
+                  <div
+                    className="absolute inset-x-0 top-0 h-[52%] pointer-events-none"
+                    style={{
+                      backgroundColor: isDrinks ? '#ECF7FE' : '#FFF7EC',
+                      backgroundImage: isDrinks
+                        ? 'linear-gradient(to right, rgba(125,184,219,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(125,184,219,0.22) 1px, transparent 1px)'
+                        : 'linear-gradient(to right, rgba(198,147,99,0.20) 1px, transparent 1px), linear-gradient(to bottom, rgba(198,147,99,0.20) 1px, transparent 1px)',
+                      backgroundSize: '26px 18px',
+                    }}
+                  />
+                  <div
+                    className={`absolute inset-x-0 bottom-0 h-[48%] border-t-2 pointer-events-none ${
+                      isDrinks
+                        ? 'bg-gradient-to-b from-[#DCEEF8] to-[#C8E2F2] border-[#93C5E2]'
+                        : 'bg-gradient-to-b from-[#E5E7EB] via-[#D6DCE2] to-[#C2C9D2] border-[#9CA3AF]'
+                    }`}
+                  />
+                </>
+              )}
+
+              {/* Toast & Mismatch Overlays */}
               {statusToast && (
-                <div className="absolute top-1.5 inset-x-2 z-10 text-center pointer-events-none">
+                <div className="absolute top-1.5 inset-x-2 z-20 text-center pointer-events-none">
                   <span
                     className={`inline-block px-2.5 py-0.5 rounded-md text-white text-[10px] font-bold shadow ${
                       statusToast.tone === 'success'
@@ -1175,12 +1259,11 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                 </div>
               )}
 
-              {/* Quick mismatch helper if player switched station manually */}
               {stationMismatch && activeDish && !dishCompleted && (
                 <button
                   type="button"
                   onClick={() => setStationMode(activeDish.station)}
-                  className="absolute top-1.5 inset-x-2 z-10 mx-auto max-w-fit px-2.5 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold shadow"
+                  className="absolute top-1.5 inset-x-2 z-20 mx-auto max-w-fit px-2.5 py-0.5 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold shadow"
                 >
                   Đơn "{activeDish.name}" ở{' '}
                   {activeDish.station === 'drinks' ? 'Quầy Nước' : 'Bếp Ăn'} · Bấm về
@@ -1188,77 +1271,110 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
               )}
 
               {dishCompleted && activeOrder && activeDish ? (
-                <div className="my-auto flex flex-col items-center gap-1.5 text-center w-full">
-                  <DishPlateArt dishId={activeDish.id} size={64} />
+                <div className="relative z-10 my-auto flex flex-col items-center gap-1.5 text-center w-full p-2">
+                  <DishPlateArt dishId={activeDish.id} size={62} />
                   <div className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow">
                     <Check className="w-3.5 h-3.5" />
                     <span>Đang tự mang ra {activeOrder.tableLabel}...</span>
                   </div>
                 </div>
               ) : (
-                <>
-                  {/* Stage Header Tag for 2-stage drinks */}
+                <div className="relative z-10 w-full h-full flex flex-col items-center justify-center px-3 py-1.5">
+                  {/* Compact 2-stage indicator when crafting layered drinks */}
                   {activeDish && hasTwoStages && activeDish.station === stationMode && (
-                    <div className="w-full flex items-center justify-between text-[10px] font-extrabold shrink-0 mb-0.5">
+                    <div className="flex items-center gap-1.5 mb-1 shrink-0">
                       <span
-                        className={`px-1.5 py-0.5 rounded ${
+                        className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold border ${
                           stage1Done
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'bg-sky-500/25 text-sky-200'
+                            ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+                            : 'bg-sky-100 border-sky-400 text-sky-900'
                         }`}
                       >
-                        {stage1Done
-                          ? 'Bước 1: Xong Cốt ✓'
-                          : 'Bước 1/2: Pha Cốt Nền'}
+                        {stage1Done ? 'Bước 1: Cốt ✓' : 'Bước 1: Pha Cốt'}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded ${
+                        className={`px-2 py-0.5 rounded-md text-[9.5px] font-extrabold border ${
                           stage1Done
-                            ? 'bg-violet-500/35 text-violet-200 ring-1 ring-violet-400'
-                            : 'bg-slate-800 text-slate-400'
+                            ? 'bg-violet-100 border-violet-500 text-violet-900'
+                            : 'bg-white/80 border-slate-300 text-slate-500'
                         }`}
                       >
-                        Bước 2/2: Kem & Topping
+                        Bước 2: Kem & Topping
                       </span>
                     </div>
                   )}
 
-                  {/* Active Mix / Cookware Bowl */}
-                  <div className="w-full flex-1 min-h-0 flex items-center justify-center relative">
+                  {/* Authentic Centerpiece Cookware / Crystal Barista Mixing Vessel */}
+                  <div className="relative w-full max-w-[380px] flex items-center justify-center">
+                    {/* Gas Burner Grate & Flame Glow underneath (Food) OR Stainless Drip Mat (Drinks) */}
+                    {isDrinks ? (
+                      <div
+                        className={`absolute -bottom-2 inset-x-8 h-3.5 rounded-full border transition-all ${
+                          methodMatched
+                            ? 'bg-cyan-300/55 border-cyan-500 shadow-[0_0_12px_rgba(34,211,238,0.65)]'
+                            : 'bg-[#CBDCE8] border-[#96B8CE]'
+                        }`}
+                      />
+                    ) : (
+                      <div className="absolute -bottom-2.5 inset-x-10 flex flex-col items-center pointer-events-none">
+                        <div
+                          className={`w-full h-3.5 rounded-full border-2 transition-all ${
+                            methodMatched
+                              ? 'bg-gradient-to-r from-orange-500 via-amber-300 to-orange-500 border-orange-700 shadow-[0_0_14px_rgba(249,115,22,0.85)]'
+                              : 'bg-[#475569] border-[#334155]'
+                          }`}
+                        />
+                      </div>
+                    )}
+
+                    {/* Left & Right Pan / Shaker Handles */}
                     <div
-                      className={`w-full h-full max-h-[100px] rounded-2xl border-4 flex flex-wrap items-center justify-center content-center gap-1.5 px-2 py-1 transition-all ${
-                        methodMatched
-                          ? isDrinks
-                            ? 'border-sky-300 bg-gradient-to-b from-slate-800 to-sky-950 shadow-inner'
-                            : 'border-orange-300 bg-gradient-to-b from-stone-800 to-amber-950 shadow-inner'
-                          : isDrinks
-                            ? 'border-sky-400/60 bg-gradient-to-b from-slate-800 to-slate-950 shadow-inner'
-                            : 'border-amber-500/50 bg-gradient-to-b from-stone-800 to-stone-950 shadow-inner'
+                      className={`hidden sm:flex items-center justify-center w-4 h-6 rounded-l-lg border-y-2 border-l-2 shrink-0 ${
+                        isDrinks
+                          ? 'bg-gradient-to-b from-[#E2E8F0] to-[#94A3B8] border-[#475569]'
+                          : 'bg-gradient-to-b from-[#A16236] to-[#6B3A19] border-[#451A03]'
+                      }`}
+                    />
+
+                    {/* Bright High-Contrast Interior Vessel */}
+                    <div
+                      className={`relative flex-1 min-h-[68px] max-h-[86px] rounded-[18px] border-[3px] px-2.5 py-1.5 flex flex-wrap items-center justify-center content-center gap-1.5 shadow-md transition-all ${
+                        isDrinks
+                          ? methodMatched
+                            ? 'border-[#0284C7] bg-gradient-to-b from-[#FFFFFF] via-[#E6F7FF] to-[#CCEFFF] shadow-[inset_0_2px_8px_rgba(14,165,233,0.22)]'
+                            : 'border-[#6488A1] bg-gradient-to-b from-[#FFFFFF] via-[#F4FAFF] to-[#E3F2FD]'
+                          : methodMatched
+                            ? 'border-[#B45309] bg-gradient-to-b from-[#FFFDF7] via-[#FEF3C7] to-[#FDE68A] shadow-[inset_0_2px_10px_rgba(234,88,12,0.25)]'
+                            : 'border-[#9A5B2C] bg-gradient-to-b from-[#FFFDF9] via-[#FAF3E8] to-[#F1E2CC]'
                       }`}
                     >
                       {addedMains.length === 0 &&
                       addedSeasonings.length === 0 &&
                       addedStage2.length === 0 ? (
-                        <span className="text-[11px] font-semibold text-slate-400 text-center px-2">
+                        <span
+                          className={`text-[11px] font-bold text-center px-2 ${
+                            isDrinks ? 'text-sky-900/70' : 'text-amber-950/65'
+                          }`}
+                        >
                           {vesselMatched
                             ? isDrinks
-                              ? 'Chạm / kéo syrup, cốt trà, đá, topping vào ly'
-                              : 'Chạm / kéo nguyên liệu & gia vị vào bếp'
+                              ? 'Thả syrup, cốt trà, đá & topping vào bình pha'
+                              : 'Thả nguyên liệu & gia vị vào chảo nấu'
                             : isDrinks
-                              ? 'Chọn Ly / Tách / Tô Bingsu trước rồi pha chế'
-                              : 'Kéo / chạm Tô hoặc Dĩa trước rồi thêm nguyên liệu'}
+                              ? 'Chọn Ly / Tách / Tô Bingsu ở trên trước'
+                              : 'Chọn Tô / Dĩa / Nồi ở trên trước'}
                         </span>
                       ) : inStage2Phase ? (
                         <>
-                          <span className="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-[10px] font-extrabold">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-500 text-emerald-900 text-[10px] font-extrabold">
                             Cốt B1 ✓
                           </span>
                           {addedStage2.map((id) => (
                             <div
                               key={`s2_${id}`}
-                              className="w-8 h-8 rounded-lg bg-white/95 border border-violet-300 flex items-center justify-center shadow"
+                              className="w-7.5 h-7.5 rounded-lg bg-white border border-violet-300 flex items-center justify-center shadow-sm"
                             >
-                              <IngredientIcon id={id} size={25} />
+                              <IngredientIcon id={id} size={23} />
                             </div>
                           ))}
                         </>
@@ -1266,111 +1382,135 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                         [...addedMains, ...addedSeasonings].map((id) => (
                           <div
                             key={id}
-                            className="w-8 h-8 rounded-lg bg-white/95 border border-slate-300 flex items-center justify-center shadow"
+                            className={`w-7.5 h-7.5 rounded-lg bg-white border flex items-center justify-center shadow-sm ${
+                              isDrinks ? 'border-sky-300' : 'border-amber-300'
+                            }`}
                           >
-                            <IngredientIcon id={id} size={25} />
+                            <IngredientIcon id={id} size={23} />
                           </div>
                         ))
                       )}
                     </div>
+
+                    <div
+                      className={`hidden sm:flex items-center justify-center w-4 h-6 rounded-r-lg border-y-2 border-r-2 shrink-0 ${
+                        isDrinks
+                          ? 'bg-gradient-to-b from-[#E2E8F0] to-[#94A3B8] border-[#475569]'
+                          : 'bg-gradient-to-b from-[#A16236] to-[#6B3A19] border-[#451A03]'
+                      }`}
+                    />
                   </div>
-
-                  {/* Interactive Precision Gauge */}
-                  {methodMatched && activeMethodMeta ? (
-                    <div className="w-full shrink-0 pt-1.5 flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-extrabold">
-                        <span className="inline-flex items-center gap-1 text-amber-300">
-                          {isDrinks ? (
-                            <Gauge className="w-3.5 h-3.5 text-sky-400" />
-                          ) : (
-                            <Thermometer className="w-3.5 h-3.5 text-orange-400" />
-                          )}
-                          <span>
-                            Chuẩn: {activeMethodMeta.targetMinTemp}
-                            {isDrinks ? '%' : '°'}–{activeMethodMeta.targetMaxTemp}
-                            {isDrinks ? '%' : '°C'}
-                          </span>
-                        </span>
-                        <span
-                          className={`tabular-nums px-1.5 py-0.5 rounded ${
-                            isNeedleInZone
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'bg-slate-800 text-slate-200'
-                          }`}
-                        >
-                          {currentGaugeDisplay}
-                          {isDrinks ? '%' : '°C'}
-                        </span>
-                      </div>
-
-                      <div
-                        onClick={handleLockTemperature}
-                        className="relative w-full h-5 rounded-full bg-slate-800 border border-slate-600 overflow-hidden cursor-pointer"
-                      >
-                        <div
-                          className="absolute inset-0 opacity-75"
-                          style={{
-                            background: isDrinks
-                              ? 'linear-gradient(90deg, #38BDF8 0%, #34D399 45%, #A855F7 80%, #F43F5E 100%)'
-                              : 'linear-gradient(90deg, #38BDF8 0%, #FACC15 35%, #F97316 70%, #EF4444 100%)',
-                          }}
-                        />
-                        <div
-                          className="absolute inset-y-0 bg-emerald-500/85 border-x-2 border-white shadow-[0_0_8px_rgba(16,185,129,0.9)]"
-                          style={{
-                            left: `${targetLeftPct}%`,
-                            width: `${targetWidthPct}%`,
-                          }}
-                        />
-                        <div
-                          className="absolute top-0 bottom-0 w-1.5 -ml-[3px] bg-white border border-slate-950 shadow-md"
-                          style={{ left: `${needleRatio * 100}%` }}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleLockTemperature}
-                        className={`w-full py-1.5 rounded-lg text-xs font-extrabold transition-transform active:scale-[0.98] shadow ${
-                          isNeedleInZone
-                            ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                        }`}
-                      >
-                        {isDrinks
-                          ? inStage2Phase
-                            ? 'Chốt Topping Bước 2! (Space)'
-                            : 'Chốt Pha Chế! (Space)'
-                          : 'Chốt Nhiệt Độ! (Space)'}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="w-full flex items-center justify-between gap-2 shrink-0 pt-1 text-[10px] font-bold text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        {isDrinks ? (
-                          <Gauge className="w-3.5 h-3.5 text-slate-500" />
-                        ) : (
-                          <Thermometer className="w-3.5 h-3.5 text-slate-500" />
-                        )}
-                        <span>
-                          {readyForCurrentMethod
-                            ? isDrinks
-                              ? 'Bấm máy pha chế bên dưới để canh chuẩn!'
-                              : 'Bấm chế độ nấu bên dưới để canh nhiệt!'
-                            : inStage2Phase
-                              ? 'Thêm đủ kem & topping Bước 2 để hoàn thiện'
-                              : isDrinks
-                                ? 'Đủ ly + nguyên liệu Bước 1 để bật máy pha'
-                                : 'Đủ tô/dĩa + nguyên liệu + gia vị để bật bếp'}
-                        </span>
-                      </span>
-                    </div>
-                  )}
-                </>
+                </div>
               )}
             </div>
 
-            {/* Row 3: 4 Food Methods OR 4 Drink Bar Machines */}
+            {/* Row 3: Dedicated Unclipped Gauge & Action Strip (Never Overlapped or Cut Off!) */}
+            {!dishCompleted && (
+              <div
+                className={`shrink-0 rounded-xl border px-2.5 py-1.5 flex flex-col gap-1 ${
+                  isDrinks
+                    ? 'bg-white/95 border-[#89C0DF]'
+                    : 'bg-[#FFFDF8] border-[#C99B6B]'
+                }`}
+              >
+                {methodMatched && activeMethodMeta ? (
+                  <>
+                    <div className="flex items-center justify-between text-[10.5px] font-extrabold">
+                      <span
+                        className={`inline-flex items-center gap-1 ${
+                          isDrinks ? 'text-sky-900' : 'text-amber-950'
+                        }`}
+                      >
+                        {isDrinks ? (
+                          <Gauge className="w-3.5 h-3.5 text-sky-600" />
+                        ) : (
+                          <Thermometer className="w-3.5 h-3.5 text-orange-600" />
+                        )}
+                        <span className="tabular-nums">
+                          Chuẩn: {activeMethodMeta.targetMinTemp}
+                          {isDrinks ? '%' : '°'}–{activeMethodMeta.targetMaxTemp}
+                          {isDrinks ? '%' : '°C'}
+                        </span>
+                      </span>
+                      <span
+                        className={`tabular-nums px-2 py-0.5 rounded-md font-extrabold ${
+                          isNeedleInZone
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-slate-800 text-white'
+                        }`}
+                      >
+                        {currentGaugeDisplay}
+                        {isDrinks ? '%' : '°C'}
+                      </span>
+                    </div>
+
+                    <div
+                      onClick={handleLockTemperature}
+                      className="relative w-full h-4.5 rounded-full bg-slate-200 border border-slate-400 overflow-hidden cursor-pointer"
+                    >
+                      <div
+                        className="absolute inset-0 opacity-85"
+                        style={{
+                          background: isDrinks
+                            ? 'linear-gradient(90deg, #38BDF8 0%, #34D399 45%, #A855F7 80%, #F43F5E 100%)'
+                            : 'linear-gradient(90deg, #38BDF8 0%, #FACC15 35%, #F97316 70%, #EF4444 100%)',
+                        }}
+                      />
+                      <div
+                        className="absolute inset-y-0 bg-emerald-500/85 border-x-2 border-white shadow-[0_0_8px_rgba(16,185,129,0.9)]"
+                        style={{
+                          left: `${targetLeftPct}%`,
+                          width: `${targetWidthPct}%`,
+                        }}
+                      />
+                      <div
+                        className="absolute top-0 bottom-0 w-2 -ml-1 bg-white border-2 border-slate-950 shadow-md"
+                        style={{ left: `${needleRatio * 100}%` }}
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleLockTemperature}
+                      className={`w-full py-1.5 rounded-lg text-xs font-extrabold transition-transform active:scale-[0.98] shadow ${
+                        isNeedleInZone
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                      }`}
+                    >
+                      {isDrinks
+                        ? inStage2Phase
+                          ? 'Chốt Topping Bước 2! (Space)'
+                          : 'Chốt Pha Chế! (Space)'
+                        : 'Chốt Nhiệt Độ! (Space)'}
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-600 py-0.5">
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      {isDrinks ? (
+                        <Gauge className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                      ) : (
+                        <Thermometer className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {readyForCurrentMethod
+                          ? isDrinks
+                            ? 'Bấm máy pha chế bên dưới để canh chuẩn!'
+                            : 'Bấm nút bếp bên dưới để canh nhiệt!'
+                          : inStage2Phase
+                            ? 'Thêm đủ kem & topping Bước 2 để bật máy'
+                            : isDrinks
+                              ? 'Đủ ly + nguyên liệu Bước 1 để bật máy'
+                              : 'Đủ dụng cụ + nguyên liệu + gia vị để bật bếp'}
+                      </span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Row 4: Full-Label Appliance Controls (No Truncation) */}
             <div className="grid grid-cols-4 gap-1 shrink-0">
               {currentMethods.map((m) => {
                 const isActive = activeMethod === m.id;
@@ -1382,14 +1522,18 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                     type="button"
                     disabled={!activeDish || dishCompleted || methodMatched}
                     onClick={() => handleSelectCookingMethod(m.id)}
-                    className={`py-1.5 px-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold border inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
+                    className={`py-1.5 px-1 rounded-lg text-[10.5px] font-extrabold border border-b-2 inline-flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
                       isActive
                         ? isDrinks
-                          ? 'bg-sky-600 text-white border-sky-700'
-                          : 'bg-orange-600 text-white border-orange-700'
+                          ? 'bg-sky-600 text-white border-sky-800 shadow-inner'
+                          : 'bg-orange-600 text-white border-orange-800 shadow-inner'
                         : isTarget && readyForCurrentMethod && !activeMethod
-                          ? 'bg-amber-100 text-amber-950 border-amber-500 ring-2 ring-amber-400 animate-pulse'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? isDrinks
+                            ? 'bg-cyan-100 text-sky-950 border-cyan-600 ring-2 ring-cyan-300'
+                            : 'bg-amber-100 text-amber-950 border-amber-600 ring-2 ring-amber-300'
+                          : isDrinks
+                            ? 'bg-white text-slate-700 border-sky-300 hover:bg-sky-50'
+                            : 'bg-[#FFFDF9] text-stone-800 border-amber-900/25 hover:bg-amber-50'
                     }`}
                   >
                     {isDrinks ? (
@@ -1397,195 +1541,199 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
                     ) : (
                       <Flame className="w-3 h-3 shrink-0" />
                     )}
-                    <span className="truncate">{m.shortLabel}</span>
+                    <span>{m.shortLabel}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Row 4: 8 Food Seasoning Bottles OR 6 Drink Ice/Sugar/Cream Trays */}
-            {isDrinks ? (
-              <div className="grid grid-cols-6 gap-1 shrink-0">
-                {DRINK_TRAY_INGREDIENTS.map((item) => {
-                  const qty = pantryStock[item.id] ?? 0;
-                  const isNeeded = Boolean(
-                    !stationMismatch &&
-                      activeDish &&
-                      (inStage2Phase
-                        ? activeDish.stage2Ingredients?.includes(item.id)
-                        : activeDish.mainIngredients.includes(item.id))
-                  );
-                  const isDone = inStage2Phase
-                    ? addedStage2.includes(item.id)
-                    : addedMains.includes(item.id);
-                  const shouldGlow = Boolean(isNeeded && !isDone && qty > 0);
-                  return (
-                    <div
-                      key={item.id}
-                      className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
-                        isDone
-                          ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
-                          : shouldGlow
-                            ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
-                            : isNeeded && !isDone && qty <= 0
-                              ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
-                              : qty <= 0
-                                ? 'border-slate-200 bg-slate-100/85'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        draggable={false}
-                        title={
-                          qty <= 0
-                            ? `${item.name} đã hết — bấm + để mua (+${item.restockQty} · ${item.restockPackPrice} Xu)`
-                            : `${item.name} (Còn: ${qty})`
-                        }
-                        onPointerDown={(e) => {
-                          if (dishCompleted) return;
-                          e.preventDefault();
-                          if (qty <= 0) {
-                            showQuickToast(
-                              `Hết ${item.name}! Bấm dấu + để mua (+${item.restockQty} · ${item.restockPackPrice} Xu).`
-                            );
-                            return;
-                          }
-                          setDragGhost({
-                            kind: 'ingredient',
-                            id: item.id,
-                            x: e.clientX,
-                            y: e.clientY,
-                            startX: e.clientX,
-                            startY: e.clientY,
-                            dragging: false,
-                          });
-                        }}
-                        className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
-                          qty <= 0 && !isNeeded && !isDone ? 'opacity-60' : ''
+            {/* Row 5: Oak Spice Shelf (Food) OR Chilled Drink Tray (Drinks) */}
+            <div
+              className={`rounded-xl border p-1 shrink-0 ${
+                isDrinks
+                  ? 'bg-[#C9E5F5] border-[#7DB8DB]'
+                  : 'bg-[#DFC6A6] border-[#B68857]'
+              }`}
+            >
+              {isDrinks ? (
+                <div className="grid grid-cols-6 gap-1">
+                  {DRINK_TRAY_INGREDIENTS.map((item) => {
+                    const qty = pantryStock[item.id] ?? 0;
+                    const isNeeded = Boolean(
+                      !stationMismatch &&
+                        activeDish &&
+                        (inStage2Phase
+                          ? activeDish.stage2Ingredients?.includes(item.id)
+                          : activeDish.mainIngredients.includes(item.id))
+                    );
+                    const isDone = inStage2Phase
+                      ? addedStage2.includes(item.id)
+                      : addedMains.includes(item.id);
+                    const shouldGlow = Boolean(isNeeded && !isDone && qty > 0);
+                    return (
+                      <div
+                        key={item.id}
+                        className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
+                          isDone
+                            ? 'border-2 border-emerald-500 bg-emerald-50 opacity-70'
+                            : shouldGlow
+                              ? 'border-2 border-cyan-500 bg-cyan-50 ring-2 ring-cyan-300/70 shadow-sm'
+                              : isNeeded && !isDone && qty <= 0
+                                ? 'border-2 border-rose-500 bg-rose-50 ring-1 ring-rose-300'
+                                : qty <= 0
+                                  ? 'border-sky-200 bg-slate-100/85'
+                                  : 'border-sky-200 bg-white/95 hover:bg-sky-50'
                         }`}
                       >
-                        <IngredientIcon id={item.id} size={22} />
-                        <span className="text-[8px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
-                          {item.shortName ?? item.name}
-                        </span>
-                      </button>
-
-                      {qty <= 0 ? (
                         <button
                           type="button"
-                          title={`Mua thêm ${item.name} (+${item.restockQty} · ${item.restockPackPrice} Xu)`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRestockIngredient(item.id);
-                          }}
-                          className="absolute -top-1 -right-1 h-[18px] px-1 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[8.5px] font-extrabold inline-flex items-center gap-0.5 shadow"
-                        >
-                          <Plus className="w-2.5 h-2.5" />
-                          <span>{item.restockPackPrice}</span>
-                        </button>
-                      ) : (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-slate-800 text-white text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
-                          {qty}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="grid grid-cols-8 gap-1 shrink-0">
-                {FOOD_SEASONING_INGREDIENTS.map((seas) => {
-                  const qty = pantryStock[seas.id] ?? 0;
-                  const isNeeded =
-                    !stationMismatch && activeDish?.seasonings.includes(seas.id);
-                  const isDone = addedSeasonings.includes(seas.id);
-                  const shouldGlow = Boolean(
-                    allMainsAdded && isNeeded && !isDone && qty > 0
-                  );
-                  return (
-                    <div
-                      key={seas.id}
-                      className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
-                        isDone
-                          ? 'border-2 border-emerald-500 bg-emerald-100/80 opacity-65'
-                          : shouldGlow
-                            ? 'border-2 border-amber-500 bg-amber-100 ring-2 ring-amber-300/75 shadow-sm'
-                            : isNeeded && !isDone && qty <= 0
-                              ? 'border-2 border-rose-500 bg-rose-50 ring-2 ring-rose-300/75'
-                              : qty <= 0
-                                ? 'border-slate-200 bg-slate-100/85'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        draggable={false}
-                        title={
-                          qty <= 0
-                            ? `${seas.name} đã hết — bấm + để mua (+${seas.restockQty} · ${seas.restockPackPrice} Xu)`
-                            : `${seas.name} (Còn: ${qty})`
-                        }
-                        onPointerDown={(e) => {
-                          if (dishCompleted) return;
-                          e.preventDefault();
-                          if (qty <= 0) {
-                            showQuickToast(
-                              `Hết ${seas.name}! Bấm dấu + để mua (+${seas.restockQty} · ${seas.restockPackPrice} Xu).`
-                            );
-                            return;
+                          draggable={false}
+                          title={
+                            qty <= 0
+                              ? `${item.name} đã hết — bấm + để mua thêm`
+                              : `${item.name} (Còn: ${qty})`
                           }
-                          setDragGhost({
-                            kind: 'ingredient',
-                            id: seas.id,
-                            x: e.clientX,
-                            y: e.clientY,
-                            startX: e.clientX,
-                            startY: e.clientY,
-                            dragging: false,
-                          });
-                        }}
-                        className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
-                          qty <= 0 && !isNeeded && !isDone ? 'opacity-60' : ''
+                          onPointerDown={(e) => {
+                            if (dishCompleted) return;
+                            e.preventDefault();
+                            if (qty <= 0) {
+                              setRestockPickerIngId(item.id);
+                              return;
+                            }
+                            setDragGhost({
+                              kind: 'ingredient',
+                              id: item.id,
+                              x: e.clientX,
+                              y: e.clientY,
+                              startX: e.clientX,
+                              startY: e.clientY,
+                              dragging: false,
+                            });
+                          }}
+                          className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
+                            qty <= 0 && !isNeeded && !isDone ? 'opacity-55' : ''
+                          }`}
+                        >
+                          <IngredientIcon id={item.id} size={20} />
+                          <span className="text-[7.5px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
+                            {item.shortName ?? item.name}
+                          </span>
+                        </button>
+
+                        {qty <= 0 ? (
+                          <button
+                            type="button"
+                            aria-label={`Mua thêm ${item.name}`}
+                            title={`Mua thêm ${item.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRestockPickerIngId(item.id);
+                            }}
+                            className="absolute -top-1 -right-1 w-[18px] h-[18px] rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white inline-flex items-center justify-center shadow"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.75]" />
+                          </button>
+                        ) : (
+                          <span className="absolute -top-1 -right-1 min-w-[15px] h-[14px] px-0.5 rounded-full bg-sky-900 text-white text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
+                            {qty}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid grid-cols-8 gap-1">
+                  {FOOD_SEASONING_INGREDIENTS.map((seas) => {
+                    const qty = pantryStock[seas.id] ?? 0;
+                    const isNeeded =
+                      !stationMismatch && activeDish?.seasonings.includes(seas.id);
+                    const isDone = addedSeasonings.includes(seas.id);
+                    const shouldGlow = Boolean(
+                      allMainsAdded && isNeeded && !isDone && qty > 0
+                    );
+                    return (
+                      <div
+                        key={seas.id}
+                        className={`relative rounded-lg border p-0.5 flex flex-col items-center justify-center transition-all ${
+                          isDone
+                            ? 'border-2 border-emerald-500 bg-emerald-50 opacity-70'
+                            : shouldGlow
+                              ? 'border-2 border-amber-500 bg-amber-50 ring-2 ring-amber-300/75 shadow-sm'
+                              : isNeeded && !isDone && qty <= 0
+                                ? 'border-2 border-rose-500 bg-rose-50 ring-1 ring-rose-300'
+                                : qty <= 0
+                                  ? 'border-amber-900/15 bg-stone-100/85'
+                                  : 'border-amber-900/20 bg-[#FFFDF9] hover:bg-amber-50'
                         }`}
                       >
-                        <IngredientIcon id={seas.id} size={22} />
-                        <span className="text-[8px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
-                          {seas.shortName ?? seas.name}
-                        </span>
-                      </button>
-
-                      {qty <= 0 ? (
                         <button
                           type="button"
-                          title={`Mua thêm ${seas.name} (+${seas.restockQty} · ${seas.restockPackPrice} Xu)`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRestockIngredient(seas.id);
+                          draggable={false}
+                          title={
+                            qty <= 0
+                              ? `${seas.name} đã hết — bấm + để mua thêm`
+                              : `${seas.name} (Còn: ${qty})`
+                          }
+                          onPointerDown={(e) => {
+                            if (dishCompleted) return;
+                            e.preventDefault();
+                            if (qty <= 0) {
+                              setRestockPickerIngId(seas.id);
+                              return;
+                            }
+                            setDragGhost({
+                              kind: 'ingredient',
+                              id: seas.id,
+                              x: e.clientX,
+                              y: e.clientY,
+                              startX: e.clientX,
+                              startY: e.clientY,
+                              dragging: false,
+                            });
                           }}
-                          className="absolute -top-1 -right-1 h-[18px] px-1 rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[8.5px] font-extrabold inline-flex items-center gap-0.5 shadow"
+                          className={`w-full flex flex-col items-center justify-center p-0.5 touch-none ${
+                            qty <= 0 && !isNeeded && !isDone ? 'opacity-55' : ''
+                          }`}
                         >
-                          <Plus className="w-2.5 h-2.5" />
-                          <span>{seas.restockPackPrice}</span>
+                          <IngredientIcon id={seas.id} size={20} />
+                          <span className="text-[7.5px] font-bold text-slate-700 leading-none mt-0.5 truncate max-w-full">
+                            {seas.shortName ?? seas.name}
+                          </span>
                         </button>
-                      ) : (
-                        <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-slate-800 text-white text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
-                          {qty}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+
+                        {qty <= 0 ? (
+                          <button
+                            type="button"
+                            aria-label={`Mua thêm ${seas.name}`}
+                            title={`Mua thêm ${seas.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRestockPickerIngId(seas.id);
+                            }}
+                            className="absolute -top-1 -right-1 w-[18px] h-[18px] rounded-md bg-rose-600 hover:bg-rose-700 active:scale-95 text-white inline-flex items-center justify-center shadow"
+                          >
+                            <Plus className="w-3 h-3 stroke-[2.75]" />
+                          </button>
+                        ) : (
+                          <span className="absolute -top-1 -right-1 min-w-[15px] h-[14px] px-0.5 rounded-full bg-[#4A2E1A] text-[#FEF3C7] text-[8px] font-extrabold flex items-center justify-center tabular-nums pointer-events-none">
+                            {qty}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* RIGHT: 6x4 Visual Pantry (Food) OR 6x4 Barista Syrup, Base & Topping Shelves (Drinks) */}
+          {/* RIGHT PANTRY (6 cols, clean full-height 6x4 shelves without extra header text) */}
           <div
-            className={`col-span-7 h-full min-h-0 rounded-xl border p-1.5 sm:p-2 grid grid-cols-6 grid-rows-4 gap-1 sm:gap-1.5 shadow-sm overflow-hidden ${
+            className={`col-span-6 h-full min-h-0 rounded-xl border-2 p-2 grid grid-cols-6 grid-rows-4 gap-1.5 shadow-inner overflow-hidden ${
               isDrinks
-                ? 'bg-[#F4FAFF] border-sky-300/90'
-                : 'bg-[#FFFBF5] border-amber-300/90'
+                ? 'bg-gradient-to-b from-[#E0F2FE] via-[#D2EAF9] to-[#C2E1F5] border-[#6FAFD4]'
+                : 'bg-gradient-to-b from-[#EAD7BE] via-[#E1C9AA] to-[#D6B995] border-[#B88655]'
             }`}
           >
             {isDrinks
@@ -1595,6 +1743,96 @@ export const CookingPanelModal: React.FC<CookingPanelModalProps> = ({
               : FOOD_MAIN_INGREDIENTS.map((ing) => renderIngredientTile(ing))}
           </div>
         </div>
+
+        {/* Quantity Restock Picker Modal (Choose 1 or 5 — Prices Shown Here Only) */}
+        {pickerMeta && (
+          <div
+            className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/55 backdrop-blur-[1px] p-3"
+            onClick={() => setRestockPickerIngId(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[330px] rounded-2xl border-2 p-4 shadow-2xl flex flex-col gap-3 ${
+                isDrinks
+                  ? 'bg-[#F4FAFF] border-sky-700 text-slate-900'
+                  : 'bg-[#FFFBF4] border-[#6E3D1C] text-stone-900'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${
+                      isDrinks
+                        ? 'bg-sky-50 border-sky-200'
+                        : 'bg-amber-50 border-amber-200'
+                    }`}
+                  >
+                    <IngredientIcon id={pickerMeta.id} size={38} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-extrabold leading-tight truncate">
+                      Nhập {pickerMeta.name}
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-600 mt-0.5 tabular-nums">
+                      Đơn giá: {pickerMeta.unitPrice} Xu / phần · Hiện có:{' '}
+                      {coins} Xu
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Đóng bảng mua nguyên liệu"
+                  onClick={() => setRestockPickerIngId(null)}
+                  className="w-7 h-7 rounded-lg bg-slate-200/80 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {([1, 5] as const).map((qty) => {
+                  const totalCost = pickerMeta.unitPrice * qty;
+                  const canAfford = coins >= totalCost;
+                  return (
+                    <button
+                      key={qty}
+                      type="button"
+                      disabled={!canAfford}
+                      onClick={() => handleConfirmRestock(pickerMeta.id, qty)}
+                      className={`rounded-xl border-2 py-2.5 px-3 flex flex-col items-center justify-center gap-1 transition-all ${
+                        canAfford
+                          ? isDrinks
+                            ? 'bg-white border-sky-500 hover:bg-sky-50 active:scale-[0.98] shadow-sm'
+                            : 'bg-white border-amber-600 hover:bg-amber-50 active:scale-[0.98] shadow-sm'
+                          : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+                      }`}
+                    >
+                      <span className="text-sm font-extrabold text-slate-900 tabular-nums">
+                        Mua x{qty}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs font-extrabold tabular-nums ${
+                          canAfford ? 'text-amber-700' : 'text-rose-600'
+                        }`}
+                      >
+                        <Coins className="w-3.5 h-3.5 text-amber-500" />
+                        <span>{totalCost} Xu</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setRestockPickerIngId(null)}
+                className="w-full py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Floating Pointer Drag Ghost */}
