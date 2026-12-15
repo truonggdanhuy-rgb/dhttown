@@ -1,5 +1,6 @@
 // Consolidated Hair Sprites (Sheet, New Salon 20, Bunny Salon, Cropped Male & Traditional Hairs)
 import snowmanHairsSheetUrl from '../assets/snowman_hairs_sheet.png';
+import femaleSalonHairsSheetUrl from '../assets/female_salon_hairs_sheet.png';
 import { triggerPackRefresh } from '../engine/packLoader';
 
 export interface HairBitmapSprite {
@@ -12614,7 +12615,11 @@ export type ImageHairStyleId =
   | 'snowman_v2_hair_female'
   | 'ong_trum_hair_female'
   | 'startea_hair_male'
-  | 'startea_hair_female';
+  | 'startea_hair_female'
+  | 'nau_ngot_ngao_v1_hair'
+  | 'nau_ngot_ngao_v2_hair'
+  | 'giai_nhan_v1_hair'
+  | 'giai_nhan_v2_hair';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -12816,6 +12821,118 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dh: 62.5,
     },
   },
+  nau_ngot_ngao_v1_hair: {
+    sheetUrl: femaleSalonHairsSheetUrl,
+    frontBehind: {
+      sx: 192,
+      sy: 8,
+      sw: 172,
+      sh: 54,
+      dx: 11.0,
+      dy: 44.65,
+      dw: 74.0,
+      dh: 18.35,
+    },
+    front: {
+      sx: 8,
+      sy: 8,
+      sw: 172,
+      sh: 162,
+      dx: 11.0,
+      dy: -7.0,
+      dw: 74.0,
+      dh: 55.05,
+    },
+    back: {
+      sx: 376,
+      sy: 8,
+      sw: 160,
+      sh: 203,
+      dx: 13.5,
+      dy: -7.0,
+      dw: 69.0,
+      dh: 71.0,
+    },
+  },
+  nau_ngot_ngao_v2_hair: {
+    sheetUrl: femaleSalonHairsSheetUrl,
+    frontBehind: {
+      sx: 200,
+      sy: 224,
+      sw: 181,
+      sh: 60,
+      dx: 10.5,
+      dy: 44.69,
+      dw: 75.0,
+      dh: 19.91,
+    },
+    front: {
+      sx: 8,
+      sy: 224,
+      sw: 181,
+      sh: 164,
+      dx: 10.5,
+      dy: -6.4,
+      dw: 75.0,
+      dh: 54.41,
+    },
+    back: {
+      sx: 392,
+      sy: 224,
+      sw: 154,
+      sh: 209,
+      dx: 14.0,
+      dy: -6.4,
+      dw: 68.0,
+      dh: 71.0,
+    },
+  },
+  giai_nhan_v1_hair: {
+    sheetUrl: femaleSalonHairsSheetUrl,
+    front: {
+      sx: 8,
+      sy: 444,
+      sw: 151,
+      sh: 209,
+      dx: 14.5,
+      dy: -10.8,
+      dw: 68.0,
+      dh: 71.5,
+    },
+    back: {
+      sx: 172,
+      sy: 444,
+      sw: 143,
+      sh: 222,
+      dx: 17.5,
+      dy: -8.2,
+      dw: 61.0,
+      dh: 84.5,
+    },
+  },
+  giai_nhan_v2_hair: {
+    sheetUrl: femaleSalonHairsSheetUrl,
+    front: {
+      sx: 328,
+      sy: 444,
+      sw: 160,
+      sh: 203,
+      dx: 12.5,
+      dy: -9.8,
+      dw: 71.5,
+      dh: 71.0,
+    },
+    back: {
+      sx: 500,
+      sy: 444,
+      sw: 144,
+      sh: 203,
+      dx: 17.0,
+      dy: -7.2,
+      dw: 62.0,
+      dh: 85.5,
+    },
+  },
 };
 
 const imageHairCache = new Map<string, HTMLImageElement>();
@@ -12840,5 +12957,6 @@ export function getLoadedHairSheetImage(url: string): HTMLImageElement | null {
 
 if (typeof window !== 'undefined') {
   getLoadedHairSheetImage(snowmanHairsSheetUrl);
+  getLoadedHairSheetImage(femaleSalonHairsSheetUrl);
 }
 

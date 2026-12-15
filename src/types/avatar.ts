@@ -117,6 +117,10 @@ export type HairStyleId =
   | 'ong_trum_hair_female'
   | 'startea_hair_male'
   | 'startea_hair_female'
+  | 'nau_ngot_ngao_v1_hair'
+  | 'nau_ngot_ngao_v2_hair'
+  | 'giai_nhan_v1_hair'
+  | 'giai_nhan_v2_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});

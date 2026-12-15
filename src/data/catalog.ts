@@ -222,6 +222,10 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'ong_trum_hair_female', label: 'Tóc Con gái ông trùm' },
   { id: 'startea_hair_male', label: 'Tóc StarTea (Nam)' },
   { id: 'startea_hair_female', label: 'Tóc StarTea (Nữ)' },
+  { id: 'nau_ngot_ngao_v1_hair', label: 'Nâu Ngọt ngào v1' },
+  { id: 'nau_ngot_ngao_v2_hair', label: 'Nâu ngọt ngào v2' },
+  { id: 'giai_nhan_v1_hair', label: 'Giai nhân v1' },
+  { id: 'giai_nhan_v2_hair', label: 'Giai nhân v2' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -244,6 +248,10 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'ong_trum_hair_female',
   'startea_hair_male',
   'startea_hair_female',
+  'nau_ngot_ngao_v1_hair',
+  'nau_ngot_ngao_v2_hair',
+  'giai_nhan_v1_hair',
+  'giai_nhan_v2_hair',
 ]);
 
 export const HAIR_COLORS = [
@@ -4586,6 +4594,11 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980, shop: 'naruto' },
   { id: 'hao_khi_hair', label: 'Tóc Hào khí', gender: 'male', price: 1280 },
   { id: 'hao_khi_female_hair', label: 'Tóc Hào khí (Nữ)', gender: 'female', price: 1420 },
+  // Tóc Nữ mới (Trà Sữa Ngọt Ngào & Phiến Vũ Vân Giai - cố định màu)
+  { id: 'nau_ngot_ngao_v1_hair', label: 'Nâu Ngọt ngào v1', gender: 'female', price: 1520 },
+  { id: 'nau_ngot_ngao_v2_hair', label: 'Nâu ngọt ngào v2', gender: 'female', price: 1560 },
+  { id: 'giai_nhan_v1_hair', label: 'Giai nhân v1', gender: 'female', price: 1650 },
+  { id: 'giai_nhan_v2_hair', label: 'Giai nhân v2', gender: 'female', price: 1680 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
