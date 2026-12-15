@@ -477,7 +477,12 @@ export type SetId =
 
 export type MascotId = 'none';
 
-export type MountId = 'none' | 'roller_skates' | 'jet_hoverboard';
+export type MountId =
+  | 'none'
+  | 'roller_skates'
+  | 'jet_hoverboard'
+  | 'dandelion_mount'
+  | 'spring_broom';
 
 export type ShoesId =
   | 'none'

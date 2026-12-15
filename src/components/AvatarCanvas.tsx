@@ -6,6 +6,7 @@ import {
 } from '../engine/base2Renderer';
 import {
   drawMountPreviewEffects,
+  getMountFlightLeanAngle,
   getMountWorldTransform,
 } from '../engine/mountEffects';
 import { drawPremiumAvatarEffects } from '../engine/premiumEffects';
@@ -88,7 +89,10 @@ function getPreviewQuantizedFrame(
     const info = computeRitaEscanorCastFrame(elapsed, ritaTier);
     return { pFrame: info.pFrame, pSampleTick: info.pSampleTick, castElapsed: elapsed };
   }
-  const isHoverMount = config.mountId === 'jet_hoverboard';
+  const isHoverMount =
+    config.mountId === 'jet_hoverboard' ||
+    config.mountId === 'dandelion_mount' ||
+    config.mountId === 'spring_broom';
   const isSkateMount = config.mountId === 'roller_skates';
   if (action === 'walk' || action === 'serve_cloche') {
     if (isHoverMount) {
@@ -191,11 +195,27 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
         if (ctx) {
           ctx.imageSmoothingEnabled = false;
           ctx.clearRect(0, 0, outW, outH);
-          const sx = Math.round(BASE2_SIDE_PAD * scale);
-          const sy = Math.round((BASE2_TOP_PAD - 32) * scale);
+          const sxOff = config.mountId === 'dandelion_mount' ? 8 : 0;
+          const syTop = config.mountId === 'dandelion_mount' ? 42 : 32;
+          const sx = Math.round((BASE2_SIDE_PAD + sxOff) * scale);
+          const sy = Math.round((BASE2_TOP_PAD - syTop) * scale);
           const mt = getMountWorldTransform(config.mountId, action, tick);
           const dx = Math.round(mt.offsetX * scale);
           const dy = Math.round(mt.offsetY * scale);
+          const flightLean = getMountFlightLeanAngle(
+            config.mountId,
+            action,
+            action === 'walk' || action === 'serve_cloche' ? 1 : 0,
+            tick
+          );
+          if (flightLean !== 0) {
+            const pivotX = dx + (48 - sxOff) * scale;
+            const pivotY = dy + (62 + syTop) * scale;
+            ctx.save();
+            ctx.translate(pivotX, pivotY);
+            ctx.rotate(flightLean);
+            ctx.translate(-pivotX, -pivotY);
+          }
           ctx.drawImage(
             fullCanvas,
             sx,
@@ -217,6 +237,9 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             action,
             castElapsed
           );
+          if (flightLean !== 0) {
+            ctx.restore();
+          }
           drawMountPreviewEffects(ctx, config, -sx, -sy, tick, scale, action);
         }
       }

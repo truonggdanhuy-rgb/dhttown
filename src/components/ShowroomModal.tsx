@@ -31,7 +31,7 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[96vw] xl:max-w-5xl rounded-3xl border-4 border-[#134E4A] bg-[#F8FAFC] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[96vw] xl:max-w-[1220px] rounded-3xl border-4 border-[#134E4A] bg-[#F8FAFC] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Header */}
@@ -61,9 +61,9 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
           </div>
         </div>
 
-        {/* Single Horizontal Row of 6 Mount Cards */}
+        {/* Single Horizontal Row of Mount Cards */}
         <div className="p-2.5 sm:p-4 overflow-x-auto">
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5 min-w-[600px]">
+          <div className="grid grid-cols-8 gap-1.5 sm:gap-2 min-w-[760px]">
             {orderedMountSlots.map((slot) => {
               const liveId = slot.mountId;
               const isOwned = liveId ? ownedMounts.includes(liveId) : false;
@@ -92,9 +92,13 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                       className={`relative aspect-[4/3] rounded-xl border flex items-center justify-center p-1.5 overflow-hidden ${
                         slot.comingSoon
                           ? 'bg-slate-100 border-slate-200'
-                          : isS
-                            ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
-                            : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
+                          : slot.id === 'spring_broom'
+                            ? 'bg-gradient-to-b from-[#4C1D95] via-[#9D174D] to-[#FCE7F3] border-pink-300'
+                            : slot.id === 'dandelion_mount'
+                              ? 'bg-gradient-to-b from-[#1D4ED8] via-[#38BDF8] to-[#E0F2FE] border-sky-300'
+                              : isS
+                                ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
+                                : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
                       }`}
                     >
                       <img

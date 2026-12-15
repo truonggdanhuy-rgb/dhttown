@@ -20,6 +20,7 @@ import {
 import {
   createMountVfxController,
   drawMountGroundVfx,
+  getMountFlightLeanAngle,
   getMountWorldTransform,
   MountVfxController,
   updateMountVfxController,
@@ -1423,7 +1424,10 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                     : undefined;
 
         const curMount = configRef.current.mountId;
-        const isHoverMount = curMount === 'jet_hoverboard';
+        const isHoverMount =
+          curMount === 'jet_hoverboard' ||
+          curMount === 'dandelion_mount' ||
+          curMount === 'spring_broom';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1657,6 +1661,16 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
             if (!curDeliver && ritaElapsedNow !== undefined) {
               drawRitaEscanorBackEffects(vCtx, tCharX, tCharY, s.view, ritaElapsedNow, ritaCast.tier);
             }
+            const flightLean =
+              flyRes.liftY <= 1.5
+                ? getMountFlightLeanAngle(drawCfg.mountId, activeAction, s.dirX, tick)
+                : 0;
+            if (flightLean !== 0) {
+              vCtx.save();
+              vCtx.translate(tCharX, tCharY - 36);
+              vCtx.rotate(flightLean);
+              vCtx.translate(-tCharX, -(tCharY - 36));
+            }
             vCtx.drawImage(sprite, drawX, drawY);
 
             if (!curDeliver) {
@@ -1670,6 +1684,11 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
                 activeAction,
                 effectCastElapsedNow
               );
+            }
+            if (flightLean !== 0) {
+              vCtx.restore();
+            }
+            if (!curDeliver) {
               if (thuongElapsedNow !== undefined) {
                 drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
                 drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);

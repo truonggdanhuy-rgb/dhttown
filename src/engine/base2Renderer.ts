@@ -32,6 +32,7 @@ import {
 } from '../types/avatar';
 import {
   drawMountOverRider,
+  drawMountTopLayer,
   drawMountUnderRider,
   getMountMotionMetrics,
   isActionSuspendingHandItem,
@@ -666,6 +667,46 @@ function getBase2Anim(
     leftHandY = 71 + bodyY + Math.round(swing * 1.4);
     rightHandX = rightExtended ? 67 : Math.round(64 + swing * 2.2);
     rightHandY = 71 + bodyY - Math.round(swing * 1.4);
+  } else if (
+    action !== 'thuong_quan_cast' &&
+    action !== 'phuc_than_cast' &&
+    action !== 'akatsuki_cast' &&
+    action !== 'rita_escanor_cast' &&
+    action !== 'hoa_than_cast' &&
+    action !== 'serve_cloche' &&
+    mount.active &&
+    mount.useDandelionGripPose &&
+    !isCamera
+  ) {
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 0.9);
+    const isMovingDandelion = action === 'walk';
+    if (isMovingDandelion) {
+      leftHandX = leftExtended ? 25 : 24;
+      leftHandY = 62 + bodyY + sway;
+      rightHandX = 71;
+      rightHandY = 45 + bodyY;
+    } else {
+      leftHandX = leftExtended ? 27 : 28;
+      leftHandY = 65 + bodyY + sway;
+      rightHandX = 72;
+      rightHandY = 47 + bodyY;
+    }
+  } else if (
+    action !== 'thuong_quan_cast' &&
+    action !== 'phuc_than_cast' &&
+    action !== 'akatsuki_cast' &&
+    action !== 'rita_escanor_cast' &&
+    action !== 'hoa_than_cast' &&
+    action !== 'serve_cloche' &&
+    mount.active &&
+    mount.useBroomGripPose &&
+    !isCamera
+  ) {
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 0.7);
+    leftHandX = 33;
+    leftHandY = 79 + bodyY + sway;
+    rightHandX = 62;
+    rightHandY = 79 + bodyY - sway;
   }
 
   if (bailiffPose) {
@@ -712,7 +753,7 @@ function drawBackAccessory(
   if (config.backId === 'none') return;
   const by = anim.bodyY;
   const isBack = config.view === 'back';
-  const isSit = action === 'sit';
+  const isSit = action === 'sit' || anim.mount.useSeatedMountPose;
 
   const isScarf =
     config.backId === 'winter_scarf' ||
@@ -2754,6 +2795,14 @@ function drawShadow(
     b.fillEllipse(47.5, 99, 17, 3.0, 'rgba(15, 23, 42, 0.22)');
     return;
   }
+  if (mount?.active && mount.mountId === 'dandelion_mount') {
+    b.fillEllipse(47.5, 99, 10.5, 2.2, 'rgba(15, 23, 42, 0.18)');
+    return;
+  }
+  if (mount?.active && mount.mountId === 'spring_broom') {
+    b.fillEllipse(47.5, 99, 14.5, 2.6, 'rgba(15, 23, 42, 0.2)');
+    return;
+  }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
   b.fillEllipse(
     47.5,
@@ -2774,7 +2823,7 @@ function drawBodyAndArms(
   const by = anim.bodyY;
   const isBack = config.view === 'back';
 
-  const isSit = action === 'sit';
+  const isSit = action === 'sit' || anim.mount.useSeatedMountPose;
   const lDx = isSit ? 0 : anim.mount.leftLegDx;
   const rDx = isSit ? 0 : anim.mount.rightLegDx;
   const lHipX = isSit ? 41.5 : 42.5;
@@ -7471,7 +7520,7 @@ export function renderBase2ToCanvas(
     }
 
     // Phase 2: mount + body + arms + behind-hair headwear + head/face + hi-res outfit + main hair
-    const isSitPose = action === 'sit';
+    const isSitPose = action === 'sit' || anim.mount.useSeatedMountPose;
     const hasHiResBoots = hasHiResOutfit && hasLoadedUnifiedHiResBoots(effectiveConfig);
     buf.reset();
     if (anim.mount.active) {
@@ -7691,9 +7740,22 @@ export function renderBase2ToCanvas(
       if (anim.leftExtended) {
         drawHandItem(buf, effectiveConfig, anim.leftHandX, anim.leftHandY, true, action, tick);
       }
-      if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
+      if (anim.rightExtended && !anim.mount.useDandelionGripPose && !(action === 'wave' && !anim.leftExtended)) {
         drawHandItem(buf, effectiveConfig, anim.rightHandX, anim.rightHandY, false, action, tick);
       }
+    }
+    if (anim.mount.active) {
+      drawMountTopLayer(
+        buf.ctx,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.mount,
+        anim.rightHandX,
+        anim.rightHandY,
+        tick,
+        effectiveConfig.view === 'back',
+        SKIN_PALETTES[effectiveConfig.skinTone]
+      );
     }
     if (!options.skipEffects) {
       drawPremiumAvatarEffects(
@@ -7728,7 +7790,7 @@ export function renderBase2ToCanvas(
   drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
   drawHairBehind(hairWriter, effectiveConfig, anim);
   if (anim.mount.active) {
-    const isSitPose = action === 'sit';
+    const isSitPose = action === 'sit' || anim.mount.useSeatedMountPose;
     const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
     const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
     const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
@@ -7748,7 +7810,7 @@ export function renderBase2ToCanvas(
   }
   drawBodyAndArms(buf, effectiveConfig, anim, action);
   if (anim.mount.active) {
-    const isSitPose = action === 'sit';
+    const isSitPose = action === 'sit' || anim.mount.useSeatedMountPose;
     const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
     const rLegX = (isSitPose ? 53.5 : 52.5) + (isSitPose ? 0 : anim.mount.rightLegDx);
     const lLegBottom = 97 + anim.bodyY + anim.leftLegDy;
@@ -7887,9 +7949,23 @@ export function renderBase2ToCanvas(
     if (anim.leftExtended) {
       drawHandItem(buf, effectiveConfig, anim.leftHandX, anim.leftHandY, true, action, tick);
     }
-    if (anim.rightExtended && !(action === 'wave' && !anim.leftExtended)) {
+    if (anim.rightExtended && !anim.mount.useDandelionGripPose && !(action === 'wave' && !anim.leftExtended)) {
       drawHandItem(buf, effectiveConfig, anim.rightHandX, anim.rightHandY, false, action, tick);
     }
+  }
+
+  if (anim.mount.active) {
+    drawMountTopLayer(
+      buf.ctx,
+      BASE2_SIDE_PAD,
+      BASE2_TOP_PAD,
+      anim.mount,
+      anim.rightHandX,
+      anim.rightHandY,
+      tick,
+      effectiveConfig.view === 'back',
+      SKIN_PALETTES[effectiveConfig.skinTone]
+    );
   }
 
   if (!options.skipEffects) {

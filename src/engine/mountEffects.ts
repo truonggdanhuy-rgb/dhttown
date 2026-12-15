@@ -14,7 +14,16 @@ interface MountParticle {
   vy: number;
   life: number;
   maxLife: number;
-  kind: 'flame' | 'smoke' | 'cyan_spark' | 'skate_streak';
+  kind:
+    | 'flame'
+    | 'smoke'
+    | 'cyan_spark'
+    | 'skate_streak'
+    | 'dandelion_seed'
+    | 'pollen'
+    | 'wind_streak'
+    | 'sakura_petal'
+    | 'pink_sparkle';
   size: number;
 }
 
@@ -42,9 +51,10 @@ export interface MountWorldTransform {
 }
 
 /**
- * Pure crisp integer world offset (no rotation -> zero pixel tearing / wavy artifacts, zero cache bloat).
+ * Pure crisp integer world offset (zero cache bloat).
  * - Bánh Xe Patin: completely steady when standing still; crisp integer carving during walk.
  * - Ván Phản Lực: gentle integer left-right hover glide when idle; steady forward cruise when moving.
+ * - Bồ Công Anh: dreamy breeze micro-drift when floating idle.
  */
 export function getMountWorldTransform(
   mountId: MountId | undefined,
@@ -64,7 +74,62 @@ export function getMountWorldTransform(
     };
   }
 
+  if (mountId === 'dandelion_mount' && action === 'idle') {
+    const ang = ((tick % 2400) / 2400) * Math.PI * 2;
+    return {
+      offsetX: Math.round(Math.sin(ang) * 2),
+      offsetY: 0,
+    };
+  }
+
+  if (mountId === 'spring_broom' && action === 'idle') {
+    const ang = ((tick % 2200) / 2200) * Math.PI * 2;
+    return {
+      offsetX: Math.round(Math.sin(ang) * 2),
+      offsetY: 0,
+    };
+  }
+
   return { offsetX: 0, offsetY: 0 };
+}
+
+/**
+ * Authentic forward-leaning flight tilt ("nhoài người") when gliding/soaring on airborne mounts.
+ */
+export function getMountFlightLeanAngle(
+  mountId: MountId | undefined,
+  action: CharacterAction,
+  dirX: number,
+  tick: number
+): number {
+  if (
+    (mountId !== 'dandelion_mount' && mountId !== 'spring_broom') ||
+    !isMountVisibleForAction(mountId, action)
+  ) {
+    return 0;
+  }
+  if (mountId === 'spring_broom') {
+    if (action === 'walk' || action === 'serve_cloche') {
+      const wave = Math.sin(tick * 0.01) * 0.015;
+      if (dirX > 0.15) return 0.14 + wave;
+      if (dirX < -0.15) return -0.14 + wave;
+      return 0.09 + Math.sin(tick * 0.008) * 0.018;
+    }
+    if (action === 'idle') {
+      return Math.sin(((tick % 2400) / 2400) * Math.PI * 2) * 0.035;
+    }
+    return 0;
+  }
+  if (action === 'walk' || action === 'serve_cloche') {
+    const wave = Math.sin(tick * 0.011) * 0.018;
+    if (dirX > 0.15) return 0.21 + wave;
+    if (dirX < -0.15) return -0.21 + wave;
+    return 0.13 + Math.sin(tick * 0.009) * 0.02;
+  }
+  if (action === 'idle') {
+    return Math.sin(((tick % 2200) / 2200) * Math.PI * 2) * 0.045;
+  }
+  return 0;
 }
 
 export function updateMountVfxController(
@@ -95,6 +160,17 @@ export function updateMountVfxController(
     } else if (p.kind === 'flame') {
       p.vx *= 1 - 2.4 * dt;
       p.vy *= 1 - 2.0 * dt;
+    } else if (p.kind === 'dandelion_seed') {
+      p.x += Math.sin(p.life * 6 + p.size) * 10 * dt;
+      p.vy += Math.cos(p.life * 4) * 5 * dt;
+    } else if (p.kind === 'pollen') {
+      p.vy -= 6 * dt;
+      p.x += Math.sin(p.life * 8) * 7 * dt;
+    } else if (p.kind === 'sakura_petal') {
+      p.x += Math.sin(p.life * 6.5 + p.size) * 14 * dt;
+      p.vy += Math.cos(p.life * 4.5) * 6 * dt;
+    } else if (p.kind === 'pink_sparkle') {
+      p.vy -= 5 * dt;
     }
   }
 
@@ -148,6 +224,112 @@ export function updateMountVfxController(
           maxLife: 0.28,
           kind: 'cyan_spark',
           size: 1,
+        });
+      }
+    }
+    return;
+  }
+
+  if (mountId === 'dandelion_mount') {
+    const interval = isMoving ? 42 : 120;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 52) {
+      ctrl.emitAccumMs = 0;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const bx = -(dirX / len);
+      const by = -(dirY / len);
+      const jitter = Math.sin(tick * 0.037);
+      const puffX = emitterX + 24 + jitter * 5;
+      const puffY = emitterY - 90 - metrics.boardLiftPx * 0.45 + Math.cos(tick * 0.023) * 4;
+
+      // Floating dandelion parachute seeds released from the fluffy sphere
+      ctrl.particles.push({
+        x: puffX,
+        y: puffY,
+        vx: isMoving ? bx * (26 + moveDist * 1.4) + jitter * 12 : -8 + jitter * 14,
+        vy: isMoving ? by * 16 + 8 : 9 + Math.abs(jitter) * 6,
+        life: 0,
+        maxLife: isMoving ? 0.95 : 1.25,
+        kind: 'dandelion_seed',
+        size: Math.floor(tick / 90) % 2 === 0 ? 2 : 1,
+      });
+
+      // Warm golden pollen motes drifting around character & stem
+      if (isMoving || Math.floor(tick / 120) % 2 === 0) {
+        ctrl.particles.push({
+          x: emitterX + 8 + Math.sin(tick * 0.06) * 20,
+          y: emitterY - 56 - Math.abs(jitter) * 26,
+          vx: isMoving ? bx * 18 + jitter * 6 : jitter * 6,
+          vy: -6 + by * 8,
+          life: 0,
+          maxLife: 0.72,
+          kind: 'pollen',
+          size: 1,
+        });
+      }
+
+      // Crisp breeze speed streaks when soaring rapidly
+      if (isMoving) {
+        ctrl.particles.push({
+          x: emitterX + bx * 10 + jitter * 12,
+          y: emitterY - 40 - Math.abs(Math.cos(tick * 0.04)) * 42,
+          vx: bx * 48,
+          vy: by * 24,
+          life: 0,
+          maxLife: 0.28,
+          kind: 'wind_streak',
+          size: 5,
+        });
+      }
+    }
+    return;
+  }
+
+  if (mountId === 'spring_broom') {
+    const interval = isMoving ? 40 : 105;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 56) {
+      ctrl.emitAccumMs = 0;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const bx = -(dirX / len);
+      const by = -(dirY / len);
+      const jitter = Math.sin(tick * 0.041);
+      const broomY = emitterY - metrics.boardLiftPx - 16;
+
+      // Floating sakura cherry blossom petals drifting from spiral crook & broom tail
+      ctrl.particles.push({
+        x: emitterX + (Math.floor(tick / 80) % 2 === 0 ? -30 : 28) + jitter * 8,
+        y: broomY - 6 + Math.cos(tick * 0.029) * 12,
+        vx: isMoving ? bx * (24 + moveDist * 1.3) + jitter * 10 : -7 + jitter * 12,
+        vy: isMoving ? by * 14 + 11 : 12 + Math.abs(jitter) * 5,
+        life: 0,
+        maxLife: isMoving ? 0.9 : 1.2,
+        kind: 'sakura_petal',
+        size: Math.floor(tick / 90) % 2 === 0 ? 2 : 1,
+      });
+
+      // Glowing lavender-pink spring sparkles matching reference art
+      if (isMoving || Math.floor(tick / 110) % 2 === 0) {
+        ctrl.particles.push({
+          x: emitterX + Math.sin(tick * 0.057) * 32,
+          y: broomY - Math.abs(jitter) * 24,
+          vx: isMoving ? bx * 16 : jitter * 5,
+          vy: -7 + by * 6,
+          life: 0,
+          maxLife: 0.65,
+          kind: 'pink_sparkle',
+          size: 2,
+        });
+      }
+
+      if (isMoving) {
+        ctrl.particles.push({
+          x: emitterX + bx * 12 + jitter * 14,
+          y: broomY - Math.cos(tick * 0.03) * 18,
+          vx: bx * 46,
+          vy: by * 22,
+          life: 0,
+          maxLife: 0.26,
+          kind: 'wind_streak',
+          size: 5,
         });
       }
     }
@@ -231,7 +413,7 @@ export function drawMountGroundVfx(
   const metrics = getMountMotionMetrics(mountId, action, tick);
   const mt = getMountWorldTransform(mountId, action, tick, liftYOffset);
 
-  // 1. World-space ground shadow & hoverboard cyan ground repulsor pools
+  // 1. World-space ground shadow & hoverboard cyan ground repulsor pools / dandelion ground breeze glow
   if (mountId === 'jet_hoverboard') {
     const px = Math.round(playerX + mt.offsetX);
     const py = Math.round(playerY + 1 + mt.offsetY * 0.25);
@@ -258,9 +440,37 @@ export function drawMountGroundVfx(
       ctx.fillRect(gx - 2, gy, 4, 1);
     }
     ctx.restore();
+  } else if (mountId === 'dandelion_mount') {
+    const px = Math.round(playerX + mt.offsetX);
+    const py = Math.round(playerY + 1);
+    const pulse = (Math.sin((tick / 260) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.2 + pulse * 0.1;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(px - 10, py, 20, 2);
+    ctx.fillRect(px - 7, py - 1, 14, 3);
+    ctx.globalAlpha = 0.25 + pulse * 0.15;
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillRect(px - 14, py + 1, 4, 1);
+    ctx.fillRect(px + 10, py, 4, 1);
+    ctx.restore();
+  } else if (mountId === 'spring_broom') {
+    const px = Math.round(playerX + mt.offsetX);
+    const py = Math.round(playerY + 1);
+    const pulse = (Math.sin((tick / 240) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.22 + pulse * 0.08;
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(px - 15, py, 30, 2);
+    ctx.fillRect(px - 11, py - 1, 22, 3);
+    ctx.globalAlpha = 0.3 + pulse * 0.15;
+    ctx.fillStyle = '#FBCFE8';
+    ctx.fillRect(px - 22, py + 1, 4, 1);
+    ctx.fillRect(px + 18, py, 4, 1);
+    ctx.restore();
   }
 
-  // 2. Render world-space particles behind / around feet
+  // 2. Render world-space particles
   if (ctrl.particles.length > 0) {
     ctx.save();
     for (const p of ctrl.particles) {
@@ -291,6 +501,39 @@ export function drawMountGroundVfx(
         ctx.fillStyle = t < 0.4 ? '#FFFFFF' : '#22D3EE';
         ctx.fillRect(rx, ry, p.size, 1);
         ctx.fillRect(rx, ry, 1, p.size);
+      } else if (p.kind === 'dandelion_seed') {
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx - 2, ry - 1, 1, 1);
+        ctx.fillRect(rx + 2, ry - 1, 1, 1);
+        ctx.fillRect(rx, ry - 2, 1, 1);
+        ctx.fillStyle = '#F0F9FF';
+        ctx.fillRect(rx - 1, ry, 3, 1);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(rx, ry + 1, 1, p.size);
+      } else if (p.kind === 'pollen') {
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fillStyle = t < 0.5 ? '#FEF08A' : '#FFFFFF';
+        ctx.fillRect(rx, ry, 2, 2);
+      } else if (p.kind === 'wind_streak') {
+        ctx.globalAlpha = alpha * 0.68;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx - 2, ry, p.size, 1);
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillRect(rx, ry + 1, Math.max(2, p.size - 2), 1);
+      } else if (p.kind === 'sakura_petal') {
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.fillStyle = t < 0.5 ? '#FCE7F3' : '#FBCFE8';
+        ctx.fillRect(rx, ry, p.size + 1, 1);
+        ctx.fillStyle = '#F472B6';
+        ctx.fillRect(rx + 1, ry + 1, p.size, 1);
+      } else if (p.kind === 'pink_sparkle') {
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = '#F0ABFC';
+        ctx.fillRect(rx - 1, ry, 3, 1);
+        ctx.fillRect(rx, ry - 1, 1, 3);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx, ry, 1, 1);
       }
     }
     ctx.restore();
@@ -347,7 +590,7 @@ export function drawMountGroundVfx(
 
 /**
  * Self-contained overlay for UI previews (e.g. AvatarCanvas inside PhoneOverlay),
- * drawing jet flames, rising smoke puffs, and flashing cyan lights crisply without rotation.
+ * drawing jet flames, rising smoke puffs, and dandelion floating parachute seeds cleanly.
  */
 export function drawMountPreviewEffects(
   ctx: CanvasRenderingContext2D,
@@ -376,6 +619,93 @@ export function drawMountPreviewEffects(
       ctx.fillStyle = '#7DD3FC';
       ctx.globalAlpha = 0.65;
       ctx.fillRect(Math.round(cx - (16 + step * 2) * scale), Math.round(groundY - 1 * scale), Math.round(5 * scale), Math.max(1, Math.round(scale)));
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (mountId === 'dandelion_mount') {
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const pxUnit = Math.max(1, Math.round(scale));
+    const seedSpecs = [
+      { bx: -26, by: -64, driftX: -14, driftY: 20, period: 2200, phase: 0.05 },
+      { bx: 30, by: -88, driftX: -18, driftY: 22, period: 2500, phase: 0.34 },
+      { bx: -18, by: -42, driftX: -12, driftY: 18, period: 2050, phase: 0.61 },
+      { bx: 24, by: -52, driftX: -16, driftY: 24, period: 2350, phase: 0.85 },
+    ];
+    for (let i = 0; i < seedSpecs.length; i++) {
+      const sp = seedSpecs[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      const sx = cx + (sp.bx + sp.driftX * p + Math.sin(p * Math.PI * 3 + i) * 3) * scale;
+      const sy = groundY + (sp.by + sp.driftY * p) * scale;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(sx - 2 * scale), Math.round(sy - scale), pxUnit, pxUnit);
+      ctx.fillRect(Math.round(sx + 2 * scale), Math.round(sy - scale), pxUnit, pxUnit);
+      ctx.fillRect(Math.round(sx), Math.round(sy - 2 * scale), pxUnit, pxUnit);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(Math.round(sx - scale), Math.round(sy), Math.round(3 * scale), pxUnit);
+      ctx.fillStyle = '#FDE047';
+      ctx.fillRect(Math.round(sx), Math.round(sy + scale), pxUnit, Math.round(2 * scale));
+    }
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const p = (((tick / 420) + i * 0.33) % 1 + 1) % 1;
+        const wx = cx + (-10 - p * 28) * scale;
+        const wy = groundY + (-22 - i * 18) * scale;
+        ctx.globalAlpha = (1 - p) * 0.72;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(7 * scale), pxUnit);
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (mountId === 'spring_broom') {
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const pxUnit = Math.max(1, Math.round(scale));
+    const petalSpecs = [
+      { bx: -34, by: -46, driftX: -10, driftY: 22, period: 2100, phase: 0.08 },
+      { bx: 34, by: -36, driftX: -14, driftY: 20, period: 2400, phase: 0.39 },
+      { bx: -22, by: -58, driftX: -8, driftY: 24, period: 2250, phase: 0.66 },
+      { bx: 24, by: -24, driftX: -12, driftY: 18, period: 1950, phase: 0.91 },
+    ];
+    for (let i = 0; i < petalSpecs.length; i++) {
+      const sp = petalSpecs[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      const sx = cx + (sp.bx + sp.driftX * p + Math.sin(p * Math.PI * 3 + i) * 3) * scale;
+      const sy = groundY + (sp.by + sp.driftY * p) * scale;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.92;
+      ctx.fillStyle = '#FCE7F3';
+      ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(2 * scale), pxUnit);
+      ctx.fillStyle = '#F472B6';
+      ctx.fillRect(Math.round(sx + scale), Math.round(sy + scale), pxUnit, pxUnit);
+    }
+    // Twinkling lavender-pink sparkles around spiral & broom bristles
+    const sparkSpots = [
+      { x: -38, y: -30, phase: 0 },
+      { x: 32, y: -22, phase: 1 },
+      { x: -16, y: -48, phase: 2 },
+    ];
+    for (const sp of sparkSpots) {
+      const blink = Math.floor(tick / 240 + sp.phase) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.9 : 0.4;
+      ctx.fillStyle = '#F0ABFC';
+      ctx.fillRect(Math.round(cx + (sp.x - 1) * scale), Math.round(groundY + sp.y * scale), Math.round(3 * scale), pxUnit);
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 1) * scale), pxUnit, Math.round(3 * scale));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + sp.y * scale), pxUnit, pxUnit);
+    }
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const p = (((tick / 420) + i * 0.33) % 1 + 1) % 1;
+        const wx = cx + (-12 - p * 26) * scale;
+        const wy = groundY + (-18 - i * 14) * scale;
+        ctx.globalAlpha = (1 - p) * 0.72;
+        ctx.fillStyle = '#FCE7F3';
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(7 * scale), pxUnit);
+      }
     }
     ctx.restore();
     return;

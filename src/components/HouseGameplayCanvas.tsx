@@ -6,6 +6,7 @@ import { getFurnitureSprite } from '../engine/furnitureRenderer';
 import {
   createMountVfxController,
   drawMountGroundVfx,
+  getMountFlightLeanAngle,
   getMountWorldTransform,
   MountVfxController,
   updateMountVfxController,
@@ -1172,7 +1173,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                     : undefined;
 
         const curMount = configRef.current.mountId;
-        const isHoverMount = curMount === 'jet_hoverboard';
+        const isHoverMount =
+          curMount === 'jet_hoverboard' ||
+          curMount === 'dandelion_mount' ||
+          curMount === 'spring_broom';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1323,6 +1327,16 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           }
           const spriteX = Math.round(drawX + mt.offsetX - BASE2_CENTER_X);
           const spriteY = Math.round(drawY - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
+          const flightLean =
+            !sittingChairPos && flyRes.liftY <= 1.5
+              ? getMountFlightLeanAngle(liveConfig.mountId, activeAction, moveDirX, tick)
+              : 0;
+          if (flightLean !== 0) {
+            wCtx.save();
+            wCtx.translate(tCharX, tCharY - 36);
+            wCtx.rotate(flightLean);
+            wCtx.translate(-tCharX, -(tCharY - 36));
+          }
           wCtx.drawImage(playerFrameCanvas!, spriteX, spriteY);
           drawPremiumAvatarEffects(
             wCtx,
@@ -1334,6 +1348,9 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
             activeAction,
             effectCastElapsedNow
           );
+          if (flightLean !== 0) {
+            wCtx.restore();
+          }
           if (thuongElapsedNow !== undefined) {
             drawThuongQuanCourtDesk(wCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(wCtx, tCharX, tCharY, s.view, thuongElapsedNow);

@@ -6,6 +6,7 @@ import { BASE2_CENTER_X, BASE2_TOP_PAD, renderBase2ToCanvas } from '../engine/ba
 import {
   createMountVfxController,
   drawMountGroundVfx,
+  getMountFlightLeanAngle,
   getMountWorldTransform,
   MountVfxController,
   updateMountVfxController,
@@ -1080,7 +1081,10 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
                     : undefined;
 
         const curMount = configRef.current.mountId;
-        const isHoverMount = curMount === 'jet_hoverboard';
+        const isHoverMount =
+          curMount === 'jet_hoverboard' ||
+          curMount === 'dandelion_mount' ||
+          curMount === 'spring_broom';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1229,6 +1233,16 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
           const drawX = Math.round(s.x + mt.offsetX - BASE2_CENTER_X);
           const drawY = Math.round(s.y - charLift + mt.offsetY - (98 + BASE2_TOP_PAD));
+          const flightLean =
+            flyRes.liftY <= 1.5
+              ? getMountFlightLeanAngle(liveConfig.mountId, activeAction, s.dirX, tick)
+              : 0;
+          if (flightLean !== 0) {
+            vCtx.save();
+            vCtx.translate(tCharX, tCharY - 36);
+            vCtx.rotate(flightLean);
+            vCtx.translate(-tCharX, -(tCharY - 36));
+          }
           vCtx.drawImage(playerFrameCanvas!, drawX, drawY);
           drawPremiumAvatarEffects(
             vCtx,
@@ -1240,6 +1254,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
             activeAction,
             effectCastElapsedNow
           );
+          if (flightLean !== 0) {
+            vCtx.restore();
+          }
           if (thuongElapsedNow !== undefined) {
             drawThuongQuanCourtDesk(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);
             drawThuongQuanScrollAndTally(vCtx, tCharX, tCharY, s.view, thuongElapsedNow);

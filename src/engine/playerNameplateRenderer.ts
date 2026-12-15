@@ -5,7 +5,11 @@ import {
   CharacterAction,
 } from '../types/avatar';
 import { renderBase2ToCanvas } from './base2Renderer';
-import { drawMountGroundVfx, getMountWorldTransform } from './mountEffects';
+import {
+  drawMountGroundVfx,
+  getMountFlightLeanAngle,
+  getMountWorldTransform,
+} from './mountEffects';
 import { getPlayerSpriteCacheLimit, releaseCanvasMemory } from './performanceSettings';
 import { drawPremiumAvatarEffects } from './premiumEffects';
 import {
@@ -132,7 +136,9 @@ const TALL_HAIR = new Set<string>([
 ]);
 
 export function getAvatarNameplateOffsetY(
-  config: Pick<AvatarConfig, 'headwearId' | 'hairStyle' | 'handId'>,
+  config: Pick<AvatarConfig, 'headwearId' | 'hairStyle' | 'handId'> & {
+    mountId?: AvatarConfig['mountId'];
+  },
   action: CharacterAction
 ): number {
   let offset = 114;
@@ -140,6 +146,11 @@ export function getAvatarNameplateOffsetY(
     offset = 124;
   } else if (TALL_HAIR.has(config.hairStyle)) {
     offset = 122;
+  }
+  if (config.mountId === 'dandelion_mount') {
+    offset = Math.max(offset + 28, 146);
+  } else if (config.mountId === 'spring_broom') {
+    offset += 14;
   }
   if (
     action === 'phuc_than_cast' ||
@@ -311,7 +322,10 @@ export function drawRemoteMultiplayerPlayer(
     remote.characterName
   );
   const charLift = Math.round(remote.liftY);
-  const isMountHover = liveCfg.mountId === 'jet_hoverboard';
+  const isMountHover =
+    liveCfg.mountId === 'jet_hoverboard' ||
+    liveCfg.mountId === 'dandelion_mount' ||
+    liveCfg.mountId === 'spring_broom';
   const isMountSkate = liveCfg.mountId === 'roller_skates';
   const act = remote.action;
 
@@ -469,8 +483,6 @@ export function drawRemoteMultiplayerPlayer(
       ritaRemoteTier
     );
   }
-  ctx.drawImage(frameCanvas, drawX, drawY);
-
   const castElapsed =
     act === 'hoa_than_cast' ||
     act === 'thuong_quan_cast' ||
@@ -480,6 +492,19 @@ export function drawRemoteMultiplayerPlayer(
       ? Math.max(0, now - remote.actionStartedAt)
       : undefined;
 
+  const flightLean =
+    remote.liftY <= 1.5
+      ? getMountFlightLeanAngle(liveCfg.mountId, act, remote.dirX, tick)
+      : 0;
+  if (flightLean !== 0) {
+    const pivotX = Math.round(remote.x + mt.offsetX);
+    const pivotY = Math.round(remote.y - charLift + mt.offsetY - 36);
+    ctx.save();
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(flightLean);
+    ctx.translate(-pivotX, -pivotY);
+  }
+  ctx.drawImage(frameCanvas, drawX, drawY);
   drawPremiumAvatarEffects(
     ctx,
     liveCfg,
@@ -490,6 +515,9 @@ export function drawRemoteMultiplayerPlayer(
     act,
     castElapsed
   );
+  if (flightLean !== 0) {
+    ctx.restore();
+  }
   if (akatsukiRemoteElapsed !== undefined) {
     drawAkatsukiFrontEffects(ctx, remote.x, remote.y, akatsukiRemoteElapsed);
   }
