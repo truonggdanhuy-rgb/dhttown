@@ -106,6 +106,16 @@ export const MOUNT_SLOTS: MountMeta[] = [
     comingSoon: false,
   },
   {
+    id: 'lung_nguyet_toa',
+    mountId: 'lung_nguyet_toa',
+    name: 'Lung Nguyệt Tọa',
+    rank: 'S',
+    priceCoins: 3800,
+    speedMultiplier: MOUNT_SPEED_BY_RANK.S,
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK.S,
+    comingSoon: false,
+  },
+  {
     id: 'xe_dap_the_thao',
     name: 'Xe Đạp Thể Thao',
     rank: 'A',

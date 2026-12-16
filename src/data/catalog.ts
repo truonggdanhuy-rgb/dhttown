@@ -110,6 +110,7 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'pompurin_hat', label: 'Mũ rời Pompurin' },
   { id: 'leaf_headband', label: 'Băng trán làng Lá' },
   { id: 'hellokitty_ears', label: 'Tai Hello Kitty' },
+  { id: 'oni_horns_halo', label: 'Sừng Oni' },
 ];
 
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
@@ -233,6 +234,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'thien_menh_hair', label: 'Thiên mệnh' },
   { id: 'super_spiderman_hair_male', label: 'Mặt nạ Super Spiderman (Nam)' },
   { id: 'super_spiderman_hair_female', label: 'Tóc Mặt nạ Super Spiderman (Nữ)' },
+  { id: 'minion_hair_male', label: 'Tóc Mũ len Minion (Nam)' },
+  { id: 'minion_hair_female', label: 'Tóc Mũ len Minion (Nữ)' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -266,6 +269,8 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'thanh_am_bao_to_hair',
   'super_spiderman_hair_male',
   'super_spiderman_hair_female',
+  'minion_hair_male',
+  'minion_hair_female',
 ]);
 
 export const HAIR_COLORS = [
@@ -430,6 +435,10 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'startea_female_top', label: 'Áo Bolero StarTea (Nữ)' },
   { id: 'super_spiderman_male_top', label: 'Áo Super Spiderman (Nam)' },
   { id: 'super_spiderman_female_top', label: 'Áo Super Spiderman (Nữ)' },
+  { id: 'minion_male_top', label: 'Áo Yếm Minion (Nam)' },
+  { id: 'minion_female_top', label: 'Áo Yếm Minion (Nữ)' },
+  { id: 'hen_uoc_hong_male_top', label: 'Áo Cổ Tàu Hẹn Ước Hồng (Nam)' },
+  { id: 'hen_uoc_hong_female_top', label: 'Áo Sườn Xám Hẹn Ước Hồng (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -532,6 +541,10 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'startea_female_bottom', label: 'Váy Xếp Ly & Tất StarTea (Nữ)' },
   { id: 'super_spiderman_male_bottom', label: 'Quần & Giày Super Spiderman (Nam)' },
   { id: 'super_spiderman_female_bottom', label: 'Quần & Giày Super Spiderman (Nữ)' },
+  { id: 'minion_male_bottom', label: 'Quần Jean Yếm Minion (Nam)' },
+  { id: 'minion_female_bottom', label: 'Quần Jean Yếm Minion (Nữ)' },
+  { id: 'hen_uoc_hong_male_bottom', label: 'Quần Short Trắng Hẹn Ước Hồng (Nam)' },
+  { id: 'hen_uoc_hong_female_bottom', label: 'Váy Xòe & Giày Hẹn Ước Hồng (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1425,6 +1438,46 @@ export const SET_OPTIONS: {
       setId: 'super_spiderman_female',
       topId: 'super_spiderman_female_top',
       bottomId: 'super_spiderman_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'minion_male',
+    label: 'Set Minion (Nam)',
+    apply: {
+      setId: 'minion_male',
+      topId: 'minion_male_top',
+      bottomId: 'minion_male_bottom',
+      shoesId: 'minion_clogs',
+    },
+  },
+  {
+    id: 'minion_female',
+    label: 'Set Minion (Nữ)',
+    apply: {
+      setId: 'minion_female',
+      topId: 'minion_female_top',
+      bottomId: 'minion_female_bottom',
+      shoesId: 'minion_clogs',
+    },
+  },
+  {
+    id: 'hen_uoc_hong_male',
+    label: 'Set Hẹn Ước Hồng (Nam)',
+    apply: {
+      setId: 'hen_uoc_hong_male',
+      topId: 'hen_uoc_hong_male_top',
+      bottomId: 'hen_uoc_hong_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'hen_uoc_hong_female',
+    label: 'Set Hẹn Ước Hồng (Nữ)',
+    apply: {
+      setId: 'hen_uoc_hong_female',
+      topId: 'hen_uoc_hong_female_top',
+      bottomId: 'hen_uoc_hong_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2800,6 +2853,66 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       handId: 'none',
     },
   },
+  {
+    id: 'preset_minion_male',
+    label: 'Minion (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'minion_male',
+      topId: 'minion_male_top',
+      bottomId: 'minion_male_bottom',
+      shoesId: 'minion_clogs',
+      hairStyle: 'minion_hair_male',
+      hairColor: '#18181B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_minion_female',
+    label: 'Minion (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'minion_female',
+      topId: 'minion_female_top',
+      bottomId: 'minion_female_bottom',
+      shoesId: 'minion_clogs',
+      hairStyle: 'minion_hair_female',
+      hairColor: '#18181B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_hen_uoc_hong_male',
+    label: 'Hẹn Ước Hồng (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'hen_uoc_hong_male',
+      topId: 'hen_uoc_hong_male_top',
+      bottomId: 'hen_uoc_hong_male_bottom',
+      shoesId: 'none',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_hen_uoc_hong_female',
+    label: 'Hẹn Ước Hồng (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'hen_uoc_hong_female',
+      topId: 'hen_uoc_hong_female_top',
+      bottomId: 'hen_uoc_hong_female_bottom',
+      shoesId: 'none',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
@@ -2812,6 +2925,15 @@ export const SHOES_OPTIONS: { id: ShoesId; label: string }[] = [
   { id: 'brown_loafers', label: 'Giày da nâu' },
   { id: 'bear_slippers', label: 'Dép bông' },
   { id: 'red_high_tops', label: 'Cổ cao đỏ' },
+  { id: 'minion_clogs', label: 'Dép sục Minion' },
+];
+
+export const DEFAULT_OWNED_SHOES: ShoesId[] = [
+  'none',
+  'white_sneakers',
+  'brown_loafers',
+  'bear_slippers',
+  'red_high_tops',
 ];
 
 export const HAND_OPTIONS: { id: HandId; label: string }[] = [
@@ -3950,6 +4072,10 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'startea_female',
   'super_spiderman_male',
   'super_spiderman_female',
+  'minion_male',
+  'minion_female',
+  'hen_uoc_hong_male',
+  'hen_uoc_hong_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -4246,14 +4372,14 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_winter_gala_male',
     label: 'Dạ tiệc mùa đông (Nam)',
     tier: 'premium',
-    price: 3800,
+    price: 3500,
     apply: PRESET_BY_ID['preset_winter_gala_male'].apply,
   },
   {
     presetId: 'preset_winter_gala_female',
     label: 'Dạ tiệc mùa đông (Nữ)',
     tier: 'premium',
-    price: 4200,
+    price: 3500,
     apply: PRESET_BY_ID['preset_winter_gala_female'].apply,
   },
   {
@@ -4267,35 +4393,35 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_tho_dan_male',
     label: 'Thổ dân (Nam)',
     tier: 'premium',
-    price: 3600,
+    price: 3500,
     apply: PRESET_BY_ID['preset_tho_dan_male'].apply,
   },
   {
     presetId: 'preset_tho_dan_female',
     label: 'Thổ dân (Nữ)',
     tier: 'premium',
-    price: 3700,
+    price: 3500,
     apply: PRESET_BY_ID['preset_tho_dan_female'].apply,
   },
   {
     presetId: 'preset_tay_bac_male',
     label: 'Tây Bắc (Nam)',
     tier: 'premium',
-    price: 4000,
+    price: 3500,
     apply: PRESET_BY_ID['preset_tay_bac_male'].apply,
   },
   {
     presetId: 'preset_tay_bac_female',
     label: 'Tây Bắc (Nữ)',
     tier: 'premium',
-    price: 4200,
+    price: 3500,
     apply: PRESET_BY_ID['preset_tay_bac_female'].apply,
   },
   {
     presetId: 'preset_thailand_male',
     label: 'Thailand (Nam)',
     tier: 'premium',
-    price: 4500,
+    price: 3800,
     subtitle: 'Kèm tóc hoàng gia Thái',
     apply: PRESET_BY_ID['preset_thailand_male'].apply,
   },
@@ -4303,7 +4429,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_thailand_female',
     label: 'Thailand (Nữ)',
     tier: 'premium',
-    price: 4900,
+    price: 3800,
     subtitle: 'Kèm tóc & Bông tai Thailand',
     apply: PRESET_BY_ID['preset_thailand_female'].apply,
   },
@@ -4311,7 +4437,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_quy_co_truyen_thong',
     label: 'Quý cô truyền thống',
     tier: 'premium',
-    price: 4500,
+    price: 3500,
     subtitle: 'Kèm tóc & Hiệu ứng hoa anh đào',
     apply: PRESET_BY_ID['preset_quy_co_truyen_thong'].apply,
   },
@@ -4319,7 +4445,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_quy_co_truyen_thong_v2',
     label: 'Quý cô truyền thống v2',
     tier: 'premium',
-    price: 4700,
+    price: 3500,
     subtitle: 'Kèm tóc & Hiệu ứng sương băng',
     apply: PRESET_BY_ID['preset_quy_co_truyen_thong_v2'].apply,
   },
@@ -4327,7 +4453,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_quy_co_truyen_thong_v3',
     label: 'Quý cô truyền thống v3',
     tier: 'premium',
-    price: 4900,
+    price: 3500,
     subtitle: 'Kèm tóc & Hiệu ứng kim sa đỏ',
     apply: PRESET_BY_ID['preset_quy_co_truyen_thong_v3'].apply,
   },
@@ -4335,35 +4461,35 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_quy_co_truyen_thong_v4',
     label: 'Quý cô truyền thống v4',
     tier: 'premium',
-    price: 5100,
+    price: 3500,
     apply: PRESET_BY_ID['preset_quy_co_truyen_thong_v4'].apply,
   },
   {
     presetId: 'preset_quy_ong_truyen_thong_v1',
     label: 'Quý ông truyền thống v1',
     tier: 'premium',
-    price: 4500,
+    price: 3500,
     apply: PRESET_BY_ID['preset_quy_ong_truyen_thong_v1'].apply,
   },
   {
     presetId: 'preset_quy_ong_truyen_thong_v2',
     label: 'Quý ông truyền thống v2',
     tier: 'premium',
-    price: 4700,
+    price: 3500,
     apply: PRESET_BY_ID['preset_quy_ong_truyen_thong_v2'].apply,
   },
   {
     presetId: 'preset_quy_ong_truyen_thong_v3',
     label: 'Quý ông truyền thống v3',
     tier: 'premium',
-    price: 4900,
+    price: 3500,
     apply: PRESET_BY_ID['preset_quy_ong_truyen_thong_v3'].apply,
   },
   {
     presetId: 'preset_quy_ong_truyen_thong_v4',
     label: 'Quý ông truyền thống v4',
     tier: 'premium',
-    price: 5100,
+    price: 3500,
     apply: PRESET_BY_ID['preset_quy_ong_truyen_thong_v4'].apply,
   },
   {
@@ -4420,7 +4546,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_pinkboy',
     label: 'Pinkboy',
     tier: 'premium',
-    price: 4500,
+    price: 2800,
     subtitle: 'Kèm tóc Pinkboy & Hiệu ứng tim hồng',
     apply: PRESET_BY_ID['preset_pinkboy'].apply,
   },
@@ -4428,7 +4554,7 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_icewinter',
     label: 'IceWinter',
     tier: 'premium',
-    price: 5200,
+    price: 3000,
     subtitle: 'Kèm tóc IceWinter & Dạ hội băng tuyết',
     apply: PRESET_BY_ID['preset_icewinter'].apply,
   },
@@ -4500,15 +4626,47 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     presetId: 'preset_super_spiderman_male',
     label: 'Super Spiderman (Nam)',
     tier: 'premium',
-    price: 5800,
+    price: 5000,
     apply: PRESET_BY_ID['preset_super_spiderman_male'].apply,
   },
   {
     presetId: 'preset_super_spiderman_female',
     label: 'Super Spiderman (Nữ)',
     tier: 'premium',
-    price: 5800,
+    price: 5000,
     apply: PRESET_BY_ID['preset_super_spiderman_female'].apply,
+  },
+  {
+    presetId: 'preset_minion_male',
+    label: 'Minion (Nam)',
+    tier: 'premium',
+    price: 3600,
+    subtitle: 'Kèm tóc mũ Minion & Dép sục tách rời',
+    apply: PRESET_BY_ID['preset_minion_male'].apply,
+  },
+  {
+    presetId: 'preset_minion_female',
+    label: 'Minion (Nữ)',
+    tier: 'premium',
+    price: 3600,
+    subtitle: 'Kèm tóc mũ Minion & Dép sục tách rời',
+    apply: PRESET_BY_ID['preset_minion_female'].apply,
+  },
+  {
+    presetId: 'preset_hen_uoc_hong_male',
+    label: 'Hẹn Ước Hồng (Nam)',
+    tier: 'premium',
+    price: 2200,
+    subtitle: 'Chỉ set trang phục (không kèm tóc)',
+    apply: PRESET_BY_ID['preset_hen_uoc_hong_male'].apply,
+  },
+  {
+    presetId: 'preset_hen_uoc_hong_female',
+    label: 'Hẹn Ước Hồng (Nữ)',
+    tier: 'premium',
+    price: 2200,
+    subtitle: 'Chỉ set trang phục (không kèm tóc)',
+    apply: PRESET_BY_ID['preset_hen_uoc_hong_female'].apply,
   },
   // Supreme Sets
   {
@@ -4627,7 +4785,7 @@ export interface HairSalonItem {
   label: string;
   gender: 'male' | 'female' | 'unisex';
   price: number;
-  shop?: 'salon' | 'naruto';
+  shop?: 'salon' | 'naruto' | 'sanrio';
 }
 
 export const HAIR_SALON_CATALOG: HairSalonItem[] = [
@@ -4680,7 +4838,7 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'nh_mu_tai_beo_meo', label: 'Mũ Tai Bèo Mèo Đen', gender: 'unisex', price: 1450 },
   { id: 'nh_tai_nghe_meo', label: 'Tai Nghe Mèo Trắng', gender: 'unisex', price: 1620 },
   { id: 'nh_sung_ac_ma_do', label: 'Sừng Tiểu Ác Ma Đỏ', gender: 'unisex', price: 1650 },
-  { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)', gender: 'female', price: 980 },
+  { id: 'pompurin_bow_hair_female', label: 'Tóc nơ Pompurin (Nữ)', gender: 'female', price: 980, shop: 'sanrio' },
   { id: 'ninja_female_hair', label: 'Tóc Ninja nữ', gender: 'female', price: 1580, shop: 'naruto' },
   { id: 'ninja_bun_hair', label: 'Tóc ninja búi', gender: 'unisex', price: 1620, shop: 'naruto' },
   { id: 'kakashi_hair', label: 'Tóc Kakashi', gender: 'male', price: 1980, shop: 'naruto' },
@@ -4756,6 +4914,7 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'head:gold_crown', itemId: 'gold_crown', category: 'headwear', label: 'Vương miện', price: 520 },
   { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420, shop: 'sanrio' },
   { id: 'head:leaf_headband', itemId: 'leaf_headband', category: 'headwear', label: 'Băng trán làng Lá', price: 420, shop: 'naruto' },
+  { id: 'head:oni_horns_halo', itemId: 'oni_horns_halo', category: 'headwear', label: 'Sừng Oni', price: 3000 },
 ];
 
 export const NARUTO_HAIR_ITEMS: HairSalonItem[] = HAIR_SALON_CATALOG.filter(
@@ -4773,7 +4932,8 @@ export function getUnlockedFashionParts(
   ownedBottoms: BottomId[] = DEFAULT_OWNED_BOTTOMS,
   ownedHeadwear: HeadwearId[] = DEFAULT_OWNED_HEADWEAR,
   ownedBacks: BackId[] = DEFAULT_OWNED_BACKS,
-  ownedHands: HandId[] = DEFAULT_OWNED_HANDS
+  ownedHands: HandId[] = DEFAULT_OWNED_HANDS,
+  ownedShoes: ShoesId[] = DEFAULT_OWNED_SHOES
 ): {
   ownedPresetSet: Set<string>;
   ownedSetIds: Set<SetId>;
@@ -4783,6 +4943,7 @@ export function getUnlockedFashionParts(
   ownedHandIds: Set<HandId>;
   ownedTopIds: Set<TopId>;
   ownedBottomIds: Set<BottomId>;
+  ownedShoeIds: Set<ShoesId>;
 } {
   const ownedPresetSet = new Set<string>(ownedPresets);
   const ownedSetIds = new Set<SetId>(['none']);
@@ -4800,6 +4961,10 @@ export function getUnlockedFashionParts(
   const ownedBottomIds = new Set<BottomId>([
     ...DEFAULT_OWNED_BOTTOMS,
     ...ownedBottoms,
+  ]);
+  const ownedShoeIds = new Set<ShoesId>([
+    ...DEFAULT_OWNED_SHOES,
+    ...ownedShoes,
   ]);
 
   const dynamicPresetMap = new Map<string, (typeof dynamicSets)[number]>();
@@ -4827,6 +4992,9 @@ export function getUnlockedFashionParts(
     if (preset.apply.backId !== 'none') {
       ownedBackIds.add(preset.apply.backId);
     }
+    if (preset.apply.shoesId && preset.apply.shoesId !== 'none') {
+      ownedShoeIds.add(preset.apply.shoesId);
+    }
   }
 
   return {
@@ -4838,6 +5006,7 @@ export function getUnlockedFashionParts(
     ownedHandIds,
     ownedTopIds,
     ownedBottomIds,
+    ownedShoeIds,
   };
 }
 

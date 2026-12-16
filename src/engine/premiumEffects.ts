@@ -571,8 +571,10 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.handId === 'hoa_than_lv3' ||
     config.handId === 'retro_camera' ||
     config.hairStyle === 'thien_menh_hair' ||
+    config.headwearId === 'oni_horns_halo' ||
     config.mountId === 'cuu_kiem_hoang_kim' ||
     config.mountId === 'crystal_flower' ||
+    config.mountId === 'lung_nguyet_toa' ||
     getUnifiedActiveVfxSpecs(config).length > 0
   );
 }
@@ -661,7 +663,7 @@ export function drawPremiumAvatarEffects(
     config.setId === 'tay_bac_male' || config.topId === 'tay_bac_male_top';
   const isTayBacFemaleChest =
     config.setId === 'tay_bac_female' || config.topId === 'tay_bac_female_top';
-  const hideHandFx = isActionSuspendingHandItem(action);
+  const hideHandFx = isActionSuspendingHandItem(action, config.mountId);
 
   const scepterTier = getHoaThanLevelFromHandId(config.handId);
   const ritaTier = getRitaEscanorLevelFromHandId(config.handId);
@@ -770,6 +772,31 @@ export function drawPremiumAvatarEffects(
       }
       ctx.globalAlpha = 1;
     }
+  }
+
+  // Radiant emerald & golden lunar shimmer for Lung Nguyệt Tọa (S)
+  if (effectiveMountId === 'lung_nguyet_toa' && !isPreview) {
+    const lunarPts = [
+      { x: 46, y: -32 + bodyY, phase: 0, gold: false, big: true },
+      { x: 70, y: -14 + bodyY, phase: 1, gold: true, big: true },
+      { x: 4, y: 28 + bodyY, phase: 2, gold: false, big: true },
+      { x: 18, y: 84 + bodyY, phase: 3, gold: true, big: false },
+      { x: 84, y: 74 + bodyY, phase: 4, gold: false, big: true },
+      { x: 52, y: 90 + bodyY, phase: 5, gold: false, big: true },
+    ];
+    for (const sp of lunarPts) {
+      const p = (((tick / 960) + sp.phase * 0.17) % 1 + 1) % 1;
+      const a = Math.sin(p * Math.PI);
+      if (a <= 0.15) continue;
+      ctx.globalAlpha = a * 0.96;
+      ctx.fillStyle = sp.gold ? '#FEF08A' : '#A7F3D0';
+      const arm = sp.big ? 2 : 1;
+      ctx.fillRect(Math.round(sp.x - arm), Math.round(sp.y), arm * 2 + 1, 1);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - arm), 1, arm * 2 + 1);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)
@@ -1527,6 +1554,48 @@ export function drawPremiumAvatarEffects(
           ctx.fillStyle = m.color;
           ctx.fillRect(m.x, Math.round(m.y - p * m.rise + bodyY), 1, 1);
         }
+      }
+    }
+  }
+
+  // 4g. Sừng Oni (oni_horns_halo): subtle crimson halo pulse sparkles & delicate drifting ember motes
+  if (config.headwearId === 'oni_horns_halo') {
+    const haloBobY = Math.sin((tick / 2200) * Math.PI * 2) * 0.85;
+    const oniSparkles = [
+      { x: 38, y: -5, period: 2100, phase: 0.08 },
+      { x: 58, y: -4, period: 2350, phase: 0.42 },
+      { x: 48, y: -1, period: 1950, phase: 0.74 },
+    ];
+    for (let i = 0; i < oniSparkles.length; i++) {
+      const sp = oniSparkles[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      if (p > 0.54) continue;
+      const g = Math.sin((p / 0.54) * Math.PI);
+      if (g <= 0.14) continue;
+      const sx = sp.x;
+      const sy = Math.round(sp.y + headY + haloBobY);
+      ctx.globalAlpha = g * 0.72;
+      ctx.fillStyle = '#FB923C';
+      ctx.fillRect(sx - 1, sy, 3, 1);
+      ctx.fillRect(sx, sy - 1, 1, 3);
+      ctx.fillStyle = '#FED7AA';
+      ctx.fillRect(sx, sy, 1, 1);
+    }
+
+    const oniEmbers = [
+      { x: 35, y: -1, period: 2600, phase: 0.16, rise: 6 },
+      { x: 61, y: 0, period: 2800, phase: 0.58, rise: 6 },
+      { x: 44, y: -6, period: 2400, phase: 0.34, rise: 5 },
+      { x: 52, y: -6, period: 2500, phase: 0.82, rise: 5 },
+    ];
+    for (let i = 0; i < oniEmbers.length; i++) {
+      const m = oniEmbers[i];
+      const p = (((tick / m.period) + m.phase) % 1 + 1) % 1;
+      const alpha = Math.sin(p * Math.PI) * 0.58;
+      if (alpha > 0.08) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = i % 2 === 0 ? '#EF4444' : '#FDBA74';
+        ctx.fillRect(m.x, Math.round(m.y - p * m.rise + headY + haloBobY), 1, 1);
       }
     }
   }

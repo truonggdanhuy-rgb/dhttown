@@ -1064,7 +1064,12 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
       const handId = configRef.current.handId;
-      if (!lowQ && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+      if (
+        !lowQ &&
+        moving &&
+        configRef.current.mountId === 'none' &&
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')
+      ) {
         if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
@@ -1134,7 +1139,7 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         hoaThanSpiritFlyRef.current,
         dt,
         now,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && configRef.current.mountId === 'none',
         moving ||
           hoaCast.active ||
           thuongCast.active ||
@@ -1182,7 +1187,10 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
         flyRes.liftY
       );
 
-      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
+      const isHandItemSuspended = isActionSuspendingHandItem(
+        activeAction,
+        configRef.current.mountId
+      );
       const isStandingStill =
         !moving &&
         !isHandItemSuspended &&
@@ -1462,7 +1470,8 @@ export const XomCuiCanvas: React.FC<XomCuiCanvasProps> = ({
           curMount === 'dandelion_mount' ||
           curMount === 'spring_broom' ||
           curMount === 'cuu_kiem_hoang_kim' ||
-          curMount === 'crystal_flower';
+          curMount === 'crystal_flower' ||
+          curMount === 'lung_nguyet_toa';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo

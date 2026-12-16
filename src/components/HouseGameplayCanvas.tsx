@@ -911,7 +911,12 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         hoaThanFiresRef.current = hoaThanFiresRef.current.filter((f) => f.expiresAt > now);
       }
       const handId = configRef.current.handId;
-      if (!isEditModeRef.current && moving && (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')) {
+      if (
+        !isEditModeRef.current &&
+        moving &&
+        configRef.current.mountId === 'none' &&
+        (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')
+      ) {
         if (now - lastTrailAtRef.current >= 60) {
           lastTrailAtRef.current = now;
           spawnHoaThanTrailEmber(
@@ -981,7 +986,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         hoaThanSpiritFlyRef.current,
         dt,
         now,
-        handId === 'hoa_than_lv3',
+        handId === 'hoa_than_lv3' && configRef.current.mountId === 'none',
         isEditModeRef.current ||
           moving ||
           hoaCast.active ||
@@ -1024,7 +1029,10 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
         flyRes.liftY
       );
 
-      const isHandItemSuspended = isActionSuspendingHandItem(activeAction);
+      const isHandItemSuspended = isActionSuspendingHandItem(
+        activeAction,
+        configRef.current.mountId
+      );
       const isStandingStill =
         !isEditModeRef.current &&
         !moving &&
@@ -1178,7 +1186,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           curMount === 'dandelion_mount' ||
           curMount === 'spring_broom' ||
           curMount === 'cuu_kiem_hoang_kim' ||
-          curMount === 'crystal_flower';
+          curMount === 'crystal_flower' ||
+          curMount === 'lung_nguyet_toa';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo

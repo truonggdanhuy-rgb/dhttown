@@ -631,6 +631,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     ownedHandIds,
     ownedTopIds,
     ownedBottomIds,
+    ownedShoeIds,
   } = getUnlockedFashionParts(
     ownedPresets,
     ownedHairs,
@@ -1234,6 +1235,9 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         setId: item.apply.setId,
                         topId: item.apply.topId,
                         bottomId: item.apply.bottomId,
+                        ...(item.apply.shoesId !== undefined
+                          ? { shoesId: item.apply.shoesId }
+                          : {}),
                       }}
                       alt={item.label}
                     />
@@ -1309,9 +1313,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
     }
 
     if (wardrobeCat === 'shoes') {
+      const visibleShoes = SHOES_OPTIONS.filter((item) =>
+        ownedShoeIds.has(item.id)
+      );
       return (
         <div className="grid grid-cols-6 gap-2">
-          {SHOES_OPTIONS.map((item) => {
+          {visibleShoes.map((item) => {
             const active = config.shoesId === item.id;
             return (
               <button
@@ -3056,18 +3063,22 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                                 ? 'bg-[#EFE7DA] border-[#DDD0BC]'
                                 : slot.id === 'crystal_flower'
                                   ? 'bg-gradient-to-b from-[#090D2B] via-[#1E1B4B] to-[#312E81] border-cyan-300'
-                                  : slot.id === 'cuu_kiem_hoang_kim'
-                                    ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
-                                    : isS
-                                      ? 'bg-slate-900 border-cyan-500/45'
-                                      : 'bg-rose-50/75 border-rose-200'
+                                  : slot.id === 'lung_nguyet_toa'
+                                    ? 'bg-gradient-to-b from-[#041E19] via-[#0B3B35] to-[#134E4A] border-amber-300'
+                                    : slot.id === 'cuu_kiem_hoang_kim'
+                                      ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
+                                      : isS
+                                        ? 'bg-slate-900 border-cyan-500/45'
+                                        : 'bg-rose-50/75 border-rose-200'
                             }`}
                           >
                             <img
                               src={getMountThumbUrl(slot.id)}
                               alt={slot.name}
                               className={`w-full h-full object-contain ${
-                                slot.id === 'cuu_kiem_hoang_kim' || slot.id === 'crystal_flower'
+                                slot.id === 'cuu_kiem_hoang_kim' ||
+                                slot.id === 'crystal_flower' ||
+                                slot.id === 'lung_nguyet_toa'
                                   ? ''
                                   : '[image-rendering:pixelated]'
                               } ${!isOwned ? 'opacity-55 grayscale' : ''}`}

@@ -68,7 +68,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'bipedal',
     sizeCategory: 'medium',
     heightRatioToPlayer: 0.44,
-    priceCoins: 550,
+    priceCoins: 2000,
     badge: 'Rank A',
     description:
       'Chú lợn hồng cực kỳ dễ thương, đội vương miện vàng đính ngọc trên đầu và tung tăng bước đi bằng 2 chân.',
@@ -87,7 +87,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'slime',
     sizeCategory: 'medium',
     heightRatioToPlayer: 0.38,
-    priceCoins: 600,
+    priceCoins: 2000,
     badge: 'Rank A',
     description:
       'Bé Slime xanh ngọc trong veo như chất lỏng sệt, có đôi cánh thạch nhỏ xíu, sừng giọt nước và ấn vàng lấp lánh, nhún nhảy cực dẻo.',
@@ -106,7 +106,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'slime',
     sizeCategory: 'medium',
     heightRatioToPlayer: 0.38,
-    priceCoins: 620,
+    priceCoins: 2000,
     badge: 'Rank A',
     description:
       'Bé Slime hồng dâu ngọt ngào sánh mịn như thạch lỏng, má hồng hây hây, đôi cánh thạch nhỏ xinh và bước nhún nảy tung tăng.',
@@ -125,7 +125,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'quadruped',
     sizeCategory: 'large',
     heightRatioToPlayer: 0.5,
-    priceCoins: 650,
+    priceCoins: 2000,
     badge: 'Rank A',
     description:
       'Chú chó cảnh sát lông vàng mặt sáng thông minh, đeo bộ phát tín hiệu có ăng-ten nhỏ gọn trên lưng.',
@@ -144,7 +144,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'bipedal',
     sizeCategory: 'large',
     heightRatioToPlayer: 0.52,
-    priceCoins: 750,
+    priceCoins: 2000,
     badge: 'Rank A',
     description:
       'Cô nàng hiệp sĩ lợn phong cách anime kiêu hãnh, khoác giáp bạc choàng đỏ, cầm kiếm báu và sải bước bằng 2 chân.',
@@ -163,7 +163,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'bipedal',
     sizeCategory: 'large',
     heightRatioToPlayer: 0.56,
-    priceCoins: 1750,
+    priceCoins: 3500,
     badge: 'Rank S',
     description:
       'Chú vịt trắng to tròn đáng yêu cột 3 quả bóng bay vào bụng. Đứng yên 2 giây là bóng kéo vịt lơ lửng cựa chân, 3 giây sau bóng nổ ngã lăn quay hiện @@ cực hài!',
@@ -182,7 +182,7 @@ export const PET_CATALOG: PetMeta[] = [
     gait: 'bipedal',
     sizeCategory: 'medium',
     heightRatioToPlayer: 0.45,
-    priceCoins: 1000,
+    priceCoins: 2000,
     shop: 'sanrio',
     badge: 'Sanrio',
     description:

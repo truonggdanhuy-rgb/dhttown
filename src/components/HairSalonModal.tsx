@@ -43,7 +43,9 @@ export const HairSalonModal: React.FC<HairSalonModalProps> = ({
   }, []);
 
   const allHairs = [
-    ...getAllHairSalonItems().filter((h) => h.shop !== 'naruto'),
+    ...getAllHairSalonItems().filter(
+      (h) => h.shop !== 'naruto' && h.shop !== 'sanrio'
+    ),
   ].reverse();
   const ownedSet = new Set<HairStyleId>(ownedHairs);
   const visibleHairs =

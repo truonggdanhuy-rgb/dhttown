@@ -51,7 +51,8 @@ export type HeadwearId =
   | 'thailand_earrings'
   | 'pompurin_hat'
   | 'leaf_headband'
-  | 'hellokitty_ears';
+  | 'hellokitty_ears'
+  | 'oni_horns_halo';
 
 export type HairStyleId =
   | 'bald'
@@ -128,6 +129,8 @@ export type HairStyleId =
   | 'thanh_am_bao_to_hair'
   | 'super_spiderman_hair_male'
   | 'super_spiderman_hair_female'
+  | 'minion_hair_male'
+  | 'minion_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -280,6 +283,10 @@ export type TopId =
   | 'startea_female_top'
   | 'super_spiderman_male_top'
   | 'super_spiderman_female_top'
+  | 'minion_male_top'
+  | 'minion_female_top'
+  | 'hen_uoc_hong_male_top'
+  | 'hen_uoc_hong_female_top'
   | (string & {});
 
 export type BottomId =
@@ -389,6 +396,10 @@ export type BottomId =
   | 'startea_female_bottom'
   | 'super_spiderman_male_bottom'
   | 'super_spiderman_female_bottom'
+  | 'minion_male_bottom'
+  | 'minion_female_bottom'
+  | 'hen_uoc_hong_male_bottom'
+  | 'hen_uoc_hong_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -481,6 +492,10 @@ export type SetId =
   | 'startea_female'
   | 'super_spiderman_male'
   | 'super_spiderman_female'
+  | 'minion_male'
+  | 'minion_female'
+  | 'hen_uoc_hong_male'
+  | 'hen_uoc_hong_female'
   | (string & {});
 
 export type MascotId = 'none';
@@ -493,6 +508,7 @@ export type MountId =
   | 'spring_broom'
   | 'cuu_kiem_hoang_kim'
   | 'crystal_flower'
+  | 'lung_nguyet_toa'
   | (string & {});
 
 export type ShoesId =
@@ -500,7 +516,8 @@ export type ShoesId =
   | 'white_sneakers'
   | 'brown_loafers'
   | 'bear_slippers'
-  | 'red_high_tops';
+  | 'red_high_tops'
+  | 'minion_clogs';
 
 export type HandId =
   | 'none'

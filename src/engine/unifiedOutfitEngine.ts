@@ -255,6 +255,8 @@ export interface UnifiedOutfitDefinition {
     shadeColor?: string;
     /** When true, fills inner thighs down near calf top so puffed/split pants never expose skin during walk/jump */
     extendToCalf?: boolean;
+    /** When true, also fills dangling shins down to ankle when sitting */
+    extendWhenSitting?: boolean;
   };
   /** Skirt / lower robe drawn when bottomId matches */
   bottomSkirt?: {
@@ -295,11 +297,27 @@ export interface HeadwearHairMaskSpec {
   boundsByY?: HairMaskBand[];
 }
 
+export interface UnifiedHeadwearHiResSpec {
+  sheetUrl: string;
+  horns?: {
+    front: HiResRectSpec;
+    back: HiResRectSpec;
+  };
+  halo?: {
+    front: HiResRectSpec;
+    back: HiResRectSpec;
+    floatAmp?: number;
+    floatPeriod?: number;
+  };
+}
+
 export interface UnifiedHeadwearDefinition {
   id: string;
   pass: 'behindHair' | 'overHair';
   front: BitmapLayerSpec[];
   back: BitmapLayerSpec[];
+  /** Optional 4x Pixel Full HD sprite sheet layers (e.g. Sừng Oni). */
+  hiRes?: UnifiedHeadwearHiResSpec;
   /** Optional mask that clips protruding hair tufts, buns, or horns underneath hats/beanies. */
   hairMask?: HeadwearHairMaskSpec;
 }
@@ -334,6 +352,21 @@ export function getLoadedOutfitSheetImage(url: string): HTMLImageElement | null 
     outfitSheetCache.set(url, img);
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+const MINION_SHEET_URL = './packs/minion_sheet.png';
+const MINION_CLOG_HIRES: Record<
+  'frontLeft' | 'frontRight' | 'backLeft' | 'backRight',
+  { sx: number; sy: number; sw: number; sh: number; dw: number; dh: number }
+> = {
+  frontLeft: { sx: 8, sy: 452, sw: 40, sh: 30, dw: 10, dh: 7.5 },
+  frontRight: { sx: 56, sy: 452, sw: 40, sh: 30, dw: 10, dh: 7.5 },
+  backLeft: { sx: 104, sy: 452, sw: 40, sh: 30, dw: 10, dh: 7.5 },
+  backRight: { sx: 152, sy: 452, sw: 40, sh: 30, dw: 10, dh: 7.5 },
+};
+
+if (typeof window !== 'undefined') {
+  getLoadedOutfitSheetImage(MINION_SHEET_URL);
 }
 
 const expandedRowsCache = new WeakMap<object, string[]>();
@@ -450,6 +483,9 @@ export function registerUnifiedOutfit(def: UnifiedOutfitDefinition): void {
 
 export function registerUnifiedHeadwear(def: UnifiedHeadwearDefinition): void {
   headwearDefsById.set(def.id, def);
+  if (def.hiRes?.sheetUrl && typeof window !== 'undefined') {
+    getLoadedOutfitSheetImage(def.hiRes.sheetUrl);
+  }
 }
 
 export function registerUnifiedHeadwearPack(defs: UnifiedHeadwearDefinition[]): void {
@@ -656,6 +692,17 @@ export function hasLoadedUnifiedHiResBoots(config: AvatarConfig): boolean {
   return Boolean(getLoadedOutfitSheetImage(def.hiRes.sheetUrl));
 }
 
+export function hasLoadedUnifiedHiResShoes(config: AvatarConfig): boolean {
+  if (config.shoesId !== 'minion_clogs') return false;
+  return Boolean(getLoadedOutfitSheetImage(MINION_SHEET_URL));
+}
+
+export function hasLoadedUnifiedHiResHeadwear(config: AvatarConfig): boolean {
+  const def = headwearDefsById.get(config.headwearId);
+  if (!def?.hiRes) return false;
+  return Boolean(getLoadedOutfitSheetImage(def.hiRes.sheetUrl));
+}
+
 export function hasLoadedUnifiedHiResOutfit(config: AvatarConfig): boolean {
   return (
     hasLoadedUnifiedHiResTop(config) ||
@@ -756,9 +803,25 @@ export function drawUnifiedBottomUnder(
 
   b.rect(39, 73 + by, 18, 4, under.color);
   b.rect(47, 77 + by, 2, 2, UNIFIED_OUTLINE);
-  if (under.extendToCalf && !isSit) {
-    b.fillCapsule(lHipX, 76 + by, lLegX, lLegBottom - 9, 3.45, under.color);
-    b.fillCapsule(rHipX, 76 + by, rLegX, rLegBottom - 9, 3.45, under.color);
+  if (under.extendToCalf && (!isSit || under.extendWhenSitting)) {
+    const startY = isSit ? 79 + by : 76 + by;
+    const endOffset = under.extendWhenSitting ? 5 : 9;
+    b.fillCapsule(
+      lHipX,
+      startY,
+      lLegX,
+      lLegBottom - endOffset,
+      isSit ? 3.15 : 3.45,
+      under.color
+    );
+    b.fillCapsule(
+      rHipX,
+      startY,
+      rLegX,
+      rLegBottom - endOffset,
+      isSit ? 3.15 : 3.45,
+      under.color
+    );
     if (under.shadeColor) {
       b.rect(47, 77 + by, 2, 4, UNIFIED_OUTLINE);
       b.rect(39, 73 + by, 18, 1, under.shadeColor);
@@ -1139,10 +1202,60 @@ export function drawUnifiedHeadwear(
 ): boolean {
   const def = headwearDefsById.get(config.headwearId);
   if (!def) return false;
+  if (def.hiRes && hasLoadedUnifiedHiResHeadwear(config)) {
+    return true;
+  }
   if (def.pass === pass) {
     drawBitmapLayers(b, isBack ? def.back : def.front, hy);
   }
   return true;
+}
+
+export function drawUnifiedHiResHeadwear(
+  ctx: CanvasRenderingContext2D,
+  config: AvatarConfig,
+  scale: number,
+  sidePad: number,
+  topPad: number,
+  hy: number,
+  isBack: boolean,
+  tick: number
+): void {
+  const def = headwearDefsById.get(config.headwearId);
+  const hi = def?.hiRes;
+  if (!hi) return;
+  const img = getLoadedOutfitSheetImage(hi.sheetUrl);
+  if (!img) return;
+
+  const drawLayer = (spec: HiResRectSpec, offsetY: number, alpha = 1) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+      img,
+      spec.sx,
+      spec.sy,
+      spec.sw,
+      spec.sh,
+      (sidePad + spec.dx) * scale,
+      (topPad + hy + offsetY + spec.dy) * scale,
+      spec.dw * scale,
+      spec.dh * scale
+    );
+    ctx.restore();
+  };
+
+  if (hi.horns) {
+    drawLayer(isBack ? hi.horns.back : hi.horns.front, 0, 1);
+  }
+  if (hi.halo) {
+    const floatAmp = hi.halo.floatAmp ?? 0.85;
+    const floatPeriod = hi.halo.floatPeriod ?? 2200;
+    const haloOffsetY = Math.sin((tick / floatPeriod) * Math.PI * 2) * floatAmp;
+    const pulseAlpha = 0.9 + 0.1 * Math.sin((tick / (floatPeriod * 0.7)) * Math.PI * 2);
+    drawLayer(isBack ? hi.halo.back : hi.halo.front, haloOffsetY, pulseAlpha);
+  }
 }
 
 export function getUnifiedActiveVfxSpecs(config: AvatarConfig): UnifiedOutfitVfxSpec[] {
@@ -1208,8 +1321,16 @@ export function drawUnifiedHiResOutfit(
     ctx.restore();
   };
 
-  // 1. Boots / Sandals (per-leg)
-  if (config.shoesId === 'none') {
+  // 1. Boots / Sandals / Standalone Hi-Res Shoes (per-leg)
+  if (config.shoesId === 'minion_clogs') {
+    const img = getLoadedOutfitSheetImage(MINION_SHEET_URL);
+    if (img) {
+      const specL = isBack ? MINION_CLOG_HIRES.backLeft : MINION_CLOG_HIRES.frontLeft;
+      const specR = isBack ? MINION_CLOG_HIRES.backRight : MINION_CLOG_HIRES.frontRight;
+      drawRectSpec(img, { ...specL, dx: isSit ? -1.5 : -2.0, dy: -6.5 }, sxL, lLegBottom);
+      drawRectSpec(img, { ...specR, dx: -1.0, dy: -6.5 }, sxR, rLegBottom);
+    }
+  } else if (config.shoesId === 'none') {
     const bottomDef = defsByBottomId.get(config.bottomId);
     const bootHi = bottomDef?.hiRes?.boots;
     if (bootHi && bottomDef?.hiRes?.sheetUrl) {

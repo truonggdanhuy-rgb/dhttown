@@ -1,19 +1,23 @@
-# TIÊU CHUẨN HỆ THỐNG SET ĐỒ & MỞ RỘNG 10.000 SET — DHTTown
+# TIÊU CHUẨN HỆ THỐNG SET ĐỒ, TỌA KỴ & MỞ RỘNG — DHTTown
 
-> **LỆNH BẮT BUỘC DÀNH CHO MỌI AI KHI THÊM / SỬA TRANG PHỤC (SET / TÓC / GIÀY):**
-> Đọc kỹ file này trước khi viết bất kỳ dòng code nào. Mục tiêu của kiến trúc này là **giữ thư mục `src/` luôn gọn (không vượt ngưỡng kéo-thả 100 file của GitHub)** và **cho phép mở rộng lên 10.000+ set mà game vẫn nhẹ**.
+> **LỆNH BẮT BUỘC DÀNH CHO MỌI AI KHI CẬP NHẬT DỰ ÁN:**
+> Đọc kỹ file này trước khi viết bất kỳ dòng code nào. Mục tiêu của kiến trúc này là **giữ thư mục `src/` luôn gọn (không vượt ngưỡng kéo-thả 100 file của GitHub Web)** và **đảm bảo người dùng luôn biết chính xác cần kéo thả file/thư mục gì lên GitHub, không bao giờ sót**.
 
 ---
 
 ## 1. Luật Vàng (Không Vi Phạm)
 
-1. **TUYỆT ĐỐI KHÔNG tạo file `.ts` mới trong `src/engine/` hoặc `src/data/` cho từng set đồ mới** (không viết lại kiểu cũ như `tenSetOutfit.ts`, `tenSetHairSprites.ts`).
-2. **TUYỆT ĐỐI KHÔNG sửa `base2Renderer.ts` hay `premiumEffects.ts` chỉ để thêm `if/else` cho set mới**, trừ khi có cơ chế render hoàn toàn mới chưa từng tồn tại.
+1. **TUYỆT ĐỐI KHÔNG tạo file `.ts/.tsx` mới trong `src/` cho từng món đồ/tọa kỵ mới** (hiện `src/` đã gần ngưỡng 100 file).
+   - Trang phục/tóc/giày mới → dùng `src/data/builtInSetPacks.ts` hoặc đẩy ra **`public/packs/`** (`manifest.json` + `pack_XXX.json`).
+   - Tọa kỵ mới dạng ảnh/sprite → khai báo ở **`public/mounts/manifest.json`** + đặt ảnh trong `public/mounts/` (theo mẫu `public/mounts/_TEMPLATE_manifest.json`); tọa kỵ code Canvas → viết trực tiếp vào `src/data/mountCatalog.ts` và `src/engine/mountRenderer.ts`.
+   - Mọi đường dẫn nạp file từ `public/` bắt buộc dùng dạng tương đối **`./packs/...`**, **`./mounts/...`** để chạy đúng trên GitHub Pages (`/dhttown/`).
+2. **TUYỆT ĐỐI KHÔNG sửa `base2Renderer.ts` hay `premiumEffects.ts` chỉ để thêm `if/else` cho set đồ mới**, trừ khi có cơ chế render hoàn toàn mới chưa từng tồn tại.
 3. Mọi set mới phải đi qua **1 Engine duy nhất**: `src/engine/unifiedOutfitEngine.ts` (theo chuẩn dữ liệu `UnifiedOutfitDefinition`).
-4. **Sau mỗi bản cập nhật**, AI **bắt buộc** phải liệt kê rõ ở cuối câu trả lời cho người dùng:
-   - **File đã sửa** (đường dẫn đầy đủ)
-   - **File mới thêm** (nếu có)
+4. **BẮT BUỘC SAU MỖI BẢN CẬP NHẬT (DÙ SỬA NHỎ HAY LỚN):** Ở cuối câu trả lời, AI phải luôn hướng dẫn rõ cách up lên **GitHub Web** (người dùng kéo thả trên web, **không dùng GitHub Desktop**) với đủ các mục:
+   - **File mới thêm** (đường dẫn đầy đủ; ghi rõ "Không có" nếu không thêm file nào, và tách rõ file nằm trong `src/` vs `public/`)
+   - **File đã sửa** (đường dẫn đầy đủ từng file so với commit mới nhất trên GitHub)
    - **File cần xóa** (nếu có)
+   - **Cách kéo thả nhanh tránh sót:** chỉ rõ nên kéo thư mục nào (ví dụ kéo thẳng `src/` nếu < 100 file, hoặc kéo rời từng thư mục con `src/data/`, `src/engine/`, `public/mounts/`, `public/packs/`), và nhắc bỏ qua các ảnh chụp màn hình chat trong `public/assets/aistudio/`.
 
 ---
 

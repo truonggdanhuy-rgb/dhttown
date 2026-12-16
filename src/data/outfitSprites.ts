@@ -2130,6 +2130,45 @@ export const BEAR_SLIPPER_BACK_ROWS = [
   '.OOOOOOOO.', // Crisp sole outline
 ];
 
+export const MINION_CLOG_PALETTE: Record<string, string> = {
+  O: '#1B120E', // Crisp dark outline
+  Y: '#FDE047', // Vivid Minion yellow EVA clog top
+  D: '#EAB308', // Textured yellow sole rim
+  K: '#0F172A', // Black heel strap, pupil & brows
+  W: '#FFFFFF', // Crisp goggle eye white
+  S: '#CBD5E1', // Silver goggle bezel
+  B: '#B45309', // Warm amber iris
+  T: '#14B8A6', // Teal strap pivot rivet
+};
+
+// Cute 10x6 1x fallback bitmaps for Dép sục Minion (left 1-eye, right 2-eye sleepy)
+export const MINION_CLOG_LEFT_FRONT_ROWS = [
+  '.KKKKKKKK.',
+  'OYYYYYYYYO',
+  'KYOSWWOSYK',
+  'KYYOWBOYKT',
+  'ODDDDDDDDO',
+  '.OOOOOOOO.',
+];
+
+export const MINION_CLOG_RIGHT_FRONT_ROWS = [
+  '.KKKKKKKK.',
+  'OYKKYYKKYO',
+  'KYSWSSWSYK',
+  'TKOYBBYOYK',
+  'ODDDDDDDDO',
+  '.OOOOOOOO.',
+];
+
+export const MINION_CLOG_BACK_ROWS = [
+  '.OOOOOOOO.',
+  'OKKKYYKKKO',
+  'TKYYYYYYKT',
+  'OYYYYYYYYO',
+  'ODDDDDDDDO',
+  '.OOOOOOOO.',
+];
+
 // ============================================================================
 // Traditional Outfit Torso Sprites (merged from traditionalSprites.ts)
 // ============================================================================

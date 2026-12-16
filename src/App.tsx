@@ -4959,11 +4959,14 @@ export default function App() {
           ownedHands={ownedHands}
           ownedBacks={ownedBacks}
           ownedHeadwear={ownedHeadwear}
+          ownedHairs={ownedHairs}
           currentHandId={effectiveConfig.handId}
           currentBackId={effectiveConfig.backId}
           currentHeadwearId={effectiveConfig.headwearId}
           onBuyAccessory={handleBuyToyAccessory}
           onEquipAccessory={handleEquipToyAccessory}
+          onBuyHair={handleBuyHair}
+          onEquipHair={handleEquipHair}
           onClose={() => setSanrioCounterModal(null)}
         />
       )}

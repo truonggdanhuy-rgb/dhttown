@@ -157,6 +157,8 @@ export function getAvatarNameplateOffsetY(
       offset = Math.max(offset + 56, 188);
     } else if (config.mountId === 'crystal_flower') {
       offset = Math.max(offset + 72, 196);
+    } else if (config.mountId === 'lung_nguyet_toa') {
+      offset = Math.max(offset + 52, 168);
     }
   }
   if (
@@ -335,7 +337,8 @@ export function drawRemoteMultiplayerPlayer(
     liveCfg.mountId === 'dandelion_mount' ||
     liveCfg.mountId === 'spring_broom' ||
     liveCfg.mountId === 'cuu_kiem_hoang_kim' ||
-    liveCfg.mountId === 'crystal_flower';
+    liveCfg.mountId === 'crystal_flower' ||
+    liveCfg.mountId === 'lung_nguyet_toa';
   const isMountSkate = liveCfg.mountId === 'roller_skates';
   const act = remote.action;
 

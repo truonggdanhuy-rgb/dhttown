@@ -95,7 +95,8 @@ function getPreviewQuantizedFrame(
     config.mountId === 'dandelion_mount' ||
     config.mountId === 'spring_broom' ||
     config.mountId === 'cuu_kiem_hoang_kim' ||
-    config.mountId === 'crystal_flower';
+    config.mountId === 'crystal_flower' ||
+    config.mountId === 'lung_nguyet_toa';
   const isSkateMount = config.mountId === 'roller_skates';
   if (action === 'walk' || action === 'serve_cloche') {
     if (isHoverMount) {
@@ -208,11 +209,15 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             tick
           );
 
-          if (config.mountId === 'crystal_flower') {
-            const srcWLog = 136;
-            const srcHLog = 184;
-            const syTop = 76;
-            const sxLog = BASE2_SIDE_PAD - 20;
+          if (
+            config.mountId === 'crystal_flower' ||
+            config.mountId === 'lung_nguyet_toa'
+          ) {
+            const isLunar = config.mountId === 'lung_nguyet_toa';
+            const srcWLog = isLunar ? 128 : 136;
+            const srcHLog = isLunar ? 148 : 184;
+            const syTop = isLunar ? 44 : 76;
+            const sxLog = BASE2_SIDE_PAD - (isLunar ? 16 : 20);
             const syLog = BASE2_TOP_PAD - syTop;
             const sx = Math.round(sxLog * scale);
             const sy = Math.round(syLog * scale);

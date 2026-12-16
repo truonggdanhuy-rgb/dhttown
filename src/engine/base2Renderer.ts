@@ -17,6 +17,10 @@ import {
   BEAR_SLIPPER_PALETTE,
   HD_OUTFIT_TORSO_SPRITES,
   HdOutfitSpriteId,
+  MINION_CLOG_BACK_ROWS,
+  MINION_CLOG_LEFT_FRONT_ROWS,
+  MINION_CLOG_PALETTE,
+  MINION_CLOG_RIGHT_FRONT_ROWS,
   TRADITIONAL_TORSO_SPRITES,
   TraditionalOutfitId,
 } from '../data/outfitSprites';
@@ -69,11 +73,14 @@ import {
   drawUnifiedHair,
   drawUnifiedHairBehind,
   drawUnifiedHeadwear,
+  drawUnifiedHiResHeadwear,
   drawUnifiedHiResOutfit,
   drawUnifiedTop,
   getUnifiedTopRenderOptions,
   hasLoadedUnifiedHiResBoots,
+  hasLoadedUnifiedHiResHeadwear,
   hasLoadedUnifiedHiResOutfit,
+  hasLoadedUnifiedHiResShoes,
   hasUnifiedBoots,
   hasUnifiedBottomSkirt,
   hasUnifiedTop,
@@ -3032,6 +3039,10 @@ function drawShadow(
     b.fillEllipse(47.5, 99, 26.0, 3.8, 'rgba(30, 27, 75, 0.24)');
     return;
   }
+  if (mount?.active && mount.mountId === 'lung_nguyet_toa') {
+    b.fillEllipse(47.5, 99, 23.0, 3.4, 'rgba(6, 78, 59, 0.24)');
+    return;
+  }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
   b.fillEllipse(
     47.5,
@@ -4329,6 +4340,34 @@ function drawBodyAndArms(
     b.rect(sxR, rLegBottom - 6, 7, 4, '#DC2626');
     b.rect(sxR + 1, rLegBottom - 6, 5, 1, '#EF4444');
     b.rect(sxR, rLegBottom - 2, 7, 2, '#FFFFFF');
+  } else if (config.shoesId === 'minion_clogs') {
+    if (!hasLoadedUnifiedHiResShoes(config)) {
+      if (isBack) {
+        const rightRows = MINION_CLOG_BACK_ROWS.map((row) =>
+          row.split('').reverse().join('')
+        );
+        b.bitmap(
+          isSit ? sxL - 1 : sxL - 2,
+          lLegBottom - 6,
+          MINION_CLOG_BACK_ROWS,
+          MINION_CLOG_PALETTE
+        );
+        b.bitmap(sxR - 1, rLegBottom - 6, rightRows, MINION_CLOG_PALETTE);
+      } else {
+        b.bitmap(
+          isSit ? sxL - 1 : sxL - 2,
+          lLegBottom - 6,
+          MINION_CLOG_LEFT_FRONT_ROWS,
+          MINION_CLOG_PALETTE
+        );
+        b.bitmap(
+          sxR - 1,
+          rLegBottom - 6,
+          MINION_CLOG_RIGHT_FRONT_ROWS,
+          MINION_CLOG_PALETTE
+        );
+      }
+    }
   } else if (config.shoesId === 'none') {
     // Every outfit Set includes its matching footwear; selecting any standalone shoe hides this automatically
     if (config.bottomId === 'winter_gala_pants') {
@@ -7660,7 +7699,7 @@ export function renderBase2ToCanvas(
   const action = options.action ?? 'idle';
   const tick = options.tick ?? 0;
   const effectiveHideHand = Boolean(
-    options.hideHandItem || isActionSuspendingHandItem(action)
+    options.hideHandItem || isActionSuspendingHandItem(action, config.mountId)
   );
   const effectiveMountId = isActionSuspendingMount(action)
     ? 'none'
@@ -7686,7 +7725,9 @@ export function renderBase2ToCanvas(
 
   const imageHairEntry = getImageHairEntry(effectiveConfig.hairStyle);
   const hasHiResOutfit = hasLoadedUnifiedHiResOutfit(effectiveConfig);
-  if (imageHairEntry || hasHiResOutfit) {
+  const hasHiResShoes = hasLoadedUnifiedHiResShoes(effectiveConfig);
+  const hasHiResHeadwear = hasLoadedUnifiedHiResHeadwear(effectiveConfig);
+  if (imageHairEntry || hasHiResOutfit || hasHiResShoes || hasHiResHeadwear) {
     targetCanvas.width = BASE2_WIDTH * scale;
     targetCanvas.height = BASE2_HEIGHT * scale;
     const ctx = targetCanvas.getContext('2d');
@@ -7763,7 +7804,9 @@ export function renderBase2ToCanvas(
 
     // Phase 2: mount + body + arms + behind-hair headwear + head/face + hi-res outfit + main hair
     const isSitPose = action === 'sit' || anim.mount.useSeatedMountPose;
-    const hasHiResBoots = hasHiResOutfit && hasLoadedUnifiedHiResBoots(effectiveConfig);
+    const hasHiResBoots =
+      (hasHiResOutfit && hasLoadedUnifiedHiResBoots(effectiveConfig)) ||
+      hasHiResShoes;
     buf.reset();
     if (anim.mount.active) {
       const lLegX = (isSitPose ? 41.5 : 42.5) + (isSitPose ? 0 : anim.mount.leftLegDx);
@@ -7819,7 +7862,7 @@ export function renderBase2ToCanvas(
     drawUnifiedFaceMask(buf, effectiveConfig, anim.headY, effectiveConfig.view === 'back');
     blitPixelBuf();
 
-    if (hasHiResOutfit) {
+    if (hasHiResOutfit || hasHiResShoes) {
       const lDx = isSitPose ? 0 : anim.mount.leftLegDx;
       const rDx = isSitPose ? 0 : anim.mount.rightLegDx;
       const sxL = (isSitPose ? 38 : 39) + lDx;
@@ -7866,7 +7909,7 @@ export function renderBase2ToCanvas(
         );
         ctx.restore();
       }
-      if (effectiveConfig.backId !== 'none') {
+      if (hasHiResOutfit && effectiveConfig.backId !== 'none') {
         buf.reset();
         drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
         blitPixelBuf();
@@ -7884,6 +7927,18 @@ export function renderBase2ToCanvas(
     }
 
     // Phase 3: overHair headwear + mascot + handheld + premium effects
+    if (hasHiResHeadwear) {
+      drawUnifiedHiResHeadwear(
+        ctx,
+        effectiveConfig,
+        scale,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.headY,
+        effectiveConfig.view === 'back',
+        tick
+      );
+    }
     buf.reset();
     drawHeadwear(buf, effectiveConfig, anim, 'overHair', tick);
     drawMascot(buf, effectiveConfig, tick);

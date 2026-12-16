@@ -32,7 +32,9 @@ interface MountParticle {
     | 'gold_streak'
     | 'crystal_petal'
     | 'crystal_star'
-    | 'crystal_shard';
+    | 'crystal_shard'
+    | 'lunar_star'
+    | 'lunar_cloud';
   size: number;
 }
 
@@ -152,6 +154,14 @@ export function getMountWorldTransform(
     };
   }
 
+  if (mountId === 'lung_nguyet_toa' && action === 'idle') {
+    const ang = ((tick % 2400) / 2400) * Math.PI * 2;
+    return {
+      offsetX: Math.round(Math.sin(ang) * 2),
+      offsetY: 0,
+    };
+  }
+
   if (mountId === 'cuu_kiem_hoang_kim' && action === 'idle') {
     const ang = ((tick % 2400) / 2400) * Math.PI * 2;
     return {
@@ -175,6 +185,7 @@ export function getMountFlightLeanAngle(
   if (
     (mountId !== 'dandelion_mount' &&
       mountId !== 'spring_broom' &&
+      mountId !== 'lung_nguyet_toa' &&
       mountId !== 'cuu_kiem_hoang_kim') ||
     !isMountVisibleForAction(mountId, action)
   ) {
@@ -192,7 +203,7 @@ export function getMountFlightLeanAngle(
     }
     return 0;
   }
-  if (mountId === 'spring_broom') {
+  if (mountId === 'spring_broom' || mountId === 'lung_nguyet_toa') {
     if (action === 'walk' || action === 'serve_cloche') {
       const wave = Math.sin(tick * 0.01) * 0.015;
       if (dirX > 0.15) return 0.14 + wave;
@@ -260,6 +271,12 @@ export function updateMountVfxController(
       p.vx *= 1 - 1.6 * dt;
     } else if (p.kind === 'gold_streak') {
       p.vx *= 1 - 2.2 * dt;
+    } else if (p.kind === 'lunar_star') {
+      p.vy -= 8 * dt;
+      p.x += Math.sin(p.life * 6 + p.size) * 7 * dt;
+    } else if (p.kind === 'lunar_cloud') {
+      p.vx *= 1 - 1.4 * dt;
+      p.vy -= 4 * dt;
     }
   }
 
@@ -622,6 +639,54 @@ export function updateMountVfxController(
         });
       }
     }
+  } else if (mountId === 'lung_nguyet_toa') {
+    const isActuallyMoving = isMoving || moveDist > 0.45;
+    const interval = isActuallyMoving ? 34 : 78;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 80) {
+      ctrl.emitAccumMs = 0;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const bx = -(dirX / len);
+      const by = -(dirY / len);
+      const jitter = Math.sin(tick * 0.045);
+      const moonCenterY = emitterY + metrics.bodyYOffset - 54;
+
+      ctrl.particles.push({
+        x: emitterX + jitter * 48,
+        y: moonCenterY + Math.cos(tick * 0.033) * 44,
+        vx: isActuallyMoving ? bx * (26 + moveDist * 1.1) + jitter * 6 : jitter * 6,
+        vy: isActuallyMoving ? by * 12 - 5 : -9,
+        life: 0,
+        maxLife: isActuallyMoving ? 0.68 : 1.05,
+        kind: Math.floor(tick / 120) % 2 === 0 ? 'lunar_star' : 'gold_spark',
+        size: Math.floor(tick / 150) % 2 === 0 ? 3 : 2,
+      });
+
+      if (Math.floor(tick / 140) % 2 === 0 || isActuallyMoving) {
+        ctrl.particles.push({
+          x: emitterX + (Math.floor(tick / 90) % 2 === 0 ? -34 : 30) + jitter * 12,
+          y: emitterY + metrics.bodyYOffset - 10 + Math.cos(tick * 0.04) * 14,
+          vx: isActuallyMoving ? bx * 22 - 4 : jitter * 7,
+          vy: -4,
+          life: 0,
+          maxLife: 0.85,
+          kind: 'lunar_cloud',
+          size: Math.floor(tick / 180) % 2 === 0 ? 4 : 3,
+        });
+      }
+
+      if (isActuallyMoving) {
+        ctrl.particles.push({
+          x: emitterX + bx * 14 + jitter * 32,
+          y: moonCenterY + Math.cos(tick * 0.05) * 34,
+          vx: bx * 54,
+          vy: by * 22,
+          life: 0,
+          maxLife: 0.28,
+          kind: 'gold_streak',
+          size: 7,
+        });
+      }
+    }
   }
 }
 
@@ -758,6 +823,24 @@ export function drawMountGroundVfx(
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(px - 8, py + 1, 16, 1);
     ctx.restore();
+  } else if (mountId === 'lung_nguyet_toa') {
+    const px = Math.round(playerX + mt.offsetX);
+    const py = Math.round(playerY + 1);
+    const pulse = (Math.sin((tick / 260) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.24 + pulse * 0.08;
+    ctx.fillStyle = '#064E3B';
+    ctx.fillRect(px - 30, py, 60, 2);
+    ctx.fillRect(px - 20, py - 1, 40, 4);
+    ctx.globalAlpha = 0.5 + pulse * 0.22;
+    ctx.fillStyle = '#99F6E4';
+    ctx.fillRect(px - 36, py + 1, 12, 1);
+    ctx.fillRect(px + 24, py + 1, 12, 1);
+    ctx.fillStyle = '#FEF08A';
+    ctx.fillRect(px - 16, py + 2, 32, 1);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(px - 7, py + 1, 14, 1);
+    ctx.restore();
   }
 
   // 2. Render world-space particles
@@ -857,6 +940,19 @@ export function drawMountGroundVfx(
         ctx.fillRect(rx + 1, ry + 1, 2, 1);
         ctx.fillStyle = '#DDD6FE';
         ctx.fillRect(rx, ry + 1, 1, 1);
+      } else if (p.kind === 'lunar_star') {
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.fillStyle = t < 0.4 ? '#FFFFFF' : t < 0.75 ? '#A7F3D0' : '#FEF08A';
+        ctx.fillRect(rx - p.size, ry, p.size * 2 + 1, 1);
+        ctx.fillRect(rx, ry - p.size, 1, p.size * 2 + 1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx, ry, 1, 1);
+      } else if (p.kind === 'lunar_cloud') {
+        ctx.globalAlpha = alpha * 0.65;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx - p.size, ry, p.size * 2, 2);
+        ctx.fillStyle = '#ECFDF5';
+        ctx.fillRect(rx - p.size + 1, ry - 1, Math.max(2, p.size * 2 - 2), 1);
       }
     }
     ctx.restore();
@@ -1179,6 +1275,55 @@ export function drawMountPreviewEffects(
         ctx.globalAlpha = (1 - p) * 0.8;
         ctx.fillStyle = i % 2 === 0 ? '#E0F2FE' : '#DDD6FE';
         ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(10 * scale), pxUnit);
+      }
+    }
+  } else if (mountId === 'lung_nguyet_toa') {
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const pxUnit = Math.max(1, Math.round(scale));
+
+    // Drifting pearlescent cloud wisps
+    const cloudSpecs = [
+      { bx: -46, by: -30, driftX: -8, driftY: -12, period: 2700, phase: 0.1 },
+      { bx: 38, by: -76, driftX: 8, driftY: -10, period: 2500, phase: 0.52 },
+      { bx: -24, by: -14, driftX: -6, driftY: 12, period: 2300, phase: 0.78 },
+    ];
+    for (const cw of cloudSpecs) {
+      const p = (((tick / cw.period) + cw.phase) % 1 + 1) % 1;
+      const wx = cx + (cw.bx + cw.driftX * p) * scale;
+      const wy = groundY + (cw.by + cw.driftY * p) * scale;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.72;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(wx - 3 * scale), Math.round(wy), Math.round(6 * scale), Math.round(2 * scale));
+      ctx.fillRect(Math.round(wx - 2 * scale), Math.round(wy - scale), Math.round(4 * scale), pxUnit);
+    }
+
+    // Twinkling emerald & gold lunar star sparkles around crescent & crown
+    const starSpots = [
+      { x: -2, y: -128, phase: 0, gold: false },
+      { x: 22, y: -110, phase: 1, gold: true },
+      { x: -46, y: -64, phase: 2, gold: false },
+      { x: -34, y: -12, phase: 3, gold: true },
+      { x: 36, y: -22, phase: 4, gold: false },
+      { x: 4, y: -6, phase: 5, gold: false },
+    ];
+    for (const sp of starSpots) {
+      const blink = Math.floor(tick / 190 + sp.phase) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.96 : 0.38;
+      ctx.fillStyle = sp.gold ? '#FEF08A' : '#A7F3D0';
+      ctx.fillRect(Math.round(cx + (sp.x - 2) * scale), Math.round(groundY + sp.y * scale), Math.round(5 * scale), pxUnit);
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 2) * scale), pxUnit, Math.round(5 * scale));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(cx + (sp.x - 0.5) * scale), Math.round(groundY + (sp.y - 0.5) * scale), Math.max(1, Math.round(scale * 1.3)), Math.max(1, Math.round(scale * 1.3)));
+    }
+
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const p = (((tick / 380) + i * 0.33) % 1 + 1) % 1;
+        const wx = cx + (-16 - p * 34) * scale;
+        const wy = groundY + (-24 - i * 28) * scale;
+        ctx.globalAlpha = (1 - p) * 0.78;
+        ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#99F6E4';
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(9 * scale), pxUnit);
       }
     }
   }

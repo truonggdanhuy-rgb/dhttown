@@ -726,7 +726,10 @@ export class MultiplayerRoomManager {
       );
 
       const handId = p.appearance.handId;
-      const isHandSuspended = isActionSuspendingHandItem(p.action);
+      const isHandSuspended = isActionSuspendingHandItem(
+        p.action,
+        remoteCfg.mountId
+      );
       const isStandingStill =
         !isMoving && !isHandSuspended && p.action !== 'hoa_than_cast';
       updateHoaThanIdleAura(

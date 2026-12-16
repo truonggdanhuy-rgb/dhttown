@@ -20,8 +20,11 @@ import {
   CASUAL_BOTTOM_CATALOG,
   CASUAL_TOP_CATALOG,
   FashionSetBundle,
+  FIXED_COLOR_HAIR_IDS,
   FURNITURE_CATALOG,
   getAllFashionSetBundles,
+  HAIR_SALON_CATALOG,
+  HairSalonItem,
   TOY_SHOP_CATALOG,
   ToyShopItem,
 } from '../data/catalog';
@@ -67,15 +70,18 @@ interface SanrioShopModalProps {
   // Furniture Counter props
   houseInventoryCounts: Record<FurnitureItemId, number>;
   onBuyHouseItem: (itemId: FurnitureItemId) => void;
-  // Accessories Counter props
+  // Accessories & Sanrio Hair Counter props
   ownedHands: HandId[];
   ownedBacks: BackId[];
   ownedHeadwear: HeadwearId[];
+  ownedHairs: HairStyleId[];
   currentHandId: HandId;
   currentBackId: BackId;
   currentHeadwearId: HeadwearId;
   onBuyAccessory: (item: ToyShopItem) => void;
   onEquipAccessory: (item: ToyShopItem) => void;
+  onBuyHair: (item: HairSalonItem) => void;
+  onEquipHair: (hairId: HairStyleId) => void;
   onClose: () => void;
 }
 
@@ -115,7 +121,7 @@ const COUNTER_HEADER_META: Record<
   },
   accessories: {
     title: 'Quầy Phụ Kiện Sanrio',
-    subtitle: 'Tai Hello Kitty, Mũ rời Pompurin & Bóng bay Sanrio',
+    subtitle: 'Tai Hello Kitty, Mũ & Tóc nơ Pompurin & Bóng bay Sanrio',
     gradient: 'from-amber-400 via-pink-400 to-sky-400',
     border: 'border-pink-400',
     accentPill: 'bg-amber-500 text-white',
@@ -147,11 +153,14 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
   ownedHands,
   ownedBacks,
   ownedHeadwear,
+  ownedHairs,
   currentHandId,
   currentBackId,
   currentHeadwearId,
   onBuyAccessory,
   onEquipAccessory,
+  onBuyHair,
+  onEquipHair,
   onClose,
 }) => {
   const [clothingTab, setClothingTab] = useState<ClothingTab>('all');
@@ -336,6 +345,9 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
   const sanrioAccessories = [
     ...TOY_SHOP_CATALOG.filter((a) => a.shop === 'sanrio'),
   ].reverse();
+  const sanrioHairs = [
+    ...HAIR_SALON_CATALOG.filter((h) => h.shop === 'sanrio'),
+  ].reverse();
 
   const ownedSetIds = new Set(ownedPresets);
   const ownedTopSet = new Set(ownedTops);
@@ -343,6 +355,7 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
   const ownedHandSet = new Set(ownedHands);
   const ownedBackSet = new Set(ownedBacks);
   const ownedHeadSet = new Set(ownedHeadwear);
+  const ownedHairSet = new Set<HairStyleId>(ownedHairs);
 
   const checkAccessoryOwned = (item: ToyShopItem): boolean => {
     if (item.category === 'hand') return ownedHandSet.has(item.itemId as HandId);
@@ -838,6 +851,82 @@ export const SanrioShopModal: React.FC<SanrioShopModalProps> = ({
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>{item.price.toLocaleString()} Xu</span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              {sanrioHairs.map((hair) => {
+                const isOwned = ownedHairSet.has(hair.id);
+                const isEquipped = isOwned && currentHairStyle === hair.id;
+                const canAfford = coins >= hair.price;
+                const genderLabel =
+                  hair.gender === 'female'
+                    ? 'Nữ'
+                    : hair.gender === 'male'
+                      ? 'Nam'
+                      : 'Unisex';
+
+                return (
+                  <div
+                    key={hair.id}
+                    className={`flex flex-col rounded-2xl border-2 p-2 transition-all ${
+                      isEquipped
+                        ? 'border-emerald-500 bg-emerald-50/80 shadow-sm'
+                        : isOwned
+                          ? 'border-sky-300 bg-sky-50/50'
+                          : 'border-amber-200 bg-gradient-to-b from-amber-50/50 to-white shadow-sm'
+                    }`}
+                  >
+                    <div className="w-full aspect-[5/6] rounded-xl border border-amber-100 bg-gradient-to-b from-amber-50 to-pink-50/40 relative flex items-center justify-center overflow-hidden">
+                      <MannequinThumb
+                        patch={{ hairStyle: hair.id }}
+                        alt={hair.label}
+                        className="w-full h-full object-contain"
+                      />
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[8px] font-extrabold leading-none text-white bg-amber-500">
+                        Tóc Sanrio
+                      </span>
+                      {isOwned && (
+                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                          <Check className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-tight font-extrabold text-slate-900 text-center line-clamp-2 min-h-[28px]">
+                      {hair.label}
+                    </p>
+                    <p className="mb-1 text-[10px] font-medium text-slate-500 text-center truncate">
+                      {FIXED_COLOR_HAIR_IDS.has(hair.id) ? `${genderLabel} · Không đổi màu` : genderLabel}
+                    </p>
+                    {isOwned ? (
+                      <button
+                        type="button"
+                        disabled={isEquipped}
+                        onClick={() => onEquipHair(hair.id)}
+                        className={`mt-auto w-full py-1.5 px-2 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1 ${
+                          isEquipped
+                            ? 'bg-emerald-500 text-white cursor-default'
+                            : 'bg-sky-500 hover:bg-sky-600 text-white'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{isEquipped ? 'Đang để' : 'Đổi tóc'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!canAfford}
+                        onClick={() => onBuyHair(hair)}
+                        className={`mt-auto w-full py-1.5 px-2 rounded-xl text-[11px] font-extrabold inline-flex items-center justify-center gap-1 tabular-nums ${
+                          canAfford
+                            ? 'bg-gradient-to-r from-amber-500 to-pink-500 hover:from-amber-600 hover:to-pink-600 text-white shadow-sm'
+                            : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                        }`}
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>{hair.price.toLocaleString()} Xu</span>
                       </button>
                     )}
                   </div>

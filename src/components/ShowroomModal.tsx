@@ -71,7 +71,7 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
 
         {/* Scrollable Grid of Mount Cards */}
         <div className="p-2.5 sm:p-4 overflow-x-auto overflow-y-auto max-h-[78vh]">
-          <div className="grid grid-cols-10 gap-1.5 sm:gap-2 min-w-[950px]">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5">
             {orderedMountSlots.map((slot) => {
               const liveId = slot.mountId;
               const isOwned = liveId ? ownedMounts.includes(liveId) : false;
@@ -112,22 +112,26 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
                           ? 'bg-slate-100 border-slate-200'
                           : slot.id === 'crystal_flower'
                             ? 'bg-gradient-to-b from-[#090D2B] via-[#1E1B4B] to-[#312E81] border-cyan-300'
-                            : slot.id === 'cuu_kiem_hoang_kim'
-                              ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
-                              : slot.id === 'spring_broom'
-                                ? 'bg-gradient-to-b from-[#4C1D95] via-[#9D174D] to-[#FCE7F3] border-pink-300'
-                                : slot.id === 'dandelion_mount'
-                                  ? 'bg-gradient-to-b from-[#1D4ED8] via-[#38BDF8] to-[#E0F2FE] border-sky-300'
-                                  : isS
-                                    ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
-                                    : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
+                            : slot.id === 'lung_nguyet_toa'
+                              ? 'bg-gradient-to-b from-[#041E19] via-[#0B3B35] to-[#134E4A] border-amber-300'
+                              : slot.id === 'cuu_kiem_hoang_kim'
+                                ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
+                                : slot.id === 'spring_broom'
+                                  ? 'bg-gradient-to-b from-[#4C1D95] via-[#9D174D] to-[#FCE7F3] border-pink-300'
+                                  : slot.id === 'dandelion_mount'
+                                    ? 'bg-gradient-to-b from-[#1D4ED8] via-[#38BDF8] to-[#E0F2FE] border-sky-300'
+                                    : isS
+                                      ? 'bg-gradient-to-b from-slate-900 via-[#0F172A] to-[#082F49] border-cyan-500/40'
+                                      : 'bg-gradient-to-b from-rose-50 via-white to-slate-100 border-rose-200/80'
                       }`}
                     >
                       <img
                         src={getMountThumbUrl(slot.id)}
                         alt={slot.name}
                         className={`w-full h-full object-contain ${
-                          slot.id === 'cuu_kiem_hoang_kim' || slot.id === 'crystal_flower'
+                          slot.id === 'cuu_kiem_hoang_kim' ||
+                          slot.id === 'crystal_flower' ||
+                          slot.id === 'lung_nguyet_toa'
                             ? ''
                             : '[image-rendering:pixelated]'
                         } ${slot.comingSoon ? 'opacity-55 grayscale' : ''}`}

@@ -12625,7 +12625,9 @@ export type ImageHairStyleId =
   | 'cao_boi_hair'
   | 'mu_len_chum_kin_hair'
   | 'tiep_vien_hair'
-  | 'thanh_am_bao_to_hair';
+  | 'thanh_am_bao_to_hair'
+  | 'minion_hair_male'
+  | 'minion_hair_female';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -13054,6 +13056,62 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dh: 51.5,
     },
   },
+  minion_hair_male: {
+    sheetUrl: './packs/minion_sheet.png',
+    front: {
+      sx: 8,
+      sy: 8,
+      sw: 208,
+      sh: 172,
+      dx: 22.0,
+      dy: 0.0,
+      dw: 52.0,
+      dh: 43.0,
+    },
+    back: {
+      sx: 224,
+      sy: 8,
+      sw: 208,
+      sh: 200,
+      dx: 22.0,
+      dy: 0.0,
+      dw: 52.0,
+      dh: 50.0,
+    },
+  },
+  minion_hair_female: {
+    sheetUrl: './packs/minion_sheet.png',
+    frontBehind: {
+      sx: 440,
+      sy: 8,
+      sw: 224,
+      sh: 88,
+      dx: 20.0,
+      dy: 34.0,
+      dw: 56.0,
+      dh: 22.0,
+    },
+    front: {
+      sx: 672,
+      sy: 8,
+      sw: 216,
+      sh: 192,
+      dx: 21.0,
+      dy: 0.0,
+      dw: 54.0,
+      dh: 48.0,
+    },
+    back: {
+      sx: 896,
+      sy: 8,
+      sw: 224,
+      sh: 224,
+      dx: 20.0,
+      dy: 0.0,
+      dw: 56.0,
+      dh: 56.0,
+    },
+  },
 };
 
 const imageHairCache = new Map<string, HTMLImageElement>();
@@ -13080,5 +13138,6 @@ if (typeof window !== 'undefined') {
   getLoadedHairSheetImage(snowmanHairsSheetUrl);
   getLoadedHairSheetImage(femaleSalonHairsSheetUrl);
   getLoadedHairSheetImage(fiveNewHairsSheetUrl);
+  getLoadedHairSheetImage('./packs/minion_sheet.png');
 }
 
