@@ -231,6 +231,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'mu_len_chum_kin_hair', label: 'Mũ len chùm kín' },
   { id: 'cao_boi_hair', label: 'Cao bồi' },
   { id: 'thien_menh_hair', label: 'Thiên mệnh' },
+  { id: 'super_spiderman_hair_male', label: 'Mặt nạ Super Spiderman (Nam)' },
+  { id: 'super_spiderman_hair_female', label: 'Tóc Mặt nạ Super Spiderman (Nữ)' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -262,6 +264,8 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'mu_len_chum_kin_hair',
   'tiep_vien_hair',
   'thanh_am_bao_to_hair',
+  'super_spiderman_hair_male',
+  'super_spiderman_hair_female',
 ]);
 
 export const HAIR_COLORS = [
@@ -424,6 +428,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'ong_trum_female_top', label: 'Áo Sườn xám Hongkong Con gái ông trùm' },
   { id: 'startea_male_top', label: 'Áo Khoác StarTea (Nam)' },
   { id: 'startea_female_top', label: 'Áo Bolero StarTea (Nữ)' },
+  { id: 'super_spiderman_male_top', label: 'Áo Super Spiderman (Nam)' },
+  { id: 'super_spiderman_female_top', label: 'Áo Super Spiderman (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -524,6 +530,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'ong_trum_female_bottom', label: 'Váy Sườn xám & Cao gót Con gái ông trùm' },
   { id: 'startea_male_bottom', label: 'Quần Cargo & Sneaker StarTea (Nam)' },
   { id: 'startea_female_bottom', label: 'Váy Xếp Ly & Tất StarTea (Nữ)' },
+  { id: 'super_spiderman_male_bottom', label: 'Quần & Giày Super Spiderman (Nam)' },
+  { id: 'super_spiderman_female_bottom', label: 'Quần & Giày Super Spiderman (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1397,6 +1405,26 @@ export const SET_OPTIONS: {
       setId: 'startea_female',
       topId: 'startea_female_top',
       bottomId: 'startea_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'super_spiderman_male',
+    label: 'Super Spiderman (Nam)',
+    apply: {
+      setId: 'super_spiderman_male',
+      topId: 'super_spiderman_male_top',
+      bottomId: 'super_spiderman_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'super_spiderman_female',
+    label: 'Super Spiderman (Nữ)',
+    apply: {
+      setId: 'super_spiderman_female',
+      topId: 'super_spiderman_female_top',
+      bottomId: 'super_spiderman_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2740,6 +2768,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       handId: 'none',
     },
   },
+  {
+    id: 'preset_super_spiderman_male',
+    label: 'Super Spiderman (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'super_spiderman_male',
+      topId: 'super_spiderman_male_top',
+      bottomId: 'super_spiderman_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'super_spiderman_hair_male',
+      hairColor: '#DC2626',
+      headwearId: 'none',
+      backId: 'spider_legs',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_super_spiderman_female',
+    label: 'Super Spiderman (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'super_spiderman_female',
+      topId: 'super_spiderman_female_top',
+      bottomId: 'super_spiderman_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'super_spiderman_hair_female',
+      hairColor: '#1E293B',
+      headwearId: 'none',
+      backId: 'spider_legs_white',
+      handId: 'none',
+    },
+  },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
@@ -2789,6 +2849,8 @@ export const BACK_OPTIONS: { id: BackId; label: string }[] = [
   { id: 'winter_scarf', label: 'Khăn choàng đỏ' },
   { id: 'blue_scarf', label: 'Khăn choàng xanh' },
   { id: 'knit_scarf', label: 'Khăn choàng len' },
+  { id: 'spider_legs', label: 'Chân nhện Iron Spider (Vàng)' },
+  { id: 'spider_legs_white', label: 'Chân nhện Iron Spider (Trắng)' },
 ];
 
 export const DEFAULT_HOUSE_THEMES: HouseThemeMap = {
@@ -3886,6 +3948,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'ong_trum_female',
   'startea_male',
   'startea_female',
+  'super_spiderman_male',
+  'super_spiderman_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -4431,6 +4495,20 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 3400,
     subtitle: 'Kèm tóc Star Riot (Nữ) & Bolero tay loe ngôi sao',
     apply: PRESET_BY_ID['preset_startea_female'].apply,
+  },
+  {
+    presetId: 'preset_super_spiderman_male',
+    label: 'Super Spiderman (Nam)',
+    tier: 'premium',
+    price: 5800,
+    apply: PRESET_BY_ID['preset_super_spiderman_male'].apply,
+  },
+  {
+    presetId: 'preset_super_spiderman_female',
+    label: 'Super Spiderman (Nữ)',
+    tier: 'premium',
+    price: 5800,
+    apply: PRESET_BY_ID['preset_super_spiderman_female'].apply,
   },
   // Supreme Sets
   {

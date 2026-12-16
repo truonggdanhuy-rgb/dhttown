@@ -94,7 +94,8 @@ function getPreviewQuantizedFrame(
     config.mountId === 'jet_hoverboard' ||
     config.mountId === 'dandelion_mount' ||
     config.mountId === 'spring_broom' ||
-    config.mountId === 'cuu_kiem_hoang_kim';
+    config.mountId === 'cuu_kiem_hoang_kim' ||
+    config.mountId === 'crystal_flower';
   const isSkateMount = config.mountId === 'roller_skates';
   if (action === 'walk' || action === 'serve_cloche') {
     if (isHoverMount) {
@@ -108,9 +109,12 @@ function getPreviewQuantizedFrame(
     const f = Math.floor(((tick % 640) / 640) * 6);
     return { pFrame: f, pSampleTick: f * 107 + 30 };
   }
-  if (isHoverMount && action === 'idle') {
-    const f = Math.floor(((tick % 880) / 880) * 8);
-    return { pFrame: f, pSampleTick: f * 110 + 20 };
+  if (
+    (isHoverMount || config.backId === 'spider_legs' || config.backId === 'spider_legs_white') &&
+    action === 'idle'
+  ) {
+    const f = Math.floor(((tick % 960) / 960) * 8);
+    return { pFrame: f, pSampleTick: f * 120 + 20 };
   }
   if (action === 'wave') {
     const f = Math.floor(((tick % 942) / 942) * 4);
@@ -201,7 +205,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           const syTop =
             config.mountId === 'dandelion_mount'
               ? 42
-              : config.mountId === 'cuu_kiem_hoang_kim'
+              : config.mountId === 'cuu_kiem_hoang_kim' || config.mountId === 'crystal_flower'
                 ? 46
                 : 32;
           const sx = Math.round((BASE2_SIDE_PAD + sxOff) * scale);

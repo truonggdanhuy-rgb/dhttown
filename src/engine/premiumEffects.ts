@@ -570,6 +570,7 @@ export function hasPremiumVisualEffect(config: AvatarConfig): boolean {
     config.handId === 'retro_camera' ||
     config.hairStyle === 'thien_menh_hair' ||
     config.mountId === 'cuu_kiem_hoang_kim' ||
+    config.mountId === 'crystal_flower' ||
     getUnifiedActiveVfxSpecs(config).length > 0
   );
 }
@@ -700,6 +701,30 @@ export function drawPremiumAvatarEffects(
     effectiveMountId === 'cuu_kiem_hoang_kim'
   ) {
     drawMountBackViewEffects(ctx, config, tick, action, mountVfx);
+  }
+
+  // Live 60fps prism sparkle shimmer for Hoa Thủy Tinh (S++) in world maps
+  if (!isPreview && effectiveMountId === 'crystal_flower') {
+    const prismPts = [
+      { x: 16, y: -36 + bodyY, phase: 0 },
+      { x: 78, y: -38 + bodyY, phase: 1 },
+      { x: 26, y: 26 + bodyY, phase: 2 },
+      { x: 76, y: 18 + bodyY, phase: 3 },
+      { x: 18, y: 74 + bodyY, phase: 4 },
+      { x: 74, y: 72 + bodyY, phase: 5 },
+    ];
+    for (const sp of prismPts) {
+      const p = (((tick / 1100) + sp.phase * 0.19) % 1 + 1) % 1;
+      const a = Math.sin(p * Math.PI);
+      if (a <= 0.15) continue;
+      ctx.globalAlpha = a * 0.92;
+      ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
+      ctx.fillRect(Math.round(sp.x - 1), Math.round(sp.y), 3, 1);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - 1), 1, 3);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)

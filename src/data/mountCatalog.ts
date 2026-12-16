@@ -1,17 +1,19 @@
 import { MountId } from '../types/avatar';
 
-export type MountRank = 'A' | 'S' | 'S+';
+export type MountRank = 'A' | 'S' | 'S+' | 'S++';
 
 export const MOUNT_SPEED_BY_RANK: Record<MountRank, number> = {
   A: 1.42,
   S: 1.75, // Tốc độ gốc bậc S lấy chuẩn theo Bồ Công Anh
   'S+': 2.2,
+  'S++': 2.65,
 };
 
 export const MOUNT_BONUS_LABEL_BY_RANK: Record<MountRank, string> = {
   A: '+42% tốc độ',
   S: '+75% tốc độ',
   'S+': '+120% tốc độ',
+  'S++': '+165% tốc độ',
 };
 
 export type LiveMountId = Exclude<MountId, 'none'>;
@@ -86,6 +88,16 @@ export const MOUNT_SLOTS: MountMeta[] = [
     priceCoins: 20000,
     speedMultiplier: MOUNT_SPEED_BY_RANK['S+'],
     speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S+'],
+    comingSoon: false,
+  },
+  {
+    id: 'crystal_flower',
+    mountId: 'crystal_flower',
+    name: 'Hoa Thủy Tinh',
+    rank: 'S++',
+    priceCoins: 35000,
+    speedMultiplier: MOUNT_SPEED_BY_RANK['S++'],
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S++'],
     comingSoon: false,
   },
   {

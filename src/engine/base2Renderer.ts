@@ -62,6 +62,7 @@ import {
   drawUnifiedBoots,
   drawUnifiedBottomOverlay,
   drawUnifiedBottomUnder,
+  drawUnifiedFaceMask,
   drawUnifiedHair,
   drawUnifiedHairBehind,
   drawUnifiedHeadwear,
@@ -708,6 +709,23 @@ function getBase2Anim(
     rightHandX = 62;
     rightHandY = 79 + bodyY - sway;
   } else if (
+    action !== 'thuong_quan_cast' &&
+    action !== 'phuc_than_cast' &&
+    action !== 'akatsuki_cast' &&
+    action !== 'rita_escanor_cast' &&
+    action !== 'hoa_than_cast' &&
+    action !== 'serve_cloche' &&
+    mount.active &&
+    mount.useCrystalPillarGripPose &&
+    !isCamera
+  ) {
+    // Ngồi trên Hoa Thủy Tinh: 1 tay bám nhẹ cột pha lê mảnh bên trái, tay kia giơ lên duyên dáng
+    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 0.8);
+    leftHandX = 31;
+    leftHandY = 58 + bodyY;
+    rightHandX = rightExtended ? 68 : 66;
+    rightHandY = 55 + bodyY + sway;
+  } else if (
     action === 'idle' &&
     mount.active &&
     mount.useSwordMasterIdlePose &&
@@ -1097,6 +1115,184 @@ function drawBackAccessory(
         '........o.so.o.o........',
       ];
       b.bitmap(36, 48 + by, backRows, SCARF_PAL);
+    }
+  } else if (config.backId === 'spider_legs' || config.backId === 'spider_legs_white') {
+    // Rich Metallic Iron-Spider 4 Mechanical Articulated Legs (2 UP, 2 DOWN; Gold for Male, Pearl White for Female)
+    const cx = 47.5;
+    const isMoving = tick > 0;
+    const phase = (tick / 960) * Math.PI * 2;
+    const isWhite = config.backId === 'spider_legs_white';
+
+    const cShadowDark = isWhite ? '#475569' : '#B45309';
+    const cShadowBase = isWhite ? '#64748B' : '#C2410C';
+    const cBodyTip = isWhite ? '#FFFFFF' : '#FACC15';
+    const cBodyMid = isWhite ? '#E2E8F0' : '#F59E0B';
+    const cSpecTip = isWhite ? '#FFFFFF' : '#FEF9C3';
+    const cSpecMid = isWhite ? '#F8FAFC' : '#FEF08A';
+    const cJointMid = isWhite ? '#94A3B8' : '#EA580C';
+    const cJointCore = isWhite ? '#F8FAFC' : '#FACC15';
+    const cJointGleam = isWhite ? '#FFFFFF' : '#FEF9C3';
+
+    const drawLegSeg = (
+      x0: number,
+      y0: number,
+      x1: number,
+      y1: number,
+      r0: number,
+      r1: number
+    ) => {
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(4, Math.ceil(dist * 2.2));
+      // Pass 1: crisp dark #1B120E outline
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x0 + (x1 - x0) * t;
+        const py = y0 + (y1 - y0) * t;
+        const rad = r0 + (r1 - r0) * t;
+        b.fillCircle(px, py, rad + 0.9, OUTLINE);
+      }
+      // Pass 2: rich metallic shadow base
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x0 + (x1 - x0) * t;
+        const py = y0 + (y1 - y0) * t;
+        const rad = r0 + (r1 - r0) * t;
+        b.fillCircle(px, py, rad, t > 0.72 ? cShadowDark : cShadowBase);
+      }
+      // Pass 3: luminous armor core
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const px = x0 + (x1 - x0) * t;
+        const py = y0 + (y1 - y0) * t - 0.25;
+        const rad = Math.max(0.45, (r0 + (r1 - r0) * t) * 0.72);
+        b.fillCircle(px, py, rad, t > 0.68 ? cBodyTip : cBodyMid);
+      }
+      // Pass 4: sharp Pixel-HD specular edge highlight
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const px = Math.round(x0 + (x1 - x0) * t);
+        const py = Math.round(y0 + (y1 - y0) * t - 0.55);
+        b.px(px, py, t > 0.6 ? cSpecTip : cSpecMid);
+      }
+    };
+
+    const drawJoint = (jx: number, jy: number, rad: number) => {
+      b.fillCircle(jx, jy, rad + 0.85, OUTLINE);
+      b.fillCircle(jx, jy, rad, cJointMid);
+      b.fillCircle(jx, jy, Math.max(0.6, rad * 0.65), cJointCore);
+      b.px(Math.round(jx), Math.round(jy - 0.5), cJointGleam);
+    };
+
+    const legConfigs = [
+      // 2 UPPER LEGS: sweep up & high above shoulders/head (2 UP)
+      {
+        dir: -1,
+        rootY: 52 + by,
+        elbowX: cx - 23,
+        elbowY: 19 + by,
+        foreX: cx - 29,
+        foreY: 4 + by,
+        tipX: cx - 21,
+        tipY: -9 + by,
+        phaseOff: 0.0,
+        amp: 2.1,
+      },
+      {
+        dir: 1,
+        rootY: 52 + by,
+        elbowX: cx + 23,
+        elbowY: 19 + by,
+        foreX: cx + 29,
+        foreY: 4 + by,
+        tipX: cx + 21,
+        tipY: -9 + by,
+        phaseOff: 1.45,
+        amp: 2.1,
+      },
+      // 2 LOWER LEGS: sweep out & angle boldly downward (2 DOWN)
+      {
+        dir: -1,
+        rootY: 57 + by,
+        elbowX: cx - 24,
+        elbowY: 41 + by,
+        foreX: cx - 32,
+        foreY: 64 + by,
+        tipX: cx - 24,
+        tipY: 88 + by,
+        phaseOff: 2.55,
+        amp: 2.2,
+      },
+      {
+        dir: 1,
+        rootY: 57 + by,
+        elbowX: cx + 24,
+        elbowY: 41 + by,
+        foreX: cx + 32,
+        foreY: 64 + by,
+        tipX: cx + 24,
+        tipY: 88 + by,
+        phaseOff: 0.8,
+        amp: 2.2,
+      },
+    ];
+
+    for (let i = 0; i < legConfigs.length; i++) {
+      const leg = legConfigs[i];
+      const s1 = isMoving ? Math.sin(phase + leg.phaseOff) : 0;
+      const c1 = isMoving ? Math.cos(phase + leg.phaseOff * 1.15) : 0;
+      const s2 = isMoving ? Math.sin(phase + leg.phaseOff + 1.1) : 0;
+
+      const rx = cx + leg.dir * 4.2;
+      const ry = leg.rootY;
+      const ex = leg.elbowX + s1 * leg.amp * 0.8 * leg.dir;
+      const ey = leg.elbowY + c1 * leg.amp * 0.9;
+      const fx = leg.foreX + s2 * leg.amp * leg.dir;
+      const fy = leg.foreY + s1 * (leg.amp * 0.75);
+      const tx = leg.tipX + c1 * (leg.amp * 1.1) * leg.dir;
+      const ty = leg.tipY + s2 * (leg.amp * 0.85);
+
+      // Rich fuller metallic tubular segments (Round 1 look) tapering to sharp tip
+      drawLegSeg(rx, ry, ex, ey, 1.45, 1.3);
+      drawLegSeg(ex, ey, fx, fy, 1.25, 1.0);
+      drawLegSeg(fx, fy, tx, ty, 1.0, 0.42);
+
+      // Mechanical joints at elbow & forearm bend
+      drawJoint(ex, ey, 1.65);
+      drawJoint(fx, fy, 1.35);
+      // Glowing blade tip
+      b.px(Math.round(tx), Math.round(ty), cSpecTip);
+    }
+
+    if (isBack) {
+      // Compact 10x8 Iron-Spider dorsal carapace mount matching gold or pearl-white legs
+      const MOUNT_PAL: Record<string, string> = isWhite
+        ? {
+            O: OUTLINE,
+            R: '#B91C1C',
+            K: '#1E293B',
+            G: '#94A3B8',
+            Y: '#E2E8F0',
+            L: '#FFFFFF',
+          }
+        : {
+            O: OUTLINE,
+            R: '#B91C1C',
+            K: '#0F172A',
+            G: '#F59E0B',
+            Y: '#FACC15',
+            L: '#FEF08A',
+          };
+      const mountRows = [
+        '..OOOOOO..',
+        '.OGKKKKGO.',
+        'OGKRRRRKGO',
+        'OYKRLYLRKO',
+        'OYKRYYYRKO',
+        'OGKRRRRKGO',
+        '.OGKKKKGO.',
+        '..OOOOOO..',
+      ];
+      b.bitmap(43, 52 + by, mountRows, MOUNT_PAL);
     }
   }
 }
@@ -2818,6 +3014,10 @@ function drawShadow(
   }
   if (mount?.active && mount.mountId === 'cuu_kiem_hoang_kim') {
     b.fillEllipse(47.5, 99, 12.0, 2.3, 'rgba(15, 23, 42, 0.18)');
+    return;
+  }
+  if (mount?.active && mount.mountId === 'crystal_flower') {
+    b.fillEllipse(47.5, 99, 19.0, 3.1, 'rgba(30, 27, 75, 0.22)');
     return;
   }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
@@ -7591,6 +7791,7 @@ export function renderBase2ToCanvas(
     }
     drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
     drawHeadAndFace(buf, effectiveConfig, anim, action);
+    drawUnifiedFaceMask(buf, effectiveConfig, anim.headY, effectiveConfig.view === 'back');
     blitPixelBuf();
 
     if (hasHiResOutfit) {
@@ -7771,7 +7972,9 @@ export function renderBase2ToCanvas(
         anim.rightHandY,
         tick,
         effectiveConfig.view === 'back',
-        SKIN_PALETTES[effectiveConfig.skinTone]
+        SKIN_PALETTES[effectiveConfig.skinTone],
+        anim.leftHandX,
+        anim.leftHandY
       );
     }
     if (!options.skipEffects) {
@@ -7858,6 +8061,7 @@ export function renderBase2ToCanvas(
   drawBackAccessory(buf, effectiveConfig, anim, 'frontOfBack', tick, action);
   drawHeadwear(buf, effectiveConfig, anim, 'behindHair', tick);
   drawHeadAndFace(buf, effectiveConfig, anim, action);
+  drawUnifiedFaceMask(buf, effectiveConfig, anim.headY, effectiveConfig.view === 'back');
   drawHair(hairWriter, effectiveConfig, anim);
   drawHeadwear(buf, effectiveConfig, anim, 'overHair', tick);
   drawMascot(buf, effectiveConfig, tick);
@@ -7981,7 +8185,9 @@ export function renderBase2ToCanvas(
       anim.rightHandY,
       tick,
       effectiveConfig.view === 'back',
-      SKIN_PALETTES[effectiveConfig.skinTone]
+      SKIN_PALETTES[effectiveConfig.skinTone],
+      anim.leftHandX,
+      anim.leftHandY
     );
   }
 
@@ -8047,15 +8253,25 @@ export function renderMannequinPreview(
     skipEffects: true,
   });
 
-  // Expand crop automatically for extended handheld items so tall parasols, balloons, swords & wands stay unclipped (keep neck-hung camera centered)
+  // Expand crop automatically for extended handheld items or wide spider legs so nothing clips in thumbnails
   const isHandPreview = Boolean(
     patch.handId && patch.handId !== 'none' && patch.handId !== 'retro_camera'
   );
   const isParasolPreview = patch.handId === 'sakura_parasol';
-  const cropLeftPx = (isHandPreview ? BASE2_SIDE_PAD - 36 : BASE2_SIDE_PAD) * 2;
-  const cropTopPx = (isParasolPreview ? BASE2_TOP_PAD - 32 : isHandPreview ? BASE2_TOP_PAD - 22 : BASE2_TOP_PAD - 18) * 2;
-  const outW = (isHandPreview ? 136 : 96) * 2;
-  const outH = (isParasolPreview ? 142 : isHandPreview ? 132 : 128) * 2;
+  const isSpiderLegsPreview =
+    (patch.backId === 'spider_legs' || patch.backId === 'spider_legs_white') && !isHandPreview;
+  const cropLeftPx =
+    (isHandPreview ? BASE2_SIDE_PAD - 36 : isSpiderLegsPreview ? BASE2_SIDE_PAD - 8 : BASE2_SIDE_PAD) * 2;
+  const cropTopPx =
+    (isParasolPreview
+      ? BASE2_TOP_PAD - 32
+      : isSpiderLegsPreview
+        ? BASE2_TOP_PAD - 26
+        : isHandPreview
+          ? BASE2_TOP_PAD - 22
+          : BASE2_TOP_PAD - 18) * 2;
+  const outW = (isHandPreview ? 136 : isSpiderLegsPreview ? 112 : 96) * 2;
+  const outH = (isParasolPreview ? 142 : isSpiderLegsPreview ? 136 : isHandPreview ? 132 : 128) * 2;
   const outCanvas = document.createElement('canvas');
   outCanvas.width = outW;
   outCanvas.height = outH;

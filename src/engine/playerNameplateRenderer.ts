@@ -155,6 +155,8 @@ export function getAvatarNameplateOffsetY(
       offset += 14;
     } else if (config.mountId === 'cuu_kiem_hoang_kim') {
       offset = Math.max(offset + 56, 188);
+    } else if (config.mountId === 'crystal_flower') {
+      offset = Math.max(offset + 44, 158);
     }
   }
   if (
@@ -332,7 +334,8 @@ export function drawRemoteMultiplayerPlayer(
     liveCfg.mountId === 'jet_hoverboard' ||
     liveCfg.mountId === 'dandelion_mount' ||
     liveCfg.mountId === 'spring_broom' ||
-    liveCfg.mountId === 'cuu_kiem_hoang_kim';
+    liveCfg.mountId === 'cuu_kiem_hoang_kim' ||
+    liveCfg.mountId === 'crystal_flower';
   const isMountSkate = liveCfg.mountId === 'roller_skates';
   const act = remote.action;
 
@@ -372,8 +375,8 @@ export function drawRemoteMultiplayerPlayer(
           : isMountSkate
             ? Math.floor(((tick % 640) / 640) * 8)
             : Math.floor(((tick % 640) / 640) * 6)
-        : isMountHover && act === 'idle'
-          ? Math.floor(((tick % 880) / 880) * 8)
+        : (isMountHover || liveCfg.backId === 'spider_legs' || liveCfg.backId === 'spider_legs_white') && act === 'idle'
+          ? Math.floor(((tick % 960) / 960) * 8)
           : act === 'wave'
             ? Math.floor(((tick % 942) / 942) * 4)
             : act === 'jump'
@@ -395,8 +398,8 @@ export function drawRemoteMultiplayerPlayer(
           : isMountSkate
             ? pFrame * 80 + 20
             : pFrame * 107 + 30
-        : isMountHover && act === 'idle'
-          ? pFrame * 110 + 20
+        : (isMountHover || liveCfg.backId === 'spider_legs' || liveCfg.backId === 'spider_legs_white') && act === 'idle'
+          ? pFrame * 120 + 20
           : act === 'wave'
             ? pFrame * 235 + 40
             : act === 'jump'

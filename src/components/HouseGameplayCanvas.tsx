@@ -1177,7 +1177,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
           curMount === 'jet_hoverboard' ||
           curMount === 'dandelion_mount' ||
           curMount === 'spring_broom' ||
-          curMount === 'cuu_kiem_hoang_kim';
+          curMount === 'cuu_kiem_hoang_kim' ||
+          curMount === 'crystal_flower';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1196,8 +1197,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                       : isSkateMount
                         ? Math.floor(((tick % 640) / 640) * 8)
                         : Math.floor(((tick % 640) / 640) * 6)
-                    : isHoverMount && activeAction === 'idle'
-                      ? Math.floor(((tick % 880) / 880) * 8)
+                    : (isHoverMount || configRef.current.backId === 'spider_legs' || configRef.current.backId === 'spider_legs_white') && activeAction === 'idle'
+                      ? Math.floor(((tick % 960) / 960) * 8)
                       : activeAction === 'wave'
                         ? Math.floor(((tick % 942) / 942) * 4)
                         : activeAction === 'jump'
@@ -1222,8 +1223,8 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
                   : isSkateMount
                     ? pFrame * 80 + 20
                     : pFrame * 107 + 30
-                : isHoverMount && activeAction === 'idle'
-                  ? pFrame * 110 + 20
+                : (isHoverMount || configRef.current.backId === 'spider_legs' || configRef.current.backId === 'spider_legs_white') && activeAction === 'idle'
+                  ? pFrame * 120 + 20
                   : activeAction === 'wave'
                     ? pFrame * 235 + 40
                     : activeAction === 'jump'

@@ -218,6 +218,10 @@ export interface UnifiedOutfitDefinition {
     front: BitmapLayerSpec[];
     back: BitmapLayerSpec[];
   };
+  /** Optional upper-face mask drawn over the face/eyes underneath hair (e.g. half-mask). */
+  faceMask?: {
+    front: BitmapLayerSpec[];
+  };
   /** Optional layers drawn behind the character body (e.g. celestial silk ribbons or sabai tail) */
   behindBody?:
     | BitmapLayerSpec[]
@@ -1110,6 +1114,19 @@ export function drawUnifiedHair(
     hy,
     config.hairColor
   );
+  return true;
+}
+
+export function drawUnifiedFaceMask(
+  b: PixelWriter,
+  config: AvatarConfig,
+  hy: number,
+  isBack: boolean
+): boolean {
+  if (isBack) return false;
+  const def = defsBySetId.get(config.setId) ?? defsByTopId.get(config.topId);
+  if (!def?.faceMask?.front || def.faceMask.front.length === 0) return false;
+  drawBitmapLayers(b, def.faceMask.front, hy);
   return true;
 }
 

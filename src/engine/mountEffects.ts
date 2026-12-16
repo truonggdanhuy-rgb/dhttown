@@ -29,7 +29,10 @@ interface MountParticle {
     | 'sakura_petal'
     | 'pink_sparkle'
     | 'gold_spark'
-    | 'gold_streak';
+    | 'gold_streak'
+    | 'crystal_petal'
+    | 'crystal_star'
+    | 'crystal_shard';
   size: number;
 }
 
@@ -157,6 +160,14 @@ export function getMountWorldTransform(
     };
   }
 
+  if (mountId === 'crystal_flower' && action === 'idle') {
+    const ang = ((tick % 2800) / 2800) * Math.PI * 2;
+    return {
+      offsetX: Math.round(Math.sin(ang) * 1.5),
+      offsetY: 0,
+    };
+  }
+
   return { offsetX: 0, offsetY: 0 };
 }
 
@@ -172,9 +183,22 @@ export function getMountFlightLeanAngle(
   if (
     (mountId !== 'dandelion_mount' &&
       mountId !== 'spring_broom' &&
-      mountId !== 'cuu_kiem_hoang_kim') ||
+      mountId !== 'cuu_kiem_hoang_kim' &&
+      mountId !== 'crystal_flower') ||
     !isMountVisibleForAction(mountId, action)
   ) {
+    return 0;
+  }
+  if (mountId === 'crystal_flower') {
+    if (action === 'walk' || action === 'serve_cloche') {
+      const wave = Math.sin(tick * 0.008) * 0.008;
+      if (dirX > 0.15) return 0.045 + wave;
+      if (dirX < -0.15) return -0.045 + wave;
+      return 0.02 + Math.sin(tick * 0.007) * 0.008;
+    }
+    if (action === 'idle') {
+      return Math.sin(((tick % 2800) / 2800) * Math.PI * 2) * 0.014;
+    }
     return 0;
   }
   if (mountId === 'cuu_kiem_hoang_kim') {
@@ -568,6 +592,44 @@ export function updateMountVfxController(
         });
       }
     }
+    return;
+  }
+
+  if (mountId === 'crystal_flower') {
+    const isActuallyMoving = isMoving || moveDist > 0.45;
+    const interval = isActuallyMoving ? 44 : 115;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 68) {
+      ctrl.emitAccumMs = 0;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const bx = -(dirX / len);
+      const by = -(dirY / len);
+      const jitter = Math.sin(tick * 0.043);
+      const canopyCenterY = emitterY + metrics.bodyYOffset - 54;
+
+      ctrl.particles.push({
+        x: emitterX + jitter * 38,
+        y: canopyCenterY + Math.cos(tick * 0.031) * 44,
+        vx: isActuallyMoving ? bx * (22 + moveDist * 1.1) + jitter * 6 : jitter * 5,
+        vy: isActuallyMoving ? by * 12 - 5 : -10,
+        life: 0,
+        maxLife: isActuallyMoving ? 0.65 : 0.95,
+        kind: Math.floor(tick / 130) % 3 === 0 ? 'crystal_shard' : 'crystal_star',
+        size: 2,
+      });
+
+      if (Math.floor(tick / 140) % 2 === 0 || isActuallyMoving) {
+        ctrl.particles.push({
+          x: emitterX + Math.cos(tick * 0.05) * 34,
+          y: emitterY + metrics.bodyYOffset - 26 + jitter * 22,
+          vx: isActuallyMoving ? bx * 30 - 6 : -7 + jitter * 6,
+          vy: 14,
+          life: 0,
+          maxLife: 0.9,
+          kind: 'crystal_petal',
+          size: 2,
+        });
+      }
+    }
   }
 }
 
@@ -686,6 +748,22 @@ export function drawMountGroundVfx(
       );
       ctx.restore();
     }
+  } else if (mountId === 'crystal_flower') {
+    const px = Math.round(playerX + mt.offsetX);
+    const py = Math.round(playerY + 1);
+    const pulse = (Math.sin((tick / 280) * Math.PI) + 1) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = 0.24 + pulse * 0.08;
+    ctx.fillStyle = '#1E1B4B';
+    ctx.fillRect(px - 22, py, 44, 2);
+    ctx.fillRect(px - 15, py - 1, 30, 4);
+    ctx.globalAlpha = 0.48 + pulse * 0.22;
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(px - 26, py + 1, 8, 1);
+    ctx.fillRect(px + 18, py + 1, 8, 1);
+    ctx.fillStyle = '#DDD6FE';
+    ctx.fillRect(px - 10, py + 2, 20, 1);
+    ctx.restore();
   }
 
   // 2. Render world-space particles
@@ -763,6 +841,28 @@ export function drawMountGroundVfx(
         ctx.fillRect(rx - 2, ry, p.size, 1);
         ctx.fillStyle = '#F59E0B';
         ctx.fillRect(rx - 1, ry + 1, Math.max(2, p.size - 2), 1);
+      } else if (p.kind === 'crystal_star') {
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.fillStyle = t < 0.35 ? '#FFFFFF' : t < 0.7 ? '#BAE6FD' : '#DDD6FE';
+        ctx.fillRect(rx - p.size, ry, p.size * 2 + 1, 1);
+        ctx.fillRect(rx, ry - p.size, 1, p.size * 2 + 1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx, ry, 1, 1);
+      } else if (p.kind === 'crystal_shard') {
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(rx, ry - 1, 1, 3);
+        ctx.fillRect(rx - 1, ry, 3, 1);
+        ctx.fillStyle = '#C4B5FD';
+        ctx.fillRect(rx, ry + 1, 1, 1);
+      } else if (p.kind === 'crystal_petal') {
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rx, ry, 2, 1);
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillRect(rx + 1, ry + 1, 2, 1);
+        ctx.fillStyle = '#DDD6FE';
+        ctx.fillRect(rx, ry + 1, 1, 1);
       }
     }
     ctx.restore();
@@ -1032,6 +1132,58 @@ export function drawMountPreviewEffects(
         ctx.globalAlpha = (1 - p) * 0.8;
         ctx.fillStyle = '#FEF08A';
         ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(7 * scale), pxUnit);
+      }
+    }
+  } else if (mountId === 'crystal_flower') {
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const pxUnit = Math.max(1, Math.round(scale));
+
+    // Iridescent crystal petals floating softly from the pavilion roses
+    const petalSpecs = [
+      { bx: -34, by: -56, driftX: -12, driftY: 24, period: 2200, phase: 0.05 },
+      { bx: 32, by: -68, driftX: -10, driftY: 26, period: 2450, phase: 0.36 },
+      { bx: -24, by: -28, driftX: -14, driftY: 22, period: 2100, phase: 0.64 },
+      { bx: 28, by: -36, driftX: -8, driftY: 20, period: 2350, phase: 0.88 },
+    ];
+    for (let i = 0; i < petalSpecs.length; i++) {
+      const sp = petalSpecs[i];
+      const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
+      const sx = cx + (sp.bx + sp.driftX * p + Math.sin(p * Math.PI * 3 + i) * 3) * scale;
+      const sy = groundY + (sp.by + sp.driftY * p) * scale;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.94;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(2 * scale), pxUnit);
+      ctx.fillStyle = i % 2 === 0 ? '#BAE6FD' : '#DDD6FE';
+      ctx.fillRect(Math.round(sx + scale), Math.round(sy + scale), Math.round(2 * scale), pxUnit);
+    }
+
+    // Twinkling 4-point prism stars around the crystal dome, crescent & roses
+    const starSpots = [
+      { x: -33, y: -112, phase: 0 },
+      { x: 30, y: -128, phase: 1 },
+      { x: 36, y: -92, phase: 2 },
+      { x: -24, y: -34, phase: 3 },
+      { x: 22, y: -42, phase: 4 },
+      { x: 4, y: -140, phase: 5 },
+    ];
+    for (const sp of starSpots) {
+      const blink = Math.floor(tick / 190 + sp.phase) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.96 : 0.38;
+      ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
+      ctx.fillRect(Math.round(cx + (sp.x - 1.5) * scale), Math.round(groundY + sp.y * scale), Math.round(4 * scale), pxUnit);
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 1.5) * scale), pxUnit, Math.round(4 * scale));
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + sp.y * scale), pxUnit, pxUnit);
+    }
+
+    if (isMoving) {
+      for (let i = 0; i < 3; i++) {
+        const p = (((tick / 380) + i * 0.33) % 1 + 1) % 1;
+        const wx = cx + (-14 - p * 28) * scale;
+        const wy = groundY + (-26 - i * 24) * scale;
+        ctx.globalAlpha = (1 - p) * 0.78;
+        ctx.fillStyle = i % 2 === 0 ? '#E0F2FE' : '#DDD6FE';
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(8 * scale), pxUnit);
       }
     }
   }

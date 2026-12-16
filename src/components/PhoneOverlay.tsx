@@ -3017,6 +3017,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     const liveId = slot.mountId;
                     const isOwned = liveId ? ownedMounts.includes(liveId) : false;
                     const isEquipped = liveId ? equippedMountId === liveId : false;
+                    const isSPlusPlus = slot.rank === 'S++';
                     const isSPlus = slot.rank === 'S+';
                     const isS = slot.rank === 'S';
 
@@ -3027,14 +3028,18 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                           slot.comingSoon
                             ? 'border-[#E6D6BC] bg-[#FAF4EA] opacity-70'
                             : isEquipped
-                              ? isSPlus
-                                ? 'border-amber-500 bg-amber-50/75 shadow-sm'
-                                : 'border-cyan-500 bg-cyan-50/75 shadow-sm'
+                              ? isSPlusPlus
+                                ? 'border-indigo-500 bg-indigo-50/80 shadow-sm'
+                                : isSPlus
+                                  ? 'border-amber-500 bg-amber-50/75 shadow-sm'
+                                  : 'border-cyan-500 bg-cyan-50/75 shadow-sm'
                               : isOwned
                                 ? 'border-emerald-500 bg-emerald-50/60'
-                                : isSPlus
-                                  ? 'border-amber-300 bg-[#FFFBF4]'
-                                  : 'border-[#E6D6BC] bg-[#FFFBF4]'
+                                : isSPlusPlus
+                                  ? 'border-cyan-400 bg-indigo-50/40'
+                                  : isSPlus
+                                    ? 'border-amber-300 bg-[#FFFBF4]'
+                                    : 'border-[#E6D6BC] bg-[#FFFBF4]'
                         }`}
                       >
                         <div className="w-full">
@@ -3042,11 +3047,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             className={`w-full aspect-[4/3] rounded-xl border flex items-center justify-center p-1 relative overflow-hidden ${
                               slot.comingSoon
                                 ? 'bg-[#EFE7DA] border-[#DDD0BC]'
-                                : slot.id === 'cuu_kiem_hoang_kim'
-                                  ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
-                                  : isS
-                                    ? 'bg-slate-900 border-cyan-500/45'
-                                    : 'bg-rose-50/75 border-rose-200'
+                                : slot.id === 'crystal_flower'
+                                  ? 'bg-gradient-to-b from-[#090D2B] via-[#1E1B4B] to-[#312E81] border-cyan-300'
+                                  : slot.id === 'cuu_kiem_hoang_kim'
+                                    ? 'bg-gradient-to-b from-[#1E1038] via-[#4C1D95] to-[#78350F] border-amber-400'
+                                    : isS
+                                      ? 'bg-slate-900 border-cyan-500/45'
+                                      : 'bg-rose-50/75 border-rose-200'
                             }`}
                           >
                             <img
@@ -3060,11 +3067,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             />
                             <span
                               className={`absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-black leading-none ${
-                                isSPlus
-                                  ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-slate-950'
-                                  : isS
-                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
-                                    : 'bg-gradient-to-r from-rose-500 to-orange-500 text-white'
+                                isSPlusPlus
+                                  ? 'bg-gradient-to-r from-cyan-300 via-fuchsia-200 to-indigo-400 text-slate-950'
+                                  : isSPlus
+                                    ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-slate-950'
+                                    : isS
+                                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                                      : 'bg-gradient-to-r from-rose-500 to-orange-500 text-white'
                               }`}
                             >
                               {slot.rank}
@@ -3078,11 +3087,13 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             className={`text-[9px] font-bold text-center flex items-center justify-center gap-0.5 whitespace-nowrap ${
                               slot.comingSoon
                                 ? 'text-[#9C846B]'
-                                : isSPlus
-                                  ? 'text-amber-600'
-                                  : isS
-                                    ? 'text-cyan-700'
-                                    : 'text-rose-600'
+                                : isSPlusPlus
+                                  ? 'text-indigo-700'
+                                  : isSPlus
+                                    ? 'text-amber-600'
+                                    : isS
+                                      ? 'text-cyan-700'
+                                      : 'text-rose-600'
                             }`}
                           >
                             {!slot.comingSoon && <Zap className="w-2.5 h-2.5 shrink-0" />}

@@ -18,6 +18,7 @@ export interface MountMotionMetrics {
   useDandelionGripPose: boolean;
   useSeatedMountPose: boolean;
   useBroomGripPose: boolean;
+  useCrystalPillarGripPose: boolean;
   useSwordMasterIdlePose: boolean;
 }
 
@@ -39,6 +40,7 @@ const INACTIVE_METRICS: MountMotionMetrics = {
   useDandelionGripPose: false,
   useSeatedMountPose: false,
   useBroomGripPose: false,
+  useCrystalPillarGripPose: false,
   useSwordMasterIdlePose: false,
 };
 
@@ -106,6 +108,7 @@ export function getMountMotionMetrics(
         useDandelionGripPose: false,
         useSeatedMountPose: false,
         useBroomGripPose: false,
+        useCrystalPillarGripPose: false,
         useSwordMasterIdlePose: false,
       };
     }
@@ -128,6 +131,7 @@ export function getMountMotionMetrics(
       useDandelionGripPose: false,
       useSeatedMountPose: false,
       useBroomGripPose: false,
+      useCrystalPillarGripPose: false,
       useSwordMasterIdlePose: false,
     };
   }
@@ -164,6 +168,7 @@ export function getMountMotionMetrics(
         useDandelionGripPose: true,
         useSeatedMountPose: false,
         useBroomGripPose: false,
+        useCrystalPillarGripPose: false,
         useSwordMasterIdlePose: false,
       };
     }
@@ -187,6 +192,7 @@ export function getMountMotionMetrics(
       useDandelionGripPose: true,
       useSeatedMountPose: false,
       useBroomGripPose: false,
+      useCrystalPillarGripPose: false,
       useSwordMasterIdlePose: false,
     };
   }
@@ -222,6 +228,7 @@ export function getMountMotionMetrics(
       useDandelionGripPose: false,
       useSeatedMountPose: true,
       useBroomGripPose: true,
+      useCrystalPillarGripPose: false,
       useSwordMasterIdlePose: false,
     };
   }
@@ -258,6 +265,7 @@ export function getMountMotionMetrics(
         useDandelionGripPose: false,
         useSeatedMountPose: false,
         useBroomGripPose: false,
+        useCrystalPillarGripPose: false,
         useSwordMasterIdlePose: false,
       };
     }
@@ -280,7 +288,44 @@ export function getMountMotionMetrics(
       useDandelionGripPose: false,
       useSeatedMountPose: false,
       useBroomGripPose: false,
+      useCrystalPillarGripPose: false,
       useSwordMasterIdlePose: action === 'idle',
+    };
+  }
+
+  if (mountId === 'crystal_flower') {
+    // Hoa Thủy Tinh (Rank S++) — lầu hoa pha lê lơ lửng rộng lớn, nhân vật ngồi lên và 1 tay bám cột pha lê mỏng
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const periodMs = isMoving ? 620 : 1280;
+    const phase = (tick % periodMs) / periodMs;
+    const angle = phase * Math.PI * 2;
+    const floatWave = Math.sin(angle);
+    const bodyLift = isMoving
+      ? Math.round(15 + floatWave * 1.1)
+      : Math.round(14 + floatWave * 1.2);
+    const swingA = Math.round(Math.sin(angle) * (isMoving ? 0.9 : 0.5));
+    const swingB = Math.round(Math.sin(angle + Math.PI) * (isMoving ? 0.9 : 0.5));
+
+    return {
+      active: true,
+      mountId,
+      bodyYOffset: -bodyLift,
+      headYOffset: -bodyLift,
+      leftLegDx: 0,
+      rightLegDx: 0,
+      leftLegDyOverride: -5 + swingA,
+      rightLegDyOverride: -5 + swingB,
+      boardLiftPx: bodyLift,
+      boardTiltPx: Math.round(floatWave * 0.5),
+      wheelFrame: Math.floor(phase * 4) % 4,
+      pulsePhase: phase,
+      useHoverStanceArms: false,
+      useSkatingStanceArms: false,
+      useDandelionGripPose: false,
+      useSeatedMountPose: true,
+      useBroomGripPose: false,
+      useCrystalPillarGripPose: true,
+      useSwordMasterIdlePose: false,
     };
   }
 
@@ -318,6 +363,7 @@ export function getMountMotionMetrics(
     useDandelionGripPose: false,
     useSeatedMountPose: false,
     useBroomGripPose: false,
+    useCrystalPillarGripPose: false,
     useSwordMasterIdlePose: false,
   };
 }
@@ -1073,6 +1119,13 @@ export function drawMountUnderRider(
     const handAbsX = 72 + sidePad;
     const handAbsY = 47 + metrics.bodyYOffset + topPad;
     drawDandelionHeadAndStem(ctx, handAbsX, handAbsY, tick, true);
+    return;
+  }
+
+  if (metrics.mountId === 'crystal_flower') {
+    const centerX = 48 + sidePad;
+    const seatY = 78 + metrics.bodyYOffset + topPad;
+    drawCrystalFlowerUnderRider(ctx, centerX, seatY, tick, isBack);
   }
 }
 
@@ -1107,7 +1160,9 @@ export function drawMountTopLayer(
   rightHandY: number,
   tick: number,
   isBack: boolean,
-  gripSkin?: { base: string; shade: string; light: string }
+  gripSkin?: { base: string; shade: string; light: string },
+  leftHandX?: number,
+  leftHandY?: number
 ) {
   if (!metrics.active) return;
   if (metrics.mountId === 'dandelion_mount' && !isBack) {
@@ -1119,6 +1174,512 @@ export function drawMountTopLayer(
       false,
       gripSkin
     );
+    return;
+  }
+  if (metrics.mountId === 'crystal_flower') {
+    const centerX = 48 + sidePad;
+    const seatY = 78 + metrics.bodyYOffset + topPad;
+    drawCrystalFlowerTopLayer(
+      ctx,
+      centerX,
+      seatY,
+      (leftHandX ?? 31) + sidePad,
+      (leftHandY ?? 60 + metrics.bodyYOffset) + topPad,
+      tick,
+      isBack,
+      gripSkin
+    );
+  }
+}
+
+// ============================================================================
+// HOA THỦY TINH (RANK S++) — LẦU HOA PHA LÊ TRONG SUỐT PIXEL FULL HD
+// ============================================================================
+
+function drawCrystalPixelRose(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: 'lg' | 'md' | 'sm'
+) {
+  const px = (x: number, y: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
+  };
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(cx + x), Math.round(cy + y), w, h);
+  };
+
+  if (size === 'sm') {
+    rect(-2, -2, 5, 5, 'rgba(199, 210, 254, 0.82)');
+    rect(-3, -1, 7, 3, 'rgba(224, 242, 254, 0.88)');
+    rect(-1, -3, 3, 7, 'rgba(224, 242, 254, 0.88)');
+    rect(-2, -1, 5, 3, 'rgba(255, 255, 255, 0.94)');
+    rect(-1, -2, 3, 5, 'rgba(255, 255, 255, 0.94)');
+    px(0, 0, '#DDD6FE');
+    px(-1, -1, '#FFFFFF');
+    px(1, 0, '#93C5FD');
+    px(0, 1, '#C4B5FD');
+    return;
+  }
+
+  if (size === 'md') {
+    rect(-4, -3, 9, 7, 'rgba(165, 180, 252, 0.65)');
+    rect(-3, -4, 7, 9, 'rgba(191, 219, 254, 0.72)');
+    rect(-3, -2, 7, 5, 'rgba(224, 242, 254, 0.88)');
+    rect(-2, -3, 5, 7, 'rgba(240, 249, 255, 0.92)');
+    rect(-2, -1, 5, 3, '#FFFFFF');
+    rect(-1, -2, 3, 5, '#FFFFFF');
+    px(-2, -2, '#C4B5FD');
+    px(2, -2, '#BAE6FD');
+    px(-2, 2, '#93C5FD');
+    px(2, 2, '#DDD6FE');
+    px(0, 0, '#C7D2FE');
+    px(-1, 0, '#FFFFFF');
+    px(0, -1, '#FFFFFF');
+    px(1, 1, '#93C5FD');
+    return;
+  }
+
+  // 'lg' — lush layered translucent white crystal rose
+  rect(-5, -4, 11, 9, 'rgba(129, 140, 248, 0.56)');
+  rect(-4, -5, 9, 11, 'rgba(147, 197, 253, 0.64)');
+  rect(-4, -3, 9, 7, 'rgba(224, 242, 254, 0.84)');
+  rect(-3, -4, 7, 9, 'rgba(238, 242, 255, 0.88)');
+  rect(-3, -2, 7, 5, 'rgba(255, 255, 255, 0.95)');
+  rect(-2, -3, 5, 7, 'rgba(255, 255, 255, 0.95)');
+  // Inner spiral petal ridges (violet-ice crystal shading)
+  rect(-2, -1, 4, 1, '#C4B5FD');
+  rect(-2, 1, 5, 1, '#93C5FD');
+  px(-3, -1, '#A5B4FC');
+  px(3, -1, '#BAE6FD');
+  px(-1, -3, '#DDD6FE');
+  px(1, 2, '#A5B4FC');
+  px(0, 0, '#FFFFFF');
+  px(-1, 0, '#E0F2FE');
+  px(1, 0, '#FFFFFF');
+  // Bright edge specular glints
+  px(-4, -2, '#FFFFFF');
+  px(4, -2, '#FFFFFF');
+  px(0, -5, '#FFFFFF');
+}
+
+function drawCrystalLeavesSprig(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  dir: -1 | 1
+) {
+  const px = (dx: number, dy: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x + dx * dir), Math.round(y + dy), 1, 1);
+  };
+  // Crisp translucent crystal-blue botanical leaf cluster
+  px(0, 0, '#6366F1');
+  px(1, -1, '#818CF8');
+  px(2, -2, '#93C5FD');
+  px(3, -3, '#BAE6FD');
+  px(4, -4, '#FFFFFF');
+  px(2, -1, '#E0F2FE');
+  px(3, -2, '#FFFFFF');
+  px(1, 1, '#818CF8');
+  px(2, 2, '#93C5FD');
+  px(3, 2, '#E0F2FE');
+  px(4, 3, '#FFFFFF');
+}
+
+function drawThinSpiralCrystalPillar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  yStart: number,
+  yEnd: number,
+  variant: 'front' | 'back' | 'midBack',
+  gripGapY?: number
+) {
+  const y0 = Math.round(yStart);
+  const y1 = Math.round(yEnd);
+  const pxBase = variant === 'midBack' ? 0.54 : variant === 'back' ? 0.78 : 0.9;
+
+  for (let y = y0; y <= y1; y++) {
+    if (gripGapY !== undefined && Math.abs(y - Math.round(gripGapY)) <= 2) {
+      continue;
+    }
+    const phase = ((y - y0) % 6 + 6) % 6;
+    // Ultra-slender 2px glass column with twisting diagonal crystal highlight
+    if (variant === 'midBack') {
+      ctx.fillStyle = phase < 2 ? 'rgba(255,255,255,0.62)' : 'rgba(191,219,254,0.48)';
+      ctx.fillRect(Math.round(x), y, 1, 1);
+      ctx.fillStyle = phase === 3 ? 'rgba(221,214,254,0.6)' : 'rgba(147,197,253,0.44)';
+      ctx.fillRect(Math.round(x) + 1, y, 1, 1);
+      continue;
+    }
+
+    ctx.fillStyle =
+      phase === 0 || phase === 1
+        ? `rgba(255, 255, 255, ${pxBase})`
+        : phase === 2 || phase === 3
+          ? `rgba(224, 242, 254, ${pxBase * 0.9})`
+          : `rgba(147, 197, 253, ${pxBase * 0.84})`;
+    ctx.fillRect(Math.round(x), y, 1, 1);
+
+    ctx.fillStyle =
+      phase === 2 || phase === 3
+        ? `rgba(255, 255, 255, ${pxBase})`
+        : phase === 4
+          ? `rgba(221, 214, 254, ${pxBase * 0.92})`
+          : `rgba(129, 140, 248, ${pxBase * 0.76})`;
+    ctx.fillRect(Math.round(x) + 1, y, 1, 1);
+  }
+
+  // Crisp tiny pearl collar rings where pillar joins dome & saucer
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillRect(Math.round(x) - 1, y0, 4, 1);
+  ctx.fillRect(Math.round(x) - 1, y1, 4, 1);
+  ctx.fillStyle = 'rgba(165,180,252,0.85)';
+  ctx.fillRect(Math.round(x), y0 + 1, 2, 1);
+  ctx.fillRect(Math.round(x), y1 - 1, 2, 1);
+}
+
+function drawCrystalBellFlowerCluster(
+  ctx: CanvasRenderingContext2D,
+  anchorX: number,
+  anchorY: number,
+  tick: number
+) {
+  const sway = Math.round(Math.sin(tick * 0.0038) * 0.8);
+  const drawBell = (bx: number, by: number, len: number) => {
+    // 1px slender crystal filament
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+    ctx.fillRect(Math.round(bx), Math.round(anchorY), 1, len);
+    const fy = Math.round(anchorY + len);
+    const fx = Math.round(bx);
+    // Translucent flared white lily-bell flower
+    ctx.fillStyle = 'rgba(165, 180, 252, 0.75)';
+    ctx.fillRect(fx - 1, fy, 3, 2);
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+    ctx.fillRect(fx - 2, fy + 2, 5, 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(fx - 1, fy + 1, 3, 2);
+    ctx.fillRect(fx - 2, fy + 3, 1, 1);
+    ctx.fillRect(fx + 2, fy + 3, 1, 1);
+    ctx.fillRect(fx, fy + 4, 1, 1);
+  };
+  drawBell(anchorX + sway, anchorY, 13);
+  drawBell(anchorX + 6 + sway, anchorY + 2, 21);
+  drawBell(anchorX - 4 + Math.round(sway * 0.5), anchorY + 1, 27);
+}
+
+function drawCrystalPixelLine(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  thickness: number,
+  color: string
+) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+  const half = Math.floor(thickness / 2);
+  ctx.fillStyle = color;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = Math.round(x0 + dx * t);
+    const y = Math.round(y0 + dy * t);
+    ctx.fillRect(x - half, y - half, thickness, thickness);
+  }
+}
+
+function drawCrystalCanopyDome(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  domeY: number,
+  tick: number
+) {
+  // 1. Giant translucent crystal crescent moon behind/beside upper-right dome
+  const moonRows: Array<[number, number, number]> = [
+    [13, -24, 3],
+    [15, -23, 5],
+    [18, -22, 6],
+    [21, -21, 6],
+    [24, -20, 5],
+    [26, -19, 5],
+    [28, -17, 4],
+    [29, -15, 4],
+    [30, -13, 4],
+    [30, -11, 3],
+    [29, -9, 3],
+    [27, -7, 3],
+    [25, -5, 2],
+  ];
+  for (let i = 0; i < moonRows.length; i++) {
+    const [dx, dy, w] = moonRows[i];
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(224, 242, 254, 0.65)' : 'rgba(199, 210, 254, 0.62)';
+    ctx.fillRect(Math.round(cx + dx), Math.round(domeY + dy), w, 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fillRect(Math.round(cx + dx + Math.max(0, w - 1)), Math.round(domeY + dy), 1, 2);
+  }
+
+  // 2. Faceted translucent crystal dome cupola (cx - 35 .. cx + 35, domeY - 21 .. domeY + 2)
+  const domeH = 21;
+  for (let dy = -domeH; dy <= 0; dy++) {
+    const t = (dy + domeH) / domeH; // 0 at apex -> 1 at rim
+    const halfW = Math.max(2, Math.round(Math.sin((t * Math.PI) / 2) * 35));
+    const y = Math.round(domeY + dy);
+    const facetBand = Math.floor((dy + domeH) / 5);
+
+    // Translucent crystal base wash
+    ctx.fillStyle =
+      facetBand % 3 === 0
+        ? 'rgba(224, 242, 254, 0.56)'
+        : facetBand % 3 === 1
+          ? 'rgba(221, 214, 254, 0.52)'
+          : 'rgba(252, 231, 243, 0.48)';
+    ctx.fillRect(Math.round(cx - halfW), y, halfW * 2 + 1, 1);
+
+    // Alternating prism facet blocks across the curved vault
+    const segW = Math.max(3, Math.round(halfW / 3));
+    for (let s = -3; s <= 2; s++) {
+      const fx0 = Math.round(cx + s * segW);
+      const isLit = (s + facetBand) % 2 === 0;
+      ctx.fillStyle = isLit
+        ? 'rgba(255, 255, 255, 0.42)'
+        : 'rgba(125, 211, 252, 0.34)';
+      ctx.fillRect(Math.max(Math.round(cx - halfW + 1), fx0), y, Math.min(segW, Math.round(cx + halfW - 1 - fx0)), 1);
+    }
+
+    // Crisp outer glass contour
+    ctx.fillStyle = 'rgba(129, 140, 248, 0.85)';
+    ctx.fillRect(Math.round(cx - halfW), y, 1, 1);
+    ctx.fillRect(Math.round(cx + halfW), y, 1, 1);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.fillRect(Math.round(cx - halfW + 1), y, 1, 1);
+  }
+
+  // Diagonal crystal dome ribs from apex to rim
+  const ribOffsets = [-26, -15, -4, 7, 18, 29];
+  for (const rOff of ribOffsets) {
+    drawCrystalPixelLine(
+      ctx,
+      cx,
+      domeY - domeH + 1,
+      cx + rOff,
+      domeY,
+      1,
+      'rgba(255, 255, 255, 0.68)'
+    );
+  }
+
+  // Faceted double-crown bezel ring along the dome rim
+  ctx.fillStyle = 'rgba(147, 197, 253, 0.72)';
+  ctx.fillRect(Math.round(cx - 35), Math.round(domeY), 71, 3);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillRect(Math.round(cx - 34), Math.round(domeY), 69, 1);
+  for (let gx = -32; gx <= 32; gx += 6) {
+    ctx.fillStyle = gx % 12 === 0 ? 'rgba(221, 214, 254, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+    ctx.fillRect(Math.round(cx + gx), Math.round(domeY + 1), 3, 2);
+  }
+  ctx.fillStyle = 'rgba(129, 140, 248, 0.78)';
+  ctx.fillRect(Math.round(cx - 34), Math.round(domeY + 3), 69, 1);
+
+  // Crown apex crystal spire jewel
+  ctx.fillStyle = 'rgba(165, 180, 252, 0.9)';
+  ctx.fillRect(Math.round(cx - 2), Math.round(domeY - domeH - 2), 5, 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(Math.round(cx - 1), Math.round(domeY - domeH - 3), 3, 2);
+  ctx.fillRect(Math.round(cx), Math.round(domeY - domeH - 4), 1, 1);
+
+  // Giant faceted translucent crystal blossom on upper-right of canopy (like poster)
+  const fx = cx + 19;
+  const fy = domeY - 12;
+  const petalDirs: Array<[number, number]> = [
+    [0, -9],
+    [8, -5],
+    [9, 4],
+    [3, 8],
+    [-7, 5],
+    [-8, -4],
+  ];
+  for (const [pdx, pdy] of petalDirs) {
+    drawCrystalPixelLine(ctx, fx, fy, fx + pdx, fy + pdy, 3, 'rgba(224, 242, 254, 0.72)');
+    drawCrystalPixelLine(ctx, fx, fy, fx + pdx, fy + pdy, 1, 'rgba(255, 255, 255, 0.92)');
+  }
+  ctx.fillStyle = 'rgba(196, 181, 253, 0.88)';
+  ctx.fillRect(Math.round(fx - 2), Math.round(fy - 2), 5, 5);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(Math.round(fx - 1), Math.round(fy - 1), 3, 3);
+
+  // Subtle shimmer pulse on the dome top facet
+  const shimmerX = Math.round(cx - 16 + (((tick / 220) % 4) * 9));
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillRect(shimmerX - 1, Math.round(domeY - 11), 3, 1);
+  ctx.fillRect(shimmerX, Math.round(domeY - 12), 1, 3);
+}
+
+function drawCrystalSaucerSeat(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  seatY: number
+) {
+  // 1. Flat glowing pearl-crystal oval cushion surface
+  for (let dy = -3; dy <= 3; dy++) {
+    const t = Math.abs(dy) / 3.5;
+    const hw = Math.round(Math.sqrt(Math.max(0, 1 - t * t)) * 33);
+    const y = Math.round(seatY + dy);
+    ctx.fillStyle =
+      dy < 0
+        ? 'rgba(240, 249, 255, 0.86)'
+        : dy === 0
+          ? 'rgba(255, 255, 255, 0.92)'
+          : 'rgba(224, 231, 255, 0.86)';
+    ctx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.82)';
+    ctx.fillRect(Math.round(cx - hw), y, 1, 1);
+    ctx.fillRect(Math.round(cx + hw), y, 1, 1);
+  }
+  // Cushion specular pearl rim line
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(Math.round(cx - 31), Math.round(seatY + 3), 63, 1);
+
+  // 2. Faceted diamond crystal saucer underside bowl (seatY + 4 .. seatY + 13)
+  const bowlWidths = [33, 31, 29, 26, 23, 19, 15, 10, 5, 2];
+  for (let i = 0; i < bowlWidths.length; i++) {
+    const hw = bowlWidths[i];
+    const y = Math.round(seatY + 4 + i);
+    // Base faceted fill
+    ctx.fillStyle =
+      i < 3
+        ? 'rgba(186, 230, 253, 0.88)'
+        : i < 6
+          ? 'rgba(196, 181, 253, 0.84)'
+          : 'rgba(147, 197, 253, 0.86)';
+    ctx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
+
+    // Alternating prism diamond facets
+    const segW = Math.max(3, Math.round(hw / 3));
+    for (let s = -3; s <= 2; s++) {
+      const x0 = Math.round(cx + s * segW);
+      const xStart = Math.max(Math.round(cx - hw + 1), x0);
+      const wClip = Math.min(segW - 1, Math.round(cx + hw - 1 - xStart));
+      if (wClip <= 0) continue;
+      const checker = (s + Math.floor(i / 2)) % 3;
+      ctx.fillStyle =
+        checker === 0
+          ? 'rgba(255, 255, 255, 0.72)'
+          : checker === 1
+            ? 'rgba(245, 208, 254, 0.56)'
+            : 'rgba(125, 211, 252, 0.55)';
+      ctx.fillRect(xStart, y, wClip, 1);
+    }
+
+    // Crisp outer crystal bevel border
+    ctx.fillStyle = 'rgba(99, 102, 241, 0.86)';
+    ctx.fillRect(Math.round(cx - hw), y, 1, 1);
+    ctx.fillRect(Math.round(cx + hw), y, 1, 1);
+    if (i < 6) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.fillRect(Math.round(cx - hw + 1), y, 1, 1);
+    }
+  }
+  // Bottom crystal jewel apex sparkle
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(Math.round(cx - 1), Math.round(seatY + 13), 3, 1);
+  ctx.fillRect(Math.round(cx), Math.round(seatY + 14), 1, 1);
+}
+
+function drawCrystalFlowerUnderRider(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  seatY: number,
+  tick: number,
+  isBack: boolean
+) {
+  const domeY = seatY - 83;
+
+  // 1. Back dome + crescent moon + top giant crystal flower
+  drawCrystalCanopyDome(ctx, cx, domeY, tick);
+
+  // 2. Hanging translucent crystal bell-flowers on the right canopy edge
+  drawCrystalBellFlowerCluster(ctx, cx + 27, domeY + 4, tick);
+
+  // 3. Rear thin spiral crystal pillars (2px thin)
+  drawThinSpiralCrystalPillar(ctx, cx - 32, domeY + 2, seatY + 1, 'back');
+  drawThinSpiralCrystalPillar(ctx, cx + 2, domeY - 2, seatY - 2, 'midBack');
+  drawThinSpiralCrystalPillar(ctx, cx + 19, domeY + 1, seatY + 1, 'back');
+  drawThinSpiralCrystalPillar(ctx, cx + 32, domeY + 2, seatY + 1, 'back');
+  if (isBack) {
+    // When facing away, rider covers front pillar -> render behind back
+    drawThinSpiralCrystalPillar(ctx, cx - 17, domeY + 3, seatY + 2, 'back');
+  }
+
+  // 4. Climbing translucent crystal roses & glass leaves along far-left pillar
+  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 12, 1);
+  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 24, -1);
+  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 36, 1);
+  drawCrystalPixelRose(ctx, cx - 31, seatY - 20, 'md');
+  drawCrystalPixelRose(ctx, cx - 31, seatY - 40, 'sm');
+  drawCrystalLeavesSprig(ctx, cx + 29, seatY - 8, -1);
+  drawCrystalPixelRose(ctx, cx + 29, seatY - 11, 'sm');
+
+  // 5. Faceted diamond crystal saucer seat below rider
+  drawCrystalSaucerSeat(ctx, cx, seatY);
+}
+
+function drawCrystalFlowerTopLayer(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  seatY: number,
+  leftHandX: number,
+  leftHandY: number,
+  tick: number,
+  isBack: boolean,
+  gripSkin?: { base: string; shade: string; light: string }
+) {
+  const domeY = seatY - 83;
+
+  // Foreground gripped pillar (left-inner pole aligned directly with rider's left hand)
+  if (!isBack) {
+    drawThinSpiralCrystalPillar(
+      ctx,
+      cx - 18,
+      domeY + 3,
+      seatY + 2,
+      'front',
+      leftHandY
+    );
+    // Tiny knuckle accent so gripping hand sits naturally over the crystal column
+    if (gripSkin) {
+      ctx.fillStyle = gripSkin.light;
+      ctx.fillRect(Math.round(leftHandX) - 1, Math.round(leftHandY) - 1, 2, 1);
+      ctx.fillStyle = gripSkin.shade;
+      ctx.fillRect(Math.round(leftHandX) - 1, Math.round(leftHandY) + 1, 2, 1);
+    }
+
+    // Lush foreground white crystal rose + crystal leaves on front-left saucer rim & canopy rim
+    drawCrystalLeavesSprig(ctx, cx - 26, seatY + 2, 1);
+    drawCrystalLeavesSprig(ctx, cx - 18, seatY + 3, -1);
+    drawCrystalPixelRose(ctx, cx - 22, seatY + 4, 'lg');
+    drawCrystalPixelRose(ctx, cx - 21, domeY + 2, 'md');
+  } else {
+    // When turned around, keep outer edge flower glints subtle without blocking back silhouette
+    drawCrystalPixelRose(ctx, cx - 27, seatY + 3, 'md');
+  }
+
+  // Crisp twinkling crystal prism highlights around the canopy rim
+  const twinklePhase = Math.floor(tick / 220) % 3;
+  const pts: Array<[number, number]> = [
+    [cx - 29, domeY + 2],
+    [cx + 18, domeY - 11],
+    [cx - 17, seatY + 4],
+  ];
+  for (let i = 0; i < pts.length; i++) {
+    if ((i + twinklePhase) % 2 !== 0) continue;
+    const [sx, sy] = pts[i];
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
+    ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
   }
 }
 
@@ -2017,6 +2578,55 @@ function drawSpringBroomThumb(ctx: CanvasRenderingContext2D) {
   }
 }
 
+function drawCrystalFlowerThumb(ctx: CanvasRenderingContext2D) {
+  // High-detail 128x96 Pixel Full HD showcase rendering of Hoa Thủy Tinh (scaled 2x -> 256x192)
+  const cx = 60;
+  const seatY = 80;
+  const domeY = seatY - 56; // Compact showcase proportions for crisp full canopy + saucer in 4:3 card
+
+  // Crescent + canopy dome + hanging crystal bell-flowers
+  drawCrystalCanopyDome(ctx, cx, domeY, 180);
+  drawCrystalBellFlowerCluster(ctx, cx + 27, domeY + 4, 180);
+
+  // 5 slender spiral crystal pillars
+  drawThinSpiralCrystalPillar(ctx, cx - 32, domeY + 2, seatY + 1, 'back');
+  drawThinSpiralCrystalPillar(ctx, cx - 18, domeY + 3, seatY + 2, 'front');
+  drawThinSpiralCrystalPillar(ctx, cx + 2, domeY - 2, seatY - 2, 'midBack');
+  drawThinSpiralCrystalPillar(ctx, cx + 19, domeY + 1, seatY + 1, 'back');
+  drawThinSpiralCrystalPillar(ctx, cx + 32, domeY + 2, seatY + 1, 'back');
+
+  // Crystal roses & glass botanical sprigs
+  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 12, 1);
+  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 26, -1);
+  drawCrystalPixelRose(ctx, cx - 31, seatY - 18, 'md');
+  drawCrystalPixelRose(ctx, cx - 31, seatY - 34, 'sm');
+  drawCrystalLeavesSprig(ctx, cx + 29, seatY - 8, -1);
+  drawCrystalPixelRose(ctx, cx + 29, seatY - 11, 'sm');
+
+  // Faceted diamond crystal saucer base + front crystal roses
+  drawCrystalSaucerSeat(ctx, cx, seatY);
+  drawCrystalLeavesSprig(ctx, cx - 26, seatY + 2, 1);
+  drawCrystalPixelRose(ctx, cx - 21, seatY + 4, 'lg');
+  drawCrystalPixelRose(ctx, cx - 21, domeY + 2, 'md');
+
+  // Twinkling 4-point diamond stars around the crystal pavilion
+  const stars = [
+    [16, 18],
+    [104, 24],
+    [111, 56],
+    [14, 62],
+    [76, 8],
+  ];
+  for (const [sx, sy] of stars) {
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillRect(sx - 2, sy, 5, 1);
+    ctx.fillRect(sx, sy - 2, 1, 5);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sx - 1, sy, 3, 1);
+    ctx.fillRect(sx, sy - 1, 1, 3);
+  }
+}
+
 export function getMountThumbUrl(id: string): string {
   const cached = thumbCache.get(id);
   if (cached) return cached;
@@ -2037,8 +2647,9 @@ export function getMountThumbUrl(id: string): string {
   }
 
   const isHiResBroom = id === 'spring_broom';
-  const w = isHiResBroom ? 128 : 64;
-  const h = isHiResBroom ? 72 : 36;
+  const isHiResCrystal = id === 'crystal_flower';
+  const w = isHiResCrystal ? 128 : isHiResBroom ? 128 : 64;
+  const h = isHiResCrystal ? 96 : isHiResBroom ? 72 : 36;
   const raw = document.createElement('canvas');
   raw.width = w;
   raw.height = h;
@@ -2053,12 +2664,14 @@ export function getMountThumbUrl(id: string): string {
       drawDandelionMountThumb(rCtx);
     } else if (id === 'spring_broom') {
       drawSpringBroomThumb(rCtx);
+    } else if (id === 'crystal_flower') {
+      drawCrystalFlowerThumb(rCtx);
     } else {
       drawComingSoonThumb(rCtx, id);
     }
   }
 
-  const scale = isHiResBroom ? 2 : 3;
+  const scale = isHiResCrystal || isHiResBroom ? 2 : 3;
   const out = document.createElement('canvas');
   out.width = w * scale;
   out.height = h * scale;

@@ -14600,6 +14600,711 @@ const STARTEA_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
 };
 
+// ============================================================================
+// SUPER SPIDERMAN PREMIUM SETS (NAM & NỮ) — IRON SPIDER RED / GOLD / NAVY
+// ============================================================================
+
+const SUPER_SPIDERMAN_PALETTE: Record<string, string> = {
+  O: OUTLINE,        // #1B120E crisp dark ink outline
+  K: '#0F172A',      // deep midnight-navy Iron-Spider armor
+  N: '#1E293B',      // dark slate-navy bodysuit fill
+  B: '#334155',      // cool slate armor contour
+  W: '#450A0A',      // high-contrast dark maroon Spider-Man web line
+  D: '#991B1B',      // deep crimson shadow
+  R: '#DC2626',      // vivid Spider-Man crimson
+  H: '#EF4444',      // bright crimson highlight
+  A: '#B45309',      // warm bronze-gold shadow
+  G: '#F59E0B',      // rich Iron-Spider gold
+  Y: '#FACC15',      // bright metallic gold emblem
+  L: '#FEF08A',      // pale gold/cream metallic highlight
+  E: '#CBD5E1',      // cool silver-white lens rim shade
+  I: '#FFFFFF',      // pure bright white Spider-Man lens
+};
+
+const SUPER_SPIDERMAN_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'super_spiderman_male',
+  setId: 'super_spiderman_male',
+  topId: 'super_spiderman_male_top',
+  bottomId: 'super_spiderman_male_bottom',
+  hairStyle: 'super_spiderman_hair_male',
+  hair: {
+    front: [
+      {
+        // Full Pixel-HD webbed Spider-Man mask covering head & ears cleanly (44x34 at ox=26, oy=15)
+        ox: 26,
+        oy: 15,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '................OOOOOO', // y=15: 22 chars mirrored = 44px (x=26..69)
+          '.............OOORRRRRW', // y=16
+          '...........OORRRWRRRHW', // y=17
+          '.........OORRRHRWRRRRW', // y=18
+          '........OORRRWWWWWWWWR', // y=19: upper concentric web ring
+          '.......OORRRHRRRWRRRWR', // y=20
+          '......OORRRWRRRRWRRRWR', // y=21
+          '......ORRHRRWWWWWRRRWR', // y=22: crown highlight + radial web
+          '.....OORRRWRRRRRWWRRWR', // y=23
+          '.....ORRWWWWWRRRWWRRRW', // y=24: mid forehead concentric web ring
+          '.....ORRHRRRRWRRWRRRWR', // y=25
+          '....OORRRWOOORRRWRRRWR', // y=26: outer top wing of angled Spider eye
+          '....ORRRWOIIOORRRRRWRW', // y=27: crisp fierce Spider-Man eye outer wing
+          '....ORRROIIIIIOORRRWRR', // y=28
+          '..OOORROIIIIIIIOORRRWR', // y=29: ear mask coverage begins (x=26..29)
+          '.OODOROIIIIIIIIIOORRRW', // y=30
+          '.OORROIIIIIIIIIIIOORRW', // y=31: wide sharp iconic Spider-Man white lens
+          'OORROOIIIIIIIIIIIEOORW', // y=32
+          'ODRRROOIIIIIIIIIIEOORW', // y=33: cool silver underside shade on lens
+          'ODWRRROOIIIIIIIIEOORRW', // y=34: radial temple web + nose bridge
+          'ODRRRRROOOIIIIIEOORRRW', // y=35
+          'ODRRRRRRRROOOOOOORRRWR', // y=36: bold black lower eye frame
+          'ODWRRRRRWRRRRRRWRRRRWR', // y=37: lower cheek radial web lines
+          '.OODRRRWRRWWWWWRRRRRWR', // y=38
+          '..OODRRWRRRRRRRWRRRRWR', // y=39: ear contour ends cleanly
+          '.....OODDRRWWWWWRRRRWR', // y=40: concentric cheek web ring
+          '......OODRRRRRRRWRRRWR', // y=41
+          '......OODDRRWRRRRWRRWR', // y=42
+          '.......OODDRRWRRRRWRWD', // y=43: solid crimson jaw (NO skin hole at center!)
+          '........OODDRRWRRRRRDD', // y=44
+          '..........OODDRRRRRWDD', // y=45
+          '............OODDDDDDDD', // y=46
+          '..............OOOOOOOO', // y=47
+          '......................', // y=48
+        ],
+      },
+    ],
+    back: [
+      {
+        // Full webbed crimson Spider-Man mask back covering ears & nape cleanly (44x34 at ox=26, oy=15)
+        ox: 26,
+        oy: 15,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '................OOOOOO', // y=15
+          '.............OOORRRRRW', // y=16
+          '...........OORRRWRRRHW', // y=17
+          '.........OORRRHRWRRRRW', // y=18
+          '........OORRRWWWWWWWWR', // y=19
+          '.......OORRRHRRRWRRRWR', // y=20
+          '......OORRRWRRRRWRRRWR', // y=21
+          '......ORRHRRWWWWWRRRWR', // y=22
+          '.....OORRRWRRRRRWWRRWR', // y=23
+          '.....ORRWWWWWRRRWWRRRW', // y=24
+          '.....ORRHRRRRWRRWRRRWR', // y=25
+          '....OORRRWRRRWRRWRRRWR', // y=26
+          '....ORRRWRRRRWRRWRRRWR', // y=27
+          '....ORRRWRRRRRWRWRRRWR', // y=28
+          '..OOORRWWWWWWWRRWRRRWR', // y=29: webbed ear-cup & back-of-head web ring
+          '.OODORRRRRRRRWRRWRRRWR', // y=30
+          '.OORRRWRRRRRRWRRWRRRWR', // y=31
+          'OORRRRWRRRRRRWRRWRRRWR', // y=32
+          'ODRRRRWRRRRRRRWRWRRRWR', // y=33
+          'ODWRRRWWWWWWWWRRWRRRWR', // y=34: mid back web ring
+          'ODRRRRRRRRRRRWRRWRRRWR', // y=35
+          'ODRRRRWRRRRRRWRRWRRRWR', // y=36
+          'ODWRRRWRRRRRRWRRWRRRWR', // y=37
+          '.OODRRWRRWWWWWRRWRRRWR', // y=38
+          '..OODRRWRRRRRRRRWRRRWR', // y=39
+          '.....OODDRRWWWWWRRRRWR', // y=40
+          '......OODRRRRRRRWRRRWR', // y=41
+          '......OODDRRWRRRRWRRWR', // y=42
+          '.......OODDRRWRRRRWRWD', // y=43: solid crimson nape (NO chin/skin notch!)
+          '........OODDRRWRRRRRDD', // y=44
+          '..........OODDRRRRRWDD', // y=45
+          '............OODDDDDDDD', // y=46
+          '..............OOOOOOOO', // y=47
+          '......................', // y=48
+        ],
+      },
+    ],
+  },
+  top: {
+    sleeves: {
+      outlineRadius: 3.75,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.8, radius: 2.7, color: '#DC2626' },
+        { ratio: 0.42, radius: 2.8, color: '#B91C1C' },
+        {
+          ratio: 0.36,
+          radius: 0.95,
+          offsetX: -0.35,
+          offsetY: -0.45,
+          color: '#EF4444',
+        },
+      ],
+    },
+    armBands: [
+      // Poster-accurate gold & cream metallic Iron-Spider shoulder/bicep stripe
+      { ratio: 0.24, color: '#F59E0B', trimColor: '#FEF9C3', variant: 'doubleStripe' },
+    ],
+    wristRings: {
+      ratios: [0.73],
+      radius: 2.35,
+      color: '#F59E0B',
+      highlightColor: '#FEF08A',
+    },
+    handGloves: {
+      color: '#DC2626',
+      shadeColor: '#7F1D1D',
+      cuffColor: '#FACC15',
+      radius: 3.0,
+    },
+    front: [
+      {
+        // Iron-Spider Male FRONT: crimson webbed chest, bold golden Spider emblem, cream-gold shoulder armor, navy abdomen
+        ox: 36,
+        oy: 47,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '.......OOOOO', // y=47: high crimson armored collar
+          '......ORRRWR', // y=48
+          '....OORRRWRR', // y=49: webbed red collar base
+          '..OORRRGGLLR', // y=50: sweeping cream-gold shoulder armor strap
+          '.ORRRRGYLLYR', // y=51: bright Iron-Spider shoulder crest + upper spider fang
+          'ORRRGYLYRRRY', // y=52: gold spider top legs + center spider head
+          'ORGGYRRRYOYY', // y=53: dark framing behind central gold spider thorax
+          'ORRRGGGGYYYY', // y=54: unmistakable gold Spider emblem + mid legs
+          'ORGGYROYYYYR', // y=55: spider torso + lower sweeping gold legs
+          'ORGNYROYYYRO', // y=56: gold rib-trim & spider abdomen over midnight-navy chest
+          'ORGNKKGGYYKO', // y=57: navy-armor transition + gold spider lower legs
+          'OKNNKKGYYNKO', // y=58: dark navy tactical torso w/ metallic gold V-piping
+          'OKNNBKKGGNKO', // y=59
+          'OKNNKKKKNNKO', // y=60: clean steel-navy abs
+          'OKBNNKKKNNKO', // y=61
+          'OKNNKKKKNNKO', // y=62
+          'OKNNBKKKDDKO', // y=63: crisp crimson-gold hip chevron
+          '.OKKKKKGYYKO', // y=64
+          '.OKNNNKGYNKO', // y=65: dark navy waist armor
+          '.OKKKNNKKNKO', // y=66
+          '..OKKKKKKKKO', // y=67
+          '..OOOOOOOOOO', // y=68
+        ],
+      },
+    ],
+    back: [
+      {
+        // Iron-Spider Male BACK: distinct dorsal view — crimson webbed trapezius, gold dorsal V-straps, sleek midnight-navy back
+        ox: 36,
+        oy: 47,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '.......OOOOO', // y=47: high back collar
+          '......ORRRWR', // y=48
+          '....OORRRWRR', // y=49: upper trapezius web trim
+          '..OORRRRRWRR', // y=50
+          '.ORRRRGGYYDR', // y=51: gold dorsal shoulder strap angling inward to back socket
+          'ORRRRGYYDRRK', // y=52: crimson shoulder-blades + navy dorsal spine recess
+          'ORRGGGDRRKKN', // y=53
+          'ORGGDRRKKNNN', // y=54
+          'ODDRRKKNNNNB', // y=55: sleek dark navy lower back armor
+          'OKKKNNNNNNBK', // y=56
+          'OKNNNNNNNNKK', // y=57
+          'OKNNBNNNNNKK', // y=58
+          'OKNNNNNNNNKK', // y=59
+          'OKBNNNNNNNKK', // y=60
+          'OKNNNNNNNBKK', // y=61
+          'OKNNNNNNNNKK', // y=62
+          'OKKKNNNNKKKK', // y=63
+          '.OKKKGYYKKKO', // y=64: sleek gold lower-back waist piping
+          '.OKNNNGYNKKO', // y=65
+          '.OKKKNNKKNKO', // y=66
+          '..OKKKKKKKKO', // y=67
+          '..OOOOOOOOOO', // y=68
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#0F172A',
+    shadeColor: '#1E293B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Clean fitted midnight-navy tactical pants w/ razor-slim 1px crimson outer stripe
+        ox: 35,
+        oy: 69,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '...OOOOOOOOOO', // y=69
+          '..OKNNNNNNNNK', // y=70
+          '..OKRNNNNNNBK', // y=71: slim crimson outer thigh piping
+          '..OKRNNNNNNNK', // y=72
+          '..OKRNNNKKKKK', // y=73
+          '..OKRNNNKKKKK', // y=74
+          '..OKRNNNKKOOK', // y=75
+          '..OKBNNNKKOOK', // y=76
+          '...OKNNNKKOOK', // y=77
+          '...OKNNNKKO.O', // y=78
+          '...OKBNNKKO.O', // y=79
+          '...OKNNNKKO.O', // y=80
+          '...OKBNNKKO.O', // y=81
+          '...OKNNNKKO.O', // y=82
+          '...OKKKKKKO.O', // y=83
+          '...OKNNNNKO.O', // y=84
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 69,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '...OOOOOOOOOO',
+          '..OKNNNNNNNNK',
+          '..OKRNNNNNNNK',
+          '..OKRNNNNNNNK',
+          '..OKRNNNKKKKK',
+          '..OKRNNNKKKKK',
+          '..OKRNNNKKOOK',
+          '..OKNNNNKKOOK',
+          '...OKNNNKKOOK',
+          '...OKNNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKBNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKKKKKKO.O',
+          '...OKNNNNKO.O',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 69,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '...OOOOOOOOOO',
+          '..OKNNNNNNNNK',
+          '..OKRNNNNNNBK',
+          '..OKRNNNKKKKK',
+          '..OKRNNNKKOOK',
+          '..OKBNNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKKKKKKO.O',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 69,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '...OOOOOOOOOO',
+          '..OKNNNNNNNNK',
+          '..OKRNNNNNNNK',
+          '..OKRNNNKKKKK',
+          '..OKRNNNKKOOK',
+          '..OKNNNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKKKKKKO.O',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // Tall crimson webbed Spider-Man boots w/ crisp metallic gold V-cuff & clean sole (y=84..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -13,
+        onlyFront: true,
+        mirrorForRightLeg: true,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        rows: [
+          '.OOOOOOOO.', // y=84: sharp gold cuff top rim
+          'OAGGLLYYGO', // y=85: gleaming gold V-chevron top band
+          'ORGGYYYYGO', // y=86: crimson meets sharp gold V-collar
+          'ORRRWRRRRO', // y=87: vivid crimson webbed boot shaft
+          'OHRWRRWRRO', // y=88
+          'OWWWWWWWWO', // y=89: crisp horizontal web seam
+          'ORRRWRRRRO', // y=90
+          'ODRRWRRRRO', // y=91
+          'OWWWWWWWWO', // y=92: horizontal web seam
+          'OHRRWRRRRO', // y=93
+          'ORRRWRRRRO', // y=94
+          'ODDDDDDDDO', // y=95: deep crimson boot sole
+          'OKKKKKKKKO', // y=96
+          '.OOOOOOOO.', // y=97
+        ],
+      },
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -13,
+        onlyBack: true,
+        mirrorForRightLeg: true,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        rows: [
+          '.OOOOOOOO.',
+          'OAGGYYYYGO',
+          'ORGGYYYYGO',
+          'ORRRWRRRRO',
+          'ORRWRRWRRO',
+          'OWWWWWWWWO',
+          'ORRRWRRRRO',
+          'ODRRWRRRRO',
+          'OWWWWWWWWO',
+          'ORRRWRRRRO',
+          'ODRRWRRRRO',
+          'ODDDDDDDDO',
+          'OKKKKKKKKO',
+          '.OOOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
+const SUPER_SPIDERMAN_FEMALE_HAIR_PALETTE: Record<string, string> = {
+  K: '#0B111C',
+  S: '#0F172A',
+  M: '#162030',
+  B: '#1E293B',
+  H: '#38465E',
+  W: '#F8FAFC',
+  P: '#F48FB1',
+  T: '#38BDF8',
+};
+
+const SUPER_SPIDERMAN_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'super_spiderman_female',
+  setId: 'super_spiderman_female',
+  topId: 'super_spiderman_female_top',
+  bottomId: 'super_spiderman_female_bottom',
+  hairStyle: 'super_spiderman_hair_female',
+  hair: {
+    frontBehind: [
+      {
+        ox: 17,
+        oy: -4,
+        rows: [],
+        palette: SUPER_SPIDERMAN_FEMALE_HAIR_PALETTE,
+        baseSheetHairId: 'f_long_ahoge',
+        baseSheetVariant: 'frontBehind',
+      },
+    ],
+    front: [
+      {
+        // Layer 1: Pixel-HD crimson webbed half-mask with iconic white Spider lenses baked into this hairstyle
+        ox: 30,
+        oy: 18,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '.....OORRRHRWRRRRW', // y=18
+          '....OORRRWWWWWWWWR', // y=19
+          '...OORRRHRRRWRRRWR', // y=20
+          '..OORRRWRRRRWRRRWR', // y=21
+          '..ORRHRRWWWWWRRRWR', // y=22
+          '.OORRRWRRRRRWWRRWR', // y=23
+          '.ORRWWWWWRRRWWRRRW', // y=24
+          '.ORRHRRRRWRRWRRRWR', // y=25
+          'OORRRWOOORRRWRRRWR', // y=26: top black brow wing of fierce Spider lens
+          'ORRRWOIIOORRRRRWRW', // y=27
+          'ORRROIIIIIOORRRWRR', // y=28
+          'ORROIIIIIIIOORRRWR', // y=29: bright pure white Spider-Man eye
+          'ORROIIIIIIIIOORRRW', // y=30
+          'ODROIIIIIIIIIOORRW', // y=31
+          'ODROOIIIIIIIEOORRW', // y=32: crisp silver lens underside
+          'ODRROOIIIIIIEOORRW', // y=33
+          'ODRRRROOIIIIEOORRW', // y=34
+          'OODRRRROOOIEOORRRW', // y=35
+          '.OODRRRROOOOOORRRW', // y=36: lower eye outline
+          '...OODDRRWRRRRRWRR', // y=37: sharp half-mask cheekbone taper
+          '......OODDRRRRRWRR', // y=38
+          '.........OODDRRWRR', // y=39: crisp red nose-point above mouth
+          '............OOOOOO', // y=40: clean lower rim exposing mouth & chin
+        ],
+      },
+      {
+        // Layer 2: Long wavy ahoge hair form draping naturally over the upper forehead & framing the half-mask
+        ox: 17,
+        oy: -4,
+        rows: [],
+        palette: SUPER_SPIDERMAN_FEMALE_HAIR_PALETTE,
+        baseSheetHairId: 'f_long_ahoge',
+        baseSheetVariant: 'front',
+      },
+    ],
+    back: [
+      {
+        ox: 27,
+        oy: 2,
+        rows: [],
+        palette: SUPER_SPIDERMAN_FEMALE_HAIR_PALETTE,
+        baseSheetHairId: 'f_long_ahoge',
+        baseSheetVariant: 'back',
+      },
+    ],
+  },
+  top: {
+    sleeves: {
+      outlineRadius: 3.6,
+      outlineRatio: 0.78,
+      outlineColor: OUTLINE,
+      segments: [
+        // Matching Female Iron-Spider poster: sleek dark navy upper sleeve -> crisp crimson forearm
+        { ratio: 0.8, radius: 2.55, color: '#DC2626' },
+        { ratio: 0.44, radius: 2.6, color: '#0F172A' },
+        {
+          ratio: 0.36,
+          radius: 0.88,
+          offsetX: -0.3,
+          offsetY: -0.4,
+          color: '#EF4444',
+        },
+      ],
+    },
+    armBands: [
+      { ratio: 0.3, color: '#F59E0B', trimColor: '#FEF9C3', variant: 'doubleStripe' },
+    ],
+    wristRings: {
+      ratios: [0.74],
+      radius: 2.25,
+      color: '#F59E0B',
+      highlightColor: '#FEF08A',
+    },
+    handGloves: {
+      color: '#DC2626',
+      shadeColor: '#7F1D1D',
+      cuffColor: '#FACC15',
+      radius: 2.95,
+    },
+    front: [
+      {
+        // Iron-Spider Female FRONT: crimson collar, dark navy shoulders, glowing gold V-spider crest, webbed crimson corset
+        ox: 36,
+        oy: 47,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '.......OOOOO', // y=47: high crimson webbed collar
+          '......ORRRWR', // y=48
+          '....OORRRWRR', // y=49
+          '...OOKKGGYLR', // y=50: midnight-navy shoulder armor w/ gleaming gold collarbone strap
+          '..OKKKGYLLYR', // y=51
+          '.OKKKGYLYRRR', // y=52: gold spider shoulder leg framing red chest
+          '.OKKGYRRRYOY', // y=53: crisp gold Spider emblem centered on chest
+          '.OKRRGGYYYYY', // y=54
+          '.OKRGGGYYYYR', // y=55
+          '.OKGYRRWYYYR', // y=56: sculpted webbed crimson corset w/ gold V-piping
+          '.OKGDRRWRGYO', // y=57
+          '..OKRRRWRGYK', // y=58
+          '..OKDRWWRGYK', // y=59
+          '..OKKDRRWRRK', // y=60: crimson abdomen diamond + dark navy side waist
+          '..OKKDRRRWRO', // y=61
+          '..OKNKDRRWRK', // y=62
+          '..OKNNKGRRGK', // y=63: gold V-piping framing lower crimson bodice
+          '..OKNNKKGYRK', // y=64
+          '..OKNNNKKGYK', // y=65: dark midnight-navy fitted waist
+          '..OKNNNKKNKO', // y=66
+          '..OKKKKKKKKO', // y=67
+          '...OOOOOOOOO', // y=68
+        ],
+      },
+    ],
+    back: [
+      {
+        // Iron-Spider Female BACK: clean back armor w/ crimson collar, dark navy back, subtle crimson spine diamond & gold piping
+        ox: 36,
+        oy: 47,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '.......OOOOO', // y=47
+          '......ORRRWR', // y=48
+          '....OORRRWRR', // y=49
+          '...OOKKGGYDR', // y=50: gold dorsal collar trim + dark navy shoulders
+          '..OKKKGYDRRR', // y=51
+          '.OKKKKNNDRRR', // y=52
+          '.OKNNNNKKDRR', // y=53: slim crimson spine stripe on sleek navy back
+          '.OKNNNNKKDRR', // y=54
+          '.OKNNNBKKDRR', // y=55
+          '.OKNNNNKKGDR', // y=56
+          '.OKNNNNKKGYK', // y=57
+          '..OKNNNKKGYK', // y=58
+          '..OKNNNNKKNK', // y=59
+          '..OKNNNBKKNK', // y=60
+          '..OKNNNNKKNO', // y=61
+          '..OKNNNNNNNK', // y=62
+          '..OKNNNNNNNK', // y=63
+          '..OKKKGYYKKK', // y=64: gold lower-back piping
+          '..OKNNNGYNKK', // y=65
+          '..OKNNNKKNKO', // y=66
+          '..OKKKKKKKKO', // y=67
+          '...OOOOOOOOO', // y=68
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#0F172A',
+    shadeColor: '#1E293B',
+    extendToCalf: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        // Sleek dark midnight-navy Iron-Spider female suit legs w/ razor-slim crimson outer piping
+        ox: 35,
+        oy: 68,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '....OOOOOOOOO', // y=68
+          '...OKNNNNNNNK', // y=69
+          '...OKRNNNNNBK', // y=70: crisp 1px crimson outer stripe
+          '...OKRNNNNNNK', // y=71
+          '...OKRGNKKKKK', // y=72: subtle gold hip accent
+          '...OKRNNKKKKK', // y=73
+          '...OKRNNKKOOK', // y=74
+          '...OKRNNKKOOK', // y=75
+          '...OKBNNKKOOK', // y=76
+          '...OKRNNKKOOK', // y=77
+          '...OKRNNKKOOK', // y=78
+          '...OKNNNKKO.O', // y=79
+          '...OKBNNKKO.O', // y=80
+          '...OKRNNKKO.O', // y=81
+          '...OKKKKKKO.O', // y=82
+          '...OKNNNNKO.O', // y=83
+          '...OKNNNNKO.O', // y=84
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '....OOOOOOOOO',
+          '...OKNNNNNNNK',
+          '...OKRNNNNNNK',
+          '...OKRNNNNNNK',
+          '...OKRGNKKKKK',
+          '...OKRNNKKKKK',
+          '...OKRNNKKOOK',
+          '...OKRNNKKOOK',
+          '...OKBNNKKOOK',
+          '...OKRNNKKOOK',
+          '...OKRNNKKOOK',
+          '...OKNNNKKO.O',
+          '...OKBNNKKO.O',
+          '...OKRNNKKO.O',
+          '...OKKKKKKO.O',
+          '...OKNNNNKO.O',
+          '...OKNNNNKO.O',
+        ],
+      },
+    ],
+    frontSit: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '....OOOOOOOOO',
+          '...OKNNNNNNNK',
+          '...OKRNNNNNBK',
+          '...OKRGNKKKKK',
+          '...OKRNNKKOOK',
+          '...OKRNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKKKKKKO.O',
+        ],
+      },
+    ],
+    backSit: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        mirrored: true,
+        rows: [
+          '....OOOOOOOOO',
+          '...OKNNNNNNNK',
+          '...OKRNNNNNNK',
+          '...OKRGNKKKKK',
+          '...OKRNNKKOOK',
+          '...OKRNNKKO.O',
+          '...OKNNNKKO.O',
+          '...OKKKKKKO.O',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        // Tall crimson webbed female boots w/ gleaming gold V-cuff & clean sole (y=84..97)
+        kind: 'bitmap',
+        dx: -1,
+        dy: -13,
+        onlyFront: true,
+        mirrorForRightLeg: true,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        rows: [
+          '.OOOOOOOO.',
+          'OAGGLLYYGO',
+          'ORGGYYYYGO',
+          'ORRRWRRRRO',
+          'OHRWRRWRRO',
+          'OWWWWWWWWO',
+          'ORRRWRRRRO',
+          'ODRRWRRRRO',
+          'OWWWWWWWWO',
+          'OHRRWRRRRO',
+          'ORRRWRRRRO',
+          'ODDDDDDDDO',
+          'OKKKKKKKKO',
+          '.OOOOOOOO.',
+        ],
+      },
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -13,
+        onlyBack: true,
+        mirrorForRightLeg: true,
+        palette: SUPER_SPIDERMAN_PALETTE,
+        rows: [
+          '.OOOOOOOO.',
+          'OAGGYYYYGO',
+          'ORGGYYYYGO',
+          'ORRRWRRRRO',
+          'ORRWRRWRRO',
+          'OWWWWWWWWO',
+          'ORRRWRRRRO',
+          'ODRRWRRRRO',
+          'OWWWWWWWWO',
+          'ORRRWRRRRO',
+          'ODRRWRRRRO',
+          'ODDDDDDDDO',
+          'OKKKKKKKKO',
+          '.OOOOOOOO.',
+        ],
+      },
+    ],
+  },
+};
+
 export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   THUONG_QUAN_DEF,
   PHUC_THAN_DEF,
@@ -14662,6 +15367,8 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   ONG_TRUM_FEMALE_DEF,
   STARTEA_MALE_DEF,
   STARTEA_FEMALE_DEF,
+  SUPER_SPIDERMAN_MALE_DEF,
+  SUPER_SPIDERMAN_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

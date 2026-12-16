@@ -126,6 +126,8 @@ export type HairStyleId =
   | 'mu_len_chum_kin_hair'
   | 'tiep_vien_hair'
   | 'thanh_am_bao_to_hair'
+  | 'super_spiderman_hair_male'
+  | 'super_spiderman_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -276,6 +278,8 @@ export type TopId =
   | 'ong_trum_female_top'
   | 'startea_male_top'
   | 'startea_female_top'
+  | 'super_spiderman_male_top'
+  | 'super_spiderman_female_top'
   | (string & {});
 
 export type BottomId =
@@ -383,6 +387,8 @@ export type BottomId =
   | 'ong_trum_female_bottom'
   | 'startea_male_bottom'
   | 'startea_female_bottom'
+  | 'super_spiderman_male_bottom'
+  | 'super_spiderman_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -473,6 +479,8 @@ export type SetId =
   | 'ong_trum_female'
   | 'startea_male'
   | 'startea_female'
+  | 'super_spiderman_male'
+  | 'super_spiderman_female'
   | (string & {});
 
 export type MascotId = 'none';
@@ -483,7 +491,8 @@ export type MountId =
   | 'jet_hoverboard'
   | 'dandelion_mount'
   | 'spring_broom'
-  | 'cuu_kiem_hoang_kim';
+  | 'cuu_kiem_hoang_kim'
+  | 'crystal_flower';
 
 export type ShoesId =
   | 'none'
@@ -533,7 +542,9 @@ export type BackId =
   | 'bat_wings'
   | 'winter_scarf'
   | 'blue_scarf'
-  | 'knit_scarf';
+  | 'knit_scarf'
+  | 'spider_legs'
+  | 'spider_legs_white';
 
 export type WardrobeCategoryId =
   | 'preset'

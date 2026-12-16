@@ -1275,7 +1275,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
           curMount === 'jet_hoverboard' ||
           curMount === 'dandelion_mount' ||
           curMount === 'spring_broom' ||
-          curMount === 'cuu_kiem_hoang_kim';
+          curMount === 'cuu_kiem_hoang_kim' ||
+          curMount === 'crystal_flower';
         const isSkateMount = curMount === 'roller_skates';
         const pFrame =
           activeAction === 'hoa_than_cast' && castFrameInfo
@@ -1294,8 +1295,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
                       : isSkateMount
                         ? Math.floor(((tick % 640) / 640) * 8)
                         : Math.floor(((tick % 640) / 640) * 6)
-                    : isHoverMount && activeAction === 'idle'
-                      ? Math.floor(((tick % 880) / 880) * 8)
+                    : (isHoverMount || configRef.current.backId === 'spider_legs' || configRef.current.backId === 'spider_legs_white') && activeAction === 'idle'
+                      ? Math.floor(((tick % 960) / 960) * 8)
                       : activeAction === 'mine'
                         ? Math.floor(((mineAnimTick % 440) / 440) * 4)
                         : activeAction === 'wave'
@@ -1323,8 +1324,8 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
                   : isSkateMount
                     ? pFrame * 80 + 20
                     : pFrame * 107 + 30
-                : isHoverMount && activeAction === 'idle'
-                  ? pFrame * 110 + 20
+                : (isHoverMount || configRef.current.backId === 'spider_legs' || configRef.current.backId === 'spider_legs_white') && activeAction === 'idle'
+                  ? pFrame * 120 + 20
                   : activeAction === 'mine'
                     ? pFrame * 110 + 40
                     : activeAction === 'wave'
