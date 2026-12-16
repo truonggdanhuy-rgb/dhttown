@@ -59,6 +59,11 @@ import { FishingStallModal } from './components/FishingStallModal';
 import { ForgeModal } from './components/ForgeModal';
 import { HairSalonModal } from './components/HairSalonModal';
 import { HouseGameplayCanvas } from './components/HouseGameplayCanvas';
+import {
+  hasSeenOnboardingGuide,
+  markOnboardingGuideSeen,
+  OnboardingGuideModal,
+} from './components/OnboardingGuideModal';
 import { OxcartOrderModal } from './components/OxcartOrderModal';
 import { CodeRedeemResult, PhoneOverlay } from './components/PhoneOverlay';
 import {
@@ -1442,6 +1447,9 @@ export default function App() {
   const [xomCuiSpawn, setXomCuiSpawn] = useState<Point2D | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [isPortrait, setIsPortrait] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideIsFirstTime, setGuideIsFirstTime] = useState(false);
+  const isNewAccountRef = useRef(false);
 
   const applyPersistedAccountState = (
     rawBlob: Record<string, unknown> | null,
@@ -2199,6 +2207,8 @@ export default function App() {
     skipNextSnapshotSaveRef.current = !recoveredUnsyncedBackup;
     forceSyncOnHydrateRef.current = recoveredUnsyncedBackup;
     hasDirtyUnsavedRef.current = recoveredUnsyncedBackup;
+    isNewAccountRef.current = Boolean(res.session.needsCharacterName);
+    setGuideOpen(false);
     setSession(res.session);
   };
 
@@ -2230,6 +2240,16 @@ export default function App() {
     skipNextSnapshotSaveRef.current = true;
     setSession(nextSession);
     flushCloudSaveRef.current(nextSession, immediateSnapshot);
+
+    if (
+      isNewAccountRef.current ||
+      !hasSeenOnboardingGuide(nextSession.publicId)
+    ) {
+      isNewAccountRef.current = false;
+      markOnboardingGuideSeen(nextSession.publicId);
+      setGuideIsFirstTime(true);
+      setGuideOpen(true);
+    }
   };
 
   const handleResetLobbySession = () => {
@@ -2240,6 +2260,8 @@ export default function App() {
     hydratedPublicIdRef.current = null;
     sessionRef.current = null;
     sessionDisplacedRef.current = false;
+    isNewAccountRef.current = false;
+    setGuideOpen(false);
     setCloudSaveWarning(null);
     applyPersistedAccountState(null, '');
     setSession(null);
@@ -2343,6 +2365,8 @@ export default function App() {
     hydratedPublicIdRef.current = null;
     sessionRef.current = null;
     sessionDisplacedRef.current = false;
+    isNewAccountRef.current = false;
+    setGuideOpen(false);
     setCloudSaveWarning(null);
     setSessionNotice(null);
     applyPersistedAccountState(null, '');
@@ -5030,7 +5054,27 @@ export default function App() {
           ownedMounts={mountsState.ownedMounts}
           equippedMountId={mountsState.equippedMountId}
           onToggleEquipMount={handleToggleEquipMount}
+          onOpenGuide={() => {
+            setPhoneOpen(false);
+            setGuideIsFirstTime(false);
+            setGuideOpen(true);
+          }}
           onClose={() => setPhoneOpen(false)}
+        />
+      )}
+
+      {/* New-Player Onboarding & Feature Guide Modal (with Vietnamese Voice) */}
+      {guideOpen && (
+        <OnboardingGuideModal
+          characterName={session.characterName}
+          avatarConfig={{ ...effectiveConfig, name: session.characterName }}
+          isFirstTime={guideIsFirstTime}
+          activeMap={activeMap}
+          onNavigateMap={(map) => {
+            setGuideOpen(false);
+            handleSwitchMap(map);
+          }}
+          onClose={() => setGuideOpen(false)}
         />
       )}
 

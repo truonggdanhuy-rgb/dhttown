@@ -184,6 +184,7 @@ interface PhoneOverlayProps {
   ownedBacks?: BackId[];
   ownedHands?: HandId[];
   ownedStickers?: NameStickerItemId[];
+  onOpenGuide?: () => void;
   onClose: () => void;
 }
 
@@ -193,6 +194,33 @@ function getCurrentClockText(): string {
   const mm = String(now.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
+
+const GuideAppIcon: React.FC = () => (
+  <svg
+    viewBox="0 0 64 64"
+    className="w-11 h-11 drop-shadow-[0_2px_3px_rgba(36,89,67,0.2)]"
+    aria-hidden="true"
+  >
+    {/* Open parchment guidebook */}
+    <path
+      d="M10 18c0-2.4 2-4.2 4.4-4 6.2.5 12.6 2.5 17.6 6 5-3.5 11.4-5.5 17.6-6 2.4-.2 4.4 1.6 4.4 4v26.5c0 2.1-1.6 3.8-3.7 4-6.4.6-12.7 2.4-18.3 5.5-5.6-3.1-11.9-4.9-18.3-5.5-2.1-.2-3.7-1.9-3.7-4V18z"
+      fill="#FFF9EB"
+      stroke="#245943"
+      strokeWidth="2.6"
+      strokeLinejoin="round"
+    />
+    {/* Spine fold */}
+    <path d="M32 20v34" stroke="#2F6E52" strokeWidth="2.4" strokeLinecap="round" />
+    {/* Soft left-page emerald bookmark lines */}
+    <path d="M16.5 23.5c3.8.5 7.4 1.5 10.5 3.1" stroke="#3B8C68" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M16.5 30.5c3.8.5 7.4 1.5 10.5 3.1" stroke="#74B998" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M16.5 37.5c3.2.4 6.2 1.2 8.8 2.4" stroke="#74B998" strokeWidth="2.2" strokeLinecap="round" />
+    {/* Right-page golden bookmark & subtle voice waves */}
+    <path d="M40 16.2v12.3l4.2-2.8 4.2 2.8V15" fill="#F59E0B" stroke="#9A4E12" strokeWidth="1.8" strokeLinejoin="round" />
+    <path d="M37.5 36.5c2.2-1.2 3.8.2 3.8 2.3s-1.6 3.5-3.8 2.3" fill="none" stroke="#2F6E52" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M44 33.8c3.2-1 5 1.8 5 5s-1.8 6-5 5" fill="none" stroke="#3B8C68" strokeWidth="2.1" strokeLinecap="round" />
+  </svg>
+);
 
 const WardrobeAppIcon: React.FC = () => (
   <svg
@@ -556,6 +584,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
   ownedBacks,
   ownedHands,
   ownedStickers = DEFAULT_OWNED_NAME_STICKERS,
+  onOpenGuide,
   onClose,
 }) => {
   const [screen, setScreen] = useState<PhoneScreen>('home');
@@ -1713,6 +1742,21 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                       Cưỡi
                     </span>
                   </button>
+
+                  {onOpenGuide && (
+                    <button
+                      type="button"
+                      onClick={onOpenGuide}
+                      className="flex flex-col items-center gap-1.5 py-1 group active:scale-95 transition-transform focus-visible:outline-2 focus-visible:outline-[#C26A2D] rounded-2xl"
+                    >
+                      <div className="w-[66px] h-[66px] rounded-[20px] bg-gradient-to-br from-[#FEF3C7] via-[#E6F7EE] to-[#CBEFD9] border border-[#8CD4AE] shadow-[0_6px_14px_rgba(36,89,67,0.16)] group-hover:shadow-[0_8px_18px_rgba(36,89,67,0.24)] flex items-center justify-center transition-shadow">
+                        <GuideAppIcon />
+                      </div>
+                      <span className="text-[11px] font-extrabold text-[#4A3423] text-center leading-tight">
+                        Hướng dẫn tính năng
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
