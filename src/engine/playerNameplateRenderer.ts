@@ -196,6 +196,10 @@ export function drawOverheadPlayerNameplate(
   const cy = Math.round(screenY);
   const stickerImg = getLoadedStickerImage(stickerId);
 
+  const shadowOffsetY = Math.max(1, Math.round(1 * dpr));
+  const shadowColor = 'rgba(15, 23, 42, 0.52)';
+  const textColor = isLocal ? '#FEF08A' : '#FFFFFF';
+
   if (stickerImg) {
     const stickerPx = Math.max(14, Math.round(15.5 * dpr));
     const gap = Math.max(2, Math.round(3 * dpr));
@@ -203,32 +207,22 @@ export function drawOverheadPlayerNameplate(
     const totalWidth = stickerPx + gap + textWidth;
     const leftX = Math.round(cx - totalWidth / 2);
     const stickerY = Math.round(cy - stickerPx + Math.round(1.5 * dpr));
+    const textX = leftX + stickerPx + gap;
 
-    ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.28)';
-    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.max(0.5, 0.8 * dpr);
+    ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(stickerImg, leftX, stickerY, stickerPx, stickerPx);
-    ctx.restore();
 
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.36)';
-    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.max(0.8, 1 * dpr);
     ctx.textAlign = 'left';
-    ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
-    ctx.fillText(name, leftX + stickerPx + gap, cy);
+    ctx.fillStyle = shadowColor;
+    ctx.fillText(name, textX, cy + shadowOffsetY);
+    ctx.fillStyle = textColor;
+    ctx.fillText(name, textX, cy);
   } else {
-    // Subtle soft drop shadow only (no dark outline/border), crisp fixed-size text
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.36)';
-    ctx.shadowBlur = Math.max(1, 1.5 * dpr);
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.max(0.8, 1 * dpr);
     ctx.textAlign = 'center';
-    ctx.fillStyle = isLocal ? '#FEF08A' : '#FFFFFF';
+    ctx.fillStyle = shadowColor;
+    ctx.fillText(name, cx, cy + shadowOffsetY);
+    ctx.fillStyle = textColor;
     ctx.fillText(name, cx, cy);
   }
 

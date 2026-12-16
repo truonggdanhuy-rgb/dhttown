@@ -69,6 +69,7 @@ import {
   getPlayerSpriteCacheLimit,
   getTargetFrameIntervalMs,
   isLowQualityMode,
+  notifyMapTransitionWarmup,
   releaseCanvasMemory,
   reportFrameRenderDuration,
   shouldUseSmoothBlit,
@@ -593,6 +594,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
 
   // Rebuild baked restaurant world whenever wall or floor decor changes
   useEffect(() => {
+    notifyMapTransitionWarmup(2400);
     bakedRef.current = buildRestaurantWorld(wallId, floorId);
   }, [wallId, floorId]);
 
@@ -831,6 +833,7 @@ export const RestaurantCanvas: React.FC<RestaurantCanvasProps> = ({
       releaseRestaurantWorld(bakedRef.current);
       bakedRef.current = null;
     }
+    notifyMapTransitionWarmup(2800);
     bakedRef.current = buildRestaurantWorld(wallId, floorId);
 
     // Seed initial restaurant customers immediately at 2 of the 4 fixed tables

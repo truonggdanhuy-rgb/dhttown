@@ -2182,7 +2182,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                         </div>
                         {autoLowPerf && !lowQuality && (
                           <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
-                            Auto
+                            Tối ưu RAM
                           </span>
                         )}
                       </div>
@@ -2198,7 +2198,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                             : 'bg-[#F3E4CC] hover:bg-[#E9D5B6] border-[#D9BE96] text-[#4A321F]'
                         }`}
                       >
-                        <span>{lowQuality ? 'Đang bật (30 FPS)' : 'Chất lượng chuẩn'}</span>
+                        <span>{lowQuality ? 'Tiết kiệm pin (30 FPS)' : 'Chất lượng chuẩn'}</span>
                         <span
                           className={`w-8 h-4 rounded-full p-0.5 flex items-center shrink-0 transition-colors ${
                             lowQuality

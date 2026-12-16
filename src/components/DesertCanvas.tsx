@@ -31,6 +31,7 @@ import {
   getPlayerSpriteCacheLimit,
   getTargetFrameIntervalMs,
   isLowQualityMode,
+  notifyMapTransitionWarmup,
   releaseCanvasMemory,
   reportFrameRenderDuration,
   shouldUseSmoothBlit,
@@ -674,6 +675,7 @@ export const DesertCanvas: React.FC<DesertCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    notifyMapTransitionWarmup(2800);
     if (!viewBufRef.current) {
       viewBufRef.current = document.createElement('canvas');
     }

@@ -30,14 +30,17 @@ import {
   drawSanrioFloatingCounterLabelsOnScreen,
   drawSanrioKittyNpc,
   releaseSanrioInteriorWorld,
-  SANRIO_HD,
+  stepSanrioInteriorWorldBuild,
 } from '../engine/sanrioStoreRenderer';
 import {
   blitViewportSmooth,
   getEffectiveDpr,
+  getEffectiveHouseHdScale,
   getPlayerSpriteCacheLimit,
   getTargetFrameIntervalMs,
+  isConstrainedPerfMode,
   isLowQualityMode,
+  notifyMapTransitionWarmup,
   releaseCanvasMemory,
   reportFrameRenderDuration,
   shouldUseSmoothBlit,
@@ -602,8 +605,9 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    notifyMapTransitionWarmup(3200);
     if (!bakedRef.current) {
-      bakedRef.current = buildSanrioInteriorWorld();
+      bakedRef.current = buildSanrioInteriorWorld(getEffectiveHouseHdScale(), true);
     }
 
     let rafId = 0;
@@ -614,6 +618,12 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       const vw = Math.max(320, window.innerWidth);
       const vh = Math.max(200, window.innerHeight);
       const dpr = getEffectiveDpr(vw);
+      const nextHd = getEffectiveHouseHdScale();
+      if (bakedRef.current && bakedRef.current.hdScale !== nextHd) {
+        releaseSanrioInteriorWorld(bakedRef.current);
+        bakedRef.current = buildSanrioInteriorWorld(nextHd, true);
+        notifyMapTransitionWarmup(2200);
+      }
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
       stateRef.current.aspect = vw / vh;
@@ -717,6 +727,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       lastTime = now;
       const tick = now - startTime;
       const lowQ = isLowQualityMode();
+      const constrained = isConstrainedPerfMode();
 
       const s = stateRef.current;
       const prevX = s.x;
@@ -725,6 +736,13 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       const vx = dt > 0.0005 ? (s.x - prevX) / dt : 0;
       const vy = dt > 0.0005 ? (s.y - prevY) / dt : 0;
       const baked = bakedRef.current!;
+      if (baked.pendingTasks && baked.pendingTasks.length > 0) {
+        stepSanrioInteriorWorldBuild(
+          baked,
+          constrained ? 4 : 7,
+          constrained ? 3 : 5
+        );
+      }
 
       // Check exit door threshold trigger
       const er = SANRIO_EXIT_DOOR.triggerRect;
@@ -800,6 +818,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       const handId = configRef.current.handId;
       if (
         !lowQ &&
+        !constrained &&
         moving &&
         configRef.current.mountId === 'none' &&
         (handId === 'hoa_than_lv2' || handId === 'hoa_than_lv3')
@@ -1072,12 +1091,13 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
       }
 
       const dispCtx = canvas.getContext('2d');
+      const hdScale = baked.hdScale;
       const ix0 = Math.max(0, Math.floor(cam.camX));
       const iy0 = Math.max(0, Math.floor(cam.camY));
       const ix1 = Math.min(SANRIO_INTERIOR_W, Math.ceil(cam.camX + cam.viewW) + 1);
       const iy1 = Math.min(SANRIO_INTERIOR_H, Math.ceil(cam.camY + cam.viewH) + 1);
-      const bufW = Math.max(2, (ix1 - ix0) * SANRIO_HD);
-      const bufH = Math.max(2, (iy1 - iy0) * SANRIO_HD);
+      const bufW = Math.max(2, (ix1 - ix0) * hdScale);
+      const bufH = Math.max(2, (iy1 - iy0) * hdScale);
 
       if (!viewBufRef.current) viewBufRef.current = document.createElement('canvas');
       if (!upBufRef.current) upBufRef.current = document.createElement('canvas');
@@ -1094,8 +1114,8 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
         vCtx.clearRect(0, 0, bufW, bufH);
         vCtx.drawImage(
           baked.floorAndWalls,
-          ix0 * SANRIO_HD,
-          iy0 * SANRIO_HD,
+          ix0 * hdScale,
+          iy0 * hdScale,
           bufW,
           bufH,
           0,
@@ -1106,12 +1126,12 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
 
         vCtx.save();
         vCtx.setTransform(
-          SANRIO_HD,
+          hdScale,
           0,
           0,
-          SANRIO_HD,
-          -ix0 * SANRIO_HD,
-          -iy0 * SANRIO_HD
+          hdScale,
+          -ix0 * hdScale,
+          -iy0 * hdScale
         );
 
         if (s.clickMarker && now < s.clickMarker.until) {
@@ -1537,7 +1557,7 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           }
         );
 
-        if (!lowQ) {
+        if (!lowQ && !constrained) {
           drawBoutiqueAmbientSparkles(vCtx, tick);
         }
 
@@ -1550,10 +1570,10 @@ export const SanrioStoreCanvas: React.FC<SanrioStoreCanvasProps> = ({
           canvas.width,
           canvas.height,
           viewBuf,
-          (cam.camX - ix0) * SANRIO_HD,
-          (cam.camY - iy0) * SANRIO_HD,
-          cam.viewW * SANRIO_HD,
-          cam.viewH * SANRIO_HD,
+          (cam.camX - ix0) * hdScale,
+          (cam.camY - iy0) * hdScale,
+          cam.viewW * hdScale,
+          cam.viewH * hdScale,
           upBufRef.current,
           !shouldUseSmoothBlit()
         );

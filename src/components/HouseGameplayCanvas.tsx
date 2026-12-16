@@ -42,6 +42,7 @@ import {
   getPlayerSpriteCacheLimit,
   getTargetFrameIntervalMs,
   isLowQualityMode,
+  notifyMapTransitionWarmup,
   releaseCanvasMemory,
   reportFrameRenderDuration,
   shouldUseSmoothBlit,
@@ -617,6 +618,7 @@ export const HouseGameplayCanvas: React.FC<HouseGameplayCanvasProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    notifyMapTransitionWarmup(2600);
     if (!worldBufRef.current) {
       worldBufRef.current = document.createElement('canvas');
     }

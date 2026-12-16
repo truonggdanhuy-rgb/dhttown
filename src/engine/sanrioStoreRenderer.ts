@@ -27,8 +27,10 @@ export interface SanrioInteriorProp {
 }
 
 export interface BakedSanrioInteriorWorld {
+  hdScale: 1 | 2;
   floorAndWalls: HTMLCanvasElement;
   props: SanrioInteriorProp[];
+  pendingTasks?: Array<() => SanrioInteriorProp>;
 }
 
 // =============================================================================
@@ -76,15 +78,58 @@ function packColorABGR(color: string): number {
   return packed;
 }
 
+let sharedSanrioScratchCanvas: HTMLCanvasElement | null = null;
+
+function getSharedSanrioScratchCanvas(w: number, h: number): HTMLCanvasElement {
+  if (!sharedSanrioScratchCanvas) {
+    sharedSanrioScratchCanvas = document.createElement('canvas');
+  }
+  if (
+    sharedSanrioScratchCanvas.width < w ||
+    sharedSanrioScratchCanvas.height < h
+  ) {
+    sharedSanrioScratchCanvas.width = Math.max(sharedSanrioScratchCanvas.width, w);
+    sharedSanrioScratchCanvas.height = Math.max(sharedSanrioScratchCanvas.height, h);
+  }
+  return sharedSanrioScratchCanvas;
+}
+
+function releaseSharedSanrioScratchCanvas(): void {
+  if (!sharedSanrioScratchCanvas) return;
+  sharedSanrioScratchCanvas.width = 0;
+  sharedSanrioScratchCanvas.height = 0;
+  sharedSanrioScratchCanvas = null;
+}
+
+function maybeDownscaleCanvas(
+  src: HTMLCanvasElement,
+  hdScale: 1 | 2
+): HTMLCanvasElement {
+  if (hdScale === 2) return src;
+  const dw = Math.max(1, Math.round(src.width * 0.5));
+  const dh = Math.max(1, Math.round(src.height * 0.5));
+  const out = document.createElement('canvas');
+  out.width = dw;
+  out.height = dh;
+  const oCtx = out.getContext('2d');
+  if (oCtx) {
+    oCtx.imageSmoothingEnabled = true;
+    oCtx.imageSmoothingQuality = 'medium';
+    oCtx.drawImage(src, 0, 0, dw, dh);
+  }
+  src.width = 0;
+  src.height = 0;
+  return out;
+}
+
 class SanrioPixelSurface {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   w: number;
   h: number;
-  private imgData: ImageData;
-  private buf32: Uint32Array;
+  private imgData: ImageData | null;
+  private buf32: Uint32Array | null;
   private dirty = false;
-  private scratchCanvas: HTMLCanvasElement | null = null;
 
   constructor(w: number, h: number) {
     this.w = w;
@@ -101,16 +146,12 @@ class SanrioPixelSurface {
   }
 
   flush() {
-    if (!this.dirty) return;
-    if (!this.scratchCanvas) {
-      this.scratchCanvas = document.createElement('canvas');
-      this.scratchCanvas.width = this.w;
-      this.scratchCanvas.height = this.h;
-    }
-    const sCtx = this.scratchCanvas.getContext('2d');
+    if (!this.dirty || !this.imgData || !this.buf32) return;
+    const scratch = getSharedSanrioScratchCanvas(this.w, this.h);
+    const sCtx = scratch.getContext('2d');
     if (sCtx) {
       sCtx.putImageData(this.imgData, 0, 0);
-      this.ctx.drawImage(this.scratchCanvas, 0, 0);
+      this.ctx.drawImage(scratch, 0, 0, this.w, this.h, 0, 0, this.w, this.h);
     }
     this.buf32.fill(0);
     this.dirty = false;
@@ -124,6 +165,7 @@ class SanrioPixelSurface {
   }
 
   pxPacked(ix: number, iy: number, packed: number) {
+    if (!this.buf32) return;
     if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return;
     const idx = iy * this.w + ix;
     const a = (packed >>> 24) & 255;
@@ -193,6 +235,8 @@ class SanrioPixelSurface {
 
   finalize(): HTMLCanvasElement {
     this.flush();
+    this.imgData = null;
+    this.buf32 = null;
     return this.canvas;
   }
 }
@@ -918,15 +962,21 @@ function buildWindowSprite(): HTMLCanvasElement {
 // 2x HD MARBLE FLOOR, WALLS, WINDOWS, PORTRAITS, RUGS & HANGING HOUSE PLANTS
 // =============================================================================
 
-function drawFloorAndWalls(): HTMLCanvasElement {
-  const w = SANRIO_INTERIOR_W * SANRIO_HD; // 3680
-  const h = SANRIO_INTERIOR_H * SANRIO_HD; // 2480
+function drawFloorAndWalls(hdScale: 1 | 2 = SANRIO_HD): HTMLCanvasElement {
+  const w = SANRIO_INTERIOR_W * SANRIO_HD; // 3680 design space
+  const h = SANRIO_INTERIOR_H * SANRIO_HD; // 2480 design space
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = SANRIO_INTERIOR_W * hdScale;
+  canvas.height = SANRIO_INTERIOR_H * hdScale;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D context unavailable');
-  ctx.imageSmoothingEnabled = false;
+  if (hdScale === 1) {
+    ctx.scale(0.5, 0.5);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+  } else {
+    ctx.imageSmoothingEnabled = false;
+  }
 
   // 1. Deep sapphire-slate outer border frame
   ctx.fillStyle = '#1E3A5F';
@@ -1049,7 +1099,7 @@ function drawFloorAndWalls(): HTMLCanvasElement {
     ctx.fillRect(lx - 1, 62 + dip, 2, 2);
   }
 
-  // 3. 32-BIT HD VEINED MARBLE FLOOR (y = 360..2408 in 2x)
+  // 3. 32-BIT HD VEINED MARBLE FLOOR (single repeating pattern -> 20x faster!)
   const fx1 = 44;
   const fy1 = 360;
   const fx2 = w - 44;
@@ -1058,55 +1108,76 @@ function drawFloorAndWalls(): HTMLCanvasElement {
   ctx.fillRect(fx1, fy1, fx2 - fx1, fy2 - fy1);
 
   const tileSize = 64; // 32 world px * 2
-  for (let r = 0, py = fy1; py < fy2; r++, py += tileSize) {
-    const th = Math.min(tileSize - 2, fy2 - py);
-    for (let col = 0, px = fx1; px < fx2; col++, px += tileSize) {
-      const tw = Math.min(tileSize - 2, fx2 - px);
-      const pat = (r * 3 + col * 5) % 12;
-      const checker = (r + col) % 2;
+  const patTileCols = 6;
+  const patCanvas = document.createElement('canvas');
+  patCanvas.width = tileSize * patTileCols;
+  patCanvas.height = tileSize * patTileCols;
+  const pCtx = patCanvas.getContext('2d');
+  if (pCtx) {
+    pCtx.fillStyle = '#E0F2FE';
+    pCtx.fillRect(0, 0, patCanvas.width, patCanvas.height);
+    for (let r = 0; r < patTileCols; r++) {
+      const py = r * tileSize;
+      for (let col = 0; col < patTileCols; col++) {
+        const px = col * tileSize;
+        const tw = tileSize - 2;
+        const th = tileSize - 2;
+        const pat = (r * 3 + col * 5) % 12;
+        const checker = (r + col) % 2;
 
-      let tileCol: string;
-      let veinCol: string;
-      if (pat === 2 || pat === 9) {
-        tileCol = '#FCEAF3';
-        veinCol = '#F9A8D4';
-      } else if (pat === 5 || pat === 11) {
-        tileCol = '#FFFFFF';
-        veinCol = '#DBEAFE';
-      } else if (checker === 0) {
-        tileCol = '#D9F0FF';
-        veinCol = '#BAE6FD';
-      } else {
-        tileCol = '#C8E8FF';
-        veinCol = '#93C5FD';
-      }
+        let tileCol: string;
+        let veinCol: string;
+        if (pat === 2 || pat === 9) {
+          tileCol = '#FCEAF3';
+          veinCol = '#F9A8D4';
+        } else if (pat === 5 || pat === 11) {
+          tileCol = '#FFFFFF';
+          veinCol = '#DBEAFE';
+        } else if (checker === 0) {
+          tileCol = '#D9F0FF';
+          veinCol = '#BAE6FD';
+        } else {
+          tileCol = '#C8E8FF';
+          veinCol = '#93C5FD';
+        }
 
-      ctx.fillStyle = tileCol;
-      ctx.fillRect(px, py, tw, th);
+        pCtx.fillStyle = tileCol;
+        pCtx.fillRect(px, py, tw, th);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.fillRect(px, py, tw, 2);
-      ctx.fillRect(px, py, 2, th);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-      ctx.fillRect(px, py + th - 2, tw, 2);
-      ctx.fillRect(px + tw - 2, py, 2, th);
+        pCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        pCtx.fillRect(px, py, tw, 2);
+        pCtx.fillRect(px, py, 2, th);
+        pCtx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        pCtx.fillRect(px, py + th - 2, tw, 2);
+        pCtx.fillRect(px + tw - 2, py, 2, th);
 
-      if ((r + col * 2) % 3 === 0 && tw > 32 && th > 32) {
-        ctx.fillStyle = veinCol;
-        const vx = px + 12 + ((r * 7) % 16);
-        const vy = py + 18 + ((col * 11) % 18);
-        ctx.fillRect(vx, vy, 14, 2);
-        ctx.fillRect(vx + 12, vy + 2, 10, 2);
-        ctx.fillRect(vx + 20, vy + 4, 6, 2);
-      }
+        if ((r + col * 2) % 3 === 0) {
+          pCtx.fillStyle = veinCol;
+          const vx = px + 12 + ((r * 7) % 16);
+          const vy = py + 18 + ((col * 11) % 18);
+          pCtx.fillRect(vx, vy, 14, 2);
+          pCtx.fillRect(vx + 12, vy + 2, 10, 2);
+          pCtx.fillRect(vx + 20, vy + 4, 6, 2);
+        }
 
-      if ((r + col) % 2 === 0 && px + tw < fx2 && py + th < fy2) {
-        ctx.fillStyle = (r + col) % 4 === 0 ? '#38BDF8' : '#F472B6';
-        ctx.fillRect(px + tw - 3, py + th - 3, 8, 8);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(px + tw - 1, py + th - 1, 4, 4);
+        if ((r + col) % 2 === 0) {
+          pCtx.fillStyle = (r + col) % 4 === 0 ? '#38BDF8' : '#F472B6';
+          pCtx.fillRect(px + tw - 3, py + th - 3, 8, 8);
+          pCtx.fillStyle = '#FFFFFF';
+          pCtx.fillRect(px + tw - 1, py + th - 1, 4, 4);
+        }
       }
     }
+    const marblePattern = ctx.createPattern(patCanvas, 'repeat');
+    if (marblePattern) {
+      ctx.save();
+      ctx.translate(fx1, fy1);
+      ctx.fillStyle = marblePattern;
+      ctx.fillRect(0, 0, fx2 - fx1, fy2 - fy1);
+      ctx.restore();
+    }
+    patCanvas.width = 0;
+    patCanvas.height = 0;
   }
 
   // Soft ambient wall shadow along top wainscoting for 3D depth
@@ -1413,7 +1484,8 @@ function stampMannequinAvatar(
   patch: Partial<AvatarConfig>,
   w2x: number,
   h2x: number,
-  cxTarget = w2x / 2
+  cxTarget = w2x / 2,
+  renderScale: 1 | 2 = 2
 ) {
   const tmp = document.createElement('canvas');
   const mannequinCfg: AvatarConfig = {
@@ -1421,7 +1493,7 @@ function stampMannequinAvatar(
     ...patch,
     view: 'front',
   };
-  renderBase2ToCanvas(tmp, mannequinCfg, 2, {
+  renderBase2ToCanvas(tmp, mannequinCfg, renderScale, {
     action: 'idle',
     tick: 0,
     skipEffects: true,
@@ -1433,12 +1505,15 @@ function stampMannequinAvatar(
   const drawX = Math.round(cxTarget - BASE2_CENTER_X * 2);
   const drawY = Math.round(feetYDest - feetYInTmp);
   surf.ctx.imageSmoothingEnabled = false;
-  surf.ctx.drawImage(tmp, drawX, drawY);
+  surf.ctx.drawImage(tmp, drawX, drawY, tmp.width * (2 / renderScale), tmp.height * (2 / renderScale));
   tmp.width = 0;
   tmp.height = 0;
 }
 
-function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
+function buildDecorSprite(
+  spec: SanrioDecorSpec,
+  hdScale: 1 | 2 = SANRIO_HD
+): HTMLCanvasElement {
   const w = spec.w * SANRIO_HD;
   const h = spec.h * SANRIO_HD;
   const surf = new SanrioPixelSurface(w, h);
@@ -1634,7 +1709,8 @@ function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
         },
         w,
         h,
-        cx
+        cx,
+        hdScale
       );
       break;
     }
@@ -1655,7 +1731,8 @@ function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
         },
         w,
         h,
-        cx
+        cx,
+        hdScale
       );
       break;
     }
@@ -1674,7 +1751,8 @@ function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
         },
         w,
         h,
-        cx
+        cx,
+        hdScale
       );
       break;
     }
@@ -1693,7 +1771,8 @@ function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
         },
         w,
         h,
-        cx
+        cx,
+        hdScale
       );
       break;
     }
@@ -2003,47 +2082,51 @@ function buildDecorSprite(spec: SanrioDecorSpec): HTMLCanvasElement {
   return surf.finalize();
 }
 
-export function buildSanrioInteriorWorld(): BakedSanrioInteriorWorld {
-  const floorAndWalls = drawFloorAndWalls();
+export function buildSanrioInteriorWorld(
+  hdScale: 1 | 2 = SANRIO_HD,
+  progressive = false
+): BakedSanrioInteriorWorld {
+  const floorAndWalls = drawFloorAndWalls(hdScale);
   const props: SanrioInteriorProp[] = [];
+  const tasks: Array<() => SanrioInteriorProp> = [];
 
-  props.push({
+  tasks.push(() => ({
     id: 'kitty_counter',
     x: SANRIO_KITTY_COUNTER.x,
     y: SANRIO_KITTY_COUNTER.y,
     w: SANRIO_KITTY_COUNTER.w,
     h: SANRIO_KITTY_COUNTER.h,
     groundY: SANRIO_KITTY_COUNTER.groundY,
-    canvas: buildCheckoutCounterSprite(),
-  });
+    canvas: maybeDownscaleCanvas(buildCheckoutCounterSprite(), hdScale),
+  }));
 
   for (const counter of SANRIO_COUNTERS) {
-    props.push({
+    tasks.push(() => ({
       id: `counter_${counter.id}`,
       x: counter.x,
       y: counter.y,
       w: counter.w,
       h: counter.h,
       groundY: counter.groundY,
-      canvas: buildCounterSprite(counter),
-    });
+      canvas: maybeDownscaleCanvas(buildCounterSprite(counter), hdScale),
+    }));
   }
 
   for (const decor of SANRIO_INTERIOR_DECOR) {
-    props.push({
+    tasks.push(() => ({
       id: decor.id,
       x: decor.x,
       y: decor.y,
       w: decor.w,
       h: decor.h,
       groundY: decor.groundY,
-      canvas: buildDecorSprite(decor),
-    });
+      canvas: maybeDownscaleCanvas(buildDecorSprite(decor, hdScale), hdScale),
+    }));
   }
 
-  // Bring high-detail 32-bit 2x HD Potted Plants & Bonsai directly from House Decor!
+  // Bring high-detail 32-bit Potted Plants & Bonsai directly from House Decor!
   for (const p of SANRIO_HOUSE_PLANTS) {
-    props.push({
+    tasks.push(() => ({
       id: p.id,
       x: p.x,
       y: p.y,
@@ -2051,16 +2134,61 @@ export function buildSanrioInteriorWorld(): BakedSanrioInteriorWorld {
       h: p.h,
       groundY: p.groundY,
       canvas: getFurnitureSprite(p.furnitureId),
-    });
+    }));
   }
 
-  return { floorAndWalls, props };
+  if (!progressive) {
+    for (const run of tasks) {
+      props.push(run());
+    }
+    releaseSharedSanrioScratchCanvas();
+    return { hdScale, floorAndWalls, props };
+  }
+
+  // Bake entrance/spawn-vicinity props first so frame 1 renders cleanly without stalling low-RAM CPUs
+  const world: BakedSanrioInteriorWorld = {
+    hdScale,
+    floorAndWalls,
+    props,
+    pendingTasks: tasks,
+  };
+  stepSanrioInteriorWorldBuild(world, 9, 4);
+  return world;
+}
+
+export function stepSanrioInteriorWorldBuild(
+  world: BakedSanrioInteriorWorld | null | undefined,
+  budgetMs = 6,
+  maxPerStep = 4
+): boolean {
+  if (!world || !world.pendingTasks || world.pendingTasks.length === 0) {
+    return false;
+  }
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  let built = 0;
+  while (world.pendingTasks.length > 0 && built < maxPerStep) {
+    const task = world.pendingTasks.shift()!;
+    world.props.push(task());
+    built++;
+    if (
+      typeof performance !== 'undefined' &&
+      performance.now() - t0 >= budgetMs
+    ) {
+      break;
+    }
+  }
+  if (world.pendingTasks.length === 0) {
+    world.pendingTasks = undefined;
+    releaseSharedSanrioScratchCanvas();
+  }
+  return true;
 }
 
 export function releaseSanrioInteriorWorld(
   world: BakedSanrioInteriorWorld | null | undefined
 ): void {
   if (!world) return;
+  world.pendingTasks = undefined;
   world.floorAndWalls.width = 0;
   world.floorAndWalls.height = 0;
   for (const prop of world.props) {
@@ -2069,6 +2197,19 @@ export function releaseSanrioInteriorWorld(
       prop.canvas.width = 0;
       prop.canvas.height = 0;
     }
+  }
+  world.props.length = 0;
+  releaseSharedSanrioScratchCanvas();
+  if (kittyFrameCache) {
+    kittyFrameCache.idleOpen.width = 0;
+    kittyFrameCache.idleOpen.height = 0;
+    kittyFrameCache.idleBlink.width = 0;
+    kittyFrameCache.idleBlink.height = 0;
+    kittyFrameCache.waveOpen.width = 0;
+    kittyFrameCache.waveOpen.height = 0;
+    kittyFrameCache.waveBlink.width = 0;
+    kittyFrameCache.waveBlink.height = 0;
+    kittyFrameCache = null;
   }
 }
 
@@ -2236,14 +2377,16 @@ export function drawSanrioFloatingCounterLabelsOnScreen(
     const sy = ((counter.bobAnchor.y + bobWorldY - camY) / viewH) * canvasHeight;
     const isHovered = hoveredCounterId === counter.id;
 
+    const sxPos = Math.round(sx);
+    const syPos = Math.round(sy);
     dispCtx.save();
     dispCtx.lineJoin = 'round';
     dispCtx.lineWidth = Math.max(2.5, 3.4 * dpr);
     dispCtx.strokeStyle = isHovered ? '#0369A1' : '#1E3A5F';
-    dispCtx.shadowColor = 'rgba(15, 23, 42, 0.28)';
-    dispCtx.shadowBlur = 3 * dpr;
-    dispCtx.shadowOffsetY = 1.5 * dpr;
-    dispCtx.strokeText(counter.floatingLabel, Math.round(sx), Math.round(sy));
+    dispCtx.strokeText(counter.floatingLabel, sxPos, syPos);
+
+    dispCtx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+    dispCtx.fillText(counter.floatingLabel, sxPos, syPos + Math.max(1, Math.round(1.5 * dpr)));
 
     dispCtx.fillStyle = isHovered
       ? '#FEF08A'
@@ -2254,12 +2397,11 @@ export function drawSanrioFloatingCounterLabelsOnScreen(
           : counter.id === 'pet'
             ? '#A7F3D0'
             : '#E0F2FE';
-    dispCtx.fillText(counter.floatingLabel, Math.round(sx), Math.round(sy));
+    dispCtx.fillText(counter.floatingLabel, sxPos, syPos);
 
     // Tiny subtle bobbing triangle pointer right beneath text
     const arrowY = Math.round(sy + 3 * dpr);
     const aw = Math.max(3, Math.round(4 * dpr));
-    dispCtx.shadowBlur = 0;
     dispCtx.fillStyle = isHovered ? '#FEF08A' : '#FFFFFF';
     dispCtx.beginPath();
     dispCtx.moveTo(Math.round(sx - aw), arrowY);

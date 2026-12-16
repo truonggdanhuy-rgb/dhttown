@@ -3185,10 +3185,15 @@ export function drawLot6ThousandSunnyShip(
     ctx.rotate(roll);
     const prevSmooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'medium';
     if (isHovered) {
-      ctx.shadowColor = 'rgba(253, 224, 71, 0.72)';
-      ctx.shadowBlur = 10;
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, drawW * 0.42, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     ctx.drawImage(img, -drawW / 2, -drawH + 22, drawW, drawH);
     ctx.imageSmoothingEnabled = prevSmooth;
