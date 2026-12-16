@@ -774,21 +774,21 @@ export function drawPremiumAvatarEffects(
     }
   }
 
-  // Radiant emerald & golden lunar shimmer for Lung Nguyệt Tọa (S)
+  // Calm, serene emerald & golden lunar shimmer for Lung Nguyệt Tọa (S+)
   if (effectiveMountId === 'lung_nguyet_toa' && !isPreview) {
     const lunarPts = [
-      { x: 46, y: -32 + bodyY, phase: 0, gold: false, big: true },
-      { x: 70, y: -14 + bodyY, phase: 1, gold: true, big: true },
-      { x: 4, y: 28 + bodyY, phase: 2, gold: false, big: true },
-      { x: 18, y: 84 + bodyY, phase: 3, gold: true, big: false },
-      { x: 84, y: 74 + bodyY, phase: 4, gold: false, big: true },
-      { x: 52, y: 90 + bodyY, phase: 5, gold: false, big: true },
+      { x: 47, y: -56 + bodyY, phase: 0, gold: false, big: true },
+      { x: 84, y: -32 + bodyY, phase: 1, gold: true, big: true },
+      { x: -8, y: 24 + bodyY, phase: 2, gold: false, big: true },
+      { x: 10, y: 90 + bodyY, phase: 3, gold: true, big: false },
+      { x: 96, y: 78 + bodyY, phase: 4, gold: false, big: true },
+      { x: 55, y: 98 + bodyY, phase: 5, gold: false, big: true },
     ];
     for (const sp of lunarPts) {
-      const p = (((tick / 960) + sp.phase * 0.17) % 1 + 1) % 1;
+      const p = (((tick / 1550) + sp.phase * 0.17) % 1 + 1) % 1;
       const a = Math.sin(p * Math.PI);
-      if (a <= 0.15) continue;
-      ctx.globalAlpha = a * 0.96;
+      if (a <= 0.16) continue;
+      ctx.globalAlpha = a * 0.92;
       ctx.fillStyle = sp.gold ? '#FEF08A' : '#A7F3D0';
       const arm = sp.big ? 2 : 1;
       ctx.fillRect(Math.round(sp.x - arm), Math.round(sp.y), arm * 2 + 1, 1);

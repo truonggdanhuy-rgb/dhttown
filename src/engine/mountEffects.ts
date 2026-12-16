@@ -154,14 +154,6 @@ export function getMountWorldTransform(
     };
   }
 
-  if (mountId === 'lung_nguyet_toa' && action === 'idle') {
-    const ang = ((tick % 2400) / 2400) * Math.PI * 2;
-    return {
-      offsetX: Math.round(Math.sin(ang) * 2),
-      offsetY: 0,
-    };
-  }
-
   if (mountId === 'cuu_kiem_hoang_kim' && action === 'idle') {
     const ang = ((tick % 2400) / 2400) * Math.PI * 2;
     return {
@@ -185,7 +177,6 @@ export function getMountFlightLeanAngle(
   if (
     (mountId !== 'dandelion_mount' &&
       mountId !== 'spring_broom' &&
-      mountId !== 'lung_nguyet_toa' &&
       mountId !== 'cuu_kiem_hoang_kim') ||
     !isMountVisibleForAction(mountId, action)
   ) {
@@ -203,7 +194,7 @@ export function getMountFlightLeanAngle(
     }
     return 0;
   }
-  if (mountId === 'spring_broom' || mountId === 'lung_nguyet_toa') {
+  if (mountId === 'spring_broom') {
     if (action === 'walk' || action === 'serve_cloche') {
       const wave = Math.sin(tick * 0.01) * 0.015;
       if (dirX > 0.15) return 0.14 + wave;
@@ -641,34 +632,34 @@ export function updateMountVfxController(
     }
   } else if (mountId === 'lung_nguyet_toa') {
     const isActuallyMoving = isMoving || moveDist > 0.45;
-    const interval = isActuallyMoving ? 34 : 78;
-    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 80) {
+    const interval = isActuallyMoving ? 38 : 96;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 72) {
       ctrl.emitAccumMs = 0;
       const len = Math.hypot(dirX, dirY) || 1;
       const bx = -(dirX / len);
       const by = -(dirY / len);
       const jitter = Math.sin(tick * 0.045);
-      const moonCenterY = emitterY + metrics.bodyYOffset - 54;
+      const moonCenterY = emitterY + metrics.bodyYOffset - 62;
 
       ctrl.particles.push({
-        x: emitterX + jitter * 48,
-        y: moonCenterY + Math.cos(tick * 0.033) * 44,
-        vx: isActuallyMoving ? bx * (26 + moveDist * 1.1) + jitter * 6 : jitter * 6,
-        vy: isActuallyMoving ? by * 12 - 5 : -9,
+        x: emitterX + jitter * 58,
+        y: moonCenterY + Math.cos(tick * 0.033) * 56,
+        vx: isActuallyMoving ? bx * (26 + moveDist * 1.1) + jitter * 5 : jitter * 4,
+        vy: isActuallyMoving ? by * 12 - 5 : -8,
         life: 0,
-        maxLife: isActuallyMoving ? 0.68 : 1.05,
+        maxLife: isActuallyMoving ? 0.68 : 1.1,
         kind: Math.floor(tick / 120) % 2 === 0 ? 'lunar_star' : 'gold_spark',
         size: Math.floor(tick / 150) % 2 === 0 ? 3 : 2,
       });
 
-      if (Math.floor(tick / 140) % 2 === 0 || isActuallyMoving) {
+      if (Math.floor(tick / 150) % 2 === 0 || isActuallyMoving) {
         ctrl.particles.push({
-          x: emitterX + (Math.floor(tick / 90) % 2 === 0 ? -34 : 30) + jitter * 12,
-          y: emitterY + metrics.bodyYOffset - 10 + Math.cos(tick * 0.04) * 14,
-          vx: isActuallyMoving ? bx * 22 - 4 : jitter * 7,
-          vy: -4,
+          x: emitterX + (Math.floor(tick / 90) % 2 === 0 ? -46 : 42) + jitter * 12,
+          y: emitterY + metrics.bodyYOffset - 12 + Math.cos(tick * 0.04) * 18,
+          vx: isActuallyMoving ? bx * 22 - 4 : jitter * 5,
+          vy: -3,
           life: 0,
-          maxLife: 0.85,
+          maxLife: 0.9,
           kind: 'lunar_cloud',
           size: Math.floor(tick / 180) % 2 === 0 ? 4 : 3,
         });
@@ -676,8 +667,8 @@ export function updateMountVfxController(
 
       if (isActuallyMoving) {
         ctrl.particles.push({
-          x: emitterX + bx * 14 + jitter * 32,
-          y: moonCenterY + Math.cos(tick * 0.05) * 34,
+          x: emitterX + bx * 14 + jitter * 36,
+          y: moonCenterY + Math.cos(tick * 0.05) * 42,
           vx: bx * 54,
           vy: by * 22,
           life: 0,
@@ -1297,18 +1288,18 @@ export function drawMountPreviewEffects(
       ctx.fillRect(Math.round(wx - 2 * scale), Math.round(wy - scale), Math.round(4 * scale), pxUnit);
     }
 
-    // Twinkling emerald & gold lunar star sparkles around crescent & crown
+    // Twinkling emerald & gold lunar star sparkles around grand crescent & crown
     const starSpots = [
-      { x: -2, y: -128, phase: 0, gold: false },
-      { x: 22, y: -110, phase: 1, gold: true },
-      { x: -46, y: -64, phase: 2, gold: false },
-      { x: -34, y: -12, phase: 3, gold: true },
-      { x: 36, y: -22, phase: 4, gold: false },
-      { x: 4, y: -6, phase: 5, gold: false },
+      { x: -12, y: -158, phase: 0, gold: false },
+      { x: 34, y: -136, phase: 1, gold: true },
+      { x: -64, y: -82, phase: 2, gold: false },
+      { x: -46, y: -14, phase: 3, gold: true },
+      { x: 48, y: -22, phase: 4, gold: false },
+      { x: 4, y: -4, phase: 5, gold: false },
     ];
     for (const sp of starSpots) {
-      const blink = Math.floor(tick / 190 + sp.phase) % 2 === 0;
-      ctx.globalAlpha = blink ? 0.96 : 0.38;
+      const blink = Math.floor(tick / 260 + sp.phase) % 2 === 0;
+      ctx.globalAlpha = blink ? 0.92 : 0.35;
       ctx.fillStyle = sp.gold ? '#FEF08A' : '#A7F3D0';
       ctx.fillRect(Math.round(cx + (sp.x - 2) * scale), Math.round(groundY + sp.y * scale), Math.round(5 * scale), pxUnit);
       ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 2) * scale), pxUnit, Math.round(5 * scale));

@@ -209,17 +209,16 @@ export function getMountMotionMetrics(
     };
   }
 
-  if (mountId === 'spring_broom' || mountId === 'lung_nguyet_toa') {
-    // Chổi Bay Mùa Xuân & Lung Nguyệt Tọa (Rank S) — nhân vật ngồi ngang giống chổi bay, chân đung đưa nhẹ
+  if (mountId === 'spring_broom') {
+    // Chổi Bay Mùa Xuân (Rank S) — nhân vật ngồi ngang (front/back) trên cán chổi mảnh, chân đung đưa nhẹ
     const isMoving = action === 'walk' || action === 'serve_cloche';
-    const isLunar = mountId === 'lung_nguyet_toa';
-    const periodMs = isMoving ? 560 : isLunar ? 960 : 1040;
+    const periodMs = isMoving ? 560 : 1040;
     const phase = (((tick % periodMs) + periodMs) % periodMs) / periodMs;
     const angle = phase * Math.PI * 2;
     const floatWave = Math.sin(angle);
     const bodyLift = isMoving
-      ? Math.round((isLunar ? 14 : 13) + floatWave * 1.3)
-      : Math.round((isLunar ? 12 : 11) + floatWave * 1.4);
+      ? Math.round(13 + floatWave * 1.3)
+      : Math.round(11 + floatWave * 1.4);
     const swingA = Math.round(Math.sin(angle) * (isMoving ? 1.2 : 0.8));
     const swingB = Math.round(Math.sin(angle + Math.PI) * (isMoving ? 1.2 : 0.8));
 
@@ -234,6 +233,40 @@ export function getMountMotionMetrics(
       rightLegDyOverride: -5 + swingB,
       boardLiftPx: bodyLift,
       boardTiltPx: Math.round(floatWave * 0.8),
+      wheelFrame: Math.floor(phase * 4) % 4,
+      pulsePhase: phase,
+      useHoverStanceArms: false,
+      useSkatingStanceArms: false,
+      useDandelionGripPose: false,
+      useSeatedMountPose: true,
+      useBroomGripPose: true,
+      useCrystalPillarGripPose: false,
+      useSwordMasterIdlePose: false,
+    };
+  }
+
+  if (mountId === 'lung_nguyet_toa') {
+    // Lung Nguyệt Tọa (Rank S+) — vầng trăng khuyết S+ đại cảnh êm ái (không lắc sóng chóng mặt), ngồi dáng chổi bay
+    const isMoving = action === 'walk' || action === 'serve_cloche';
+    const periodMs = isMoving ? 800 : 1600;
+    const phase = (((tick % periodMs) + periodMs) % periodMs) / periodMs;
+    const angle = phase * Math.PI * 2;
+    const floatWave = Math.sin(angle);
+    const bodyLift = Math.round((isMoving ? 19 : 18) + floatWave * 1.1);
+    const swingA = Math.round(Math.sin(angle) * (isMoving ? 0.9 : 0.4));
+    const swingB = Math.round(Math.sin(angle + Math.PI) * (isMoving ? 0.9 : 0.4));
+
+    return {
+      active: true,
+      mountId,
+      bodyYOffset: -bodyLift,
+      headYOffset: -bodyLift,
+      leftLegDx: 0,
+      rightLegDx: 0,
+      leftLegDyOverride: -5 + swingA,
+      rightLegDyOverride: -5 + swingB,
+      boardLiftPx: bodyLift,
+      boardTiltPx: 0,
       wheelFrame: Math.floor(phase * 4) % 4,
       pulsePhase: phase,
       useHoverStanceArms: false,
@@ -3356,13 +3389,13 @@ function drawCrystalFlowerThumb(ctx: CanvasRenderingContext2D, w: number, h: num
 }
 
 // ============================================================================
-// LUNG NGUYỆT TỌA (RANK S) — VẦNG TRĂNG KHUYẾT NGỌC BÍCH VIỀN VÀNG & MÂY TRỜI FULL HD
+// LUNG NGUYỆT TỌA (RANK S+) — VẦNG TRĂNG KHUYẾT NGỌC BÍCH CHẠM VÀNG & MÂY TRỜI FULL HD
 // ============================================================================
 
-const LNT_TEX_W = 300; // 150 logical units @ 2x Full HD
-const LNT_TEX_H = 310; // 155 logical units @ 2x Full HD
-const LNT_ANCHOR_X = 150;
-const LNT_ANCHOR_Y = 230;
+const LNT_TEX_W = 380; // 190 logical units @ 2x Full HD (grand S+ sanctuary scale)
+const LNT_TEX_H = 380; // 190 logical units @ 2x Full HD
+const LNT_ANCHOR_X = 190;
+const LNT_ANCHOR_Y = 276;
 
 let lntUnderFrontCache: HTMLCanvasElement | null = null;
 let lntUnderBackCache: HTMLCanvasElement | null = null;
@@ -3405,9 +3438,7 @@ function traceCrescentPath(
   const a2Top = Math.atan2(top.y - y2, top.x - x2);
 
   ctx.beginPath();
-  // Outer left-sweeping arc: top -> left -> bot (counterclockwise)
   ctx.arc(x1, y1, r1, a1Top, a1Bot, true);
-  // Inner right-facing arc: bot -> left-inner -> top (clockwise)
   ctx.arc(x2, y2, r2, a2Bot, a2Top, false);
   ctx.closePath();
   return { top, bot };
@@ -3423,19 +3454,19 @@ function drawEmeraldFourStar(
   ctx.save();
   ctx.translate(cx, cy);
 
-  const auraGrad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.45);
+  const auraGrad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.55);
   if (palette === 'emerald') {
-    auraGrad.addColorStop(0, 'rgba(236, 253, 245, 0.95)');
-    auraGrad.addColorStop(0.45, 'rgba(110, 231, 183, 0.5)');
+    auraGrad.addColorStop(0, 'rgba(236, 253, 245, 0.96)');
+    auraGrad.addColorStop(0.45, 'rgba(110, 231, 183, 0.52)');
     auraGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
   } else {
-    auraGrad.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
-    auraGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.5)');
+    auraGrad.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+    auraGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.52)');
     auraGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
   }
   ctx.fillStyle = auraGrad;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
   ctx.fill();
 
   const innerR = r * 0.34;
@@ -3465,16 +3496,15 @@ function drawEmeraldFourStar(
   ctx.fillStyle = fillGrad;
   ctx.fill();
   ctx.strokeStyle = palette === 'emerald' ? '#FDE047' : '#78350F';
-  ctx.lineWidth = Math.max(0.8, r * 0.09);
+  ctx.lineWidth = Math.max(0.85, r * 0.09);
   ctx.stroke();
 
-  // Crisp inner white facet highlight
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.moveTo(0, -r * 0.58);
-  ctx.lineTo(r * 0.14, 0);
-  ctx.lineTo(0, r * 0.42);
-  ctx.lineTo(-r * 0.14, 0);
+  ctx.moveTo(0, -r * 0.62);
+  ctx.lineTo(r * 0.15, 0);
+  ctx.lineTo(0, r * 0.45);
+  ctx.lineTo(-r * 0.15, 0);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -3492,79 +3522,78 @@ function drawFullHdCloudPuff(
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  // Soft outer dream-cloud glow
-  const glow = ctx.createRadialGradient(0, 0, 8, 0, 2, 34);
-  glow.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-  glow.addColorStop(0.65, 'rgba(254, 249, 195, 0.28)');
+  // Soft outer moonlight glow
+  const glow = ctx.createRadialGradient(0, 0, 10, 0, 2, 42);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+  glow.addColorStop(0.6, 'rgba(254, 249, 195, 0.32)');
   glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.ellipse(0, 2, 34, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 42, 22, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Hanging golden star-drop filaments beneath the cloud ("vầng mây điểm xuyến dây sao vàng")
+  // Cascading delicate golden threads & hanging emerald/gold stars
   for (const th of hangingThreads) {
-    const grad = ctx.createLinearGradient(th.dx, 6, th.dx, 6 + th.len);
-    grad.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
-    grad.addColorStop(0.7, 'rgba(254, 240, 138, 0.8)');
-    grad.addColorStop(1, 'rgba(167, 243, 208, 0.4)');
+    const grad = ctx.createLinearGradient(th.dx, 7, th.dx, 7 + th.len);
+    grad.addColorStop(0, 'rgba(253, 224, 71, 0.94)');
+    grad.addColorStop(0.7, 'rgba(254, 240, 138, 0.85)');
+    grad.addColorStop(1, 'rgba(167, 243, 208, 0.45)');
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(th.dx, 5);
-    ctx.lineTo(th.dx, 6 + th.len);
+    ctx.moveTo(th.dx, 6);
+    ctx.lineTo(th.dx, 7 + th.len);
     ctx.stroke();
 
-    // Small pearl dot halfway down
-    ctx.fillStyle = '#FEF9C3';
+    ctx.fillStyle = '#FFFBEB';
     ctx.beginPath();
-    ctx.arc(th.dx, 6 + th.len * 0.45, 1.4, 0, Math.PI * 2);
+    ctx.arc(th.dx, 7 + th.len * 0.42, 1.5, 0, Math.PI * 2);
     ctx.fill();
 
     if (th.hasStar) {
-      drawEmeraldFourStar(ctx, th.dx, 6 + th.len, 3.6, 'emerald');
+      drawEmeraldFourStar(ctx, th.dx, 7 + th.len, 4.0, 'emerald');
     } else {
-      drawEmeraldFourStar(ctx, th.dx, 6 + th.len, 2.7, 'gold');
+      drawEmeraldFourStar(ctx, th.dx, 7 + th.len, 3.0, 'gold');
     }
   }
 
-  // Sculpted 5-lobe cloud silhouette
+  // Sculpted 6-lobe palace dream-cloud
   const traceCloud = () => {
     ctx.beginPath();
-    ctx.moveTo(-24, 7);
-    ctx.bezierCurveTo(-30, 7, -30, -4, -20, -4);
-    ctx.bezierCurveTo(-18, -14, -4, -17, 2, -10);
-    ctx.bezierCurveTo(9, -15, 22, -10, 22, -2);
-    ctx.bezierCurveTo(30, -2, 30, 8, 22, 9);
-    ctx.quadraticCurveTo(0, 12, -24, 7);
+    ctx.moveTo(-29, 8);
+    ctx.bezierCurveTo(-36, 8, -36, -5, -24, -5);
+    ctx.bezierCurveTo(-22, -16, -9, -20, -1, -13);
+    ctx.bezierCurveTo(6, -19, 20, -15, 23, -5);
+    ctx.bezierCurveTo(35, -5, 36, 9, 27, 10);
+    ctx.quadraticCurveTo(0, 14, -29, 8);
     ctx.closePath();
   };
 
   traceCloud();
   const cGrad = ctx.createLinearGradient(
-    warmSide === 'left' ? -26 : warmSide === 'right' ? 26 : 0,
-    -14,
+    warmSide === 'left' ? -30 : warmSide === 'right' ? 30 : 0,
+    -17,
     0,
-    12
+    14
   );
   cGrad.addColorStop(0, '#FFFBEB');
-  cGrad.addColorStop(0.38, '#FFFFFF');
+  cGrad.addColorStop(0.35, '#FFFFFF');
   cGrad.addColorStop(0.82, '#F0FDF4');
   cGrad.addColorStop(1, '#CBD5E1');
   ctx.fillStyle = cGrad;
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
-  ctx.lineWidth = 1.15;
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+  ctx.lineWidth = 1.25;
   ctx.stroke();
 
-  // Inner fluffy pillow highlights
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  // Inner pillow fluff highlights
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
   ctx.beginPath();
-  ctx.ellipse(-7, -5, 10, 5.5, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(-9, -6, 12, 6, -0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(9, -3, 8, 4.5, 0.1, 0, Math.PI * 2);
+  ctx.ellipse(10, -4, 9.5, 5, 0.08, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -3574,29 +3603,52 @@ function drawOrbitalEmeraldNode(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  r = 9
+  r = 9.5
 ): void {
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Outer golden orbital halo rings tilted diagonally
+  // Subtle flowing golden silk ribbon fluttering outward beside the orbital node
+  ctx.save();
+  const sideSign = cx < LNT_ANCHOR_X ? -1 : 1;
+  const ribGrad = ctx.createLinearGradient(0, 0, sideSign * 26, -6);
+  ribGrad.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
+  ribGrad.addColorStop(0.55, 'rgba(254, 240, 138, 0.65)');
+  ribGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.strokeStyle = ribGrad;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(sideSign * 11, -7, sideSign * 17, 5, sideSign * 27, -4);
+  ctx.stroke();
+  ctx.restore();
+
+  // Twin tilted 3D gold orbital rings
   for (const ang of [-0.52, 0.52]) {
     ctx.save();
     ctx.rotate(ang);
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.55, r * 0.48, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.strokeStyle = '#FDE047';
     ctx.lineWidth = 1.65;
     ctx.beginPath();
-    ctx.ellipse(0, 0, r * 1.48, r * 0.48, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, r * 1.55, r * 0.48, 0, 0, Math.PI * 2);
     ctx.stroke();
+
     ctx.strokeStyle = '#FFFBEB';
     ctx.lineWidth = 0.7;
     ctx.beginPath();
-    ctx.ellipse(0, -0.5, r * 1.48, r * 0.48, 0, Math.PI, Math.PI * 2);
+    ctx.ellipse(0, -0.4, r * 1.55, r * 0.48, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
-  // Faceted mint-emerald core gem
+  // Faceted emerald core gem
   const gGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 1, 0, 0, r);
   gGrad.addColorStop(0, '#FFFFFF');
   gGrad.addColorStop(0.32, '#A7F3D0');
@@ -3607,12 +3659,12 @@ function drawOrbitalEmeraldNode(
   ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#F59E0B';
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(-r * 0.22, -r * 0.22, r * 0.18, 0, Math.PI * 2);
+  ctx.arc(-r * 0.22, -r * 0.22, r * 0.19, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -3625,34 +3677,43 @@ function drawJadeBellTassel(
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Gold lotus bell cap
-  ctx.fillStyle = '#F59E0B';
+  ctx.fillStyle = '#78350F';
   ctx.beginPath();
-  ctx.arc(0, -1, 3.6, 0, Math.PI * 2);
+  ctx.arc(0, -1, 4.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#FDE047';
+  ctx.beginPath();
+  ctx.arc(0, -1, 3.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Bell skirt in luminous mint-jade
-  const bellGrad = ctx.createLinearGradient(-7, 0, 7, 15);
+  const bellGrad = ctx.createLinearGradient(-8, 0, 8, 17);
   bellGrad.addColorStop(0, '#CCFBF1');
-  bellGrad.addColorStop(0.45, '#34D399');
+  bellGrad.addColorStop(0.42, '#34D399');
   bellGrad.addColorStop(1, '#0F766E');
   ctx.fillStyle = bellGrad;
   ctx.beginPath();
-  ctx.moveTo(-2.8, 0);
-  ctx.lineTo(2.8, 0);
-  ctx.quadraticCurveTo(6.2, 8, 7.2, 13.5);
-  ctx.quadraticCurveTo(0, 15.5, -7.2, 13.5);
-  ctx.quadraticCurveTo(-6.2, 8, -2.8, 0);
+  ctx.moveTo(-3.2, 0);
+  ctx.lineTo(3.2, 0);
+  ctx.quadraticCurveTo(7.2, 9, 8.2, 15.5);
+  ctx.quadraticCurveTo(0, 17.8, -8.2, 15.5);
+  ctx.quadraticCurveTo(-7.2, 9, -3.2, 0);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = '#FDE047';
-  ctx.lineWidth = 1.15;
+  ctx.lineWidth = 1.25;
   ctx.stroke();
 
-  // Bottom golden clapper pearl + ribbon wisp
+  // Ribbed bell sheen + golden clapper pearl
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-1.5, 2);
+  ctx.quadraticCurveTo(-3.5, 9, -4, 14);
+  ctx.stroke();
+
   ctx.fillStyle = '#FEF08A';
   ctx.beginPath();
-  ctx.arc(0, 15.5, 2.2, 0, Math.PI * 2);
+  ctx.arc(0, 17.8, 2.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -3664,21 +3725,32 @@ function drawBaroqueMoonFiligree(
   rMid: number
 ): void {
   ctx.save();
-  // Graceful embossed golden vines & spiral scrolls sweeping around the left crescent arc
-  ctx.strokeStyle = 'rgba(180, 83, 9, 0.72)';
-  ctx.lineWidth = 4.4;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(mx, my, rMid, Math.PI * 0.66, Math.PI * 1.38);
-  ctx.stroke();
 
-  ctx.strokeStyle = '#FDE047';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(mx, my, rMid, Math.PI * 0.66, Math.PI * 1.38);
-  ctx.stroke();
+  // Paired embossed golden filigree vine rails curving along the broad crescent arch
+  for (const rOff of [-6.5, 6.5]) {
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.72)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.arc(mx, my, rMid + rOff, Math.PI * 0.62, Math.PI * 1.42);
+    ctx.stroke();
 
-  const curlAngles = [Math.PI * 0.72, Math.PI * 0.88, Math.PI * 1.04, Math.PI * 1.2, Math.PI * 1.34];
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.arc(mx, my, rMid + rOff, Math.PI * 0.62, Math.PI * 1.42);
+    ctx.stroke();
+  }
+
+  // Thick 3D sculpted baroque acanthus curls, spiral medallions & pearl cabochons
+  const curlAngles = [
+    Math.PI * 0.68,
+    Math.PI * 0.81,
+    Math.PI * 0.94,
+    Math.PI * 1.07,
+    Math.PI * 1.2,
+    Math.PI * 1.33,
+  ];
   for (let i = 0; i < curlAngles.length; i++) {
     const a = curlAngles[i];
     const px = mx + Math.cos(a) * rMid;
@@ -3689,24 +3761,48 @@ function drawBaroqueMoonFiligree(
     ctx.translate(px, py);
     ctx.rotate(a + Math.PI / 2);
 
-    ctx.strokeStyle = '#92400E';
-    ctx.lineWidth = 3.2;
+    // Sculpted bronze shadow -> bright gold S-volute scroll
+    ctx.strokeStyle = '#78350F';
+    ctx.lineWidth = 4.6;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(6 * sign, -5, 11 * sign, 3, 5 * sign, 7);
+    ctx.moveTo(-4, 0);
+    ctx.bezierCurveTo(6 * sign, -9, 15 * sign, 5, 6 * sign, 11);
     ctx.stroke();
 
-    ctx.strokeStyle = '#FEF08A';
-    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(6 * sign, -5, 11 * sign, 3, 5 * sign, 7);
+    ctx.moveTo(-4, 0);
+    ctx.bezierCurveTo(6 * sign, -9, 15 * sign, 5, 6 * sign, 11);
     ctx.stroke();
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.arc(4.8 * sign, 6.2, 1.4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-3, -0.5);
+    ctx.bezierCurveTo(5 * sign, -8, 13 * sign, 4, 6 * sign, 10);
+    ctx.stroke();
+
+    // Glowing pearl-emerald cabochon studio jewel inside every alternate scroll
+    if (i % 2 === 1) {
+      ctx.fillStyle = '#065F46';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6EE7B7';
+      ctx.beginPath();
+      ctx.arc(-0.6, -0.6, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-1.2, -1.2, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#FFFBEB';
+      ctx.beginPath();
+      ctx.arc(5.5 * sign, 9.8, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
   ctx.restore();
@@ -3727,54 +3823,58 @@ function getLungNguyetToaTemplates(): {
     };
   }
 
-  const cx = LNT_ANCHOR_X; // 150
-  const seatY = LNT_ANCHOR_Y; // 230
-  const mx = cx + 2; // 152
-  const my = seatY - 72; // 158
-  const rOut = 104;
-  const ix = mx + 22; // 174
-  const iy = my - 4; // 154
-  const rIn = 94;
+  const cx = LNT_ANCHOR_X; // 190
+  const seatY = LNT_ANCHOR_Y; // 276
+  const mx = cx + 6; // 196
+  const my = seatY - 94; // 182
+  const rOut = 142; // Monumental S+ Crescent Moon (71 logical radius!)
+  const ix = mx + 30; // 226
+  const iy = my - 4; // 178
+  const rIn = 126;
 
-  const cordLeftX = cx - 30;
-  const cordRightX = cx + 28;
+  // Wide suspension cords cleanly OUTSIDE rider shoulders, arms & hands (cx ± 44 in 2x = ±22 logical px!)
+  const cordLeftX = cx - 44; // 146
+  const cordRightX = cx + 44; // 234
   const cordLeftTopY = iy - Math.sqrt(Math.max(1, rIn * rIn - (cordLeftX - ix) ** 2)) - 2;
   const cordRightTopY = iy - Math.sqrt(Math.max(1, rIn * rIn - (cordRightX - ix) ** 2)) - 2;
 
   const drawMainMoonBody = (ctx: CanvasRenderingContext2D) => {
-    // 1. Radiant moonlight & emerald celestial aura behind crescent
-    const moonAura = ctx.createRadialGradient(mx - 12, my, 18, mx, my, 128);
-    moonAura.addColorStop(0, 'rgba(153, 246, 228, 0.26)');
-    moonAura.addColorStop(0.55, 'rgba(254, 240, 138, 0.16)');
+    // 1. Grand S+ Celestial Aquamarine & Moonlight Aura
+    const moonAura = ctx.createRadialGradient(mx - 18, my, 24, mx, my, 166);
+    moonAura.addColorStop(0, 'rgba(153, 246, 228, 0.28)');
+    moonAura.addColorStop(0.5, 'rgba(254, 240, 138, 0.16)');
     moonAura.addColorStop(1, 'rgba(15, 118, 110, 0)');
     ctx.fillStyle = moonAura;
     ctx.beginPath();
-    ctx.arc(mx, my, 128, 0, Math.PI * 2);
+    ctx.arc(mx, my, 166, 0, Math.PI * 2);
     ctx.fill();
 
-    // Flowing translucent golden silk mist ribbons behind crescent
+    // Sweeping golden silk mist ribbons behind crescent horns
     ctx.save();
-    const ribGrad = ctx.createLinearGradient(mx + 20, my - 98, mx + 92, my - 56);
-    ribGrad.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
-    ribGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.72)');
+    const ribGrad = ctx.createLinearGradient(mx + 30, my - 134, mx + 120, my - 72);
+    ribGrad.addColorStop(0, 'rgba(254, 240, 138, 0.68)');
+    ribGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.78)');
     ribGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
     ctx.strokeStyle = ribGrad;
     ctx.lineCap = 'round';
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.moveTo(mx + 32, my - 88);
-    ctx.bezierCurveTo(mx + 62, my - 108, mx + 76, my - 72, mx + 98, my - 86);
+    ctx.moveTo(mx + 42, my - 118);
+    ctx.bezierCurveTo(mx + 82, my - 142, mx + 102, my - 98, mx + 128, my - 114);
     ctx.stroke();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(mx + 44, my - 66);
-    ctx.bezierCurveTo(mx + 70, my - 78, mx + 82, my - 52, mx + 104, my - 62);
+    ctx.moveTo(mx + 58, my - 90);
+    ctx.bezierCurveTo(mx + 92, my - 104, mx + 106, my - 74, mx + 132, my - 84);
     ctx.stroke();
     ctx.restore();
 
+    // Soft upper-right mist cloud wisp behind moon horns
+    drawFullHdCloudPuff(ctx, mx + 84, my - 64, 0.78, 'left');
+
     // 2. Sculpted Thick Beveled Gold Crescent Frame
     traceCrescentPath(ctx, mx, my, rOut, ix, iy, rIn);
-    const goldFrameGrad = ctx.createLinearGradient(mx - rOut, my - rOut, mx + 50, my + rOut);
+    const goldFrameGrad = ctx.createLinearGradient(mx - rOut, my - rOut, mx + 70, my + rOut);
     goldFrameGrad.addColorStop(0, '#FFFBEB');
     goldFrameGrad.addColorStop(0.24, '#FDE047');
     goldFrameGrad.addColorStop(0.52, '#F59E0B');
@@ -3783,243 +3883,251 @@ function getLungNguyetToaTemplates(): {
     ctx.fillStyle = goldFrameGrad;
     ctx.fill();
     ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
-    // 3. Recessed Luminous Jade-Teal Interior Crescent + Baroque Golden Filigree
+    // 3. Recessed Luminous Jade-Teal Interior Crescent + Ornate Baroque Gold Scrollwork
     ctx.save();
-    traceCrescentPath(ctx, mx, my, rOut - 5.2, ix, iy, rIn + 5.2);
+    traceCrescentPath(ctx, mx, my, rOut - 6.2, ix, iy, rIn + 6.2);
     ctx.clip();
 
-    const jadeGrad = ctx.createLinearGradient(mx - rOut, my - rOut * 0.7, mx + 20, my + rOut * 0.8);
-    jadeGrad.addColorStop(0, '#99F6E4');
-    jadeGrad.addColorStop(0.28, '#2DD4BF');
+    const jadeGrad = ctx.createLinearGradient(mx - rOut, my - rOut * 0.7, mx + 36, my + rOut * 0.8);
+    jadeGrad.addColorStop(0, '#CCFBF1');
+    jadeGrad.addColorStop(0.25, '#5EEAD4');
     jadeGrad.addColorStop(0.58, '#0D9488');
     jadeGrad.addColorStop(1, '#115E59');
     ctx.fillStyle = jadeGrad;
-    ctx.fillRect(mx - rOut - 10, my - rOut - 10, rOut * 2 + 40, rOut * 2 + 20);
+    ctx.fillRect(mx - rOut - 14, my - rOut - 14, rOut * 2 + 60, rOut * 2 + 28);
 
-    // Subtle specular pearl gleam along crescent inner-left belly
-    const sheen = ctx.createRadialGradient(mx - 68, my - 10, 4, mx - 58, my, 76);
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
-    sheen.addColorStop(0.55, 'rgba(153, 246, 228, 0.2)');
+    const sheen = ctx.createRadialGradient(mx - 88, my - 14, 6, mx - 74, my, 98);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+    sheen.addColorStop(0.55, 'rgba(153, 246, 228, 0.22)');
     sheen.addColorStop(1, 'rgba(13, 148, 136, 0)');
     ctx.fillStyle = sheen;
-    ctx.fillRect(mx - rOut - 10, my - rOut - 10, rOut * 2 + 40, rOut * 2 + 20);
+    ctx.fillRect(mx - rOut - 14, my - rOut - 14, rOut * 2 + 60, rOut * 2 + 28);
 
-    drawBaroqueMoonFiligree(ctx, mx + 8, my, (rOut + rIn) * 0.5 - 6);
+    drawBaroqueMoonFiligree(ctx, mx + 11, my, (rOut + rIn) * 0.5 - 8);
     ctx.restore();
 
-    // Bright beveled inner gold edge accent
+    // Sharp beveled inner gold rim highlight
     ctx.save();
-    traceCrescentPath(ctx, mx, my, rOut - 5.2, ix, iy, rIn + 5.2);
+    traceCrescentPath(ctx, mx, my, rOut - 6.2, ix, iy, rIn + 6.2);
     ctx.strokeStyle = '#FEF08A';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.65;
     ctx.stroke();
     ctx.restore();
 
-    // 4. Ornate Top Lunar Crown Finial ("Vương miện Trăng Sao")
-    const crownX = mx - 6;
+    // 4. Grand Top Lunar Crown Finial ("Vương miện Trăng Sao")
+    const crownX = mx - 8;
     const crownY = my - rOut + 1;
     ctx.save();
+    // Twin side filigree scroll brackets
     ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.8;
     ctx.beginPath();
-    ctx.arc(crownX, crownY - 4, 18, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(crownX, crownY - 5, 22, Math.PI * 1.1, Math.PI * 1.9);
     ctx.stroke();
     ctx.strokeStyle = '#FDE047';
-    ctx.lineWidth = 1.9;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(crownX, crownY - 4, 18, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.arc(crownX, crownY - 5, 22, Math.PI * 1.1, Math.PI * 1.9);
     ctx.stroke();
 
-    // Golden pedestal cup
+    // Sculpted fluted gold chalice pedestal
     ctx.fillStyle = '#F59E0B';
     ctx.beginPath();
-    ctx.moveTo(crownX - 6, crownY + 1);
-    ctx.lineTo(crownX + 6, crownY + 1);
-    ctx.lineTo(crownX + 3.5, crownY - 9);
-    ctx.lineTo(crownX - 3.5, crownY - 9);
+    ctx.moveTo(crownX - 8, crownY + 2);
+    ctx.lineTo(crownX + 8, crownY + 2);
+    ctx.lineTo(crownX + 4.5, crownY - 11);
+    ctx.lineTo(crownX - 4.5, crownY - 11);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // Twin side pearl dots along tiara hoop
-    for (const ang of [Math.PI * 1.18, Math.PI * 1.32, Math.PI * 1.68, Math.PI * 1.82]) {
-      const px = crownX + Math.cos(ang) * 18;
-      const py = crownY - 4 + Math.sin(ang) * 18;
+    // Glowing pearls studded along crown arch
+    for (const ang of [Math.PI * 1.16, Math.PI * 1.32, Math.PI * 1.68, Math.PI * 1.84]) {
+      const px = crownX + Math.cos(ang) * 22;
+      const py = crownY - 5 + Math.sin(ang) * 22;
+      ctx.fillStyle = '#78350F';
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#FFFBEB';
       ctx.beginPath();
-      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.arc(px, py, 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawEmeraldFourStar(ctx, crownX, crownY - 19, 13.5, 'emerald');
+    drawEmeraldFourStar(ctx, crownX, crownY - 22, 15.5, 'emerald');
     ctx.restore();
 
-    // 5. Bottom Golden Filigree Lace Loops & Emerald Star Drop
-    const botCrownX = mx + 6;
+    // 5. Ornate Bottom Filigree Lace Garland & Emerald Star Chandelier
+    const botCrownX = mx + 8;
     const botCrownY = my + rOut - 1;
     ctx.save();
-    for (let i = -3; i <= 3; i++) {
-      const lx = botCrownX + i * 10;
-      const ly = botCrownY - Math.abs(i) * 1.5;
-      ctx.strokeStyle = '#F59E0B';
-      ctx.lineWidth = 1.4;
+    for (let i = -4; i <= 4; i++) {
+      const lx = botCrownX + i * 11;
+      const ly = botCrownY - Math.abs(i) * 1.6;
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
-      ctx.arc(lx, ly + 1, 5.5, 0, Math.PI);
+      ctx.arc(lx, ly + 1, 6.2, 0, Math.PI);
+      ctx.stroke();
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(lx, ly + 1, 6.2, 0, Math.PI);
       ctx.stroke();
       ctx.fillStyle = '#FEF9C3';
       ctx.beginPath();
-      ctx.arc(lx, ly + 7.5, 1.8, 0, Math.PI * 2);
+      ctx.arc(lx, ly + 8.5, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawEmeraldFourStar(ctx, botCrownX, botCrownY + 11, 10.5, 'emerald');
+    drawEmeraldFourStar(ctx, botCrownX - 24, botCrownY + 8, 5.2, 'gold');
+    drawEmeraldFourStar(ctx, botCrownX + 24, botCrownY + 8, 5.2, 'gold');
+    drawEmeraldFourStar(ctx, botCrownX, botCrownY + 12, 12.0, 'emerald');
     ctx.restore();
 
-    // 6. Inner Soft Background Cloud behind rider's right side
-    drawFullHdCloudPuff(ctx, cx + 44, seatY - 30, 0.82, 'left');
+    // 6. Inner-Right Dream Cloud cushioning behind rider
+    drawFullHdCloudPuff(ctx, cx + 60, seatY - 38, 0.92, 'left');
   };
 
-  const drawSuspensionCordsUpper = (ctx: CanvasRenderingContext2D) => {
+  const drawSuspensionCordsAndSeatBehindRider = (ctx: CanvasRenderingContext2D) => {
+    // Wide golden suspension cords descending from upper crescent arch down to outer seat tips (ZERO hand obstruction!)
     for (const [cxCoord, topY] of [
       [cordLeftX, cordLeftTopY],
       [cordRightX, cordRightTopY],
     ]) {
-      // Shimmering double gold suspension wire from upper inner rim down to rider's hands
-      ctx.strokeStyle = '#B45309';
-      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#92400E';
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(cxCoord, topY);
-      ctx.lineTo(cxCoord, seatY + 2);
+      ctx.lineTo(cxCoord, seatY - 4);
       ctx.stroke();
 
       ctx.strokeStyle = '#FEF08A';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(cxCoord, topY);
-      ctx.lineTo(cxCoord, seatY + 2);
+      ctx.lineTo(cxCoord, seatY - 4);
       ctx.stroke();
 
-      drawEmeraldFourStar(ctx, cxCoord, topY + 14, 5.2, 'gold');
+      drawEmeraldFourStar(ctx, cxCoord, topY + 18, 6.0, 'gold');
+      drawOrbitalEmeraldNode(ctx, cxCoord, seatY - 64, 9.5);
     }
-  };
 
-  const drawSeatBoatBase = (ctx: CanvasRenderingContext2D) => {
-    // Sculpted upturned crescent-boat hull + plush pearl-mint seat cushion
+    // Jade tassel bells flanking outer boat tips
+    drawJadeBellTassel(ctx, cordLeftX - 5, seatY - 2);
+    drawJadeBellTassel(ctx, cordRightX + 5, seatY - 2);
+
+    // Sculpted upturned golden crescent-boat saddle cradle + plush silk pillow (100% BEHIND rider so hands stay completely free!)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(cx - 42, seatY - 12);
-    ctx.quadraticCurveTo(cx - 32, seatY + 18, cx, seatY + 19);
-    ctx.quadraticCurveTo(cx + 32, seatY + 18, cx + 42, seatY - 12);
-    ctx.quadraticCurveTo(cx + 26, seatY + 6, cx, seatY + 5);
-    ctx.quadraticCurveTo(cx - 26, seatY + 6, cx - 42, seatY - 12);
+    ctx.moveTo(cx - 50, seatY - 12);
+    ctx.quadraticCurveTo(cx - 38, seatY + 21, cx, seatY + 23);
+    ctx.quadraticCurveTo(cx + 38, seatY + 21, cx + 50, seatY - 12);
+    ctx.quadraticCurveTo(cx + 32, seatY + 6, cx, seatY + 5);
+    ctx.quadraticCurveTo(cx - 32, seatY + 6, cx - 50, seatY - 12);
     ctx.closePath();
 
-    const hullGrad = ctx.createLinearGradient(cx - 42, seatY, cx + 42, seatY + 18);
-    hullGrad.addColorStop(0, '#FEF08A');
-    hullGrad.addColorStop(0.28, '#F59E0B');
-    hullGrad.addColorStop(0.55, '#B45309');
-    hullGrad.addColorStop(0.82, '#FDE047');
+    const hullGrad = ctx.createLinearGradient(cx - 50, seatY, cx + 50, seatY + 22);
+    hullGrad.addColorStop(0, '#FFFBEB');
+    hullGrad.addColorStop(0.25, '#FDE047');
+    hullGrad.addColorStop(0.55, '#D97706');
+    hullGrad.addColorStop(0.85, '#FDE047');
     hullGrad.addColorStop(1, '#FFFBEB');
     ctx.fillStyle = hullGrad;
     ctx.fill();
     ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Plush pearl-white & soft mint silk seat cushion inside cradle
-    const cushGrad = ctx.createRadialGradient(cx - 4, seatY - 2, 4, cx, seatY + 2, 34);
+    // Beveled inner gold trim highlight on underside keel
+    ctx.strokeStyle = '#FFFBEB';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(cx - 38, seatY + 11);
+    ctx.quadraticCurveTo(cx, seatY + 21, cx + 38, seatY + 11);
+    ctx.stroke();
+
+    // Plush billowing pearl-white & soft mint cushion pillow
+    const cushGrad = ctx.createRadialGradient(cx - 5, seatY - 2, 5, cx, seatY + 2, 38);
     cushGrad.addColorStop(0, '#FFFFFF');
-    cushGrad.addColorStop(0.65, '#ECFDF5');
+    cushGrad.addColorStop(0.62, '#ECFDF5');
     cushGrad.addColorStop(1, '#A7F3D0');
     ctx.fillStyle = cushGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, seatY + 2, 30, 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, seatY + 1, 35, 9.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#FDE047';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.3;
     ctx.stroke();
     ctx.restore();
   };
 
-  const drawForegroundMoonDetails = (ctx: CanvasRenderingContext2D, isBack: boolean) => {
-    // 1. Emerald Orbital Rings framing upper-left & upper-right beside rider shoulders
-    drawOrbitalEmeraldNode(ctx, cordLeftX, seatY - 56, 8.5);
-    drawOrbitalEmeraldNode(ctx, cordRightX, seatY - 56, 8.5);
-
-    // 2. Crisp lower cord segments gripping past hands + Jade Tassel Bells flanking saddle horns
-    if (!isBack) {
-      drawJadeBellTassel(ctx, cordLeftX - 4, seatY + 4);
-      drawJadeBellTassel(ctx, cordRightX + 4, seatY + 4);
+  const drawForegroundMoonCloudsAndAccents = (ctx: CanvasRenderingContext2D, isBack: boolean) => {
+    // 1. In back view ONLY: subtle lower keel tip framing under rider feet; in front view: ZERO wire in front of hands/arms!
+    if (isBack) {
+      ctx.save();
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 38, seatY + 7);
+      ctx.quadraticCurveTo(cx, seatY + 20, cx + 38, seatY + 7);
+      ctx.stroke();
+      ctx.strokeStyle = '#FEF08A';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // 3. Narrow beveled golden front rim lip of the crescent saddle (cradles hips without hiding legs!)
+    // 2. Signature Lush Sculpted Clouds with Dangling Golden Star Chimes ("vầng mây điểm xuyến như hình")
+    // Left outer belly cloud cradling the moon's gold scroll arch
+    drawFullHdCloudPuff(ctx, mx - 122, my + 24, 1.05, 'right', [
+      { dx: -12, len: 30, hasStar: true },
+      { dx: 3, len: 20, hasStar: false },
+      { dx: 14, len: 26, hasStar: true },
+    ]);
+
+    // Lower-left billowing cloud wrapping crescent belly bottom-left
+    drawFullHdCloudPuff(ctx, mx - 74, seatY + 14, 1.1, 'top', [
+      { dx: -16, len: 22, hasStar: false },
+      { dx: -3, len: 32, hasStar: true },
+      { dx: 12, len: 20, hasStar: false },
+    ]);
+
+    // Lower-right cloud nestled gracefully at the sweeping lower moon tip
+    drawFullHdCloudPuff(ctx, mx + 82, seatY + 10, 0.98, 'left', [
+      { dx: -8, len: 26, hasStar: true },
+      { dx: 8, len: 19, hasStar: false },
+    ]);
+
+    // Sweeping translucent golden silk wind ribbon gliding beneath lower clouds
     ctx.save();
-    ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(cx - 40, seatY - 9);
-    ctx.quadraticCurveTo(cx, seatY + 13, cx + 40, seatY - 9);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#FEF08A';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.moveTo(cx - 40, seatY - 9);
-    ctx.quadraticCurveTo(cx, seatY + 13, cx + 40, seatY - 9);
-    ctx.stroke();
-    ctx.restore();
-
-    // 4. Signature Floating Fluffy Clouds with Dangling Golden Star Threads ("vầng mây điểm xuyến như hình")
-    // Outer left mid-belly cloud
-    drawFullHdCloudPuff(ctx, mx - 94, my + 24, 0.96, 'right', [
-      { dx: -10, len: 22, hasStar: true },
-      { dx: 4, len: 16, hasStar: false },
-    ]);
-    // Lower-left billowing cloud bank
-    drawFullHdCloudPuff(ctx, mx - 58, seatY + 16, 1.04, 'top', [
-      { dx: -14, len: 20, hasStar: false },
-      { dx: -2, len: 28, hasStar: true },
-      { dx: 11, len: 18, hasStar: false },
-    ]);
-    // Lower-right cloud tucked under lower crescent tip
-    drawFullHdCloudPuff(ctx, mx + 64, seatY + 10, 0.92, 'left', [
-      { dx: -6, len: 22, hasStar: true },
-      { dx: 8, len: 17, hasStar: false },
-    ]);
-
-    // Sweeping foreground translucent golden wind ribbon crossing gently beneath clouds
-    ctx.save();
-    const trailGrad = ctx.createLinearGradient(mx - 102, seatY + 18, mx + 12, seatY + 34);
+    const trailGrad = ctx.createLinearGradient(mx - 128, seatY + 20, mx + 24, seatY + 38);
     trailGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
-    trailGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.58)');
-    trailGrad.addColorStop(0.85, 'rgba(255, 255, 255, 0.72)');
+    trailGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.62)');
+    trailGrad.addColorStop(0.85, 'rgba(255, 255, 255, 0.78)');
     trailGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
     ctx.strokeStyle = trailGrad;
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(mx - 98, seatY + 28);
-    ctx.bezierCurveTo(mx - 58, seatY + 38, mx - 28, seatY + 20, mx + 8, seatY + 29);
+    ctx.moveTo(mx - 124, seatY + 30);
+    ctx.bezierCurveTo(mx - 74, seatY + 42, mx - 34, seatY + 22, mx + 18, seatY + 32);
     ctx.stroke();
     ctx.restore();
   };
 
-  const buildUnder = (isBack: boolean) => {
+  const buildUnder = () => {
     const c = document.createElement('canvas');
     c.width = LNT_TEX_W;
     c.height = LNT_TEX_H;
     const ctx = c.getContext('2d');
     if (!ctx) return c;
     drawMainMoonBody(ctx);
-    drawSuspensionCordsUpper(ctx);
-    if (isBack) {
-      drawJadeBellTassel(ctx, cordLeftX - 4, seatY + 4);
-      drawJadeBellTassel(ctx, cordRightX + 4, seatY + 4);
-    }
-    drawSeatBoatBase(ctx);
+    drawSuspensionCordsAndSeatBehindRider(ctx);
     return c;
   };
 
@@ -4029,12 +4137,12 @@ function getLungNguyetToaTemplates(): {
     c.height = LNT_TEX_H;
     const ctx = c.getContext('2d');
     if (!ctx) return c;
-    drawForegroundMoonDetails(ctx, isBack);
+    drawForegroundMoonCloudsAndAccents(ctx, isBack);
     return c;
   };
 
-  lntUnderFrontCache = buildUnder(false);
-  lntUnderBackCache = buildUnder(true);
+  lntUnderFrontCache = buildUnder();
+  lntUnderBackCache = buildUnder();
   lntTopFrontCache = buildTop(false);
   lntTopBackCache = buildTop(true);
   return {
@@ -4095,25 +4203,25 @@ function drawLungNguyetToaTopLayer(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(src, 0, 0, LNT_TEX_W, LNT_TEX_H, drawX, drawY, drawW, drawH);
 
-  // 60fps twinkling lunar starlight flares along crown, crescent horns, orbital rings & clouds
+  // Calm, serene 60fps starlight glints (gentle breathing cadence, never harsh strobing!)
   const flareSpots: Array<{ dx: number; dy: number; maxR: number; phase: number; speed: number; col: string }> = [
-    { dx: -2, dy: -97, maxR: 5.5, phase: 0.0, speed: 680, col: '#A7F3D0' },
-    { dx: 20, dy: -82, maxR: 4.0, phase: 0.28, speed: 740, col: '#FEF08A' },
-    { dx: -44, dy: -38, maxR: 4.5, phase: 0.52, speed: 820, col: '#99F6E4' },
-    { dx: -15, dy: -28, maxR: 3.8, phase: 0.14, speed: 620, col: '#A7F3D0' },
-    { dx: 14, dy: -28, maxR: 3.8, phase: 0.64, speed: 640, col: '#A7F3D0' },
-    { dx: 4, dy: 21, maxR: 4.5, phase: 0.39, speed: 760, col: '#A7F3D0' },
-    { dx: -30, dy: 16, maxR: 3.4, phase: 0.81, speed: 700, col: '#FEF08A' },
-    { dx: 35, dy: 4, maxR: 3.6, phase: 0.45, speed: 780, col: '#FEF9C3' },
+    { dx: -1, dy: -129, maxR: 5.5, phase: 0.0, speed: 1450, col: '#A7F3D0' },
+    { dx: 36, dy: -108, maxR: 4.2, phase: 0.31, speed: 1620, col: '#FEF08A' },
+    { dx: -62, dy: -52, maxR: 4.6, phase: 0.57, speed: 1520, col: '#99F6E4' },
+    { dx: -22, dy: -32, maxR: 3.6, phase: 0.19, speed: 1400, col: '#A7F3D0' },
+    { dx: 22, dy: -32, maxR: 3.6, phase: 0.69, speed: 1400, col: '#A7F3D0' },
+    { dx: 7, dy: 28, maxR: 4.8, phase: 0.44, speed: 1680, col: '#A7F3D0' },
+    { dx: -38, dy: 16, maxR: 3.6, phase: 0.85, speed: 1580, col: '#FEF08A' },
+    { dx: 45, dy: 4, maxR: 3.8, phase: 0.49, speed: 1500, col: '#FEF9C3' },
   ];
   for (const sp of flareSpots) {
     const tp = (((tick / sp.speed) + sp.phase) % 1 + 1) % 1;
-    const alpha = Math.pow(Math.sin(tp * Math.PI), 1.3);
+    const alpha = Math.pow(Math.sin(tp * Math.PI), 1.4);
     if (alpha < 0.16) continue;
-    const arm = sp.maxR * (0.42 + 0.58 * Math.sin(tp * Math.PI)) * scale;
+    const arm = sp.maxR * (0.45 + 0.55 * Math.sin(tp * Math.PI)) * scale;
     const sx = cx + sp.dx * scale;
     const sy = seatY + sp.dy * scale;
-    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.globalAlpha = Math.min(0.95, alpha);
     ctx.fillStyle = sp.col;
     ctx.fillRect(sx - arm, sy - 0.55 * scale, arm * 2, 1.1 * scale);
     ctx.fillRect(sx - 0.55 * scale, sy - arm, 1.1 * scale, arm * 2);
@@ -4126,24 +4234,23 @@ function drawLungNguyetToaTopLayer(
 function drawLungNguyetToaThumb(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const templates = getLungNguyetToaTemplates();
   const rad = ctx.createRadialGradient(w * 0.5, h * 0.5, 6, w * 0.5, h * 0.5, w * 0.58);
-  rad.addColorStop(0, 'rgba(94, 234, 212, 0.32)');
-  rad.addColorStop(0.55, 'rgba(253, 224, 71, 0.16)');
+  rad.addColorStop(0, 'rgba(94, 234, 212, 0.34)');
+  rad.addColorStop(0.55, 'rgba(253, 224, 71, 0.18)');
   rad.addColorStop(1, 'rgba(6, 36, 31, 0)');
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, w, h);
 
-  const drawScale = 0.44;
+  const drawScale = 0.35;
   const dw = LNT_TEX_W * drawScale;
   const dh = LNT_TEX_H * drawScale;
   const ox = (w - dw) * 0.5;
-  const oy = (h - dh) * 0.5 + 2;
+  const oy = (h - dh) * 0.5 + 3;
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(templates.underFront, 0, 0, LNT_TEX_W, LNT_TEX_H, ox, oy, dw, dh);
   ctx.drawImage(templates.topFront, 0, 0, LNT_TEX_W, LNT_TEX_H, ox, oy, dw, dh);
 
-  // Sparkling lunar stars & gold motes around the Showroom card
   const stars: Array<[number, number, number, string]> = [
     [28, 26, 4.5, '#FEF08A'],
     [162, 30, 5.2, '#A7F3D0'],

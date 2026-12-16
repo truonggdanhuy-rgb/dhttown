@@ -158,7 +158,7 @@ export function getAvatarNameplateOffsetY(
     } else if (config.mountId === 'crystal_flower') {
       offset = Math.max(offset + 72, 196);
     } else if (config.mountId === 'lung_nguyet_toa') {
-      offset = Math.max(offset + 52, 168);
+      offset = Math.max(offset + 68, 190);
     }
   }
   if (

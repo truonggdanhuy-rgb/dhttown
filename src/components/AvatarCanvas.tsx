@@ -214,10 +214,10 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             config.mountId === 'lung_nguyet_toa'
           ) {
             const isLunar = config.mountId === 'lung_nguyet_toa';
-            const srcWLog = isLunar ? 128 : 136;
-            const srcHLog = isLunar ? 148 : 184;
-            const syTop = isLunar ? 44 : 76;
-            const sxLog = BASE2_SIDE_PAD - (isLunar ? 16 : 20);
+            const srcWLog = isLunar ? 164 : 136;
+            const srcHLog = isLunar ? 178 : 184;
+            const syTop = isLunar ? 68 : 76;
+            const sxLog = BASE2_SIDE_PAD - (isLunar ? 34 : 20);
             const syLog = BASE2_TOP_PAD - syTop;
             const sx = Math.round(sxLog * scale);
             const sy = Math.round(syLog * scale);
