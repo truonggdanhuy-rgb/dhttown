@@ -131,6 +131,8 @@ export type HairStyleId =
   | 'super_spiderman_hair_female'
   | 'minion_hair_male'
   | 'minion_hair_female'
+  | 'bien_va_em_hair_male'
+  | 'bien_va_em_hair_female'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});
@@ -287,6 +289,8 @@ export type TopId =
   | 'minion_female_top'
   | 'hen_uoc_hong_male_top'
   | 'hen_uoc_hong_female_top'
+  | 'bien_va_em_male_top'
+  | 'bien_va_em_female_top'
   | (string & {});
 
 export type BottomId =
@@ -400,6 +404,8 @@ export type BottomId =
   | 'minion_female_bottom'
   | 'hen_uoc_hong_male_bottom'
   | 'hen_uoc_hong_female_bottom'
+  | 'bien_va_em_male_bottom'
+  | 'bien_va_em_female_bottom'
   | (string & {});
 
 export type SetId =
@@ -496,6 +502,8 @@ export type SetId =
   | 'minion_female'
   | 'hen_uoc_hong_male'
   | 'hen_uoc_hong_female'
+  | 'bien_va_em_male'
+  | 'bien_va_em_female'
   | (string & {});
 
 export type MascotId = 'none';

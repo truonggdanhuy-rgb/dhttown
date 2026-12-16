@@ -236,6 +236,8 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'super_spiderman_hair_female', label: 'Tóc Mặt nạ Super Spiderman (Nữ)' },
   { id: 'minion_hair_male', label: 'Tóc Mũ len Minion (Nam)' },
   { id: 'minion_hair_female', label: 'Tóc Mũ len Minion (Nữ)' },
+  { id: 'bien_va_em_hair_male', label: 'Tóc Biển và Em (Nam)' },
+  { id: 'bien_va_em_hair_female', label: 'Tóc Nơ Xanh Biển và Em (Nữ)' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -271,6 +273,8 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'super_spiderman_hair_female',
   'minion_hair_male',
   'minion_hair_female',
+  'bien_va_em_hair_male',
+  'bien_va_em_hair_female',
 ]);
 
 export const HAIR_COLORS = [
@@ -439,6 +443,8 @@ export const TOP_OPTIONS: { id: TopId; label: string }[] = [
   { id: 'minion_female_top', label: 'Áo Yếm Minion (Nữ)' },
   { id: 'hen_uoc_hong_male_top', label: 'Áo Cổ Tàu Hẹn Ước Hồng (Nam)' },
   { id: 'hen_uoc_hong_female_top', label: 'Áo Sườn Xám Hẹn Ước Hồng (Nữ)' },
+  { id: 'bien_va_em_male_top', label: 'Áo Vest Hoa Biển và Em (Nam)' },
+  { id: 'bien_va_em_female_top', label: 'Áo Corset Xanh Biển và Em (Nữ)' },
 ];
 
 export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
@@ -545,6 +551,8 @@ export const BOTTOM_OPTIONS: { id: BottomId; label: string }[] = [
   { id: 'minion_female_bottom', label: 'Quần Jean Yếm Minion (Nữ)' },
   { id: 'hen_uoc_hong_male_bottom', label: 'Quần Short Trắng Hẹn Ước Hồng (Nam)' },
   { id: 'hen_uoc_hong_female_bottom', label: 'Váy Xòe & Giày Hẹn Ước Hồng (Nữ)' },
+  { id: 'bien_va_em_male_bottom', label: 'Quần Tây Trắng & Giày Biển và Em (Nam)' },
+  { id: 'bien_va_em_female_bottom', label: 'Chân Váy Xếp Ly & Tất Bông Biển và Em (Nữ)' },
 ];
 
 export const SET_OPTIONS: {
@@ -1478,6 +1486,26 @@ export const SET_OPTIONS: {
       setId: 'hen_uoc_hong_female',
       topId: 'hen_uoc_hong_female_top',
       bottomId: 'hen_uoc_hong_female_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'bien_va_em_male',
+    label: 'Set Biển và Em (Nam)',
+    apply: {
+      setId: 'bien_va_em_male',
+      topId: 'bien_va_em_male_top',
+      bottomId: 'bien_va_em_male_bottom',
+      shoesId: 'none',
+    },
+  },
+  {
+    id: 'bien_va_em_female',
+    label: 'Set Biển và Em (Nữ)',
+    apply: {
+      setId: 'bien_va_em_female',
+      topId: 'bien_va_em_female_top',
+      bottomId: 'bien_va_em_female_bottom',
       shoesId: 'none',
     },
   },
@@ -2913,6 +2941,38 @@ export const PRESET_OPTIONS: OutfitPresetOption[] = [
       handId: 'none',
     },
   },
+  {
+    id: 'preset_bien_va_em_male',
+    label: 'Biển và Em (Nam)',
+    tier: 'premium',
+    apply: {
+      setId: 'bien_va_em_male',
+      topId: 'bien_va_em_male_top',
+      bottomId: 'bien_va_em_male_bottom',
+      shoesId: 'none',
+      hairStyle: 'bien_va_em_hair_male',
+      hairColor: '#18181B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
+  {
+    id: 'preset_bien_va_em_female',
+    label: 'Biển và Em (Nữ)',
+    tier: 'premium',
+    apply: {
+      setId: 'bien_va_em_female',
+      topId: 'bien_va_em_female_top',
+      bottomId: 'bien_va_em_female_bottom',
+      shoesId: 'none',
+      hairStyle: 'bien_va_em_hair_female',
+      hairColor: '#18181B',
+      headwearId: 'none',
+      backId: 'none',
+      handId: 'none',
+    },
+  },
 ];
 
 export const MASCOT_OPTIONS: { id: MascotId; label: string }[] = [
@@ -4076,6 +4136,8 @@ export const PREMIUM_SET_IDS = new Set<SetId>([
   'minion_female',
   'hen_uoc_hong_male',
   'hen_uoc_hong_female',
+  'bien_va_em_male',
+  'bien_va_em_female',
 ]);
 
 export const SUPREME_SET_IDS = new Set<SetId>([
@@ -4667,6 +4729,22 @@ export const FASHION_SET_BUNDLES: FashionSetBundle[] = [
     price: 2200,
     subtitle: 'Chỉ set trang phục (không kèm tóc)',
     apply: PRESET_BY_ID['preset_hen_uoc_hong_female'].apply,
+  },
+  {
+    presetId: 'preset_bien_va_em_male',
+    label: 'Biển và Em (Nam)',
+    tier: 'premium',
+    price: 3600,
+    subtitle: 'Kèm tóc (không đổi màu)',
+    apply: PRESET_BY_ID['preset_bien_va_em_male'].apply,
+  },
+  {
+    presetId: 'preset_bien_va_em_female',
+    label: 'Biển và Em (Nữ)',
+    tier: 'premium',
+    price: 3600,
+    subtitle: 'Kèm tóc nơ xanh (không đổi màu) & Tất bông',
+    apply: PRESET_BY_ID['preset_bien_va_em_female'].apply,
   },
   // Supreme Sets
   {

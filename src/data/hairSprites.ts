@@ -12627,7 +12627,9 @@ export type ImageHairStyleId =
   | 'tiep_vien_hair'
   | 'thanh_am_bao_to_hair'
   | 'minion_hair_male'
-  | 'minion_hair_female';
+  | 'minion_hair_female'
+  | 'bien_va_em_hair_male'
+  | 'bien_va_em_hair_female';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -13112,6 +13114,62 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dh: 56.0,
     },
   },
+  bien_va_em_hair_male: {
+    sheetUrl: './packs/bien_va_em_sheet.png',
+    front: {
+      sx: 8,
+      sy: 8,
+      sw: 232,
+      sh: 176,
+      dx: 19.0,
+      dy: 3.0,
+      dw: 58.0,
+      dh: 44.0,
+    },
+    back: {
+      sx: 248,
+      sy: 8,
+      sw: 240,
+      sh: 200,
+      dx: 18.0,
+      dy: 2.5,
+      dw: 60.0,
+      dh: 50.0,
+    },
+  },
+  bien_va_em_hair_female: {
+    sheetUrl: './packs/bien_va_em_sheet.png',
+    frontBehind: {
+      sx: 496,
+      sy: 8,
+      sw: 244,
+      sh: 160,
+      dx: 17.5,
+      dy: 34.0,
+      dw: 61.0,
+      dh: 40.0,
+    },
+    front: {
+      sx: 748,
+      sy: 8,
+      sw: 244,
+      sh: 192,
+      dx: 17.5,
+      dy: -12.0,
+      dw: 61.0,
+      dh: 48.0,
+    },
+    back: {
+      sx: 996,
+      sy: 8,
+      sw: 232,
+      sh: 328,
+      dx: 19.0,
+      dy: -12.0,
+      dw: 58.0,
+      dh: 82.0,
+    },
+  },
 };
 
 const imageHairCache = new Map<string, HTMLImageElement>();
@@ -13139,5 +13197,6 @@ if (typeof window !== 'undefined') {
   getLoadedHairSheetImage(femaleSalonHairsSheetUrl);
   getLoadedHairSheetImage(fiveNewHairsSheetUrl);
   getLoadedHairSheetImage('./packs/minion_sheet.png');
+  getLoadedHairSheetImage('./packs/bien_va_em_sheet.png');
 }
 

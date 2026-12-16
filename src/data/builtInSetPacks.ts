@@ -15870,6 +15870,363 @@ const HEN_UOC_HONG_FEMALE_DEF: UnifiedOutfitDefinition = {
   vfx: HEN_UOC_HONG_MALE_DEF.vfx,
 };
 
+const BIEN_VA_EM_PALETTE: Record<string, string> = {
+  O: OUTLINE,
+  K: '#0B1120', // black shoe sole
+  B: '#74C4FC', // pastel sky blue blazer / corset
+  H: '#BDE6FF', // bright sky highlight / flowers
+  S: '#4BA4EB', // deeper sky shading
+  C: '#1D5DE0', // cobalt blue tie / corset lacing & bow
+  W: '#FFFFFF', // crisp white shirt / skirt / leg warmers / shoes
+  L: '#F1F5F9', // pearl white highlight shadow
+  D: '#CBD5E1', // cool slate white pleat / cuff shade
+  P: '#EC4899', // pink candy wrapper charm
+};
+
+const BIEN_VA_EM_MALE_DEF: UnifiedOutfitDefinition = {
+  id: 'bien_va_em_male',
+  setId: 'bien_va_em_male',
+  topId: 'bien_va_em_male_top',
+  bottomId: 'bien_va_em_male_bottom',
+  hairStyle: 'bien_va_em_hair_male',
+  hiRes: {
+    sheetUrl: './packs/bien_va_em_sheet.png',
+    top: {
+      front: { sx: 8, sy: 220, sw: 96, sh: 100, dx: 36, dy: 47, dw: 24, dh: 25 },
+      back: { sx: 112, sy: 220, sw: 96, sh: 100, dx: 36, dy: 47, dw: 24, dh: 25 },
+    },
+    bottomSkirt: {
+      front: { sx: 8, sy: 332, sw: 104, sh: 96, dx: 35, dy: 67, dw: 26, dh: 24 },
+      back: { sx: 120, sy: 332, sw: 104, sh: 96, dx: 35, dy: 67, dw: 26, dh: 24 },
+      frontSit: { sx: 232, sy: 332, sw: 104, sh: 72, dx: 35, dy: 67, dw: 26, dh: 18 },
+      backSit: { sx: 344, sy: 332, sw: 104, sh: 72, dx: 35, dy: 67, dw: 26, dh: 18 },
+    },
+    boots: {
+      front: { sx: 8, sy: 440, sw: 36, sh: 36, dx: -1, dy: -8, dw: 9, dh: 9 },
+      back: { sx: 52, sy: 440, sw: 36, sh: 36, dx: -1, dy: -8, dw: 9, dh: 9 },
+    },
+  },
+  top: {
+    skipSideOutline: true,
+    torsoSideBottom: 70,
+    sleeves: {
+      outlineRadius: 3.7,
+      outlineRatio: 0.48,
+      outlineColor: OUTLINE,
+      segments: [
+        { ratio: 0.34, radius: 2.75, color: '#74C4FC' },
+        {
+          ratio: 0.3,
+          radius: 1.0,
+          offsetX: -0.3,
+          offsetY: -0.4,
+          color: '#BDE6FF',
+        },
+        { ratio: 0.45, radius: 2.8, color: '#FFFFFF' },
+      ],
+    },
+    front: [
+      {
+        ox: 36,
+        oy: 47,
+        palette: BIEN_VA_EM_PALETTE,
+        rows: [
+          '......OOOOOOOOOOOO......',
+          '.....OWWWWWWCCCCCCO.....',
+          '...OOOBBWWWWWCCCCBOOO...',
+          '..OHBBBBWWWWWCCCBBBBBO..',
+          '.OBBHBBBBWWWCWWBBBBBBBO.',
+          'OBBBBBHBBWWWCWBBBBHBBBBO',
+          'OBBBHBBBBWWWCWWBBBBBBBBO',
+          'OBBBBBBBBWWWCWWBBHBBBBBO',
+          'OBBHBBBBWWWWCWWWBBBBBBBO',
+          'OBBBBBBBWWWWCWWWBBHBBBBO',
+          'OBBBBBHBBWWWCWWBBBBBBBBO',
+          'OBBBBBBBBWWWCWWBBBBBBBBO',
+          'OBBHBBBBWWWWCWWWBBHBBBBO',
+          'OBBBBBBBWWWWWWWWBBBBBBBO',
+          '.OBBBBBBWWWWWWWWBBBBBSO.',
+          '.OSSSSSSOOWWWWOSSSSSSSO.',
+          '..OOOOOO..OOOO..OOOOOO..',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 47,
+        palette: BIEN_VA_EM_PALETTE,
+        mirrored: true,
+        rows: [
+          '......OOOOOO',
+          '.....OWWWWWW',
+          '...OOOBBBBBB',
+          '..OHBBBBBBBB',
+          '.OBBHBBBBHBB',
+          'OBBBBBBBBBBB',
+          'OBBBHBBBBBBB',
+          'OBBBBBBBBBHB',
+          'OBBBBBHBBBBB',
+          'OBBBBBBBBBBB',
+          'OBBHBBBBHBBB',
+          'OBBBBBBBBBBB',
+          'OBBBBBBBBBBB',
+          'OBBBHBBBBBBB',
+          '.OBBBBBBBBBS',
+          '.OSSSSSSSSSS',
+          '..OOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#FFFFFF',
+    shadeColor: '#CBD5E1',
+    extendToCalf: true,
+    extendWhenSitting: true,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: BIEN_VA_EM_PALETTE,
+        mirrored: true,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OLLWWWWWWWL',
+          '..OWWWWWWWWWW',
+          '..OWWWWWWWWWD',
+          '..OWWWWWWWDDD',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OLWWWWWLDOO',
+          '..ODDDDDDDDOO',
+          '..OOOOOOOOOOO',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 35,
+        oy: 68,
+        palette: BIEN_VA_EM_PALETTE,
+        mirrored: true,
+        rows: [
+          '..OOOOOOOOOOO',
+          '..OLLWWWWWWWL',
+          '..OWWWWWWWWWW',
+          '..OWWDDDDWWWW',
+          '..OWWWWWWWDDD',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OWWWWWWWDOO',
+          '..OLWWWWWLDOO',
+          '..ODDDDDDDDOO',
+          '..OOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1,
+        dy: -8,
+        mirrorForRightLeg: true,
+        palette: BIEN_VA_EM_PALETTE,
+        rows: [
+          '.OOOOOOO.',
+          'OWWWWWWWO',
+          'OLWWWWLLO',
+          'OWWWWWWWO',
+          'ODDDDDDDO',
+          'OKKKKKKKO',
+          'OKKKKKKKO',
+          '.OOOOOOO.',
+        ],
+      },
+    ],
+  },
+  vfx: {
+    chestFrontSparkles: [
+      { x: 43, y: 56, period: 1900, phase: 0.2, kind: 'bling', size: 'small', tone: 'cyan' },
+      { x: 54, y: 62, period: 2200, phase: 1.0, kind: 'bling', size: 'small', tone: 'pearl' },
+    ],
+    chestBackSparkles: [
+      { x: 47, y: 58, period: 2100, phase: 0.6, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+  },
+};
+
+const BIEN_VA_EM_FEMALE_DEF: UnifiedOutfitDefinition = {
+  id: 'bien_va_em_female',
+  setId: 'bien_va_em_female',
+  topId: 'bien_va_em_female_top',
+  bottomId: 'bien_va_em_female_bottom',
+  hairStyle: 'bien_va_em_hair_female',
+  hiRes: {
+    sheetUrl: './packs/bien_va_em_sheet.png',
+    top: {
+      front: { sx: 216, sy: 220, sw: 96, sh: 92, dx: 36, dy: 47, dw: 24, dh: 23 },
+      back: { sx: 320, sy: 220, sw: 96, sh: 92, dx: 36, dy: 47, dw: 24, dh: 23 },
+    },
+    bottomSkirt: {
+      front: { sx: 456, sy: 332, sw: 128, sh: 64, dx: 32, dy: 67, dw: 32, dh: 16 },
+      back: { sx: 592, sy: 332, sw: 128, sh: 64, dx: 32, dy: 67, dw: 32, dh: 16 },
+      frontSit: { sx: 728, sy: 332, sw: 128, sh: 56, dx: 32, dy: 67, dw: 32, dh: 14 },
+      backSit: { sx: 864, sy: 332, sw: 128, sh: 56, dx: 32, dy: 67, dw: 32, dh: 14 },
+    },
+    boots: {
+      front: { sx: 96, sy: 440, sw: 40, sh: 56, dx: -1.5, dy: -13, dw: 10, dh: 14 },
+      back: { sx: 144, sy: 440, sw: 40, sh: 56, dx: -1.5, dy: -13, dw: 10, dh: 14 },
+      frontSit: { sx: 192, sy: 440, sw: 40, sh: 40, dx: -1.5, dy: -9, dw: 10, dh: 10 },
+      backSit: { sx: 240, sy: 440, sw: 40, sh: 40, dx: -1.5, dy: -9, dw: 10, dh: 10 },
+    },
+  },
+  top: {
+    skipSideOutline: true,
+    torsoSideBottom: 68,
+    front: [
+      {
+        ox: 36,
+        oy: 47,
+        palette: BIEN_VA_EM_PALETTE,
+        rows: [
+          '....OO............OO....',
+          '....OBO..........OBO....',
+          '...OHBBOOOOOOOOOOBBHO...',
+          '...OBBBBBBBBBBBBBBBBO...',
+          '..OHBBBBBBCBBCBBBBBBBO..',
+          '..OBBBBBBBCBBCBBBBBBBO..',
+          '..OBBBBBBBBCCBBBBBBBBO..',
+          '...OBBBBBBCBBCBBBBBBO...',
+          '...OBBBBBBCCCCBBBBBBO...',
+          '...OBBBBBBCBBCBBBBBBO...',
+          '...OBBBBBCBBBBBBBBBSO...',
+          '...OSSSSSCSSSSCSSSSSO...',
+          '....OOOO.OOOOO..OOOO....',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 36,
+        oy: 47,
+        palette: BIEN_VA_EM_PALETTE,
+        mirrored: true,
+        rows: [
+          '....OO......',
+          '....OBO.....',
+          '...OHBBOOOOO',
+          '...OBBBBBBBB',
+          '..OHBBBBBBBB',
+          '..OBBBBBBBBB',
+          '..OBBBBBBBBB',
+          '...OBBBBBBBB',
+          '...OBBBBBCCC',
+          '...OBBBBBBCB',
+          '...OBBBBBCBB',
+          '...OSSSSSCSS',
+          '....OOOOOOOO',
+        ],
+      },
+    ],
+  },
+  bottomUnder: {
+    color: '#FFFFFF',
+    shadeColor: '#E2E8F0',
+    extendToCalf: false,
+  },
+  bottomSkirt: {
+    front: [
+      {
+        ox: 32,
+        oy: 68,
+        palette: BIEN_VA_EM_PALETTE,
+        rows: [
+          '......OOOOOOOOOOOOOOOOOOOO......',
+          '......OWWWWWWWWWWWWWWWWWWO......',
+          '.....OWDWWWDWWWDWWWDWWWDWWO.....',
+          '.....OWDWWWDWWWDWWWDWWWDWWO.....',
+          '....OWWDWWWDWWWDWWWDCPPDWWWO....',
+          '....OWWDWWWDWWWDWWWCPPCDWWWO....',
+          '...OWWWDWWWDWWWDWWWCPCDWWWWO...',
+          '...OWWWDWWWDWWWDWWWDWWWDWWWWO...',
+          '..OWWWWDWWWDWWWDWWWDWWWDWWWWWO..',
+          '..ODDDDDDDDDDDDDDDDDDDDDDDDDDO..',
+          '...OOOOOOOOOOOOOOOOOOOOOOOOOO...',
+        ],
+      },
+    ],
+    back: [
+      {
+        ox: 32,
+        oy: 68,
+        palette: BIEN_VA_EM_PALETTE,
+        mirrored: true,
+        rows: [
+          '......OOOOOOOOOO',
+          '......OWWWWWWWWW',
+          '.....OWDWWWDWWWD',
+          '.....OWDWWWDWWWD',
+          '....OWWDWWWDWWWD',
+          '....OWWDWWWDWWWD',
+          '...OWWWDWWWDWWWD',
+          '...OWWWDWWWDWWWD',
+          '..OWWWWDWWWDWWWD',
+          '..ODDDDDDDDDDDDD',
+          '...OOOOOOOOOOOOO',
+        ],
+      },
+    ],
+  },
+  boots: {
+    ops: [
+      {
+        kind: 'bitmap',
+        dx: -1.5,
+        dy: -13,
+        mirrorForRightLeg: true,
+        palette: BIEN_VA_EM_PALETTE,
+        rows: [
+          '..OOOOOO..',
+          '.OWWWWWWO.',
+          '.ODDDDDDO.',
+          'OWWWWWWWWO',
+          'ODDDDDDDDO',
+          'OWWWWWWWWO',
+          'ODDDDDDDDO',
+          'OWWWWWWWWO',
+          'OLWWWWWWLO',
+          'ODDDDDDDDO',
+          'OWWWWWWWWO',
+          'ODDDDDDDDO',
+          '.OOOOOOOO.',
+        ],
+      },
+    ],
+  },
+  vfx: {
+    hairFrontSparkles: [
+      { x: 38, y: 8, period: 2100, phase: 0.4, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+    chestFrontSparkles: [
+      { x: 43, y: 58, period: 1900, phase: 0.1, kind: 'bling', size: 'small', tone: 'cyan' },
+      { x: 54, y: 63, period: 2200, phase: 0.9, kind: 'bling', size: 'small', tone: 'pearl' },
+    ],
+    chestBackSparkles: [
+      { x: 47, y: 58, period: 2100, phase: 0.5, kind: 'bling', size: 'small', tone: 'cyan' },
+    ],
+  },
+};
+
 const ONI_HORNS_PALETTE: Record<string, string> = {
   O: '#14080A',
   K: '#27272A',
@@ -16019,6 +16376,8 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   MINION_FEMALE_DEF,
   HEN_UOC_HONG_MALE_DEF,
   HEN_UOC_HONG_FEMALE_DEF,
+  BIEN_VA_EM_MALE_DEF,
+  BIEN_VA_EM_FEMALE_DEF,
 ];
 
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [

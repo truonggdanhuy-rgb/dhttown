@@ -201,6 +201,8 @@ export interface UnifiedOutfitHiResSpec {
   boots?: {
     front?: HiResRectSpec;
     back?: HiResRectSpec;
+    frontSit?: HiResRectSpec;
+    backSit?: HiResRectSpec;
   };
 }
 
@@ -1335,7 +1337,13 @@ export function drawUnifiedHiResOutfit(
     const bootHi = bottomDef?.hiRes?.boots;
     if (bootHi && bottomDef?.hiRes?.sheetUrl) {
       const img = getLoadedOutfitSheetImage(bottomDef.hiRes.sheetUrl);
-      const spec = isBack ? bootHi.back : bootHi.front;
+      const spec = isBack
+        ? isSit
+          ? bootHi.backSit ?? bootHi.back
+          : bootHi.back
+        : isSit
+          ? bootHi.frontSit ?? bootHi.front
+          : bootHi.front;
       if (img && spec) {
         drawRectSpec(img, spec, sxL, lLegBottom);
         drawRectSpec(img, spec, sxR, rLegBottom);
