@@ -294,18 +294,8 @@ export function getMountMotionMetrics(
   }
 
   if (mountId === 'crystal_flower') {
-    // Hoa Thủy Tinh (Rank S++) — lầu hoa pha lê lơ lửng rộng lớn, nhân vật ngồi lên và 1 tay bám cột pha lê mỏng
-    const isMoving = action === 'walk' || action === 'serve_cloche';
-    const periodMs = isMoving ? 620 : 1280;
-    const phase = (tick % periodMs) / periodMs;
-    const angle = phase * Math.PI * 2;
-    const floatWave = Math.sin(angle);
-    const bodyLift = isMoving
-      ? Math.round(15 + floatWave * 1.1)
-      : Math.round(14 + floatWave * 1.2);
-    const swingA = Math.round(Math.sin(angle) * (isMoving ? 0.9 : 0.5));
-    const swingB = Math.round(Math.sin(angle + Math.PI) * (isMoving ? 0.9 : 0.5));
-
+    // Hoa Thủy Tinh (Rank S++) — lầu hoa pha lê khổng lồ ổn định, mông ngồi thấp trên đệm pha lê, chân thả xuống qua mép đĩa
+    const bodyLift = 19;
     return {
       active: true,
       mountId,
@@ -313,12 +303,12 @@ export function getMountMotionMetrics(
       headYOffset: -bodyLift,
       leftLegDx: 0,
       rightLegDx: 0,
-      leftLegDyOverride: -5 + swingA,
-      rightLegDyOverride: -5 + swingB,
+      leftLegDyOverride: -1,
+      rightLegDyOverride: -1,
       boardLiftPx: bodyLift,
-      boardTiltPx: Math.round(floatWave * 0.5),
-      wheelFrame: Math.floor(phase * 4) % 4,
-      pulsePhase: phase,
+      boardTiltPx: 0,
+      wheelFrame: 0,
+      pulsePhase: 0,
       useHoverStanceArms: false,
       useSkatingStanceArms: false,
       useDandelionGripPose: false,
@@ -1121,12 +1111,6 @@ export function drawMountUnderRider(
     drawDandelionHeadAndStem(ctx, handAbsX, handAbsY, tick, true);
     return;
   }
-
-  if (metrics.mountId === 'crystal_flower') {
-    const centerX = 48 + sidePad;
-    const seatY = 78 + metrics.bodyYOffset + topPad;
-    drawCrystalFlowerUnderRider(ctx, centerX, seatY, tick, isBack);
-  }
 }
 
 export function drawMountOverRider(
@@ -1161,8 +1145,8 @@ export function drawMountTopLayer(
   tick: number,
   isBack: boolean,
   gripSkin?: { base: string; shade: string; light: string },
-  leftHandX?: number,
-  leftHandY?: number
+  _leftHandX?: number,
+  _leftHandY?: number
 ) {
   if (!metrics.active) return;
   if (metrics.mountId === 'dandelion_mount' && !isBack) {
@@ -1174,513 +1158,823 @@ export function drawMountTopLayer(
       false,
       gripSkin
     );
-    return;
-  }
-  if (metrics.mountId === 'crystal_flower') {
-    const centerX = 48 + sidePad;
-    const seatY = 78 + metrics.bodyYOffset + topPad;
-    drawCrystalFlowerTopLayer(
-      ctx,
-      centerX,
-      seatY,
-      (leftHandX ?? 31) + sidePad,
-      (leftHandY ?? 60 + metrics.bodyYOffset) + topPad,
-      tick,
-      isBack,
-      gripSkin
-    );
   }
 }
 
 // ============================================================================
-// HOA THỦY TINH (RANK S++) — LẦU HOA PHA LÊ TRONG SUỐT PIXEL FULL HD
+// HOA THỦY TINH (RANK S++) — ĐẠI LẦU HOA PHA LÊ TRONG SUỐT FULL HD (2x NATIVE)
 // ============================================================================
 
-function drawCrystalPixelRose(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: 'lg' | 'md' | 'sm'
-) {
-  const px = (x: number, y: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
-  };
-  const rect = (x: number, y: number, w: number, h: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(cx + x), Math.round(cy + y), w, h);
-  };
+const CF_TEX_W = 280; // 140 logical units @ 2x Full HD
+const CF_TEX_H = 370; // 185 logical units @ 2x Full HD
+const CF_ANCHOR_X = 140; // logical cx -> 70
+const CF_ANCHOR_Y = 304; // logical seatY -> 152 (domeY = seatY - 190 in 2x = 114, top reaches ~12)
 
-  if (size === 'sm') {
-    rect(-2, -2, 5, 5, 'rgba(199, 210, 254, 0.82)');
-    rect(-3, -1, 7, 3, 'rgba(224, 242, 254, 0.88)');
-    rect(-1, -3, 3, 7, 'rgba(224, 242, 254, 0.88)');
-    rect(-2, -1, 5, 3, 'rgba(255, 255, 255, 0.94)');
-    rect(-1, -2, 3, 5, 'rgba(255, 255, 255, 0.94)');
-    px(0, 0, '#DDD6FE');
-    px(-1, -1, '#FFFFFF');
-    px(1, 0, '#93C5FD');
-    px(0, 1, '#C4B5FD');
-    return;
-  }
+let crystalFlowerUnderFrontCache: HTMLCanvasElement | null = null;
+let crystalFlowerUnderBackCache: HTMLCanvasElement | null = null;
+let crystalFlowerTopFrontCache: HTMLCanvasElement | null = null;
 
-  if (size === 'md') {
-    rect(-4, -3, 9, 7, 'rgba(165, 180, 252, 0.65)');
-    rect(-3, -4, 7, 9, 'rgba(191, 219, 254, 0.72)');
-    rect(-3, -2, 7, 5, 'rgba(224, 242, 254, 0.88)');
-    rect(-2, -3, 5, 7, 'rgba(240, 249, 255, 0.92)');
-    rect(-2, -1, 5, 3, '#FFFFFF');
-    rect(-1, -2, 3, 5, '#FFFFFF');
-    px(-2, -2, '#C4B5FD');
-    px(2, -2, '#BAE6FD');
-    px(-2, 2, '#93C5FD');
-    px(2, 2, '#DDD6FE');
-    px(0, 0, '#C7D2FE');
-    px(-1, 0, '#FFFFFF');
-    px(0, -1, '#FFFFFF');
-    px(1, 1, '#93C5FD');
-    return;
-  }
-
-  // 'lg' — lush layered translucent white crystal rose
-  rect(-5, -4, 11, 9, 'rgba(129, 140, 248, 0.56)');
-  rect(-4, -5, 9, 11, 'rgba(147, 197, 253, 0.64)');
-  rect(-4, -3, 9, 7, 'rgba(224, 242, 254, 0.84)');
-  rect(-3, -4, 7, 9, 'rgba(238, 242, 255, 0.88)');
-  rect(-3, -2, 7, 5, 'rgba(255, 255, 255, 0.95)');
-  rect(-2, -3, 5, 7, 'rgba(255, 255, 255, 0.95)');
-  // Inner spiral petal ridges (violet-ice crystal shading)
-  rect(-2, -1, 4, 1, '#C4B5FD');
-  rect(-2, 1, 5, 1, '#93C5FD');
-  px(-3, -1, '#A5B4FC');
-  px(3, -1, '#BAE6FD');
-  px(-1, -3, '#DDD6FE');
-  px(1, 2, '#A5B4FC');
-  px(0, 0, '#FFFFFF');
-  px(-1, 0, '#E0F2FE');
-  px(1, 0, '#FFFFFF');
-  // Bright edge specular glints
-  px(-4, -2, '#FFFFFF');
-  px(4, -2, '#FFFFFF');
-  px(0, -5, '#FFFFFF');
-}
-
-function drawCrystalLeavesSprig(
+function drawFullHdCrystalLeaf(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  dir: -1 | 1
+  angleDeg: number,
+  len: number,
+  width: number
 ) {
-  const px = (dx: number, dy: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x + dx * dir), Math.round(y + dy), 1, 1);
-  };
-  // Crisp translucent crystal-blue botanical leaf cluster
-  px(0, 0, '#6366F1');
-  px(1, -1, '#818CF8');
-  px(2, -2, '#93C5FD');
-  px(3, -3, '#BAE6FD');
-  px(4, -4, '#FFFFFF');
-  px(2, -1, '#E0F2FE');
-  px(3, -2, '#FFFFFF');
-  px(1, 1, '#818CF8');
-  px(2, 2, '#93C5FD');
-  px(3, 2, '#E0F2FE');
-  px(4, 3, '#FFFFFF');
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((angleDeg * Math.PI) / 180);
+
+  const grad = ctx.createLinearGradient(0, 0, len, 0);
+  grad.addColorStop(0, 'rgba(67, 56, 202, 0.85)');
+  grad.addColorStop(0.42, 'rgba(99, 102, 241, 0.72)');
+  grad.addColorStop(0.78, 'rgba(186, 230, 253, 0.88)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0.96)');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.45, -width, len, 0);
+  ctx.quadraticCurveTo(len * 0.45, width, 0, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(1, 0);
+  ctx.lineTo(len - 1, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(79, 70, 229, 0.65)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(len * 0.45, -width, len, 0);
+  ctx.quadraticCurveTo(len * 0.45, width, 0, 0);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
-function drawThinSpiralCrystalPillar(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  yStart: number,
-  yEnd: number,
-  variant: 'front' | 'back' | 'midBack',
-  gripGapY?: number
-) {
-  const y0 = Math.round(yStart);
-  const y1 = Math.round(yEnd);
-  const pxBase = variant === 'midBack' ? 0.54 : variant === 'back' ? 0.78 : 0.9;
-
-  for (let y = y0; y <= y1; y++) {
-    if (gripGapY !== undefined && Math.abs(y - Math.round(gripGapY)) <= 2) {
-      continue;
-    }
-    const phase = ((y - y0) % 6 + 6) % 6;
-    // Ultra-slender 2px glass column with twisting diagonal crystal highlight
-    if (variant === 'midBack') {
-      ctx.fillStyle = phase < 2 ? 'rgba(255,255,255,0.62)' : 'rgba(191,219,254,0.48)';
-      ctx.fillRect(Math.round(x), y, 1, 1);
-      ctx.fillStyle = phase === 3 ? 'rgba(221,214,254,0.6)' : 'rgba(147,197,253,0.44)';
-      ctx.fillRect(Math.round(x) + 1, y, 1, 1);
-      continue;
-    }
-
-    ctx.fillStyle =
-      phase === 0 || phase === 1
-        ? `rgba(255, 255, 255, ${pxBase})`
-        : phase === 2 || phase === 3
-          ? `rgba(224, 242, 254, ${pxBase * 0.9})`
-          : `rgba(147, 197, 253, ${pxBase * 0.84})`;
-    ctx.fillRect(Math.round(x), y, 1, 1);
-
-    ctx.fillStyle =
-      phase === 2 || phase === 3
-        ? `rgba(255, 255, 255, ${pxBase})`
-        : phase === 4
-          ? `rgba(221, 214, 254, ${pxBase * 0.92})`
-          : `rgba(129, 140, 248, ${pxBase * 0.76})`;
-    ctx.fillRect(Math.round(x) + 1, y, 1, 1);
-  }
-
-  // Crisp tiny pearl collar rings where pillar joins dome & saucer
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.fillRect(Math.round(x) - 1, y0, 4, 1);
-  ctx.fillRect(Math.round(x) - 1, y1, 4, 1);
-  ctx.fillStyle = 'rgba(165,180,252,0.85)';
-  ctx.fillRect(Math.round(x), y0 + 1, 2, 1);
-  ctx.fillRect(Math.round(x), y1 - 1, 2, 1);
-}
-
-function drawCrystalBellFlowerCluster(
-  ctx: CanvasRenderingContext2D,
-  anchorX: number,
-  anchorY: number,
-  tick: number
-) {
-  const sway = Math.round(Math.sin(tick * 0.0038) * 0.8);
-  const drawBell = (bx: number, by: number, len: number) => {
-    // 1px slender crystal filament
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
-    ctx.fillRect(Math.round(bx), Math.round(anchorY), 1, len);
-    const fy = Math.round(anchorY + len);
-    const fx = Math.round(bx);
-    // Translucent flared white lily-bell flower
-    ctx.fillStyle = 'rgba(165, 180, 252, 0.75)';
-    ctx.fillRect(fx - 1, fy, 3, 2);
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
-    ctx.fillRect(fx - 2, fy + 2, 5, 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(fx - 1, fy + 1, 3, 2);
-    ctx.fillRect(fx - 2, fy + 3, 1, 1);
-    ctx.fillRect(fx + 2, fy + 3, 1, 1);
-    ctx.fillRect(fx, fy + 4, 1, 1);
-  };
-  drawBell(anchorX + sway, anchorY, 13);
-  drawBell(anchorX + 6 + sway, anchorY + 2, 21);
-  drawBell(anchorX - 4 + Math.round(sway * 0.5), anchorY + 1, 27);
-}
-
-function drawCrystalPixelLine(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  thickness: number,
-  color: string
-) {
-  const dx = x1 - x0;
-  const dy = y1 - y0;
-  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-  const half = Math.floor(thickness / 2);
-  ctx.fillStyle = color;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = Math.round(x0 + dx * t);
-    const y = Math.round(y0 + dy * t);
-    ctx.fillRect(x - half, y - half, thickness, thickness);
-  }
-}
-
-function drawCrystalCanopyDome(
+function drawFullHdCrystalRose(
   ctx: CanvasRenderingContext2D,
   cx: number,
-  domeY: number,
-  tick: number
+  cy: number,
+  r: number
 ) {
-  // 1. Giant translucent crystal crescent moon behind/beside upper-right dome
-  const moonRows: Array<[number, number, number]> = [
-    [13, -24, 3],
-    [15, -23, 5],
-    [18, -22, 6],
-    [21, -21, 6],
-    [24, -20, 5],
-    [26, -19, 5],
-    [28, -17, 4],
-    [29, -15, 4],
-    [30, -13, 4],
-    [30, -11, 3],
-    [29, -9, 3],
-    [27, -7, 3],
-    [25, -5, 2],
-  ];
-  for (let i = 0; i < moonRows.length; i++) {
-    const [dx, dy, w] = moonRows[i];
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(224, 242, 254, 0.65)' : 'rgba(199, 210, 254, 0.62)';
-    ctx.fillRect(Math.round(cx + dx), Math.round(domeY + dy), w, 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.fillRect(Math.round(cx + dx + Math.max(0, w - 1)), Math.round(domeY + dy), 1, 2);
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Soft icy glow behind flower
+  const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.45);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 0.82)');
+  glow.addColorStop(0.55, 'rgba(186, 230, 253, 0.45)');
+  glow.addColorStop(1, 'rgba(165, 180, 252, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer ring of 6 cupped translucent crystal petals
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - 0.3;
+    ctx.save();
+    ctx.rotate(a);
+    const pGrad = ctx.createRadialGradient(0, r * 0.3, r * 0.1, 0, r * 0.5, r * 0.72);
+    pGrad.addColorStop(0, 'rgba(199, 210, 254, 0.88)');
+    pGrad.addColorStop(0.55, 'rgba(240, 249, 255, 0.94)');
+    pGrad.addColorStop(1, '#FFFFFF');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.56, r * 0.48, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.52)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.58, r * 0.34, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // 2. Faceted translucent crystal dome cupola (cx - 35 .. cx + 35, domeY - 21 .. domeY + 2)
-  const domeH = 21;
-  for (let dy = -domeH; dy <= 0; dy++) {
-    const t = (dy + domeH) / domeH; // 0 at apex -> 1 at rim
-    const halfW = Math.max(2, Math.round(Math.sin((t * Math.PI) / 2) * 35));
-    const y = Math.round(domeY + dy);
-    const facetBand = Math.floor((dy + domeH) / 5);
-
-    // Translucent crystal base wash
-    ctx.fillStyle =
-      facetBand % 3 === 0
-        ? 'rgba(224, 242, 254, 0.56)'
-        : facetBand % 3 === 1
-          ? 'rgba(221, 214, 254, 0.52)'
-          : 'rgba(252, 231, 243, 0.48)';
-    ctx.fillRect(Math.round(cx - halfW), y, halfW * 2 + 1, 1);
-
-    // Alternating prism facet blocks across the curved vault
-    const segW = Math.max(3, Math.round(halfW / 3));
-    for (let s = -3; s <= 2; s++) {
-      const fx0 = Math.round(cx + s * segW);
-      const isLit = (s + facetBand) % 2 === 0;
-      ctx.fillStyle = isLit
-        ? 'rgba(255, 255, 255, 0.42)'
-        : 'rgba(125, 211, 252, 0.34)';
-      ctx.fillRect(Math.max(Math.round(cx - halfW + 1), fx0), y, Math.min(segW, Math.round(cx + halfW - 1 - fx0)), 1);
-    }
-
-    // Crisp outer glass contour
-    ctx.fillStyle = 'rgba(129, 140, 248, 0.85)';
-    ctx.fillRect(Math.round(cx - halfW), y, 1, 1);
-    ctx.fillRect(Math.round(cx + halfW), y, 1, 1);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.fillRect(Math.round(cx - halfW + 1), y, 1, 1);
+  // Middle ring of 5 cupped pearl petals
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.2;
+    ctx.save();
+    ctx.rotate(a);
+    const mGrad = ctx.createLinearGradient(0, 0, 0, r * 0.65);
+    mGrad.addColorStop(0, 'rgba(165, 180, 252, 0.82)');
+    mGrad.addColorStop(0.5, '#FFFFFF');
+    mGrad.addColorStop(1, '#E0F2FE');
+    ctx.fillStyle = mGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.36, r * 0.34, r * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // Diagonal crystal dome ribs from apex to rim
-  const ribOffsets = [-26, -15, -4, 7, 18, 29];
-  for (const rOff of ribOffsets) {
-    drawCrystalPixelLine(
-      ctx,
-      cx,
-      domeY - domeH + 1,
-      cx + rOff,
-      domeY,
-      1,
-      'rgba(255, 255, 255, 0.68)'
-    );
-  }
-
-  // Faceted double-crown bezel ring along the dome rim
-  ctx.fillStyle = 'rgba(147, 197, 253, 0.72)';
-  ctx.fillRect(Math.round(cx - 35), Math.round(domeY), 71, 3);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.fillRect(Math.round(cx - 34), Math.round(domeY), 69, 1);
-  for (let gx = -32; gx <= 32; gx += 6) {
-    ctx.fillStyle = gx % 12 === 0 ? 'rgba(221, 214, 254, 0.88)' : 'rgba(255, 255, 255, 0.94)';
-    ctx.fillRect(Math.round(cx + gx), Math.round(domeY + 1), 3, 2);
-  }
-  ctx.fillStyle = 'rgba(129, 140, 248, 0.78)';
-  ctx.fillRect(Math.round(cx - 34), Math.round(domeY + 3), 69, 1);
-
-  // Crown apex crystal spire jewel
-  ctx.fillStyle = 'rgba(165, 180, 252, 0.9)';
-  ctx.fillRect(Math.round(cx - 2), Math.round(domeY - domeH - 2), 5, 2);
+  // Inner rosebud spiral & luminous diamond core
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(Math.round(cx - 1), Math.round(domeY - domeH - 3), 3, 2);
-  ctx.fillRect(Math.round(cx), Math.round(domeY - domeH - 4), 1, 1);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(129, 140, 248, 0.75)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.19, 0.2, Math.PI * 1.45);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(r * 0.04, -r * 0.03, r * 0.1, Math.PI, Math.PI * 2.2);
+  ctx.stroke();
 
-  // Giant faceted translucent crystal blossom on upper-right of canopy (like poster)
-  const fx = cx + 19;
-  const fy = domeY - 12;
-  const petalDirs: Array<[number, number]> = [
-    [0, -9],
-    [8, -5],
-    [9, 4],
-    [3, 8],
-    [-7, 5],
-    [-8, -4],
-  ];
-  for (const [pdx, pdy] of petalDirs) {
-    drawCrystalPixelLine(ctx, fx, fy, fx + pdx, fy + pdy, 3, 'rgba(224, 242, 254, 0.72)');
-    drawCrystalPixelLine(ctx, fx, fy, fx + pdx, fy + pdy, 1, 'rgba(255, 255, 255, 0.92)');
-  }
-  ctx.fillStyle = 'rgba(196, 181, 253, 0.88)';
-  ctx.fillRect(Math.round(fx - 2), Math.round(fy - 2), 5, 5);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(Math.round(fx - 1), Math.round(fy - 1), 3, 3);
-
-  // Subtle shimmer pulse on the dome top facet
-  const shimmerX = Math.round(cx - 16 + (((tick / 220) % 4) * 9));
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  ctx.fillRect(shimmerX - 1, Math.round(domeY - 11), 3, 1);
-  ctx.fillRect(shimmerX, Math.round(domeY - 12), 1, 3);
+  ctx.restore();
 }
 
-function drawCrystalSaucerSeat(
+function drawFullHdCrystalLotusBlossom(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scaleFactor = 1
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scaleFactor, scaleFactor);
+
+  // Soft prism aura
+  const aura = ctx.createRadialGradient(0, 0, 3, 0, 0, 38);
+  aura.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  aura.addColorStop(0.4, 'rgba(186, 230, 253, 0.55)');
+  aura.addColorStop(1, 'rgba(165, 180, 252, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  const petals: Array<{ angle: number; len: number; w: number }> = [
+    { angle: -95, len: 34, w: 9.5 },
+    { angle: -52, len: 32, w: 9 },
+    { angle: -15, len: 35, w: 9.5 },
+    { angle: 28, len: 30, w: 8.5 },
+    { angle: 74, len: 28, w: 8.5 },
+    { angle: 122, len: 29, w: 8.5 },
+    { angle: 168, len: 32, w: 9 },
+    { angle: -140, len: 30, w: 8.5 },
+  ];
+
+  for (const pt of petals) {
+    ctx.save();
+    ctx.rotate((pt.angle * Math.PI) / 180);
+    const pGrad = ctx.createLinearGradient(0, 0, pt.len, 0);
+    pGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    pGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.78)');
+    pGrad.addColorStop(1, 'rgba(199, 210, 254, 0.55)');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(pt.len * 0.52, -pt.w, pt.len, 0);
+    ctx.quadraticCurveTo(pt.len * 0.52, pt.w, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp translucent white rim + crystal vein
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(129, 140, 248, 0.6)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.lineTo(pt.len * 0.88, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Blazing star gem center
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#818CF8';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawFullHdSpiralPillar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  yTop: number,
+  yBot: number,
+  variant: 'front' | 'back' | 'midBack'
+) {
+  const alpha = variant === 'midBack' ? 0.52 : variant === 'back' ? 0.84 : 0.95;
+  const halfW = variant === 'midBack' ? 1.8 : 2.2; // ~4px in 2x = 2px logical (thin!)
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // Glossy translucent glass column body
+  const colGrad = ctx.createLinearGradient(x - halfW, 0, x + halfW, 0);
+  colGrad.addColorStop(0, '#4F46E5');
+  colGrad.addColorStop(0.28, '#BAE6FD');
+  colGrad.addColorStop(0.58, '#FFFFFF');
+  colGrad.addColorStop(0.82, '#DDD6FE');
+  colGrad.addColorStop(1, '#4338CA');
+  ctx.fillStyle = colGrad;
+  ctx.fillRect(Math.round(x - halfW), Math.round(yTop), Math.round(halfW * 2), Math.round(yBot - yTop));
+
+  // Diagonal twisted crystal pearl ribbon along column
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.4;
+  for (let y = yTop + 6; y < yBot - 6; y += 14) {
+    ctx.beginPath();
+    ctx.moveTo(x - halfW + 0.5, y);
+    ctx.lineTo(x + halfW - 0.5, y + 6);
+    ctx.stroke();
+  }
+
+  // Ornate crystal pearl collars at top & bottom joints
+  for (const cy of [yTop + 1, yBot - 2]) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(x, cy, halfW + 1.8, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6366F1';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFullHdCrystalDome(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  domeY: number
+) {
+  const rx = 104; // 208px wide in 2x (104 logical!)
+  const domeH = 62; // 62px cupola height in 2x (31 logical!)
+
+  // 1. Giant sculpted Crystal Crescent Moon rising behind/beside upper-right dome
+  ctx.save();
+  const moonGrad = ctx.createLinearGradient(cx + 30, domeY - 76, cx + 124, domeY - 4);
+  moonGrad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+  moonGrad.addColorStop(0.45, 'rgba(224, 242, 254, 0.82)');
+  moonGrad.addColorStop(1, 'rgba(165, 180, 252, 0.65)');
+  ctx.fillStyle = moonGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx + 24, domeY - 76);
+  ctx.quadraticCurveTo(cx + 128, domeY - 62, cx + 106, domeY + 2);
+  ctx.quadraticCurveTo(cx + 102, domeY - 44, cx + 24, domeY - 76);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(99, 102, 241, 0.68)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(cx + 24, domeY - 76);
+  ctx.quadraticCurveTo(cx + 128, domeY - 62, cx + 106, domeY + 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Interior back-wall dome ceiling (3D hollow crystal vault visible inside ring)
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, domeY, rx, 16, 0, 0, Math.PI * 2);
+  const innerGrad = ctx.createRadialGradient(cx, domeY - 6, 8, cx, domeY, rx);
+  innerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  innerGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.45)');
+  innerGrad.addColorStop(1, 'rgba(129, 140, 248, 0.56)');
+  ctx.fillStyle = innerGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Outer vaulted cupola dome shell with crisp geodesic diamond prism facets!
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, domeY);
+  ctx.bezierCurveTo(
+    cx - rx + 4,
+    domeY - domeH * 0.85,
+    cx - rx * 0.42,
+    domeY - domeH,
+    cx,
+    domeY - domeH
+  );
+  ctx.bezierCurveTo(
+    cx + rx * 0.42,
+    domeY - domeH,
+    cx + rx - 4,
+    domeY - domeH * 0.85,
+    cx + rx,
+    domeY
+  );
+  ctx.quadraticCurveTo(cx, domeY - 12, cx - rx, domeY);
+  ctx.closePath();
+
+  const shellGrad = ctx.createLinearGradient(cx - rx, domeY - domeH, cx + rx, domeY);
+  shellGrad.addColorStop(0, 'rgba(224, 242, 254, 0.82)');
+  shellGrad.addColorStop(0.28, 'rgba(255, 255, 255, 0.88)');
+  shellGrad.addColorStop(0.52, 'rgba(196, 181, 253, 0.72)');
+  shellGrad.addColorStop(0.76, 'rgba(147, 197, 253, 0.76)');
+  shellGrad.addColorStop(1, 'rgba(245, 208, 254, 0.78)');
+  ctx.fillStyle = shellGrad;
+  ctx.fill();
+  ctx.clip();
+
+  // Geodesic cut-crystal diamond polygon grid across the cupola
+  const rings = [0, 0.34, 0.68, 1.0];
+  const cols = 10;
+  const getRingPt = (ringFrac: number, colFrac: number): [number, number] => {
+    const theta = (colFrac - 0.5) * Math.PI; // -pi/2 .. +pi/2
+    const rScale = Math.sin((ringFrac * Math.PI) / 2);
+    const px = cx + Math.sin(theta) * rx * rScale;
+    const py = domeY - domeH * Math.cos((ringFrac * Math.PI) / 2) - Math.cos(theta) * 8 * ringFrac;
+    return [px, py];
+  };
+
+  const facetColors = [
+    'rgba(255, 255, 255, 0.52)',
+    'rgba(186, 230, 253, 0.48)',
+    'rgba(196, 181, 253, 0.44)',
+    'rgba(96, 165, 250, 0.38)',
+    'rgba(252, 231, 243, 0.42)',
+  ];
+
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let c = 0; c < cols; c++) {
+      const p00 = getRingPt(rings[r], c / cols);
+      const p01 = getRingPt(rings[r], (c + 1) / cols);
+      const p11 = getRingPt(rings[r + 1], (c + 1) / cols);
+      const p10 = getRingPt(rings[r + 1], c / cols);
+      const mid: [number, number] = [
+        (p00[0] + p01[0] + p11[0] + p10[0]) / 4,
+        (p00[1] + p01[1] + p11[1] + p10[1]) / 4,
+      ];
+
+      // Split quad into crystal triangles for dazzling diamond refraction
+      const tris: Array<[[number, number], [number, number], [number, number]]> = [
+        [p00, p01, mid],
+        [p01, p11, mid],
+        [p11, p10, mid],
+        [p10, p00, mid],
+      ];
+      tris.forEach((tri, ti) => {
+        ctx.fillStyle = facetColors[(r * 3 + c * 2 + ti) % facetColors.length];
+        ctx.beginPath();
+        ctx.moveTo(tri[0][0], tri[0][1]);
+        ctx.lineTo(tri[1][0], tri[1][1]);
+        ctx.lineTo(tri[2][0], tri[2][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ti % 2 === 0 ? 'rgba(255, 255, 255, 0.78)' : 'rgba(99, 102, 241, 0.42)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      });
+    }
+  }
+  ctx.restore();
+
+  // Crisp outer cupola contour
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, domeY);
+  ctx.bezierCurveTo(
+    cx - rx + 4,
+    domeY - domeH * 0.85,
+    cx - rx * 0.42,
+    domeY - domeH,
+    cx,
+    domeY - domeH
+  );
+  ctx.bezierCurveTo(
+    cx + rx * 0.42,
+    domeY - domeH,
+    cx + rx - 4,
+    domeY - domeH * 0.85,
+    cx + rx,
+    domeY
+  );
+  ctx.strokeStyle = 'rgba(67, 56, 202, 0.78)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Beveled jeweled crown hoop rim (upper arch)
+  ctx.save();
+  const rimGrad = ctx.createLinearGradient(cx - rx, domeY - 12, cx + rx, domeY + 4);
+  rimGrad.addColorStop(0, '#93C5FD');
+  rimGrad.addColorStop(0.28, '#FFFFFF');
+  rimGrad.addColorStop(0.55, '#DDD6FE');
+  rimGrad.addColorStop(0.8, '#BAE6FD');
+  rimGrad.addColorStop(1, '#818CF8');
+  ctx.strokeStyle = 'rgba(67, 56, 202, 0.76)';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.ellipse(cx, domeY, rx, 14, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = rimGrad;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.ellipse(cx, domeY, rx, 14, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(cx, domeY - 1, rx - 1, 13.5, 0, Math.PI + 0.08, Math.PI * 2 - 0.08);
+  ctx.stroke();
+
+  // Jeweled baguette gems studded along the front arch rim
+  for (let a = Math.PI + 0.14; a <= Math.PI * 2 - 0.14; a += 0.24) {
+    const gx = cx + Math.cos(a) * rx;
+    const gy = domeY + Math.sin(a) * 14;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(gx - 2, gy - 1.5, 4, 3);
+    ctx.fillStyle = '#818CF8';
+    ctx.fillRect(gx - 1, gy - 0.5, 2, 1.5);
+  }
+  ctx.restore();
+
+  // 5. Apex Diamond Finial Spire on top of dome
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(cx, domeY - domeH - 13);
+  ctx.lineTo(cx + 5.5, domeY - domeH - 3);
+  ctx.lineTo(cx, domeY - domeH + 3);
+  ctx.lineTo(cx - 5.5, domeY - domeH - 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#4F46E5';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.restore();
+
+  // 6. Giant Translucent Crystal Lotus Blossom on top-right
+  drawFullHdCrystalLotusBlossom(ctx, cx + 62, domeY - 26, 1.08);
+}
+
+function drawFullHdCrystalSaucer(
   ctx: CanvasRenderingContext2D,
   cx: number,
   seatY: number
 ) {
-  // 1. Flat glowing pearl-crystal oval cushion surface
-  for (let dy = -3; dy <= 3; dy++) {
-    const t = Math.abs(dy) / 3.5;
-    const hw = Math.round(Math.sqrt(Math.max(0, 1 - t * t)) * 33);
-    const y = Math.round(seatY + dy);
-    ctx.fillStyle =
-      dy < 0
-        ? 'rgba(240, 249, 255, 0.86)'
-        : dy === 0
-          ? 'rgba(255, 255, 255, 0.92)'
-          : 'rgba(224, 231, 255, 0.86)';
-    ctx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
-    ctx.fillStyle = 'rgba(147, 197, 253, 0.82)';
-    ctx.fillRect(Math.round(cx - hw), y, 1, 1);
-    ctx.fillRect(Math.round(cx + hw), y, 1, 1);
-  }
-  // Cushion specular pearl rim line
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(Math.round(cx - 31), Math.round(seatY + 3), 63, 1);
+  const rx = 100; // 200px wide in 2x (100 logical!)
+  const ry = 14;
 
-  // 2. Faceted diamond crystal saucer underside bowl (seatY + 4 .. seatY + 13)
-  const bowlWidths = [33, 31, 29, 26, 23, 19, 15, 10, 5, 2];
-  for (let i = 0; i < bowlWidths.length; i++) {
-    const hw = bowlWidths[i];
-    const y = Math.round(seatY + 4 + i);
-    // Base faceted fill
-    ctx.fillStyle =
-      i < 3
-        ? 'rgba(186, 230, 253, 0.88)'
-        : i < 6
-          ? 'rgba(196, 181, 253, 0.84)'
-          : 'rgba(147, 197, 253, 0.86)';
-    ctx.fillRect(Math.round(cx - hw), y, hw * 2 + 1, 1);
+  // 1. Sleek multi-faceted cut-crystal bowl underside (seatY + 2 .. seatY + 22) so dangling calves hang cleanly below rim!
+  const bowlDepth = 22;
+  const rows = [
+    { yOff: 3, w: rx, h: 7 },
+    { yOff: 10, w: rx * 0.84, h: 7 },
+    { yOff: 17, w: rx * 0.58, h: 6 },
+  ];
 
-    // Alternating prism diamond facets
-    const segW = Math.max(3, Math.round(hw / 3));
-    for (let s = -3; s <= 2; s++) {
-      const x0 = Math.round(cx + s * segW);
-      const xStart = Math.max(Math.round(cx - hw + 1), x0);
-      const wClip = Math.min(segW - 1, Math.round(cx + hw - 1 - xStart));
-      if (wClip <= 0) continue;
-      const checker = (s + Math.floor(i / 2)) % 3;
-      ctx.fillStyle =
-        checker === 0
-          ? 'rgba(255, 255, 255, 0.72)'
-          : checker === 1
-            ? 'rgba(245, 208, 254, 0.56)'
-            : 'rgba(125, 211, 252, 0.55)';
-      ctx.fillRect(xStart, y, wClip, 1);
+  // Solid base bowl silhouette under facets
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, seatY + 2);
+  ctx.quadraticCurveTo(cx - rx * 0.85, seatY + bowlDepth + 1, cx, seatY + bowlDepth + 5);
+  ctx.quadraticCurveTo(cx + rx * 0.85, seatY + bowlDepth + 1, cx + rx, seatY + 2);
+  ctx.closePath();
+  const bowlBaseGrad = ctx.createLinearGradient(cx - rx, seatY, cx + rx, seatY + bowlDepth);
+  bowlBaseGrad.addColorStop(0, 'rgba(147, 197, 253, 0.92)');
+  bowlBaseGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.95)');
+  bowlBaseGrad.addColorStop(0.65, 'rgba(196, 181, 253, 0.92)');
+  bowlBaseGrad.addColorStop(1, 'rgba(99, 102, 241, 0.9)');
+  ctx.fillStyle = bowlBaseGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(49, 46, 129, 0.78)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Crisp cut-diamond prism facets on the bowl tiers
+  const prismPalette = [
+    '#FFFFFF',
+    '#BAE6FD',
+    '#E0F2FE',
+    '#C4B5FD',
+    '#F5D0FE',
+    '#93C5FD',
+  ];
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    const nextW = r + 1 < rows.length ? rows[r + 1].w : 12;
+    const segs = 12 - r * 2;
+    for (let s = 0; s < segs; s++) {
+      const f0 = (s / segs) * 2 - 1;
+      const f1 = ((s + 1) / segs) * 2 - 1;
+      const x0Top = cx + f0 * row.w;
+      const x1Top = cx + f1 * row.w;
+      const x0Bot = cx + f0 * nextW;
+      const x1Bot = cx + f1 * nextW;
+      const yTop = seatY + row.yOff + (1 - Math.abs((f0 + f1) * 0.5)) * 5;
+      const yBot = seatY + row.yOff + row.h + (1 - Math.abs((f0 + f1) * 0.5)) * 4;
+
+      ctx.fillStyle = prismPalette[(r * 3 + s) % prismPalette.length];
+      ctx.globalAlpha = 0.78;
+      ctx.beginPath();
+      ctx.moveTo(x0Top, yTop);
+      ctx.lineTo(x1Top, yTop);
+      ctx.lineTo(x1Bot, yBot);
+      ctx.lineTo(x0Bot, yBot);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = s % 2 === 0 ? '#FFFFFF' : 'rgba(79, 70, 229, 0.68)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
     }
-
-    // Crisp outer crystal bevel border
-    ctx.fillStyle = 'rgba(99, 102, 241, 0.86)';
-    ctx.fillRect(Math.round(cx - hw), y, 1, 1);
-    ctx.fillRect(Math.round(cx + hw), y, 1, 1);
-    if (i < 6) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-      ctx.fillRect(Math.round(cx - hw + 1), y, 1, 1);
-    }
   }
-  // Bottom crystal jewel apex sparkle
+  ctx.restore();
+
+  // Suspended faceted crystal icicle drop beneath bowl center
+  ctx.save();
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(Math.round(cx - 1), Math.round(seatY + 13), 3, 1);
-  ctx.fillRect(Math.round(cx), Math.round(seatY + 14), 1, 1);
+  ctx.beginPath();
+  ctx.moveTo(cx, seatY + bowlDepth + 11);
+  ctx.lineTo(cx + 4.5, seatY + bowlDepth + 4);
+  ctx.lineTo(cx, seatY + bowlDepth + 1);
+  ctx.lineTo(cx - 4.5, seatY + bowlDepth + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#6366F1';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Top glowing pearl-aurora oval seat surface
+  ctx.save();
+  const topGrad = ctx.createRadialGradient(cx - 14, seatY - 3, 10, cx, seatY, rx);
+  topGrad.addColorStop(0, '#FFFFFF');
+  topGrad.addColorStop(0.55, 'rgba(224, 242, 254, 0.95)');
+  topGrad.addColorStop(0.85, 'rgba(221, 214, 254, 0.92)');
+  topGrad.addColorStop(1, 'rgba(147, 197, 253, 0.94)');
+  ctx.fillStyle = topGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, seatY, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Double jeweled bevel border around seat cushion
+  ctx.strokeStyle = 'rgba(79, 70, 229, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.ellipse(cx, seatY, rx - 2, ry - 1.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function drawCrystalFlowerUnderRider(
+function getCrystalFlowerTemplates(): {
+  underFront: HTMLCanvasElement;
+  underBack: HTMLCanvasElement;
+  topFront: HTMLCanvasElement;
+} {
+  if (crystalFlowerUnderFrontCache && crystalFlowerUnderBackCache && crystalFlowerTopFrontCache) {
+    return {
+      underFront: crystalFlowerUnderFrontCache,
+      underBack: crystalFlowerUnderBackCache,
+      topFront: crystalFlowerTopFrontCache,
+    };
+  }
+
+  const cx = CF_ANCHOR_X;
+  const seatY = CF_ANCHOR_Y;
+  const domeY = seatY - 180; // 124 -> cupola reaches 62, crescent reaches ~48
+
+  const buildUnder = (isBack: boolean) => {
+    const c = document.createElement('canvas');
+    c.width = CF_TEX_W;
+    c.height = CF_TEX_H;
+    const ctx = c.getContext('2d');
+    if (!ctx) return c;
+
+    // 1. Canopy dome, crescent & lotus blossom
+    drawFullHdCrystalDome(ctx, cx, domeY);
+
+    // 2. Rear thin spiral crystal pillars (2px logical = 4px in 2x!)
+    drawFullHdSpiralPillar(ctx, cx - 100, domeY + 4, seatY + 2, 'back');
+    drawFullHdSpiralPillar(ctx, cx + 4, domeY - 4, seatY - 4, 'midBack');
+    drawFullHdSpiralPillar(ctx, cx + 56, domeY + 2, seatY + 2, 'back');
+    drawFullHdSpiralPillar(ctx, cx + 100, domeY + 4, seatY + 2, 'back');
+    if (isBack) {
+      drawFullHdSpiralPillar(ctx, cx - 52, domeY + 8, seatY + 6, 'back');
+    }
+
+    // 3. Climbing botanical crystal vine & roses along far-left & right pillars
+    drawFullHdCrystalLeaf(ctx, cx - 100, seatY - 18, -140, 22, 6);
+    drawFullHdCrystalLeaf(ctx, cx - 100, seatY - 22, -40, 20, 5.5);
+    drawFullHdCrystalLeaf(ctx, cx - 100, seatY - 48, -150, 20, 5.5);
+    drawFullHdCrystalLeaf(ctx, cx - 100, seatY - 56, -35, 18, 5);
+    drawFullHdCrystalLeaf(ctx, cx - 100, seatY - 82, -135, 16, 4.5);
+    drawFullHdCrystalRose(ctx, cx - 101, seatY - 22, 13.5);
+    drawFullHdCrystalRose(ctx, cx - 98, seatY - 58, 11.5);
+    drawFullHdCrystalRose(ctx, cx - 98, seatY - 94, 8.5);
+
+    drawFullHdCrystalLeaf(ctx, cx + 96, seatY - 24, -45, 20, 5.5);
+    drawFullHdCrystalLeaf(ctx, cx + 96, seatY - 26, 25, 18, 5);
+    drawFullHdCrystalLeaf(ctx, cx + 96, seatY - 34, -120, 17, 4.8);
+    drawFullHdCrystalRose(ctx, cx + 94, seatY - 28, 10.5);
+
+    // 4. Giant jewel-cut crystal saucer base
+    drawFullHdCrystalSaucer(ctx, cx, seatY);
+    return c;
+  };
+
+  const buildTopFront = () => {
+    const c = document.createElement('canvas');
+    c.width = CF_TEX_W;
+    c.height = CF_TEX_H;
+    const ctx = c.getContext('2d');
+    if (!ctx) return c;
+
+    // Upper-left canopy rim crystal rose + inner pillar rose (like poster!)
+    drawFullHdCrystalLeaf(ctx, cx - 64, domeY + 10, -155, 16, 4.5);
+    drawFullHdCrystalRose(ctx, cx - 64, domeY + 10, 11);
+    drawFullHdCrystalRose(ctx, cx - 52, domeY + 50, 9.5);
+
+    // Signature huge front-left saucer rim white crystal rose + crystal leaf spray
+    drawFullHdCrystalLeaf(ctx, cx - 66, seatY + 9, -155, 22, 6);
+    drawFullHdCrystalLeaf(ctx, cx - 62, seatY + 11, -22, 20, 5.5);
+    drawFullHdCrystalLeaf(ctx, cx - 66, seatY + 15, 155, 18, 5);
+    drawFullHdCrystalRose(ctx, cx - 64, seatY + 10, 15.5);
+
+    return c;
+  };
+
+  crystalFlowerUnderFrontCache = buildUnder(false);
+  crystalFlowerUnderBackCache = buildUnder(true);
+  crystalFlowerTopFrontCache = buildTopFront();
+  return {
+    underFront: crystalFlowerUnderFrontCache,
+    underBack: crystalFlowerUnderBackCache,
+    topFront: crystalFlowerTopFrontCache,
+  };
+}
+
+function drawDynamicBellGarland(
   ctx: CanvasRenderingContext2D,
-  cx: number,
-  seatY: number,
+  anchorX: number,
+  anchorY: number,
+  _tick: number,
+  unitScale: number
+) {
+  const sway = 0;
+  const bells = [
+    { dx: 0, len: 28, r: 6.5 },
+    { dx: 14, len: 46, r: 7.5 },
+    { dx: -10, len: 58, r: 5.8 },
+  ];
+  ctx.save();
+  for (let i = 0; i < bells.length; i++) {
+    const b = bells[i];
+    const bx = anchorX + (b.dx + sway * (0.7 + i * 0.25)) * unitScale;
+    const by = anchorY + b.len * unitScale;
+    const r = b.r * unitScale;
+
+    // Slender glowing crystal filament
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.lineWidth = Math.max(1, 0.9 * unitScale);
+    ctx.beginPath();
+    ctx.moveTo(anchorX + b.dx * unitScale, anchorY);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    // Flared translucent white crystal lily-bell flower
+    const bellGrad = ctx.createLinearGradient(bx, by, bx, by + r * 1.4);
+    bellGrad.addColorStop(0, 'rgba(199, 210, 254, 0.92)');
+    bellGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.96)');
+    bellGrad.addColorStop(1, 'rgba(224, 242, 254, 0.9)');
+    ctx.fillStyle = bellGrad;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx - r * 0.95, by + r * 0.7, bx - r * 0.85, by + r * 1.35);
+    ctx.lineTo(bx - r * 0.25, by + r * 1.1);
+    ctx.lineTo(bx, by + r * 1.48);
+    ctx.lineTo(bx + r * 0.25, by + r * 1.1);
+    ctx.lineTo(bx + r * 0.85, by + r * 1.35);
+    ctx.quadraticCurveTo(bx + r * 0.95, by + r * 0.7, bx, by);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.52)';
+    ctx.lineWidth = Math.max(0.7, 0.75 * unitScale);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawMountHiResUnderRider(
+  ctx: CanvasRenderingContext2D,
+  scale: number,
+  sidePad: number,
+  topPad: number,
+  metrics: MountMotionMetrics,
   tick: number,
   isBack: boolean
-) {
-  const domeY = seatY - 83;
+): void {
+  if (!metrics.active || metrics.mountId !== 'crystal_flower') return;
+  const templates = getCrystalFlowerTemplates();
+  const src = isBack ? templates.underBack : templates.underFront;
 
-  // 1. Back dome + crescent moon + top giant crystal flower
-  drawCrystalCanopyDome(ctx, cx, domeY, tick);
+  const cx = (48 + sidePad) * scale;
+  const seatY = (74 + metrics.bodyYOffset + topPad) * scale;
+  const drawX = cx - (CF_ANCHOR_X / 2) * scale;
+  const drawY = seatY - (CF_ANCHOR_Y / 2) * scale;
+  const drawW = (CF_TEX_W / 2) * scale;
+  const drawH = (CF_TEX_H / 2) * scale;
 
-  // 2. Hanging translucent crystal bell-flowers on the right canopy edge
-  drawCrystalBellFlowerCluster(ctx, cx + 27, domeY + 4, tick);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, CF_TEX_W, CF_TEX_H, drawX, drawY, drawW, drawH);
 
-  // 3. Rear thin spiral crystal pillars (2px thin)
-  drawThinSpiralCrystalPillar(ctx, cx - 32, domeY + 2, seatY + 1, 'back');
-  drawThinSpiralCrystalPillar(ctx, cx + 2, domeY - 2, seatY - 2, 'midBack');
-  drawThinSpiralCrystalPillar(ctx, cx + 19, domeY + 1, seatY + 1, 'back');
-  drawThinSpiralCrystalPillar(ctx, cx + 32, domeY + 2, seatY + 1, 'back');
-  if (isBack) {
-    // When facing away, rider covers front pillar -> render behind back
-    drawThinSpiralCrystalPillar(ctx, cx - 17, domeY + 3, seatY + 2, 'back');
-  }
-
-  // 4. Climbing translucent crystal roses & glass leaves along far-left pillar
-  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 12, 1);
-  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 24, -1);
-  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 36, 1);
-  drawCrystalPixelRose(ctx, cx - 31, seatY - 20, 'md');
-  drawCrystalPixelRose(ctx, cx - 31, seatY - 40, 'sm');
-  drawCrystalLeavesSprig(ctx, cx + 29, seatY - 8, -1);
-  drawCrystalPixelRose(ctx, cx + 29, seatY - 11, 'sm');
-
-  // 5. Faceted diamond crystal saucer seat below rider
-  drawCrystalSaucerSeat(ctx, cx, seatY);
+  // Cascading crystal bell-flowers hanging from right canopy rim
+  const domeY = seatY - 90 * scale;
+  drawDynamicBellGarland(ctx, cx + 42 * scale, domeY + 4 * scale, tick, scale * 0.5);
+  ctx.restore();
 }
 
-function drawCrystalFlowerTopLayer(
+export function drawMountHiResTopLayer(
   ctx: CanvasRenderingContext2D,
-  cx: number,
-  seatY: number,
+  scale: number,
+  sidePad: number,
+  topPad: number,
+  metrics: MountMotionMetrics,
   leftHandX: number,
   leftHandY: number,
   tick: number,
-  isBack: boolean,
-  gripSkin?: { base: string; shade: string; light: string }
-) {
-  const domeY = seatY - 83;
+  isBack: boolean
+): void {
+  if (!metrics.active || metrics.mountId !== 'crystal_flower') return;
 
-  // Foreground gripped pillar (left-inner pole aligned directly with rider's left hand)
+  const cx = (48 + sidePad) * scale;
+  const seatY = (74 + metrics.bodyYOffset + topPad) * scale;
+  const domeY = seatY - 90 * scale;
+
+  ctx.save();
   if (!isBack) {
-    drawThinSpiralCrystalPillar(
-      ctx,
-      cx - 18,
-      domeY + 3,
-      seatY + 2,
-      'front',
-      leftHandY
-    );
-    // Tiny knuckle accent so gripping hand sits naturally over the crystal column
-    if (gripSkin) {
-      ctx.fillStyle = gripSkin.light;
-      ctx.fillRect(Math.round(leftHandX) - 1, Math.round(leftHandY) - 1, 2, 1);
-      ctx.fillStyle = gripSkin.shade;
-      ctx.fillRect(Math.round(leftHandX) - 1, Math.round(leftHandY) + 1, 2, 1);
+    // 1. Foreground thin gripped crystal pillar at cx - 26 (aligned cleanly with leftHandX = 22)
+    void leftHandX;
+    const gapHalf2 = 7;
+
+    ctx.save();
+    ctx.scale(scale * 0.5, scale * 0.5);
+    const px2 = (cx / scale - 26) * 2;
+    const top2 = (domeY / scale + 4) * 2;
+    const bot2 = (seatY / scale + 2) * 2;
+    const handY2 = (leftHandY + topPad) * 2;
+
+    if (handY2 - gapHalf2 > top2 + 4) {
+      drawFullHdSpiralPillar(ctx, px2, top2, handY2 - gapHalf2, 'front');
     }
+    if (bot2 > handY2 + gapHalf2 + 4) {
+      drawFullHdSpiralPillar(ctx, px2, handY2 + gapHalf2, bot2, 'front');
+    }
+    ctx.restore();
 
-    // Lush foreground white crystal rose + crystal leaves on front-left saucer rim & canopy rim
-    drawCrystalLeavesSprig(ctx, cx - 26, seatY + 2, 1);
-    drawCrystalLeavesSprig(ctx, cx - 18, seatY + 3, -1);
-    drawCrystalPixelRose(ctx, cx - 22, seatY + 4, 'lg');
-    drawCrystalPixelRose(ctx, cx - 21, domeY + 2, 'md');
-  } else {
-    // When turned around, keep outer edge flower glints subtle without blocking back silhouette
-    drawCrystalPixelRose(ctx, cx - 27, seatY + 3, 'md');
+    // 2. Signature foreground sculpted white crystal roses & crystal leaves
+    const templates = getCrystalFlowerTemplates();
+    const drawX = cx - (CF_ANCHOR_X / 2) * scale;
+    const drawY = seatY - (CF_ANCHOR_Y / 2) * scale;
+    const drawW = (CF_TEX_W / 2) * scale;
+    const drawH = (CF_TEX_H / 2) * scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(templates.topFront, 0, 0, CF_TEX_W, CF_TEX_H, drawX, drawY, drawW, drawH);
   }
 
-  // Crisp twinkling crystal prism highlights around the canopy rim
-  const twinklePhase = Math.floor(tick / 220) % 3;
-  const pts: Array<[number, number]> = [
-    [cx - 29, domeY + 2],
-    [cx + 18, domeY - 11],
-    [cx - 17, seatY + 4],
+  // Steady 4-point prism facet starlight accents (smooth animated twinkles are handled at 60fps in mountEffects/premiumEffects)
+  void tick;
+  const starPts: Array<[number, number, number]> = [
+    [cx - 32 * scale, domeY - 22 * scale, 3.2],
+    [cx + 31 * scale, domeY - 13 * scale, 3.8],
+    [cx - 32 * scale, seatY + 7 * scale, 3.2],
+    [cx + 38 * scale, seatY + 3 * scale, 2.8],
   ];
-  for (let i = 0; i < pts.length; i++) {
-    if ((i + twinklePhase) % 2 !== 0) continue;
-    const [sx, sy] = pts[i];
+  for (let i = 0; i < starPts.length; i++) {
+    const [sx, sy, r] = starPts[i];
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1);
-    ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+    ctx.fillRect(Math.round(sx - r * scale), Math.round(sy - 0.5 * scale), Math.round(r * 2 * scale), Math.max(1, Math.round(scale)));
+    ctx.fillRect(Math.round(sx - 0.5 * scale), Math.round(sy - r * scale), Math.max(1, Math.round(scale)), Math.round(r * 2 * scale));
   }
+  ctx.restore();
 }
 
 // ============================================================================
@@ -2578,52 +2872,56 @@ function drawSpringBroomThumb(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function drawCrystalFlowerThumb(ctx: CanvasRenderingContext2D) {
-  // High-detail 128x96 Pixel Full HD showcase rendering of Hoa Thủy Tinh (scaled 2x -> 256x192)
-  const cx = 60;
-  const seatY = 80;
-  const domeY = seatY - 56; // Compact showcase proportions for crisp full canopy + saucer in 4:3 card
+function drawCrystalFlowerThumb(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const templates = getCrystalFlowerTemplates();
+  const rad = ctx.createRadialGradient(w * 0.5, h * 0.48, 8, w * 0.5, h * 0.48, w * 0.56);
+  rad.addColorStop(0, 'rgba(186, 230, 253, 0.34)');
+  rad.addColorStop(0.6, 'rgba(129, 140, 248, 0.14)');
+  rad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, w, h);
 
-  // Crescent + canopy dome + hanging crystal bell-flowers
-  drawCrystalCanopyDome(ctx, cx, domeY, 180);
-  drawCrystalBellFlowerCluster(ctx, cx + 27, domeY + 4, 180);
+  const drawScale = 0.36;
+  const dw = CF_TEX_W * drawScale;
+  const dh = CF_TEX_H * drawScale;
+  const ox = (w - dw) * 0.5;
+  const oy = (h - dh) * 0.5 + 3;
 
-  // 5 slender spiral crystal pillars
-  drawThinSpiralCrystalPillar(ctx, cx - 32, domeY + 2, seatY + 1, 'back');
-  drawThinSpiralCrystalPillar(ctx, cx - 18, domeY + 3, seatY + 2, 'front');
-  drawThinSpiralCrystalPillar(ctx, cx + 2, domeY - 2, seatY - 2, 'midBack');
-  drawThinSpiralCrystalPillar(ctx, cx + 19, domeY + 1, seatY + 1, 'back');
-  drawThinSpiralCrystalPillar(ctx, cx + 32, domeY + 2, seatY + 1, 'back');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(templates.underFront, 0, 0, CF_TEX_W, CF_TEX_H, ox, oy, dw, dh);
+  drawFullHdSpiralPillar(
+    ctx,
+    ox + (CF_ANCHOR_X - 52) * drawScale,
+    oy + (CF_ANCHOR_Y - 176) * drawScale,
+    oy + (CF_ANCHOR_Y + 4) * drawScale,
+    'front'
+  );
+  drawDynamicBellGarland(
+    ctx,
+    ox + (CF_ANCHOR_X + 84) * drawScale,
+    oy + (CF_ANCHOR_Y - 172) * drawScale,
+    180,
+    drawScale
+  );
+  ctx.drawImage(templates.topFront, 0, 0, CF_TEX_W, CF_TEX_H, ox, oy, dw, dh);
 
-  // Crystal roses & glass botanical sprigs
-  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 12, 1);
-  drawCrystalLeavesSprig(ctx, cx - 32, seatY - 26, -1);
-  drawCrystalPixelRose(ctx, cx - 31, seatY - 18, 'md');
-  drawCrystalPixelRose(ctx, cx - 31, seatY - 34, 'sm');
-  drawCrystalLeavesSprig(ctx, cx + 29, seatY - 8, -1);
-  drawCrystalPixelRose(ctx, cx + 29, seatY - 11, 'sm');
-
-  // Faceted diamond crystal saucer base + front crystal roses
-  drawCrystalSaucerSeat(ctx, cx, seatY);
-  drawCrystalLeavesSprig(ctx, cx - 26, seatY + 2, 1);
-  drawCrystalPixelRose(ctx, cx - 21, seatY + 4, 'lg');
-  drawCrystalPixelRose(ctx, cx - 21, domeY + 2, 'md');
-
-  // Twinkling 4-point diamond stars around the crystal pavilion
-  const stars = [
-    [16, 18],
-    [104, 24],
-    [111, 56],
-    [14, 62],
-    [76, 8],
+  // Twinkling 4-point diamond stars around the S++ showroom card
+  const stars: Array<[number, number, number]> = [
+    [28, 28, 5],
+    [164, 34, 6],
+    [172, 92, 4.5],
+    [24, 102, 5],
+    [122, 14, 5.5],
+    [66, 126, 4],
   ];
-  for (const [sx, sy] of stars) {
+  for (const [sx, sy, sr] of stars) {
     ctx.fillStyle = '#BAE6FD';
-    ctx.fillRect(sx - 2, sy, 5, 1);
-    ctx.fillRect(sx, sy - 2, 1, 5);
+    ctx.fillRect(sx - sr, sy - 0.7, sr * 2, 1.4);
+    ctx.fillRect(sx - 0.7, sy - sr, 1.4, sr * 2);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(sx - 1, sy, 3, 1);
-    ctx.fillRect(sx, sy - 1, 1, 3);
+    ctx.fillRect(sx - sr * 0.55, sy - 0.5, sr * 1.1, 1);
+    ctx.fillRect(sx - 0.5, sy - sr * 0.55, 1, sr * 1.1);
   }
 }
 
@@ -2631,7 +2929,7 @@ export function getMountThumbUrl(id: string): string {
   const cached = thumbCache.get(id);
   if (cached) return cached;
 
-  if (id === 'cuu_kiem_hoang_kim') {
+  if (id === 'cuu_kiem_hoang_kim' || id === 'crystal_flower') {
     const out = document.createElement('canvas');
     out.width = 192;
     out.height = 144;
@@ -2639,7 +2937,11 @@ export function getMountThumbUrl(id: string): string {
     if (oCtx) {
       oCtx.imageSmoothingEnabled = true;
       oCtx.imageSmoothingQuality = 'high';
-      drawCuuKiemHoangKimThumb(oCtx, out.width, out.height);
+      if (id === 'crystal_flower') {
+        drawCrystalFlowerThumb(oCtx, out.width, out.height);
+      } else {
+        drawCuuKiemHoangKimThumb(oCtx, out.width, out.height);
+      }
     }
     const url = out.toDataURL('image/png');
     thumbCache.set(id, url);
@@ -2647,9 +2949,8 @@ export function getMountThumbUrl(id: string): string {
   }
 
   const isHiResBroom = id === 'spring_broom';
-  const isHiResCrystal = id === 'crystal_flower';
-  const w = isHiResCrystal ? 128 : isHiResBroom ? 128 : 64;
-  const h = isHiResCrystal ? 96 : isHiResBroom ? 72 : 36;
+  const w = isHiResBroom ? 128 : 64;
+  const h = isHiResBroom ? 72 : 36;
   const raw = document.createElement('canvas');
   raw.width = w;
   raw.height = h;
@@ -2664,14 +2965,12 @@ export function getMountThumbUrl(id: string): string {
       drawDandelionMountThumb(rCtx);
     } else if (id === 'spring_broom') {
       drawSpringBroomThumb(rCtx);
-    } else if (id === 'crystal_flower') {
-      drawCrystalFlowerThumb(rCtx);
     } else {
       drawComingSoonThumb(rCtx, id);
     }
   }
 
-  const scale = isHiResCrystal || isHiResBroom ? 2 : 3;
+  const scale = isHiResBroom ? 2 : 3;
   const out = document.createElement('canvas');
   out.width = w * scale;
   out.height = h * scale;

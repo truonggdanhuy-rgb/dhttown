@@ -199,60 +199,108 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
         }
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          ctx.imageSmoothingEnabled = false;
           ctx.clearRect(0, 0, outW, outH);
-          const sxOff = config.mountId === 'dandelion_mount' ? 8 : 0;
-          const syTop =
-            config.mountId === 'dandelion_mount'
-              ? 42
-              : config.mountId === 'cuu_kiem_hoang_kim' || config.mountId === 'crystal_flower'
-                ? 46
-                : 32;
-          const sx = Math.round((BASE2_SIDE_PAD + sxOff) * scale);
-          const sy = Math.round((BASE2_TOP_PAD - syTop) * scale);
           const mt = getMountWorldTransform(config.mountId, action, tick);
-          const dx = Math.round(mt.offsetX * scale);
-          const dy = Math.round(mt.offsetY * scale);
           const flightLean = getMountFlightLeanAngle(
             config.mountId,
             action,
             action === 'walk' || action === 'serve_cloche' ? 1 : 0,
             tick
           );
-          if (flightLean !== 0) {
-            const pivotX = dx + (48 - sxOff) * scale;
-            const pivotY = dy + (62 + syTop) * scale;
-            ctx.save();
-            ctx.translate(pivotX, pivotY);
-            ctx.rotate(flightLean);
-            ctx.translate(-pivotX, -pivotY);
-          }
-          drawMountPreviewBackEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
-          ctx.drawImage(
-            fullCanvas,
-            sx,
-            sy,
-            outW,
-            outH,
-            dx,
-            dy,
-            outW,
-            outH
-          );
-          drawPremiumAvatarEffects(
-            ctx,
-            config,
-            dx - sx,
-            dy - sy,
-            tick,
-            scale,
-            action,
-            castElapsed,
-            true
-          );
-          drawMountPreviewEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
-          if (flightLean !== 0) {
-            ctx.restore();
+
+          if (config.mountId === 'crystal_flower') {
+            const srcWLog = 136;
+            const srcHLog = 184;
+            const syTop = 76;
+            const sxLog = BASE2_SIDE_PAD - 20;
+            const syLog = BASE2_TOP_PAD - syTop;
+            const sx = Math.round(sxLog * scale);
+            const sy = Math.round(syLog * scale);
+            const sw = Math.round(srcWLog * scale);
+            const sh = Math.round(srcHLog * scale);
+            const fit = Math.min(COMPACT_W / srcWLog, COMPACT_H / srcHLog);
+            const drawW = Math.round(srcWLog * scale * fit);
+            const drawH = Math.round(srcHLog * scale * fit);
+            const dx = Math.round((outW - drawW) / 2 + mt.offsetX * scale * fit);
+            const dy = Math.round((outH - drawH) / 2 + mt.offsetY * scale * fit);
+            const effScale = scale * fit;
+            const originX = dx - sxLog * effScale;
+            const originY = dy - syLog * effScale;
+
+            if (flightLean !== 0) {
+              const pivotX = originX + (48 + BASE2_SIDE_PAD) * effScale;
+              const pivotY = originY + (62 + BASE2_TOP_PAD) * effScale;
+              ctx.save();
+              ctx.translate(pivotX, pivotY);
+              ctx.rotate(flightLean);
+              ctx.translate(-pivotX, -pivotY);
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(fullCanvas, sx, sy, sw, sh, dx, dy, drawW, drawH);
+            drawPremiumAvatarEffects(
+              ctx,
+              config,
+              originX,
+              originY,
+              tick,
+              effScale,
+              action,
+              castElapsed,
+              true
+            );
+            drawMountPreviewEffects(ctx, config, originX, originY, tick, effScale, action);
+            if (flightLean !== 0) {
+              ctx.restore();
+            }
+          } else {
+            ctx.imageSmoothingEnabled = false;
+            const sxOff = config.mountId === 'dandelion_mount' ? 8 : 0;
+            const syTop =
+              config.mountId === 'dandelion_mount'
+                ? 42
+                : config.mountId === 'cuu_kiem_hoang_kim'
+                  ? 46
+                  : 32;
+            const sx = Math.round((BASE2_SIDE_PAD + sxOff) * scale);
+            const sy = Math.round((BASE2_TOP_PAD - syTop) * scale);
+            const dx = Math.round(mt.offsetX * scale);
+            const dy = Math.round(mt.offsetY * scale);
+            if (flightLean !== 0) {
+              const pivotX = dx + (48 - sxOff) * scale;
+              const pivotY = dy + (62 + syTop) * scale;
+              ctx.save();
+              ctx.translate(pivotX, pivotY);
+              ctx.rotate(flightLean);
+              ctx.translate(-pivotX, -pivotY);
+            }
+            drawMountPreviewBackEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
+            ctx.drawImage(
+              fullCanvas,
+              sx,
+              sy,
+              outW,
+              outH,
+              dx,
+              dy,
+              outW,
+              outH
+            );
+            drawPremiumAvatarEffects(
+              ctx,
+              config,
+              dx - sx,
+              dy - sy,
+              tick,
+              scale,
+              action,
+              castElapsed,
+              true
+            );
+            drawMountPreviewEffects(ctx, config, dx - sx, dy - sy, tick, scale, action);
+            if (flightLean !== 0) {
+              ctx.restore();
+            }
           }
         }
       }

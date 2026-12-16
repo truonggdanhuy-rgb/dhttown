@@ -160,14 +160,6 @@ export function getMountWorldTransform(
     };
   }
 
-  if (mountId === 'crystal_flower' && action === 'idle') {
-    const ang = ((tick % 2800) / 2800) * Math.PI * 2;
-    return {
-      offsetX: Math.round(Math.sin(ang) * 1.5),
-      offsetY: 0,
-    };
-  }
-
   return { offsetX: 0, offsetY: 0 };
 }
 
@@ -183,22 +175,9 @@ export function getMountFlightLeanAngle(
   if (
     (mountId !== 'dandelion_mount' &&
       mountId !== 'spring_broom' &&
-      mountId !== 'cuu_kiem_hoang_kim' &&
-      mountId !== 'crystal_flower') ||
+      mountId !== 'cuu_kiem_hoang_kim') ||
     !isMountVisibleForAction(mountId, action)
   ) {
-    return 0;
-  }
-  if (mountId === 'crystal_flower') {
-    if (action === 'walk' || action === 'serve_cloche') {
-      const wave = Math.sin(tick * 0.008) * 0.008;
-      if (dirX > 0.15) return 0.045 + wave;
-      if (dirX < -0.15) return -0.045 + wave;
-      return 0.02 + Math.sin(tick * 0.007) * 0.008;
-    }
-    if (action === 'idle') {
-      return Math.sin(((tick % 2800) / 2800) * Math.PI * 2) * 0.014;
-    }
     return 0;
   }
   if (mountId === 'cuu_kiem_hoang_kim') {
@@ -597,36 +576,49 @@ export function updateMountVfxController(
 
   if (mountId === 'crystal_flower') {
     const isActuallyMoving = isMoving || moveDist > 0.45;
-    const interval = isActuallyMoving ? 44 : 115;
-    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 68) {
+    const interval = isActuallyMoving ? 34 : 85;
+    if (ctrl.emitAccumMs >= interval && ctrl.particles.length < 86) {
       ctrl.emitAccumMs = 0;
       const len = Math.hypot(dirX, dirY) || 1;
       const bx = -(dirX / len);
       const by = -(dirY / len);
       const jitter = Math.sin(tick * 0.043);
-      const canopyCenterY = emitterY + metrics.bodyYOffset - 54;
+      const canopyCenterY = emitterY + metrics.bodyYOffset - 78;
 
       ctrl.particles.push({
-        x: emitterX + jitter * 38,
-        y: canopyCenterY + Math.cos(tick * 0.031) * 44,
-        vx: isActuallyMoving ? bx * (22 + moveDist * 1.1) + jitter * 6 : jitter * 5,
-        vy: isActuallyMoving ? by * 12 - 5 : -10,
+        x: emitterX + jitter * 56,
+        y: canopyCenterY + Math.cos(tick * 0.031) * 58,
+        vx: isActuallyMoving ? bx * (26 + moveDist * 1.1) + jitter * 6 : jitter * 6,
+        vy: isActuallyMoving ? by * 12 - 6 : -11,
         life: 0,
-        maxLife: isActuallyMoving ? 0.65 : 0.95,
-        kind: Math.floor(tick / 130) % 3 === 0 ? 'crystal_shard' : 'crystal_star',
-        size: 2,
+        maxLife: isActuallyMoving ? 0.72 : 1.05,
+        kind: Math.floor(tick / 110) % 3 === 0 ? 'crystal_shard' : 'crystal_star',
+        size: Math.floor(tick / 160) % 2 === 0 ? 3 : 2,
       });
 
-      if (Math.floor(tick / 140) % 2 === 0 || isActuallyMoving) {
+      if (Math.floor(tick / 110) % 2 === 0 || isActuallyMoving) {
         ctrl.particles.push({
-          x: emitterX + Math.cos(tick * 0.05) * 34,
-          y: emitterY + metrics.bodyYOffset - 26 + jitter * 22,
-          vx: isActuallyMoving ? bx * 30 - 6 : -7 + jitter * 6,
-          vy: 14,
+          x: emitterX + Math.cos(tick * 0.05) * 52,
+          y: emitterY + metrics.bodyYOffset - 42 + jitter * 44,
+          vx: isActuallyMoving ? bx * 32 - 6 : -8 + jitter * 7,
+          vy: 15,
           life: 0,
-          maxLife: 0.9,
+          maxLife: 0.98,
           kind: 'crystal_petal',
           size: 2,
+        });
+      }
+
+      if (isActuallyMoving) {
+        ctrl.particles.push({
+          x: emitterX + bx * 14 + jitter * 36,
+          y: canopyCenterY + Math.cos(tick * 0.05) * 44,
+          vx: bx * 58,
+          vy: by * 24,
+          life: 0,
+          maxLife: 0.28,
+          kind: 'wind_streak',
+          size: 7,
         });
       }
     }
@@ -753,16 +745,18 @@ export function drawMountGroundVfx(
     const py = Math.round(playerY + 1);
     const pulse = (Math.sin((tick / 280) * Math.PI) + 1) * 0.5;
     ctx.save();
-    ctx.globalAlpha = 0.24 + pulse * 0.08;
+    ctx.globalAlpha = 0.25 + pulse * 0.08;
     ctx.fillStyle = '#1E1B4B';
-    ctx.fillRect(px - 22, py, 44, 2);
-    ctx.fillRect(px - 15, py - 1, 30, 4);
-    ctx.globalAlpha = 0.48 + pulse * 0.22;
+    ctx.fillRect(px - 34, py, 68, 2);
+    ctx.fillRect(px - 24, py - 1, 48, 4);
+    ctx.globalAlpha = 0.52 + pulse * 0.24;
     ctx.fillStyle = '#BAE6FD';
-    ctx.fillRect(px - 26, py + 1, 8, 1);
-    ctx.fillRect(px + 18, py + 1, 8, 1);
+    ctx.fillRect(px - 40, py + 1, 14, 1);
+    ctx.fillRect(px + 26, py + 1, 14, 1);
     ctx.fillStyle = '#DDD6FE';
-    ctx.fillRect(px - 10, py + 2, 20, 1);
+    ctx.fillRect(px - 18, py + 2, 36, 1);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(px - 8, py + 1, 16, 1);
     ctx.restore();
   }
 
@@ -1138,52 +1132,53 @@ export function drawMountPreviewEffects(
     const isMoving = action === 'walk' || action === 'serve_cloche';
     const pxUnit = Math.max(1, Math.round(scale));
 
-    // Iridescent crystal petals floating softly from the pavilion roses
+    // Iridescent crystal petals floating calmly from the colossal pavilion roses
     const petalSpecs = [
-      { bx: -34, by: -56, driftX: -12, driftY: 24, period: 2200, phase: 0.05 },
-      { bx: 32, by: -68, driftX: -10, driftY: 26, period: 2450, phase: 0.36 },
-      { bx: -24, by: -28, driftX: -14, driftY: 22, period: 2100, phase: 0.64 },
-      { bx: 28, by: -36, driftX: -8, driftY: 20, period: 2350, phase: 0.88 },
+      { bx: -50, by: -82, driftX: -6, driftY: 20, period: 2600, phase: 0.05 },
+      { bx: 48, by: -98, driftX: -5, driftY: 22, period: 2900, phase: 0.36 },
+      { bx: -38, by: -36, driftX: -7, driftY: 18, period: 2500, phase: 0.64 },
+      { bx: 44, by: -44, driftX: -4, driftY: 18, period: 2800, phase: 0.88 },
     ];
     for (let i = 0; i < petalSpecs.length; i++) {
       const sp = petalSpecs[i];
       const p = (((tick / sp.period) + sp.phase) % 1 + 1) % 1;
-      const sx = cx + (sp.bx + sp.driftX * p + Math.sin(p * Math.PI * 3 + i) * 3) * scale;
+      const sx = cx + (sp.bx + sp.driftX * p) * scale;
       const sy = groundY + (sp.by + sp.driftY * p) * scale;
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.94;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.88;
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(2 * scale), pxUnit);
+      ctx.fillRect(Math.round(sx), Math.round(sy), Math.round(2.4 * scale), pxUnit);
       ctx.fillStyle = i % 2 === 0 ? '#BAE6FD' : '#DDD6FE';
-      ctx.fillRect(Math.round(sx + scale), Math.round(sy + scale), Math.round(2 * scale), pxUnit);
+      ctx.fillRect(Math.round(sx + scale), Math.round(sy + scale), Math.round(2.4 * scale), pxUnit);
     }
 
-    // Twinkling 4-point prism stars around the crystal dome, crescent & roses
+    // Twinkling 4-point prism stars around the giant crystal cupola, crescent moon & roses
     const starSpots = [
-      { x: -33, y: -112, phase: 0 },
-      { x: 30, y: -128, phase: 1 },
-      { x: 36, y: -92, phase: 2 },
-      { x: -24, y: -34, phase: 3 },
-      { x: 22, y: -42, phase: 4 },
-      { x: 4, y: -140, phase: 5 },
+      { x: -48, y: -136, phase: 0 },
+      { x: 46, y: -154, phase: 1 },
+      { x: 54, y: -108, phase: 2 },
+      { x: -46, y: -32, phase: 3 },
+      { x: 42, y: -42, phase: 4 },
+      { x: 0, y: -168, phase: 5 },
+      { x: -24, y: -18, phase: 2 },
     ];
     for (const sp of starSpots) {
       const blink = Math.floor(tick / 190 + sp.phase) % 2 === 0;
-      ctx.globalAlpha = blink ? 0.96 : 0.38;
+      ctx.globalAlpha = blink ? 0.98 : 0.4;
       ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
-      ctx.fillRect(Math.round(cx + (sp.x - 1.5) * scale), Math.round(groundY + sp.y * scale), Math.round(4 * scale), pxUnit);
-      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 1.5) * scale), pxUnit, Math.round(4 * scale));
+      ctx.fillRect(Math.round(cx + (sp.x - 2) * scale), Math.round(groundY + sp.y * scale), Math.round(5 * scale), pxUnit);
+      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + (sp.y - 2) * scale), pxUnit, Math.round(5 * scale));
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(Math.round(cx + sp.x * scale), Math.round(groundY + sp.y * scale), pxUnit, pxUnit);
+      ctx.fillRect(Math.round(cx + (sp.x - 0.5) * scale), Math.round(groundY + (sp.y - 0.5) * scale), Math.max(1, Math.round(scale * 1.3)), Math.max(1, Math.round(scale * 1.3)));
     }
 
     if (isMoving) {
       for (let i = 0; i < 3; i++) {
         const p = (((tick / 380) + i * 0.33) % 1 + 1) % 1;
-        const wx = cx + (-14 - p * 28) * scale;
-        const wy = groundY + (-26 - i * 24) * scale;
-        ctx.globalAlpha = (1 - p) * 0.78;
+        const wx = cx + (-18 - p * 36) * scale;
+        const wy = groundY + (-32 - i * 34) * scale;
+        ctx.globalAlpha = (1 - p) * 0.8;
         ctx.fillStyle = i % 2 === 0 ? '#E0F2FE' : '#DDD6FE';
-        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(8 * scale), pxUnit);
+        ctx.fillRect(Math.round(wx), Math.round(wy), Math.round(10 * scale), pxUnit);
       }
     }
   }

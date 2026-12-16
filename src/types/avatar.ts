@@ -24,7 +24,7 @@ export type CharacterAction =
   | 'rita_escanor_cast';
 
 export const BASE2_SIDE_PAD = 50;
-export const BASE2_TOP_PAD = 64;
+export const BASE2_TOP_PAD = 80;
 export const BASE2_CENTER_X = 48 + BASE2_SIDE_PAD;
 export const BASE2_WIDTH = 96 + BASE2_SIDE_PAD * 2;
 export const BASE2_HEIGHT = 112 + BASE2_TOP_PAD;

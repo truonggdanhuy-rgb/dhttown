@@ -3060,7 +3060,7 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                               src={getMountThumbUrl(slot.id)}
                               alt={slot.name}
                               className={`w-full h-full object-contain ${
-                                slot.id === 'cuu_kiem_hoang_kim'
+                                slot.id === 'cuu_kiem_hoang_kim' || slot.id === 'crystal_flower'
                                   ? ''
                                   : '[image-rendering:pixelated]'
                               } ${!isOwned ? 'opacity-55 grayscale' : ''}`}

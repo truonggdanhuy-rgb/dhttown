@@ -31,6 +31,8 @@ import {
   SkinToneId,
 } from '../types/avatar';
 import {
+  drawMountHiResTopLayer,
+  drawMountHiResUnderRider,
   drawMountOverRider,
   drawMountTopLayer,
   drawMountUnderRider,
@@ -719,12 +721,11 @@ function getBase2Anim(
     mount.useCrystalPillarGripPose &&
     !isCamera
   ) {
-    // Ngồi trên Hoa Thủy Tinh: 1 tay bám nhẹ cột pha lê mảnh bên trái, tay kia giơ lên duyên dáng
-    const sway = Math.round(Math.sin(mount.pulsePhase * Math.PI * 2) * 0.8);
-    leftHandX = 31;
-    leftHandY = 58 + bodyY;
-    rightHandX = rightExtended ? 68 : 66;
-    rightHandY = 55 + bodyY + sway;
+    // Ngồi trên Hoa Thủy Tinh: 1 tay đặt lên thanh trụ pha lê bên trái (x=22), 1 tay giữ nguyên tư thế bình thường
+    leftHandX = 22;
+    leftHandY = 61 + bodyY;
+    rightHandX = rightExtended ? 67 : 62;
+    rightHandY = (rightExtended ? 71 : 73) + bodyY;
   } else if (
     action === 'idle' &&
     mount.active &&
@@ -3017,7 +3018,7 @@ function drawShadow(
     return;
   }
   if (mount?.active && mount.mountId === 'crystal_flower') {
-    b.fillEllipse(47.5, 99, 19.0, 3.1, 'rgba(30, 27, 75, 0.22)');
+    b.fillEllipse(47.5, 99, 26.0, 3.8, 'rgba(30, 27, 75, 0.24)');
     return;
   }
   const shrink = action === 'jump' ? Math.min(4, Math.round(-bodyY / 3)) : 0;
@@ -7723,9 +7724,22 @@ export function renderBase2ToCanvas(
       anim.headY
     );
 
-    // Phase 1: shadow + behind-back accessory + behind-body hair
+    // Phase 1: shadow -> HiRes mount pavilion under-layer -> behind-back accessory + behind-body hair
     if (!options.hideShadow) {
       drawShadow(buf, action, anim.bodyY, anim.mount);
+      blitPixelBuf();
+      buf.reset();
+    }
+    if (anim.mount.active) {
+      drawMountHiResUnderRider(
+        ctx,
+        scale,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.mount,
+        tick,
+        effectiveConfig.view === 'back'
+      );
     }
     drawBackAccessory(buf, effectiveConfig, anim, 'behind', tick, action);
     if (!imageHairEntry) {
@@ -7996,6 +8010,19 @@ export function renderBase2ToCanvas(
       );
     }
     blitPixelBuf();
+    if (anim.mount.active) {
+      drawMountHiResTopLayer(
+        ctx,
+        scale,
+        BASE2_SIDE_PAD,
+        BASE2_TOP_PAD,
+        anim.mount,
+        anim.leftHandX,
+        anim.leftHandY,
+        tick,
+        effectiveConfig.view === 'back'
+      );
+    }
     return;
   }
 
@@ -8217,6 +8244,18 @@ export function renderBase2ToCanvas(
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+  if (anim.mount.active) {
+    drawMountHiResUnderRider(
+      ctx,
+      scale,
+      BASE2_SIDE_PAD,
+      BASE2_TOP_PAD,
+      anim.mount,
+      tick,
+      effectiveConfig.view === 'back'
+    );
+  }
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(
     offscreen,
     0,
@@ -8228,6 +8267,19 @@ export function renderBase2ToCanvas(
     targetCanvas.width,
     targetCanvas.height
   );
+  if (anim.mount.active) {
+    drawMountHiResTopLayer(
+      ctx,
+      scale,
+      BASE2_SIDE_PAD,
+      BASE2_TOP_PAD,
+      anim.mount,
+      anim.leftHandX,
+      anim.leftHandY,
+      tick,
+      effectiveConfig.view === 'back'
+    );
+  }
 }
 
 const mannequinCache = new Map<string, string>();

@@ -706,21 +706,24 @@ export function drawPremiumAvatarEffects(
   // Live 60fps prism sparkle shimmer for Hoa Thủy Tinh (S++) in world maps
   if (!isPreview && effectiveMountId === 'crystal_flower') {
     const prismPts = [
-      { x: 16, y: -36 + bodyY, phase: 0 },
-      { x: 78, y: -38 + bodyY, phase: 1 },
-      { x: 26, y: 26 + bodyY, phase: 2 },
-      { x: 76, y: 18 + bodyY, phase: 3 },
-      { x: 18, y: 74 + bodyY, phase: 4 },
-      { x: 74, y: 72 + bodyY, phase: 5 },
+      { x: 10, y: -42 + bodyY, phase: 0, big: true },
+      { x: 88, y: -48 + bodyY, phase: 1, big: true },
+      { x: 48, y: -56 + bodyY, phase: 2, big: true },
+      { x: 2, y: 12 + bodyY, phase: 3, big: false },
+      { x: 96, y: 8 + bodyY, phase: 4, big: true },
+      { x: 10, y: 66 + bodyY, phase: 5, big: true },
+      { x: 86, y: 62 + bodyY, phase: 2, big: false },
+      { x: 48, y: 84 + bodyY, phase: 0, big: true },
     ];
     for (const sp of prismPts) {
-      const p = (((tick / 1100) + sp.phase * 0.19) % 1 + 1) % 1;
+      const p = (((tick / 1050) + sp.phase * 0.17) % 1 + 1) % 1;
       const a = Math.sin(p * Math.PI);
       if (a <= 0.15) continue;
-      ctx.globalAlpha = a * 0.92;
+      ctx.globalAlpha = a * 0.95;
       ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
-      ctx.fillRect(Math.round(sp.x - 1), Math.round(sp.y), 3, 1);
-      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - 1), 1, 3);
+      const arm = sp.big ? 2 : 1;
+      ctx.fillRect(Math.round(sp.x - arm), Math.round(sp.y), arm * 2 + 1, 1);
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - arm), 1, arm * 2 + 1);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
     }
