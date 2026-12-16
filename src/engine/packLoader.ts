@@ -227,3 +227,130 @@ export function ensureOutfitPackForConfig(
     }
   }
 }
+
+// ============================================================================
+// EXTERNAL MOUNTS LOADER (public/mounts/manifest.json — zero new files in src/)
+// ============================================================================
+
+export type ExternalMountRank = 'A' | 'S' | 'S+' | 'S++';
+
+export interface ExternalMountSpriteConfig {
+  /** Image file relative to mountsBaseUrl (e.g. "cloud_swan.png") or full URL */
+  image: string;
+  /** Optional back-view image; falls back to `image` */
+  backImage?: string;
+  /** Optional shop thumbnail image; falls back to `image` */
+  thumbImage?: string;
+  /** Render layer relative to character */
+  renderLayer?: 'under' | 'over';
+  /** Rider pose on the mount */
+  pose?: 'stand' | 'sit' | 'hover';
+  /** Gentle bob height & amplitude in logical pixels */
+  bobLiftPx?: number;
+  bobAmpPx?: number;
+  periodMs?: number;
+  /** Logical draw dimensions & anchor offset relative to rider center (48, 74 + bodyY) */
+  drawW?: number;
+  drawH?: number;
+  anchorDx?: number;
+  anchorDy?: number;
+  /** Optional subtle sparkle accent color */
+  sparkleColor?: string;
+}
+
+export interface ExternalMountEntry {
+  id: string;
+  name: string;
+  rank: ExternalMountRank;
+  priceCoins: number;
+  speedMultiplier?: number;
+  speedBonusLabel?: string;
+  comingSoon?: boolean;
+  sprite: ExternalMountSpriteConfig;
+}
+
+export interface MountManifest {
+  version: number;
+  mountsBaseUrl?: string;
+  mounts: ExternalMountEntry[];
+}
+
+let mountManifestCache: MountManifest | null = null;
+let mountManifestPromise: Promise<MountManifest | null> | null = null;
+const externalMountById = new Map<string, ExternalMountEntry>();
+const mountImageCache = new Map<string, HTMLImageElement>();
+const mountImageFailed = new Set<string>();
+
+export async function loadMountManifest(): Promise<MountManifest | null> {
+  if (mountManifestCache) return mountManifestCache;
+  if (mountManifestPromise) return mountManifestPromise;
+
+  mountManifestPromise = (async () => {
+    try {
+      const res = await fetch('./mounts/manifest.json', { cache: 'no-cache' });
+      if (!res.ok) return null;
+      const data = (await res.json()) as MountManifest;
+      if (!data || !Array.isArray(data.mounts)) return null;
+      mountManifestCache = data;
+      externalMountById.clear();
+      for (let i = 0; i < data.mounts.length; i++) {
+        const m = data.mounts[i];
+        if (m && typeof m.id === 'string' && m.id && m.id !== 'none' && m.sprite?.image) {
+          externalMountById.set(m.id, m);
+        }
+      }
+      notifyListeners();
+      return data;
+    } catch {
+      return null;
+    } finally {
+      mountManifestPromise = null;
+    }
+  })();
+
+  return mountManifestPromise;
+}
+
+export function getDynamicMounts(): ExternalMountEntry[] {
+  return mountManifestCache?.mounts ?? [];
+}
+
+export function getExternalMountEntry(mountId?: string | null): ExternalMountEntry | undefined {
+  if (!mountId || mountId === 'none') return undefined;
+  const found = externalMountById.get(mountId);
+  if (!found && !mountManifestCache && !mountManifestPromise) {
+    void loadMountManifest();
+  }
+  return found;
+}
+
+export function resolveMountAssetUrl(file: string): string {
+  if (!file) return '';
+  if (file.startsWith('http://') || file.startsWith('https://') || file.startsWith('data:')) {
+    return file;
+  }
+  const baseUrl = mountManifestCache?.mountsBaseUrl ?? './mounts/';
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  return `${normalizedBase}${file.replace(/^\.?\//, '')}`;
+}
+
+export function getLoadedMountSpriteImage(file?: string): HTMLImageElement | null {
+  if (!file) return null;
+  const url = resolveMountAssetUrl(file);
+  if (!url || mountImageFailed.has(url)) return null;
+  const cached = mountImageCache.get(url);
+  if (cached) {
+    return cached.complete && cached.naturalWidth > 0 ? cached : null;
+  }
+  const img = new Image();
+  img.onload = () => {
+    notifyListeners();
+  };
+  img.onerror = () => {
+    mountImageFailed.add(url);
+  };
+  mountImageCache.set(url, img);
+  img.src = url;
+  return null;
+}
+

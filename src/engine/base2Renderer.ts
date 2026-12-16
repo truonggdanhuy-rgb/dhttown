@@ -31,6 +31,7 @@ import {
   SkinToneId,
 } from '../types/avatar';
 import {
+  drawCrystalFlowerRoofBloom,
   drawMountHiResTopLayer,
   drawMountHiResUnderRider,
   drawMountOverRider,
@@ -755,6 +756,16 @@ function getBase2Anim(
       rightHandX = 62;
       rightHandY = 73 + bailiffPose.dipY;
     }
+  }
+
+  if (config.view === 'back' && mount.active && mount.mountId === 'crystal_flower') {
+    // Nhìn từ sau: nhấc nhân vật ngồi cao hơn 4px trên đệm pha lê (tránh lọt thỏm) mà vẫn lộ bàn chân dưới đáy đĩa
+    bodyY -= 4;
+    headY -= 4;
+    leftHandY -= 4;
+    rightHandY -= 4;
+    leftLegDy += 1;
+    rightLegDy += 1;
   }
 
   return {
@@ -8022,6 +8033,15 @@ export function renderBase2ToCanvas(
         tick,
         effectiveConfig.view === 'back'
       );
+      if (!options.skipEffects && anim.mount.mountId === 'crystal_flower') {
+        drawCrystalFlowerRoofBloom(
+          ctx,
+          (79 + BASE2_SIDE_PAD) * scale,
+          (anim.mount.bodyYOffset - 29 + BASE2_TOP_PAD) * scale,
+          tick,
+          scale
+        );
+      }
     }
     return;
   }
@@ -8279,6 +8299,15 @@ export function renderBase2ToCanvas(
       tick,
       effectiveConfig.view === 'back'
     );
+    if (!options.skipEffects && anim.mount.mountId === 'crystal_flower') {
+      drawCrystalFlowerRoofBloom(
+        ctx,
+        (79 + BASE2_SIDE_PAD) * scale,
+        (anim.mount.bodyYOffset - 29 + BASE2_TOP_PAD) * scale,
+        tick,
+        scale
+      );
+    }
   }
 }
 

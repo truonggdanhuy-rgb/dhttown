@@ -6,6 +6,8 @@ import {
   MountId,
 } from '../types/avatar';
 import {
+  drawCrystalFlowerRoofBloom,
+  getCrystalFlowerQuantizedTick,
   getMountMotionMetrics,
   isActionSuspendingHandItem,
 } from './mountRenderer';
@@ -678,7 +680,7 @@ export function drawPremiumAvatarEffects(
     action === 'rita_escanor_cast'
       ? 'none'
       : config.mountId;
-  const { bodyY, headY } = getBodyAndHeadOffset(
+  const { bodyY: rawBodyY, headY: rawHeadY } = getBodyAndHeadOffset(
     action,
     tick,
     scepterTier,
@@ -686,6 +688,10 @@ export function drawPremiumAvatarEffects(
     effectiveMountId,
     ritaTier
   );
+  const crystalBackLift =
+    config.view === 'back' && effectiveMountId === 'crystal_flower' ? -4 : 0;
+  const bodyY = rawBodyY + crystalBackLift;
+  const headY = rawHeadY + crystalBackLift;
 
   ctx.save();
   ctx.translate(originX, originY);
@@ -703,31 +709,67 @@ export function drawPremiumAvatarEffects(
     drawMountBackViewEffects(ctx, config, tick, action, mountVfx);
   }
 
-  // Live 60fps prism sparkle shimmer for Hoa Thủy Tinh (S++) in world maps
-  if (!isPreview && effectiveMountId === 'crystal_flower') {
-    const prismPts = [
-      { x: 10, y: -42 + bodyY, phase: 0, big: true },
-      { x: 88, y: -48 + bodyY, phase: 1, big: true },
-      { x: 48, y: -56 + bodyY, phase: 2, big: true },
-      { x: 2, y: 12 + bodyY, phase: 3, big: false },
-      { x: 96, y: 8 + bodyY, phase: 4, big: true },
-      { x: 10, y: 66 + bodyY, phase: 5, big: true },
-      { x: 86, y: 62 + bodyY, phase: 2, big: false },
-      { x: 48, y: 84 + bodyY, phase: 0, big: true },
+  // Blooming & sparkling crystal lotus blossom on top of Hoa Thủy Tinh (S+) roof in both world maps & previews
+  if (effectiveMountId === 'crystal_flower') {
+    const cfQuantTick = getCrystalFlowerQuantizedTick(action, tick);
+    const cfBodyY = getBodyAndHeadOffset(
+      action,
+      cfQuantTick,
+      scepterTier,
+      castElapsedMs,
+      effectiveMountId,
+      ritaTier
+    ).bodyY;
+
+    // Hero blooming + sparkling lotus flower attached to upper-right roof canopy
+    drawCrystalFlowerRoofBloom(ctx, 79, cfBodyY - 29, tick, 1);
+
+    // Synchronized prism glints on apex diamond finial & upper-left canopy crystal rose
+    const roofGlints = [
+      { x: 48, y: cfBodyY - 47, phase: 0.15, big: true },
+      { x: 16, y: cfBodyY - 11, phase: 0.55, big: false },
     ];
-    for (const sp of prismPts) {
-      const p = (((tick / 1050) + sp.phase * 0.17) % 1 + 1) % 1;
-      const a = Math.sin(p * Math.PI);
-      if (a <= 0.15) continue;
-      ctx.globalAlpha = a * 0.95;
-      ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
-      const arm = sp.big ? 2 : 1;
-      ctx.fillRect(Math.round(sp.x - arm), Math.round(sp.y), arm * 2 + 1, 1);
-      ctx.fillRect(Math.round(sp.x), Math.round(sp.y - arm), 1, arm * 2 + 1);
+    for (const g of roofGlints) {
+      const gp = (((tick / 920) + g.phase) % 1 + 1) % 1;
+      const ga = Math.sin(gp * Math.PI);
+      if (ga <= 0.15) continue;
+      ctx.save();
+      ctx.globalAlpha = ga * 0.92;
+      ctx.fillStyle = g.big ? '#BAE6FD' : '#E9D5FF';
+      const arm = g.big ? 3 : 2;
+      ctx.fillRect(Math.round(g.x - arm), Math.round(g.y), arm * 2 + 1, 1);
+      ctx.fillRect(Math.round(g.x), Math.round(g.y - arm), 1, arm * 2 + 1);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
+      ctx.fillRect(Math.round(g.x), Math.round(g.y), 1, 1);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
+
+    // Live 60fps prism sparkle shimmer for Hoa Thủy Tinh (S+) in world maps
+    if (!isPreview) {
+      const prismPts = [
+        { x: 10, y: -42 + cfBodyY, phase: 0, big: true },
+        { x: 88, y: -48 + cfBodyY, phase: 1, big: true },
+        { x: 48, y: -56 + cfBodyY, phase: 2, big: true },
+        { x: 2, y: 12 + cfBodyY, phase: 3, big: false },
+        { x: 96, y: 8 + cfBodyY, phase: 4, big: true },
+        { x: 10, y: 66 + cfBodyY, phase: 5, big: true },
+        { x: 86, y: 62 + cfBodyY, phase: 2, big: false },
+        { x: 48, y: 84 + cfBodyY, phase: 0, big: true },
+      ];
+      for (const sp of prismPts) {
+        const p = (((tick / 1050) + sp.phase * 0.17) % 1 + 1) % 1;
+        const a = Math.sin(p * Math.PI);
+        if (a <= 0.15) continue;
+        ctx.globalAlpha = a * 0.95;
+        ctx.fillStyle = sp.phase % 2 === 0 ? '#BAE6FD' : '#E9D5FF';
+        const arm = sp.big ? 2 : 1;
+        ctx.fillRect(Math.round(sp.x - arm), Math.round(sp.y), arm * 2 + 1, 1);
+        ctx.fillRect(Math.round(sp.x), Math.round(sp.y - arm), 1, arm * 2 + 1);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(Math.round(sp.x), Math.round(sp.y), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   // 1. Shared Winter Snowflake Aura (Dạ tiệc mùa đông Nam/Nữ + Hoàng tử tuyết)

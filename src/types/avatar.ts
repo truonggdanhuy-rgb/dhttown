@@ -492,7 +492,8 @@ export type MountId =
   | 'dandelion_mount'
   | 'spring_broom'
   | 'cuu_kiem_hoang_kim'
-  | 'crystal_flower';
+  | 'crystal_flower'
+  | (string & {});
 
 export type ShoesId =
   | 'none'

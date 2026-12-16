@@ -1,19 +1,24 @@
 import { MountId } from '../types/avatar';
+import {
+  ExternalMountEntry,
+  getDynamicMounts,
+  getExternalMountEntry,
+} from '../engine/packLoader';
 
 export type MountRank = 'A' | 'S' | 'S+' | 'S++';
 
 export const MOUNT_SPEED_BY_RANK: Record<MountRank, number> = {
   A: 1.42,
   S: 1.75, // Tốc độ gốc bậc S lấy chuẩn theo Bồ Công Anh
-  'S+': 2.2,
-  'S++': 2.65,
+  'S+': 2.65, // Tốc độ gốc bậc S+ lấy chuẩn theo Hoa Thủy Tinh
+  'S++': 3.1,
 };
 
 export const MOUNT_BONUS_LABEL_BY_RANK: Record<MountRank, string> = {
   A: '+42% tốc độ',
   S: '+75% tốc độ',
-  'S+': '+120% tốc độ',
-  'S++': '+165% tốc độ',
+  'S+': '+165% tốc độ',
+  'S++': '+210% tốc độ',
 };
 
 export type LiveMountId = Exclude<MountId, 'none'>;
@@ -94,10 +99,10 @@ export const MOUNT_SLOTS: MountMeta[] = [
     id: 'crystal_flower',
     mountId: 'crystal_flower',
     name: 'Hoa Thủy Tinh',
-    rank: 'S++',
-    priceCoins: 35000,
-    speedMultiplier: MOUNT_SPEED_BY_RANK['S++'],
-    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S++'],
+    rank: 'S+',
+    priceCoins: 20000,
+    speedMultiplier: MOUNT_SPEED_BY_RANK['S+'],
+    speedBonusLabel: MOUNT_BONUS_LABEL_BY_RANK['S+'],
     comingSoon: false,
   },
   {
@@ -149,7 +154,64 @@ export const MOUNT_BY_ID: Record<LiveMountId, MountMeta & { mountId: LiveMountId
     MountMeta & { mountId: LiveMountId }
   >;
 
+export function mapExternalMountToMeta(entry: ExternalMountEntry): MountMeta & { mountId: LiveMountId } {
+  const rank = entry.rank in MOUNT_SPEED_BY_RANK ? entry.rank : 'S';
+  return {
+    id: entry.id,
+    mountId: entry.id as LiveMountId,
+    name: entry.name,
+    rank,
+    priceCoins: Math.max(0, Math.round(entry.priceCoins ?? 0)),
+    speedMultiplier:
+      typeof entry.speedMultiplier === 'number' && entry.speedMultiplier > 0
+        ? entry.speedMultiplier
+        : MOUNT_SPEED_BY_RANK[rank],
+    speedBonusLabel: entry.speedBonusLabel || MOUNT_BONUS_LABEL_BY_RANK[rank],
+    comingSoon: Boolean(entry.comingSoon),
+  };
+}
+
+export function getAllMountSlots(): MountMeta[] {
+  const dynamicEntries = getDynamicMounts();
+  if (dynamicEntries.length === 0) return MOUNT_SLOTS;
+
+  const mergedById = new Map<string, MountMeta>();
+  for (const slot of MOUNT_SLOTS) {
+    mergedById.set(slot.id, slot);
+  }
+  for (const ext of dynamicEntries) {
+    if (ext && ext.id && ext.id !== 'none') {
+      mergedById.set(ext.id, mapExternalMountToMeta(ext));
+    }
+  }
+  const all = Array.from(mergedById.values());
+  return [
+    ...all.filter((m) => !m.comingSoon),
+    ...all.filter((m) => m.comingSoon),
+  ];
+}
+
+export function getLiveMounts(): Array<MountMeta & { mountId: LiveMountId }> {
+  return getAllMountSlots().filter(
+    (m): m is MountMeta & { mountId: LiveMountId } =>
+      !m.comingSoon && Boolean(m.mountId)
+  );
+}
+
+export function getMountMetaById(
+  mountId?: MountId | null
+): (MountMeta & { mountId: LiveMountId }) | undefined {
+  if (!mountId || mountId === 'none') return undefined;
+  if (mountId in MOUNT_BY_ID) {
+    return MOUNT_BY_ID[mountId as LiveMountId];
+  }
+  const ext = getExternalMountEntry(mountId);
+  if (ext && !ext.comingSoon) {
+    return mapExternalMountToMeta(ext);
+  }
+  return undefined;
+}
+
 export function getMountSpeedMultiplier(mountId?: MountId | null): number {
-  if (!mountId || mountId === 'none') return 1;
-  return MOUNT_BY_ID[mountId]?.speedMultiplier ?? 1;
+  return getMountMetaById(mountId)?.speedMultiplier ?? 1;
 }

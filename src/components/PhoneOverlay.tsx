@@ -55,8 +55,9 @@ import {
   exitSafeFullscreen,
   isFullscreenActive,
 } from '../engine/fullscreenManager';
-import { LIVE_MOUNTS, LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
+import { getAllMountSlots, getLiveMounts, LiveMountId } from '../data/mountCatalog';
 import { getMountThumbUrl } from '../engine/mountRenderer';
+import { loadMountManifest, subscribePackLoaded } from '../engine/packLoader';
 import { PET_BY_ID, PetId } from '../data/petCatalog';
 import { getPetThumbUrl } from '../engine/petRenderer';
 import {
@@ -604,6 +605,12 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
       setClockText(getCurrentClockText());
     }, 15000);
     return () => window.clearInterval(id);
+  }, []);
+
+  const [, setPackRev] = useState(0);
+  useEffect(() => {
+    void loadMountManifest();
+    return subscribePackLoaded(() => setPackRev((v) => v + 1));
   }, []);
 
   useEffect(() => {
@@ -3005,14 +3012,14 @@ export const PhoneOverlay: React.FC<PhoneOverlayProps> = ({
                     </span>
                   </div>
                   <span className="px-2 py-0.5 rounded-lg bg-[#EFE4D2] text-[#6B4E35] text-[10px] font-extrabold tabular-nums">
-                    {ownedMounts.length}/{LIVE_MOUNTS.length}
+                    {ownedMounts.length}/{getLiveMounts().length}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                   {[
-                    ...MOUNT_SLOTS.filter((m) => !m.comingSoon).reverse(),
-                    ...MOUNT_SLOTS.filter((m) => m.comingSoon),
+                    ...getAllMountSlots().filter((m) => !m.comingSoon).reverse(),
+                    ...getAllMountSlots().filter((m) => m.comingSoon),
                   ].map((slot) => {
                     const liveId = slot.mountId;
                     const isOwned = liveId ? ownedMounts.includes(liveId) : false;

@@ -190,10 +190,11 @@ import {
 } from './data/petCatalog';
 import {
   DEFAULT_MOUNTS_STATE,
+  getMountMetaById,
   LiveMountId,
-  MOUNT_BY_ID,
   PlayerMountsState,
 } from './data/mountCatalog';
+import { loadMountManifest, loadPackManifest } from './engine/packLoader';
 import {
   playForgeHammerSound,
   playHoaThanChargeSound,
@@ -504,7 +505,7 @@ function parseSavedMountsState(parsed: any): PlayerMountsState {
           new Set(
             parsed.ownedMounts.filter(
               (id: unknown): id is LiveMountId =>
-                typeof id === 'string' && id in MOUNT_BY_ID
+                typeof id === 'string' && id.trim().length > 0 && id !== 'none'
             )
           )
         )
@@ -994,6 +995,10 @@ export default function App() {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
+  useEffect(() => {
+    void loadPackManifest();
+    void loadMountManifest();
+  }, []);
   const hydratedPublicIdRef = useRef<string | null>(null);
   const sessionDisplacedRef = useRef<boolean>(false);
   const sessionGuardRef = useRef<AccountSessionGuard | null>(null);
@@ -2810,7 +2815,7 @@ export default function App() {
 
   const handleBuyMount = (mountId: LiveMountId) => {
     if (mountsState.ownedMounts.includes(mountId)) return;
-    const mount = MOUNT_BY_ID[mountId];
+    const mount = getMountMetaById(mountId);
     if (!mount) return;
     if (!spendCoins(mount.priceCoins)) {
       showCoinWarning(

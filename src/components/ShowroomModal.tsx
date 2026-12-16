@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bike, Coins, Lock, Zap, X } from 'lucide-react';
-import { LiveMountId, MOUNT_SLOTS } from '../data/mountCatalog';
+import { getAllMountSlots, LiveMountId } from '../data/mountCatalog';
 import { getMountThumbUrl } from '../engine/mountRenderer';
+import { loadMountManifest, subscribePackLoaded } from '../engine/packLoader';
 
 interface ShowroomModalProps {
   coins: number;
@@ -20,9 +21,16 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
   onToggleEquipMount,
   onClose,
 }) => {
+  const [, setPackRev] = useState(0);
+  useEffect(() => {
+    void loadMountManifest();
+    return subscribePackLoaded(() => setPackRev((v) => v + 1));
+  }, []);
+
+  const allSlots = getAllMountSlots();
   const orderedMountSlots = [
-    ...MOUNT_SLOTS.filter((m) => !m.comingSoon).reverse(),
-    ...MOUNT_SLOTS.filter((m) => m.comingSoon),
+    ...allSlots.filter((m) => !m.comingSoon).reverse(),
+    ...allSlots.filter((m) => m.comingSoon),
   ];
 
   return (
@@ -61,8 +69,8 @@ export const ShowroomModal: React.FC<ShowroomModalProps> = ({
           </div>
         </div>
 
-        {/* Single Horizontal Row of Mount Cards */}
-        <div className="p-2.5 sm:p-4 overflow-x-auto">
+        {/* Scrollable Grid of Mount Cards */}
+        <div className="p-2.5 sm:p-4 overflow-x-auto overflow-y-auto max-h-[78vh]">
           <div className="grid grid-cols-10 gap-1.5 sm:gap-2 min-w-[950px]">
             {orderedMountSlots.map((slot) => {
               const liveId = slot.mountId;
