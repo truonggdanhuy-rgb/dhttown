@@ -52,7 +52,31 @@ export type HeadwearId =
   | 'pompurin_hat'
   | 'leaf_headband'
   | 'hellokitty_ears'
-  | 'oni_horns_halo';
+  | 'oni_horns_halo'
+  | 'glasses_round_black'
+  | 'glasses_round_gold'
+  | 'glasses_square_black'
+  | 'glasses_aviator_dark'
+  | 'glasses_white_round'
+  | 'glasses_white_square'
+  | 'glasses_white_hotboy'
+  | 'glasses_cool_black'
+  | 'glasses_halfrim_black'
+  | 'glasses_halfrim_gold'
+  | 'glasses_halfrim_silver'
+  | 'glasses_monocle_gold'
+  | 'glasses_heart_pink'
+  | 'glasses_star_gold'
+  | 'glasses_flower_daisy'
+  | 'glasses_cat_ear_pink'
+  | 'glasses_clear_round'
+  | 'glasses_clear_square'
+  | 'glasses_clear_pink'
+  | 'glasses_rimless_clear'
+  | 'glasses_slim_hex_gold'
+  | 'glasses_slim_hex_silver'
+  | 'glasses_slim_oval_rosegold'
+  | 'glasses_slim_cateye_black';
 
 export type HairStyleId =
   | 'bald'
@@ -138,6 +162,11 @@ export type HairStyleId =
   | 'bach_kim_suoi_mo_hair'
   | 'song_ke_no_ngoc_hair'
   | 'bim_cam_nang_mai_hair'
+  | 'boy_a_hair'
+  | 'boy_b_hair'
+  | 'boy_c_hair'
+  | 'boy_d_hair'
+  | 'boy_e_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});

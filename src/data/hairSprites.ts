@@ -12634,7 +12634,12 @@ export type ImageHairStyleId =
   | 'bui_roi_nau_tra_hair'
   | 'bach_kim_suoi_mo_hair'
   | 'song_ke_no_ngoc_hair'
-  | 'bim_cam_nang_mai_hair';
+  | 'bim_cam_nang_mai_hair'
+  | 'boy_a_hair'
+  | 'boy_b_hair'
+  | 'boy_c_hair'
+  | 'boy_d_hair'
+  | 'boy_e_hair';
 
 export interface ImageHairRectSpec {
   sx: number;
@@ -13340,6 +13345,121 @@ export const IMAGE_HAIR_SPRITES: Record<ImageHairStyleId, ImageHairEntry> = {
       dh: 95.75,
     },
   },
+  boy_a_hair: {
+    sheetUrl: './packs/five_male_hairs_v1_sheet.png',
+    front: {
+      sx: 8,
+      sy: 8,
+      sw: 202,
+      sh: 140,
+      dx: 22.25,
+      dy: -1.5,
+      dw: 50.5,
+      dh: 35.0,
+    },
+    back: {
+      sx: 8,
+      sy: 156,
+      sw: 200,
+      sh: 194,
+      dx: 23.75,
+      dy: -1.75,
+      dw: 50.0,
+      dh: 48.5,
+    },
+  },
+  boy_b_hair: {
+    sheetUrl: './packs/five_male_hairs_v1_sheet.png',
+    front: {
+      sx: 218,
+      sy: 8,
+      sw: 184,
+      sh: 133,
+      dx: 25.25,
+      dy: 0.25,
+      dw: 46.0,
+      dh: 33.25,
+    },
+    back: {
+      sx: 216,
+      sy: 156,
+      sw: 186,
+      sh: 185,
+      dx: 25.0,
+      dy: -0.5,
+      dw: 46.5,
+      dh: 46.25,
+    },
+  },
+  boy_c_hair: {
+    sheetUrl: './packs/five_male_hairs_v1_sheet.png',
+    front: {
+      sx: 410,
+      sy: 8,
+      sw: 197,
+      sh: 135,
+      dx: 22.0,
+      dy: -0.25,
+      dw: 49.25,
+      dh: 33.75,
+    },
+    back: {
+      sx: 410,
+      sy: 156,
+      sw: 196,
+      sh: 191,
+      dx: 24.25,
+      dy: -2.0,
+      dw: 49.0,
+      dh: 47.75,
+    },
+  },
+  boy_d_hair: {
+    sheetUrl: './packs/five_male_hairs_v1_sheet.png',
+    front: {
+      sx: 615,
+      sy: 8,
+      sw: 206,
+      sh: 138,
+      dx: 21.0,
+      dy: -1.0,
+      dw: 51.5,
+      dh: 34.5,
+    },
+    back: {
+      sx: 614,
+      sy: 156,
+      sw: 207,
+      sh: 193,
+      dx: 22.75,
+      dy: -1.75,
+      dw: 51.75,
+      dh: 48.25,
+    },
+  },
+  boy_e_hair: {
+    sheetUrl: './packs/five_male_hairs_v1_sheet.png',
+    front: {
+      sx: 829,
+      sy: 8,
+      sw: 205,
+      sh: 136,
+      dx: 21.5,
+      dy: -1.5,
+      dw: 51.25,
+      dh: 34.0,
+    },
+    back: {
+      sx: 829,
+      sy: 156,
+      sw: 207,
+      sh: 197,
+      dx: 22.75,
+      dy: -2.75,
+      dw: 51.75,
+      dh: 49.25,
+    },
+  },
 };
 
 const imageHairCache = new Map<string, HTMLImageElement>();
@@ -13369,5 +13489,6 @@ if (typeof window !== 'undefined') {
   getLoadedHairSheetImage('./packs/minion_sheet.png');
   getLoadedHairSheetImage('./packs/bien_va_em_sheet.png');
   getLoadedHairSheetImage('./packs/five_female_hairs_v2_sheet.png');
+  getLoadedHairSheetImage('./packs/five_male_hairs_v1_sheet.png');
 }
 

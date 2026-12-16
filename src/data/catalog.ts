@@ -111,6 +111,30 @@ export const HEADWEAR_OPTIONS: { id: HeadwearId; label: string }[] = [
   { id: 'leaf_headband', label: 'Băng trán làng Lá' },
   { id: 'hellokitty_ears', label: 'Tai Hello Kitty' },
   { id: 'oni_horns_halo', label: 'Sừng Oni' },
+  { id: 'glasses_round_black', label: 'Kính tròn gọng đen' },
+  { id: 'glasses_round_gold', label: 'Kính tròn gọng vàng' },
+  { id: 'glasses_square_black', label: 'Kính vuông học bá' },
+  { id: 'glasses_aviator_dark', label: 'Kính râm phi công' },
+  { id: 'glasses_white_round', label: 'Kính tròn gọng trắng' },
+  { id: 'glasses_white_square', label: 'Kính vuông gọng trắng' },
+  { id: 'glasses_white_hotboy', label: 'Kính hotboy gọng trắng' },
+  { id: 'glasses_cool_black', label: 'Kính râm đen ngầu' },
+  { id: 'glasses_halfrim_black', label: 'Kính nửa gọng đen' },
+  { id: 'glasses_halfrim_gold', label: 'Kính nửa gọng vàng' },
+  { id: 'glasses_halfrim_silver', label: 'Kính nửa gọng bạc' },
+  { id: 'glasses_monocle_gold', label: 'Kính một mắt (Monocle)' },
+  { id: 'glasses_heart_pink', label: 'Kính trái tim hồng' },
+  { id: 'glasses_star_gold', label: 'Kính ngôi sao vàng' },
+  { id: 'glasses_flower_daisy', label: 'Kính hoa cúc trắng' },
+  { id: 'glasses_cat_ear_pink', label: 'Kính tai mèo cute' },
+  { id: 'glasses_clear_round', label: 'Kính tròn trong suốt' },
+  { id: 'glasses_clear_square', label: 'Kính vuông trong suốt' },
+  { id: 'glasses_clear_pink', label: 'Kính hồng trong suốt' },
+  { id: 'glasses_rimless_clear', label: 'Kính không gọng pha lê' },
+  { id: 'glasses_slim_hex_gold', label: 'Kính lục giác mảnh vàng' },
+  { id: 'glasses_slim_hex_silver', label: 'Kính lục giác mảnh bạc' },
+  { id: 'glasses_slim_oval_rosegold', label: 'Kính oval mảnh vàng hồng' },
+  { id: 'glasses_slim_cateye_black', label: 'Kính mắt mèo mảnh đen' },
 ];
 
 export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
@@ -243,6 +267,11 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'bach_kim_suoi_mo_hair', label: 'Bạch Kim Suối Mơ' },
   { id: 'song_ke_no_ngoc_hair', label: 'Song Kế Nơ Ngọc' },
   { id: 'bim_cam_nang_mai_hair', label: 'Bím Cam Nắng Mai' },
+  { id: 'boy_a_hair', label: 'Boy A' },
+  { id: 'boy_b_hair', label: 'Boy B' },
+  { id: 'boy_c_hair', label: 'Boy C' },
+  { id: 'boy_d_hair', label: 'Boy D' },
+  { id: 'boy_e_hair', label: 'Boy E' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -285,6 +314,11 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'bach_kim_suoi_mo_hair',
   'song_ke_no_ngoc_hair',
   'bim_cam_nang_mai_hair',
+  'boy_a_hair',
+  'boy_b_hair',
+  'boy_c_hair',
+  'boy_d_hair',
+  'boy_e_hair',
 ]);
 
 export const HAIR_COLORS = [
@@ -4949,6 +4983,12 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'bach_kim_suoi_mo_hair', label: 'Bạch Kim Suối Mơ', gender: 'female', price: 2250 },
   { id: 'song_ke_no_ngoc_hair', label: 'Song Kế Nơ Ngọc', gender: 'female', price: 2380 },
   { id: 'bim_cam_nang_mai_hair', label: 'Bím Cam Nắng Mai', gender: 'female', price: 2580 },
+  // 5 Kiểu tóc nam mới (cố định màu, cắt từ sheet gốc)
+  { id: 'boy_a_hair', label: 'Boy A', gender: 'male', price: 1580 },
+  { id: 'boy_b_hair', label: 'Boy B', gender: 'male', price: 1620 },
+  { id: 'boy_c_hair', label: 'Boy C', gender: 'male', price: 1680 },
+  { id: 'boy_d_hair', label: 'Boy D', gender: 'male', price: 1780 },
+  { id: 'boy_e_hair', label: 'Boy E', gender: 'male', price: 1720 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];
@@ -5009,6 +5049,31 @@ export const TOY_SHOP_CATALOG: ToyShopItem[] = [
   { id: 'head:pompurin_hat', itemId: 'pompurin_hat', category: 'headwear', label: 'Mũ rời Pompurin', price: 420, shop: 'sanrio' },
   { id: 'head:leaf_headband', itemId: 'leaf_headband', category: 'headwear', label: 'Băng trán làng Lá', price: 420, shop: 'naruto' },
   { id: 'head:oni_horns_halo', itemId: 'oni_horns_halo', category: 'headwear', label: 'Sừng Oni', price: 3000 },
+  // Kính thời trang & cute (Headwear)
+  { id: 'head:glasses_round_black', itemId: 'glasses_round_black', category: 'headwear', label: 'Kính tròn gọng đen', price: 320 },
+  { id: 'head:glasses_round_gold', itemId: 'glasses_round_gold', category: 'headwear', label: 'Kính tròn gọng vàng', price: 380 },
+  { id: 'head:glasses_square_black', itemId: 'glasses_square_black', category: 'headwear', label: 'Kính vuông học bá', price: 340 },
+  { id: 'head:glasses_aviator_dark', itemId: 'glasses_aviator_dark', category: 'headwear', label: 'Kính râm phi công', price: 460 },
+  { id: 'head:glasses_white_round', itemId: 'glasses_white_round', category: 'headwear', label: 'Kính tròn gọng trắng', price: 400 },
+  { id: 'head:glasses_white_square', itemId: 'glasses_white_square', category: 'headwear', label: 'Kính vuông gọng trắng', price: 420 },
+  { id: 'head:glasses_white_hotboy', itemId: 'glasses_white_hotboy', category: 'headwear', label: 'Kính hotboy gọng trắng', price: 520 },
+  { id: 'head:glasses_cool_black', itemId: 'glasses_cool_black', category: 'headwear', label: 'Kính râm đen ngầu', price: 440 },
+  { id: 'head:glasses_halfrim_black', itemId: 'glasses_halfrim_black', category: 'headwear', label: 'Kính nửa gọng đen', price: 420 },
+  { id: 'head:glasses_halfrim_gold', itemId: 'glasses_halfrim_gold', category: 'headwear', label: 'Kính nửa gọng vàng', price: 480 },
+  { id: 'head:glasses_halfrim_silver', itemId: 'glasses_halfrim_silver', category: 'headwear', label: 'Kính nửa gọng bạc', price: 460 },
+  { id: 'head:glasses_monocle_gold', itemId: 'glasses_monocle_gold', category: 'headwear', label: 'Kính một mắt (Monocle)', price: 680 },
+  { id: 'head:glasses_heart_pink', itemId: 'glasses_heart_pink', category: 'headwear', label: 'Kính trái tim hồng', price: 420 },
+  { id: 'head:glasses_star_gold', itemId: 'glasses_star_gold', category: 'headwear', label: 'Kính ngôi sao vàng', price: 440 },
+  { id: 'head:glasses_flower_daisy', itemId: 'glasses_flower_daisy', category: 'headwear', label: 'Kính hoa cúc trắng', price: 460 },
+  { id: 'head:glasses_cat_ear_pink', itemId: 'glasses_cat_ear_pink', category: 'headwear', label: 'Kính tai mèo cute', price: 480 },
+  { id: 'head:glasses_clear_round', itemId: 'glasses_clear_round', category: 'headwear', label: 'Kính tròn trong suốt', price: 420 },
+  { id: 'head:glasses_clear_square', itemId: 'glasses_clear_square', category: 'headwear', label: 'Kính vuông trong suốt', price: 440 },
+  { id: 'head:glasses_clear_pink', itemId: 'glasses_clear_pink', category: 'headwear', label: 'Kính hồng trong suốt', price: 460 },
+  { id: 'head:glasses_rimless_clear', itemId: 'glasses_rimless_clear', category: 'headwear', label: 'Kính không gọng pha lê', price: 560 },
+  { id: 'head:glasses_slim_hex_gold', itemId: 'glasses_slim_hex_gold', category: 'headwear', label: 'Kính lục giác mảnh vàng', price: 480 },
+  { id: 'head:glasses_slim_hex_silver', itemId: 'glasses_slim_hex_silver', category: 'headwear', label: 'Kính lục giác mảnh bạc', price: 480 },
+  { id: 'head:glasses_slim_oval_rosegold', itemId: 'glasses_slim_oval_rosegold', category: 'headwear', label: 'Kính oval mảnh vàng hồng', price: 460 },
+  { id: 'head:glasses_slim_cateye_black', itemId: 'glasses_slim_cateye_black', category: 'headwear', label: 'Kính mắt mèo mảnh đen', price: 480 },
 ];
 
 export const NARUTO_HAIR_ITEMS: HairSalonItem[] = HAIR_SALON_CATALOG.filter(

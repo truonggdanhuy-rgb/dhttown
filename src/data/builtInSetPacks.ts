@@ -16385,11 +16385,71 @@ export const BUILT_IN_SET_PACKS: UnifiedOutfitDefinition[] = [
   BIEN_VA_EM_FEMALE_DEF,
 ];
 
+const GLASSES_SHEET_URL = './packs/glasses_collection_sheet.png';
+const GLASSES_EMPTY_BACK = { sx: 0, sy: 0, sw: 4, sh: 4, dx: 46, dy: 32, dw: 1, dh: 1 };
+
+function makeGlassesHeadwearDef(
+  id: UnifiedHeadwearDefinition['id'],
+  col: number,
+  row: number
+): UnifiedHeadwearDefinition {
+  return {
+    id,
+    pass: 'overHair',
+    hiRes: {
+      sheetUrl: GLASSES_SHEET_URL,
+      horns: {
+        front: {
+          sx: 8 + col * 200,
+          sy: 8 + row * 104,
+          sw: 192,
+          sh: 96,
+          dx: 24,
+          dy: 25,
+          dw: 48,
+          dh: 24,
+        },
+        back: GLASSES_EMPTY_BACK,
+      },
+    },
+    front: [],
+    back: [],
+  };
+}
+
+const GLASSES_HEADWEAR_DEFS: UnifiedHeadwearDefinition[] = [
+  makeGlassesHeadwearDef('glasses_round_black', 0, 0),
+  makeGlassesHeadwearDef('glasses_round_gold', 1, 0),
+  makeGlassesHeadwearDef('glasses_square_black', 2, 0),
+  makeGlassesHeadwearDef('glasses_aviator_dark', 3, 0),
+  makeGlassesHeadwearDef('glasses_white_round', 0, 1),
+  makeGlassesHeadwearDef('glasses_white_square', 1, 1),
+  makeGlassesHeadwearDef('glasses_white_hotboy', 2, 1),
+  makeGlassesHeadwearDef('glasses_cool_black', 3, 1),
+  makeGlassesHeadwearDef('glasses_halfrim_black', 0, 2),
+  makeGlassesHeadwearDef('glasses_halfrim_gold', 1, 2),
+  makeGlassesHeadwearDef('glasses_halfrim_silver', 2, 2),
+  makeGlassesHeadwearDef('glasses_monocle_gold', 3, 2),
+  makeGlassesHeadwearDef('glasses_heart_pink', 0, 3),
+  makeGlassesHeadwearDef('glasses_star_gold', 1, 3),
+  makeGlassesHeadwearDef('glasses_flower_daisy', 2, 3),
+  makeGlassesHeadwearDef('glasses_cat_ear_pink', 3, 3),
+  makeGlassesHeadwearDef('glasses_clear_round', 0, 4),
+  makeGlassesHeadwearDef('glasses_clear_square', 1, 4),
+  makeGlassesHeadwearDef('glasses_clear_pink', 2, 4),
+  makeGlassesHeadwearDef('glasses_rimless_clear', 3, 4),
+  makeGlassesHeadwearDef('glasses_slim_hex_gold', 0, 5),
+  makeGlassesHeadwearDef('glasses_slim_hex_silver', 1, 5),
+  makeGlassesHeadwearDef('glasses_slim_oval_rosegold', 2, 5),
+  makeGlassesHeadwearDef('glasses_slim_cateye_black', 3, 5),
+];
+
 export const BUILT_IN_HEADWEAR_PACKS: UnifiedHeadwearDefinition[] = [
   THAILAND_EARRINGS_DEF,
   POMPURIN_HEADWEAR_DEF,
   LEAF_HEADBAND_DEF,
   ONI_HORNS_HALO_DEF,
+  ...GLASSES_HEADWEAR_DEFS,
 ];
 
 let initialized = false;
