@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mountsBaseUrl": "./mounts/",
+  "mounts": [
+    {
+      "id": "example_cloud_swan",
+      "name": "Thiên Nga Mây",
+      "rank": "S+",
+      "priceCoins": 20000,
+      "sprite": {
+        "image": "example_cloud_swan.png",
+        "backImage": "example_cloud_swan_back.png",
+        "thumbImage": "example_cloud_swan_thumb.png",
+        "renderLayer": "under",
+        "pose": "sit",
+        "bobLiftPx": 16,
+        "bobAmpPx": 1.6,
+        "periodMs": 960,
+        "drawW": 96,
+        "drawH": 96,
+        "anchorDx": 0,
+        "anchorDy": 6
+      }
+    }
+  ]
+}
