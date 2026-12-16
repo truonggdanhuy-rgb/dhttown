@@ -15892,37 +15892,42 @@ const BIEN_VA_EM_MALE_DEF: UnifiedOutfitDefinition = {
   hiRes: {
     sheetUrl: './packs/bien_va_em_sheet.png',
     top: {
-      front: { sx: 8, sy: 220, sw: 96, sh: 100, dx: 36, dy: 47, dw: 24, dh: 25 },
-      back: { sx: 112, sy: 220, sw: 96, sh: 100, dx: 36, dy: 47, dw: 24, dh: 25 },
+      front: { sx: 8, sy: 180, sw: 96, sh: 100, dx: 36, dy: 48, dw: 24, dh: 25 },
+      back: { sx: 112, sy: 180, sw: 96, sh: 100, dx: 36, dy: 48, dw: 24, dh: 25 },
     },
     bottomSkirt: {
-      front: { sx: 8, sy: 332, sw: 104, sh: 96, dx: 35, dy: 67, dw: 26, dh: 24 },
-      back: { sx: 120, sy: 332, sw: 104, sh: 96, dx: 35, dy: 67, dw: 26, dh: 24 },
-      frontSit: { sx: 232, sy: 332, sw: 104, sh: 72, dx: 35, dy: 67, dw: 26, dh: 18 },
-      backSit: { sx: 344, sy: 332, sw: 104, sh: 72, dx: 35, dy: 67, dw: 26, dh: 18 },
+      front: { sx: 8, sy: 290, sw: 96, sh: 96, dx: 36, dy: 69, dw: 24, dh: 24 },
+      back: { sx: 112, sy: 290, sw: 96, sh: 96, dx: 36, dy: 69, dw: 24, dh: 24 },
+      frontSit: { sx: 216, sy: 290, sw: 100, sh: 76, dx: 35.5, dy: 69, dw: 25, dh: 19 },
+      backSit: { sx: 324, sy: 290, sw: 100, sh: 76, dx: 35.5, dy: 69, dw: 25, dh: 19 },
     },
     boots: {
-      front: { sx: 8, sy: 440, sw: 36, sh: 36, dx: -1, dy: -8, dw: 9, dh: 9 },
-      back: { sx: 52, sy: 440, sw: 36, sh: 36, dx: -1, dy: -8, dw: 9, dh: 9 },
+      front: { sx: 8, sy: 398, sw: 36, sh: 32, dx: -1, dy: -7, dw: 9, dh: 8 },
+      back: { sx: 52, sy: 398, sw: 36, sh: 32, dx: -1, dy: -7, dw: 9, dh: 8 },
+      frontSit: { sx: 96, sy: 398, sw: 36, sh: 44, dx: -1, dy: -10, dw: 9, dh: 11 },
+      backSit: { sx: 140, sy: 398, sw: 36, sh: 44, dx: -1, dy: -10, dw: 9, dh: 11 },
     },
   },
   top: {
     skipSideOutline: true,
     torsoSideBottom: 70,
     sleeves: {
-      outlineRadius: 3.7,
-      outlineRatio: 0.48,
+      outlineRadius: 3.9,
+      outlineRatio: 0.51,
       outlineColor: OUTLINE,
       segments: [
-        { ratio: 0.34, radius: 2.75, color: '#74C4FC' },
+        // Draw longer white rolled cuff first, then crisp dark fold seam, then sky-blue upper blazer sleeve on top
+        { ratio: 0.47, radius: 3.0, color: '#CBD5E1' },
+        { ratio: 0.44, radius: 3.0, color: '#FFFFFF' },
+        { ratio: 0.35, radius: 3.05, color: OUTLINE },
+        { ratio: 0.32, radius: 2.95, color: '#78C2FB' },
         {
-          ratio: 0.3,
-          radius: 1.0,
-          offsetX: -0.3,
-          offsetY: -0.4,
-          color: '#BDE6FF',
+          ratio: 0.26,
+          radius: 1.4,
+          offsetX: -0.45,
+          offsetY: -0.45,
+          color: '#C4E8FF',
         },
-        { ratio: 0.45, radius: 2.8, color: '#FFFFFF' },
       ],
     },
     front: [
@@ -16074,20 +16079,20 @@ const BIEN_VA_EM_FEMALE_DEF: UnifiedOutfitDefinition = {
   hiRes: {
     sheetUrl: './packs/bien_va_em_sheet.png',
     top: {
-      front: { sx: 216, sy: 220, sw: 96, sh: 92, dx: 36, dy: 47, dw: 24, dh: 23 },
-      back: { sx: 320, sy: 220, sw: 96, sh: 92, dx: 36, dy: 47, dw: 24, dh: 23 },
+      front: { sx: 216, sy: 180, sw: 96, sh: 96, dx: 36, dy: 49, dw: 24, dh: 24 },
+      back: { sx: 320, sy: 180, sw: 96, sh: 96, dx: 36, dy: 49, dw: 24, dh: 24 },
     },
     bottomSkirt: {
-      front: { sx: 456, sy: 332, sw: 128, sh: 64, dx: 32, dy: 67, dw: 32, dh: 16 },
-      back: { sx: 592, sy: 332, sw: 128, sh: 64, dx: 32, dy: 67, dw: 32, dh: 16 },
-      frontSit: { sx: 728, sy: 332, sw: 128, sh: 56, dx: 32, dy: 67, dw: 32, dh: 14 },
-      backSit: { sx: 864, sy: 332, sw: 128, sh: 56, dx: 32, dy: 67, dw: 32, dh: 14 },
+      front: { sx: 432, sy: 290, sw: 132, sh: 64, dx: 31.5, dy: 66.5, dw: 33, dh: 16 },
+      back: { sx: 572, sy: 290, sw: 132, sh: 64, dx: 31.5, dy: 66.5, dw: 33, dh: 16 },
+      frontSit: { sx: 712, sy: 290, sw: 136, sh: 56, dx: 31, dy: 66.5, dw: 34, dh: 14 },
+      backSit: { sx: 856, sy: 290, sw: 136, sh: 56, dx: 31, dy: 66.5, dw: 34, dh: 14 },
     },
     boots: {
-      front: { sx: 96, sy: 440, sw: 40, sh: 56, dx: -1.5, dy: -13, dw: 10, dh: 14 },
-      back: { sx: 144, sy: 440, sw: 40, sh: 56, dx: -1.5, dy: -13, dw: 10, dh: 14 },
-      frontSit: { sx: 192, sy: 440, sw: 40, sh: 40, dx: -1.5, dy: -9, dw: 10, dh: 10 },
-      backSit: { sx: 240, sy: 440, sw: 40, sh: 40, dx: -1.5, dy: -9, dw: 10, dh: 10 },
+      front: { sx: 192, sy: 398, sw: 38, sh: 54, dx: -1.25, dy: -12.5, dw: 9.5, dh: 13.5 },
+      back: { sx: 238, sy: 398, sw: 38, sh: 54, dx: -1.25, dy: -12.5, dw: 9.5, dh: 13.5 },
+      frontSit: { sx: 284, sy: 398, sw: 38, sh: 44, dx: -1.25, dy: -10, dw: 9.5, dh: 11 },
+      backSit: { sx: 330, sy: 398, sw: 38, sh: 44, dx: -1.25, dy: -10, dw: 9.5, dh: 11 },
     },
   },
   top: {
@@ -16215,7 +16220,7 @@ const BIEN_VA_EM_FEMALE_DEF: UnifiedOutfitDefinition = {
   },
   vfx: {
     hairFrontSparkles: [
-      { x: 38, y: 8, period: 2100, phase: 0.4, kind: 'bling', size: 'small', tone: 'cyan' },
+      { x: 40, y: 4.5, period: 2100, phase: 0.4, kind: 'bling', size: 'small', tone: 'cyan' },
     ],
     chestFrontSparkles: [
       { x: 43, y: 58, period: 1900, phase: 0.1, kind: 'bling', size: 'small', tone: 'cyan' },

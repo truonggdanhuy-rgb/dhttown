@@ -238,6 +238,11 @@ export const HAIR_OPTIONS: { id: HairStyleId; label: string }[] = [
   { id: 'minion_hair_female', label: 'Tóc Mũ len Minion (Nữ)' },
   { id: 'bien_va_em_hair_male', label: 'Tóc Biển và Em (Nam)' },
   { id: 'bien_va_em_hair_female', label: 'Tóc Nơ Xanh Biển và Em (Nữ)' },
+  { id: 'bob_dem_muot_hair', label: 'Bob Nhung Đêm' },
+  { id: 'bui_roi_nau_tra_hair', label: 'Búi Rối Nâu Trà' },
+  { id: 'bach_kim_suoi_mo_hair', label: 'Bạch Kim Suối Mơ' },
+  { id: 'song_ke_no_ngoc_hair', label: 'Song Kế Nơ Ngọc' },
+  { id: 'bim_cam_nang_mai_hair', label: 'Bím Cam Nắng Mai' },
 ];
 
 export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
@@ -275,6 +280,11 @@ export const FIXED_COLOR_HAIR_IDS = new Set<HairStyleId>([
   'minion_hair_female',
   'bien_va_em_hair_male',
   'bien_va_em_hair_female',
+  'bob_dem_muot_hair',
+  'bui_roi_nau_tra_hair',
+  'bach_kim_suoi_mo_hair',
+  'song_ke_no_ngoc_hair',
+  'bim_cam_nang_mai_hair',
 ]);
 
 export const HAIR_COLORS = [
@@ -4933,6 +4943,12 @@ export const HAIR_SALON_CATALOG: HairSalonItem[] = [
   { id: 'mu_len_chum_kin_hair', label: 'Mũ len chùm kín', gender: 'unisex', price: 1620 },
   { id: 'cao_boi_hair', label: 'Cao bồi', gender: 'female', price: 1750 },
   { id: 'thien_menh_hair', label: 'Thiên mệnh', gender: 'male', price: 3200 },
+  // 5 Kiểu tóc nữ mới (cố định màu, cắt từ sheet gốc)
+  { id: 'bob_dem_muot_hair', label: 'Bob Nhung Đêm', gender: 'female', price: 1680 },
+  { id: 'bui_roi_nau_tra_hair', label: 'Búi Rối Nâu Trà', gender: 'female', price: 1850 },
+  { id: 'bach_kim_suoi_mo_hair', label: 'Bạch Kim Suối Mơ', gender: 'female', price: 2250 },
+  { id: 'song_ke_no_ngoc_hair', label: 'Song Kế Nơ Ngọc', gender: 'female', price: 2380 },
+  { id: 'bim_cam_nang_mai_hair', label: 'Bím Cam Nắng Mai', gender: 'female', price: 2580 },
 ];
 
 export const DEFAULT_OWNED_HEADWEAR: HeadwearId[] = ['none'];

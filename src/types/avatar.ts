@@ -133,6 +133,11 @@ export type HairStyleId =
   | 'minion_hair_female'
   | 'bien_va_em_hair_male'
   | 'bien_va_em_hair_female'
+  | 'bob_dem_muot_hair'
+  | 'bui_roi_nau_tra_hair'
+  | 'bach_kim_suoi_mo_hair'
+  | 'song_ke_no_ngoc_hair'
+  | 'bim_cam_nang_mai_hair'
   | SheetHairStyleId
   | CroppedHairStyleId
   | (string & {});

@@ -134,6 +134,8 @@ const TALL_HAIR = new Set<string>([
   'giai_nhan_v2_hair',
   'thien_menh_hair',
   'cao_boi_hair',
+  'bui_roi_nau_tra_hair',
+  'song_ke_no_ngoc_hair',
 ]);
 
 export function getAvatarNameplateOffsetY(
